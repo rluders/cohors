@@ -28,6 +28,7 @@ cohors/
 │   ├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
 │   ├── addons/gdUnit4/           # GDScript test runner 6.2.3 (M0-04) — test dependency, not shipped
 │   ├── tests/{gdscript,csharp}/  # GdUnit4 and GdUnit4Net smoke suites (M0-04); see docs/testing.md
+│   ├── benchmarks/               # harness, runner, report schema, smoke scenario (M0-05); see docs/benchmarks.md
 │   └── script_templates/
 ├── website/                      # Next.js + Fumadocs site; published docs in content/docs/
 ├── docs/                         # internal docs: this file, ci.md, README.md (map), planning/
@@ -87,7 +88,7 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 | `website/**` | npm ci, typecheck, build |
 | `godot/**`, `tools/ci/**` | .NET build, headless import, GDScript and C# tests, desktop exports (see [ci.md](ci.md), [testing.md](testing.md)); demo boot from M0-11 |
 | `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
-| `godot/benchmarks/**` | benchmark smoke run (from M0-05) |
+| `godot/benchmarks/**` | benchmark harness tests and the CI smoke run (see [benchmarks.md](benchmarks.md)) |
 | shared root files, `docs/**` | all checks whose inputs changed; link check once added |
 
 Do not commit `.godot/`, build outputs, `bin/`/`obj/`, native binaries, or website build output.

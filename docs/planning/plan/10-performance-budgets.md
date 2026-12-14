@@ -12,6 +12,9 @@ Acceptable performance is defined here, not inferred. The values are provisional
 
 ## Metrics to record
 
+Reports use the `BenchmarkReport` schema (C-20, `schema_version` 1): see `docs/benchmarks.md` and
+`godot/benchmarks/benchmark_report.schema.json`. M0.5 adds fields additively.
+
 - Frame time and FPS: p50, p95, p99.
 - Simulation tick time: p50, p95, p99.
 - Per-system split: navigation, movement, vision, combat, selection, physics, animation, rendering, managed allocations/GC, memory.
