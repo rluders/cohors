@@ -1,0 +1,137 @@
+---
+title: Simulation and presentation
+description: The fixed-tick SimulationWorld, SoA storage, double-buffered snapshots, and the adapters that draw them with Nodes or MultiMesh.
+---
+
+<Status state="planned" milestone="M4" />
+
+The simulation and the renderer are **separate systems** (ADR-011). The simulation updates state on a
+fixed tick and publishes snapshots; presentation adapters draw those snapshots at whatever frame rate
+the machine allows. The simulation never reads the scene tree.
+
+## The big picture
+
+```mermaid
+flowchart LR
+  subgraph frame["Every frame (_process)"]
+    drv["Tick driver<br/>accumulator"]
+    pres["Presentation adapters<br/>Nodes / MultiMesh"]
+  end
+  subgraph tick["Every fixed tick (1/30 s)"]
+    world["SimulationWorld<br/>C-12"]
+    store[("SoA storage<br/>by EntityId")]
+    snap[("SnapshotBuffer<br/>C-13")]
+  end
+  input["CommandQueue"] -- submit_commands --> world
+  drv -- "step(dt) × n" --> world
+  world <--> store
+  world -- write next --> snap
+  snap -- read previous + alpha --> pres
+```
+
+## SimulationWorld (C-12)
+
+One facade with four verbs:
+
+```gdscript
+# conceptual shape, not a final API
+world.create_units(unit_batch)       # packed arrays
+world.submit_commands(command_batch)
+world.step(1.0 / 30.0)
+var snapshot := world.get_snapshot()
+```
+
+- A **Node driver** owns the fixed-step accumulator; the world only sees `step(dt)`.
+- Catch-up steps per frame are capped, so a slow frame cannot trigger a spiral of death.
+- Commands submitted during a tick apply on the next one — one tick of latency, by design.
+- Starts in <Tier tone="csharp" />. M4-08 measures it and decides whether any stage moves to C++.
+
+### Tick stages
+
+<Flow
+  numbered
+  steps={[
+    { label: 'Commands', tone: 'csharp' },
+    { label: 'Navigation intent', tone: 'cpp' },
+    { label: 'Spatial index update', tone: 'cpp' },
+    { label: 'Steering + movement', tone: 'cpp' },
+    { label: 'Collision resolution', tone: 'cpp' },
+    { label: 'Combat', tone: 'csharp' },
+    { label: 'Vision', tone: 'cpp' },
+    { label: 'Resources / production', tone: 'csharp' },
+    { label: 'Snapshot', tone: 'data' },
+  ]}
+  caption="Single-threaded and staged first. A job system comes only after M4-08 measures a need (ADR-010)."
+/>
+
+## Storage (ADR-018)
+
+Large populations live in **structure-of-arrays** storage indexed by `EntityId`: one packed array per
+field rather than one object per unit. Iteration touches only the fields a stage needs.
+
+```cpp
+struct UnitStorage {               // conceptual
+    std::vector<Vec3> positions;
+    std::vector<Vec3> velocities;
+    std::vector<float> speeds;
+    std::vector<uint32_t> teams;
+    std::vector<uint32_t> flags;
+};
+```
+
+The storage allocator is the **single ID allocator**: stable index, generation bump on free, invalid
+sentinel — the same rules as [EntityId](../architecture/entities-and-identity).
+
+## SnapshotBuffer (C-13)
+
+<Diagram caption="Presentation never reads a half-written tick (ADR-019).">
+  <Boundary title="SnapshotBuffer" columns={3}>
+    <Box title="Buffer A — previous" tone="data" tech="read by presentation">
+      positions · facing · team · radius · visual state
+    </Box>
+    <Box title="Buffer B — next" tone="data" tech="written by simulation">
+      same fields, packed arrays
+    </Box>
+    <Box title="Dirty IDs" tone="data" tech="changed this tick">
+      Presentation updates only what changed.
+    </Box>
+  </Boundary>
+</Diagram>
+
+At the end of a tick the buffers swap and the world emits `SimulationTicked` and `SnapshotReady` —
+**once per tick**, never per entity. Renderers get an interpolation alpha to smooth motion between
+ticks.
+
+## Presentation (C-14)
+
+A presentation adapter binds an `EntityId` to a visual and updates it from snapshots.
+
+<Diagram>
+  <Boundary title="Presentation backends" columns={2}>
+    <Box title="Node adapters" tone="gdscript" tech="Node2D / Node3D" planned milestone="M4-04">
+      For heroes, buildings, and special units: bind, update, interpolate, unbind. Bindings are pooled.
+    </Box>
+    <Box title="MultiMesh backends" tone="godot" tech="MultiMeshInstance2D / 3D" planned milestone="M4-05">
+      Thousands of units, one batch write per tick, per-instance team colour and state flag.
+    </Box>
+  </Boundary>
+</Diagram>
+
+For large populations, also consider LOD, culling, simplified animation, and reduced visual update
+frequency. The simulation never assumes every unit has a node or a skeleton.
+
+## Determinism-friendly, not deterministic
+
+Multiplayer is out of scope, but the cheap rules that keep it possible are in (ADR-020, M4-07):
+
+- a **seedable RNG owned by the world** — no global `randf` in simulation code;
+- stable iteration order for command application and snapshot writing;
+- a serialisable **command log** with tick numbers;
+- replay tests that compare a state hash per tick.
+
+Full lockstep determinism (fixed-point maths, cross-platform floats) is **not** promised.
+
+## Milestone exit
+
+M4-09: **5,000 units** in 2D and 3D, driven by `SimulationWorld`, drawn with MultiMesh, selectable and
+commandable, with a published report against the M0.5 baseline and the frozen budgets.

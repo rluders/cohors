@@ -1,0 +1,117 @@
+---
+title: Language tiers
+description: Why Cohors uses GDScript, C#, and C++20, how a system is assigned a tier, and how tiers talk.
+---
+
+Cohors uses three languages on purpose. Each system lives in the **cheapest tier that meets its
+performance budget**, and the hot kernels that are known to dominate an RTS tick go to C++
+(ADR-001, ADR-026). You use every module the same way from GDScript or C#.
+
+<Diagram>
+  <Boundary title="Three tiers" columns={3}>
+    <Box title="Light" tone="gdscript" tech="GDScript">
+      Per user action or per event. Controllers, input, selection UI, camera, editor plugins, demos,
+      signal wiring, simple components.
+    </Box>
+    <Box title="Medium" tone="csharp" tech="C# / .NET 10">
+      Per tick over aggregates, or rules that benefit from static typing. AI, damage and abilities,
+      targeting, production, squads, command validation, economy, formations, the simulation facade.
+    </Box>
+    <Box title="Hot" tone="cpp" tech="C++20 · GDExtension" planned milestone="M2–M5">
+      Per entity every tick at 1k+ entities. Grid queries, A*/Dijkstra, flow fields, spatial hash,
+      steering and batch movement, grid vision.
+    </Box>
+  </Boundary>
+</Diagram>
+
+## How a system gets its tier
+
+Estimate **calls per second × work per call** at the target scale, then walk the decision:
+
+```mermaid
+flowchart TD
+  start([New system]) --> heavy{"On the required C++ list?<br/>grid, A*/Dijkstra, flow fields,<br/>spatial hash, steering, grid vision"}
+  heavy -- yes --> interim["Write a C# interim<br/>to validate API and data model"] --> port["Port to C++ in the same milestone<br/>+ equivalence test + benchmark"] --> cpp[["Hot tier · C++"]]
+  heavy -- no --> tick{"Runs every tick over groups,<br/>or holds complex typed rules?"}
+  tick -- yes --> cs[["Medium tier · C#"]]
+  tick -- no --> gd[["Light tier · GDScript"]]
+  cs --> measure{"Measured budget miss<br/>attributed to this system?"}
+  gd --> measure
+  measure -- yes --> promote["Promote one tier<br/>with equivalence test"]
+  measure -- "no, and a cheaper tier passes" --> demote["May demote"]
+```
+
+<Callout title="The required C++ list is closed">
+  ADR-026 names exactly six kernels: grid/navigation queries, A* and Dijkstra, flow fields, the spatial
+  hash, steering/avoidance with batch movement, and grid vision. Everything else — including the
+  `SimulationWorld` tick and storage — starts in C# and moves only on a measured budget miss (decided in
+  M4-08).
+</Callout>
+
+### Where each kernel starts and ends
+
+| Kernel | C# interim | C++ port |
+|---|---|---|
+| A* and Dijkstra | M2-06 | M2-09 |
+| Flow fields | M2-07 | M2-10 |
+| Spatial hash | M3-03 | M3-04 |
+| Steering, avoidance, batch movement | M3-01 | M3-05 |
+| Grid vision | M5-01 | M5-02 |
+
+## Crossing tiers
+
+Every call between tiers goes through Godot's `Variant` marshalling, so the cost is per call, not per
+byte. Cohors crosses in **batches**:
+
+<Flow
+  steps={[
+    { label: 'GDScript / C#', note: 'collects IDs and targets', tone: 'csharp' },
+    { label: 'PackedArrays', note: 'one buffer per field', tone: 'data' },
+    { label: 'GDExtension adapter', note: 'converts Godot ↔ core types', tone: 'cpp', planned: true },
+    { label: 'rts_core', note: 'no Godot types, own Vec2/Vec3', tone: 'cpp', planned: true },
+    { label: 'PackedArrays', note: 'results', tone: 'data' },
+  ]}
+  caption="One call per batch. Never one call per unit per frame (ADR-009)."
+/>
+
+<Tabs items={['Do', "Don't"]}>
+  <Tab value="Do">
+    ```gdscript
+    # one crossing for the whole group
+    var paths := navigation.find_paths(starts, goals, profile_id)
+    ```
+  </Tab>
+  <Tab value="Don't">
+    ```gdscript
+    # N crossings per frame — this is what the batch rule forbids
+    for unit in units:
+        unit.path = navigation.find_path(unit.position, goal)
+    ```
+  </Tab>
+</Tabs>
+
+The code above is illustrative, not a final API.
+
+## Boundary rules
+
+- **C# and GDScript meet through Nodes, Resources, and signals** — never through each other's types.
+  That is what keeps every public API usable from both languages.
+- **The C++ core has no Godot types**, not even math types (ADR-003). It uses its own `Vec2`/`Vec3`
+  and containers; the GDExtension adapter converts at the boundary and exposes Godot classes, so C# and
+  GDScript call it the same way.
+- **Every migration ships an equivalence test and a before/after benchmark.** Comparisons use recorded
+  reports, not a toggle back to old code (ADR-027).
+
+## Consequences you accept
+
+| Consequence | Why |
+|---|---|
+| Requires the **.NET build** of Godot | The medium tier is C# |
+| No browser or mobile targets | .NET and GDExtension constraints; targets are desktop and consoles (ADR-022) |
+| Consoles need per-platform validation | Console export of .NET and GDExtension is checked before committing (M7-05) |
+| Three toolchains in CI | Godot export, `dotnet build`, CMake + godot-cpp |
+| One assembly per C# module | A game pulls in only the modules it uses |
+
+Today: the C# project (`RTSFramework.csproj`, `net10.0`) and an interop probe exist{' '}
+<Status state="done" milestone="M0-02" />; the native scaffold arrives in{' '}
+<Status state="planned" milestone="M2-08" />.

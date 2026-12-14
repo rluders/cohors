@@ -1,0 +1,80 @@
+---
+title: Architecture decisions
+description: Summary of ADR-001 to ADR-027 — the decisions that shape Cohors and why they were made.
+---
+
+Architecture Decision Records (ADRs) capture what was decided and why. The full text lives in the
+repository at
+[`docs/planning/plan/08-architecture-decisions.md`](https://github.com/rluders/cohors/blob/main/docs/planning/plan/08-architecture-decisions.md);
+this page is the summary.
+
+**Accepted** means decided. **Provisional** means decided now but re-checked at a named benchmark.
+
+## Languages and native code
+
+| ADR | Decision | State |
+|---|---|---|
+| 001 | Three tiers: GDScript (light), C# (medium), C++20 (hot). Requires the .NET build of Godot. | Accepted |
+| 002 | Native code through GDExtension + godot-cpp; custom engine modules only for a concrete need. | Accepted |
+| 003 | The C++ core has no Godot types, not even math; the adapter converts. | Accepted |
+| 009 | Cross tiers with packed arrays, never once per entity per frame. | Accepted |
+| 026 | Performance budgets govern tiers. The required C++ kernels are exactly six; everything else moves only on a measured miss. | Accepted |
+
+## Entities, data, and simulation
+
+| ADR | Decision | State |
+|---|---|---|
+| 004 | Node entities for special units; data-oriented storage for large populations. | Accepted |
+| 016 | Every entity has an `EntityId` (index + generation); no group scans. | Accepted |
+| 018 | Structure-of-arrays in the core. | Provisional (M4 profiling) |
+| 008 | Fixed 30 Hz tick, configurable, interpolated rendering. | Provisional |
+| 010 | Single-threaded staged tick first; jobs only after M4-08 measures a need. | Provisional |
+| 011 | Simulation produces snapshots; presentation renders them. | Accepted |
+| 019 | Snapshots are double-buffered packed arrays per field plus dirty IDs. | Accepted |
+| 020 | Multiplayer out of scope, kept open: serialisable commands, seedable RNG, stable IDs. | Accepted |
+
+## Navigation and movement
+
+| ADR | Decision | State |
+|---|---|---|
+| 005 | Hybrid navigation: A* for individuals, flow fields for groups. | Accepted |
+| 006 | Flow fields when agents share a destination and profile. | Accepted |
+| 017 | Chunked grid is primary for groups and vision; Godot navmesh stays as a backend. | Accepted |
+| 007 | Uniform spatial hash for neighbours, compared with a loose quadtree. | Provisional (M3) |
+
+## Product and workflow
+
+| ADR | Decision | State |
+|---|---|---|
+| 012 | Optional modules with declared inputs, outputs, dependencies, backends. | Accepted |
+| 013 | Editor-first: custom nodes, Resources, signals, `EventChannel`s; debug tools are product. | Accepted |
+| 014 | 2D and 3D from day 0: simulation on a plane, adapters for `Node2D` and `Node3D`. | Accepted |
+| 021 | Tests: GdUnit4 for GDScript and C#, Catch2 for C++. | Accepted |
+| 027 | Pre-release: replace, do not shim. No aliases, legacy flags, or deprecation warnings before `0.1.0`. | Accepted |
+
+## Platform, repository, and release
+
+| ADR | Decision | State |
+|---|---|---|
+| 015 | Pin Godot 4.8-stable .NET with the .NET 10 SDK; one Godot minor at a time. | Accepted |
+| 022 | Desktop (Windows, Linux, macOS) and consoles. No browser or mobile. | Accepted |
+| 023 | SemVer, `0.x` until 1.0; public surface starts at `0.1.0`. | Accepted |
+| 024 | Monorepo, only `godot/` is a Godot project; ships `addons/cohors/` alone. | Accepted |
+| 025 | MIT license; third-party code must be MIT-compatible. | Accepted |
+
+## How decisions connect
+
+```mermaid
+flowchart LR
+  A001[ADR-001 tiers] --> A026[ADR-026 budgets]
+  A001 --> A009[ADR-009 batch API]
+  A002[ADR-002 GDExtension] --> A003[ADR-003 Godot-free core]
+  A004[ADR-004 Node + data entities] --> A016[ADR-016 EntityId]
+  A016 --> A011[ADR-011 sim/render split]
+  A011 --> A019[ADR-019 snapshots]
+  A008[ADR-008 fixed tick] --> A020[ADR-020 multiplayer kept open]
+  A014[ADR-014 2D + 3D] --> A017[ADR-017 grid primary]
+  A005[ADR-005 hybrid nav] --> A006[ADR-006 flow fields]
+  A006 --> A017
+  A024[ADR-024 layout] --> A027[ADR-027 replace, don't shim]
+```

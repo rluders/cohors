@@ -1,0 +1,67 @@
+---
+title: Vision
+description: Grid-based visibility and fog of war per team, batched reveal events, and a minimap driven by IDs.
+---
+
+<Status state="planned" milestone="M5" />
+
+Vision decides what each team can see. Cohors computes it on a **grid**, in batches, for every team at
+once — instead of attaching a reveal node to every unit as the prototype does.
+
+## From viewers to fog
+
+<Flow
+  steps={[
+    { label: 'Viewers', note: 'EntityId, position, sight radius, facing', tone: 'data' },
+    { label: 'IVisionBackend', note: 'C# interim → C++', tone: 'cpp', planned: true },
+    { label: 'Visibility grid', note: 'per team: visible / explored', tone: 'data', planned: true },
+    { label: 'Batched events', note: 'VisionChanged, EntityRevealed, EntityHidden', tone: 'csharp', planned: true },
+    { label: 'Fog + minimap', note: '2D texture, 3D look', tone: 'gdscript', planned: true },
+  ]}
+/>
+
+## Backend (C-15)
+
+- Configured with a grid and a team set; updated with batches of viewer positions and sight radii.
+- **Reuses the `NavigationWorld` geometry** (origin, cell size, chunks) without mutating navigation.
+- Blocked cells stop line of sight; an optional facing cone limits a viewer's view.
+- Tracks **visible** (now) and **explored** (ever seen) separately.
+- Emits batched E-07 events — never one event per unit per frame.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Unexplored
+  Unexplored --> Visible: a friendly viewer sees the cell
+  Visible --> Explored: no viewer sees it any more
+  Explored --> Visible: seen again
+```
+
+| Implementation | Task | Tier |
+|---|---|---|
+| Grid visibility, interim | M5-01 | <Tier tone="csharp" /> |
+| Native port with equivalence tests | M5-02 | <Tier tone="cpp" /> |
+
+## Manager and minimap
+
+<Diagram>
+  <Boundary title="Consumers of the backend" columns={2}>
+    <Box title="VisionManager" tone="gdscript" planned milestone="M5-03">
+      Drives the fog texture and 3D reveal from the backend. Feeds it viewers from the registry —
+      Node units and simulated units alike. No per-unit circle or shape nodes.
+    </Box>
+    <Box title="Minimap" tone="gdscript" planned milestone="M5-04">
+      Draws markers by `EntityId` and team colour, hides enemies outside vision, shows selection. Same
+      logic for 2D and 3D.
+    </Box>
+  </Boundary>
+</Diagram>
+
+## Parity and debugging
+
+M5-05 runs the same grid, viewers, and walls in 2D and 3D and compares the result, and adds an overlay
+that shows explored, visible, hidden, and blocked cells, viewer radii, and facing cones.
+
+## What this replaces
+
+The prototype creates two 2D nodes and one 3D shape per revealing unit and a minimap circle per unit,
+and depends on a `revealed_units` group. M5-03 and M5-04 delete all of it.

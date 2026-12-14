@@ -1,0 +1,165 @@
+---
+title: C4 model
+description: Cohors from the outside in — system context, containers, and the components inside the addon.
+---
+
+The [C4 model](https://c4model.com) describes software at four zoom levels. This page uses the first
+three: **context** (who uses Cohors and what it touches), **containers** (the deployable and runnable
+pieces), and **components** (the modules inside the addon). Code-level detail lives on the system pages.
+
+## Level 1 — System context
+
+Cohors is a Godot addon. A game developer adds it to their project, configures it in the Godot editor,
+and ships it inside their game. Players never see Cohors directly; they play the game.
+
+```mermaid
+C4Context
+  title System context: Cohors
+  Person(dev, "Game developer", "Builds an RTS, MOBA, or tactics game in Godot")
+  Person(player, "Player", "Plays the exported game on desktop or console")
+  System(cohors, "Cohors", "Modular RTS framework: identity, commands, navigation, movement, simulation, vision, gameplay")
+  System_Ext(godot, "Godot 4.8 .NET", "Engine and editor: scenes, rendering, physics, input")
+  System_Ext(dotnet, ".NET 10 SDK", "Builds the C# tier")
+  System_Ext(game, "The developer's game", "Scenes, assets, rules, UI")
+  Rel(dev, godot, "Authors scenes and resources in")
+  Rel(dev, cohors, "Enables modules, configures definitions")
+  Rel(game, cohors, "Uses nodes, resources, events")
+  Rel(cohors, godot, "Runs inside; uses engine services")
+  Rel(godot, dotnet, "Compiles C# with")
+  Rel(player, game, "Plays")
+```
+
+| Element | Responsibility | Not responsible for |
+|---|---|---|
+| **Cohors** | RTS systems: entity identity, command pipeline, navigation, movement, simulation, vision, combat, economy, production | Rendering, physics, audio, input devices, networking, game UI |
+| **Godot 4.8 .NET** | Scene tree, rendering, physics, `NavigationServer2D/3D`, input, editor, export | RTS-specific behaviour |
+| **Your game** | Content, rules on top of the modules, custom modules and events | Re-implementing framework systems |
+
+## Level 2 — Containers
+
+Inside a running game, Cohors is three cooperating code containers plus data assets. The editor plugin
+is a fourth container that only runs inside the Godot editor.
+
+```mermaid
+C4Container
+  title Containers: Cohors inside a game
+  Person(dev, "Game developer")
+  System_Boundary(addon, "addons/cohors (the only shipped folder)") {
+    Container(gd, "Integration layer", "GDScript", "Controllers, input, selection UI, camera, Node entities, spatial adapters")
+    Container(cs, "Gameplay and simulation", "C# assemblies, one per module", "Commands, SimulationWorld, combat, economy, production, squads, formations")
+    Container(native, "Native core", "C++20 + GDExtension", "Grid queries, A*, Dijkstra, flow fields, spatial hash, steering, grid vision")
+    Container(editor, "Editor plugin", "GDScript @tool", "Registers node types, inspectors, validation, debug dock")
+    ContainerDb(res, "Definitions", "Godot Resources (.tres)", "UnitDefinition, NavigationProfile, FormationLayout, EventChannel")
+  }
+  System_Ext(godot, "Godot engine", "SceneTree, rendering, physics, NavigationServer")
+  Rel(dev, editor, "Configures through")
+  Rel(gd, cs, "Signals, Nodes, Resources")
+  Rel(cs, native, "Batched calls with packed arrays")
+  Rel(gd, native, "Batched calls with packed arrays")
+  Rel(gd, res, "Reads")
+  Rel(cs, res, "Reads")
+  Rel(gd, godot, "Uses")
+  Rel(editor, godot, "Extends the editor of")
+```
+
+The same picture as boxes, with delivery status:
+
+<Diagram caption="Dashed boxes are planned. All containers ship inside addons/cohors/.">
+  <Boundary title="addons/cohors/" subtitle="ships to users (ADR-024)" columns={2}>
+    <Box title="Integration layer" tone="gdscript" tech="GDScript">
+      Controllers, input, camera, selection UI, Node entities. Spatial adapters exist today; the rest is
+      prototype being replaced.
+    </Box>
+    <Box title="Editor plugin" tone="gdscript" tech="GDScript @tool">
+      Registers node types from one table (`plugin_types.gd`). Inspectors, validation, and the debug dock
+      come in M7.
+    </Box>
+    <Box title="Gameplay and simulation" tone="csharp" tech="C# per-module assemblies" planned milestone="M1–M6">
+      Commands, `SimulationWorld`, combat, economy, production, squads, formations. The C# project and an
+      interop probe exist.
+    </Box>
+    <Box title="Native core" tone="cpp" tech="C++20 · GDExtension" planned milestone="M2–M5">
+      Godot-free domain library plus a thin adapter. Binaries build into `addons/cohors/bin/`.
+    </Box>
+    <Box title="Definitions" tone="data" tech="Godot Resources" planned milestone="M1+">
+      `UnitDefinition`, `NavigationProfile`, `FormationLayout`, `EventChannel` assets edited in the inspector.
+    </Box>
+  </Boundary>
+  <Boundary title="Godot 4.8 .NET" subtitle="external" columns={4}>
+    <Box title="SceneTree" tone="godot" />
+    <Box title="Rendering" tone="godot" />
+    <Box title="Physics" tone="godot" />
+    <Box title="NavigationServer" tone="godot" />
+  </Boundary>
+</Diagram>
+
+### How the containers talk
+
+| From → to | Mechanism | Rule |
+|---|---|---|
+| GDScript ↔ C# | Nodes, Resources, signals | Never through each other's types, so every API works from both languages |
+| GDScript / C# → C++ | Godot classes exposed by the GDExtension adapter | Packed arrays in and out, one call per batch, never per unit per frame (ADR-009) |
+| Any module → any module | `EventChannel` resources | Modules do not reference each other directly (ADR-012) |
+| Simulation → presentation | `SnapshotBuffer` | Presentation reads the previous buffer while the simulation writes the next (ADR-019) |
+
+## Level 3 — Components of the addon
+
+Each container is cut into **modules**. A module owns one concern, declares its inputs and outputs,
+and can be disabled. The arrows below are data dependencies, not direct calls: most of them travel
+through events or the command queue.
+
+```mermaid
+flowchart TB
+  subgraph core["core — always on"]
+    id["EntityId + EntityRegistry<br/>C-01, C-02"]
+    ev["EventChannel / GameEvent<br/>C-04"]
+    mod["ModuleSpec / ModuleRegistry<br/>C-05"]
+    sp["Spatial adapters<br/>C-03 ✓"]
+    cmd["Command / CommandQueue / Validator<br/>C-06"]
+  end
+  subgraph systems["systems — optional modules"]
+    nav["Navigation<br/>C-07, C-08"]
+    mov["Movement + steering<br/>C-09, C-10"]
+    form["Formations<br/>C-11"]
+    sim["SimulationWorld<br/>C-12, C-13"]
+    pres["Presentation<br/>C-14"]
+    vis["Vision<br/>C-15"]
+  end
+  subgraph gameplay["gameplay — optional modules"]
+    cbt["Combat<br/>C-16"]
+    eco["Economy<br/>C-17"]
+    prod["Production<br/>C-18"]
+    sq["Squads + abilities<br/>C-19"]
+  end
+  cmd --> sim
+  sim --> nav
+  sim --> mov
+  form --> mov
+  nav --> mov
+  sim --> vis
+  sim --> cbt
+  sim --> pres
+  eco --> prod
+  cbt --> sq
+  id -.-> sim
+  ev -.-> gameplay
+  mod -.-> systems
+  sp -.-> pres
+```
+
+Every component is described on its own page:
+
+| Component | Contract IDs | Page |
+|---|---|---|
+| Identity and components | C-01, C-02, C-22 | [Entities and identity](./entities-and-identity) |
+| Events and modules | C-04, C-05 | [Modules and events](./modules-and-events) |
+| Spatial adapters | C-03 | [2D, 3D, and the spatial adapter](./spatial-and-dimensions) |
+| Commands | C-06 | [Commands and selection](./commands-and-selection) |
+| Navigation | C-07, C-08 | [Navigation](../systems/navigation) |
+| Movement, spatial index, formations | C-09, C-10, C-11 | [Movement and formations](../systems/movement) |
+| Simulation, snapshots, presentation | C-12, C-13, C-14 | [Simulation and presentation](../systems/simulation-and-presentation) |
+| Vision | C-15 | [Vision](../systems/vision) |
+| Combat, economy, production, squads | C-16 – C-19 | [Gameplay modules](../systems/gameplay) |
+| Editor modules and registration | C-21 | [Editor workflow](./editor-workflow) |
+
+The full list with status is in the [contract catalog](../reference/contracts).

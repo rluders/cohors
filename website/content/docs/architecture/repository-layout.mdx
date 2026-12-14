@@ -1,0 +1,83 @@
+---
+title: Repository layout
+description: The monorepo, the single shipped folder, and where each kind of code lives.
+---
+
+Cohors is a monorepo, but **only `godot/` is a Godot project** (ADR-024). The framework you add to
+your game is exactly one folder: `godot/addons/cohors/`. Everything else — the website, internal
+docs, native sources, and tooling — sits beside the Godot project so the editor never imports it and
+your game never receives it.
+
+<Diagram caption="Only the highlighted boundary ships. Dashed boxes appear when their task lands.">
+  <Boundary title="cohors/ (repository)" columns={3}>
+    <Boundary title="godot/ — the Godot project" subtitle="development host, not shipped" columns={3}>
+      <Boundary title="addons/cohors/ — the framework" subtitle="the only shipped artifact" columns={3}>
+        <Box title="core/" tone="gdscript">Base types, spatial adapters, input, events, modules</Box>
+        <Box title="entities/" tone="gdscript">Node entities</Box>
+        <Box title="features/<module>/" tone="gdscript">One folder per module, 2D and 3D presentation inside</Box>
+        <Box title="dotnet/<Module>/" tone="csharp">C# sources, one assembly per module</Box>
+        <Box title="editor/ · debug/" tone="gdscript" planned milestone="M2–M7">Editor modules, overlays, debug dock</Box>
+        <Box title="bin/" tone="cpp" planned milestone="M2">Native binaries, built, never committed</Box>
+      </Boundary>
+      <Box title="demo/" tone="game">Feature scenes, 2D and 3D, plus a launcher</Box>
+      <Box title="tests/" tone="neutral">GdUnit4 suites for GDScript and C#</Box>
+      <Box title="benchmarks/" tone="neutral" planned milestone="M0">Harness and workload scenes</Box>
+    </Boundary>
+    <Box title="native/" tone="cpp" planned milestone="M2">`rts_core/` (C++20, no Godot types) and `godot_extension/` (adapter)</Box>
+    <Box title="website/" tone="neutral">This documentation site (Next.js + Fumadocs)</Box>
+    <Box title="docs/ · tools/ · .github/" tone="neutral">Internal plans and ADRs, CI scripts, workflows</Box>
+  </Boundary>
+</Diagram>
+
+## Tree
+
+<Files>
+  <Folder name="cohors" defaultOpen>
+    <Folder name="godot" defaultOpen>
+      <File name="project.godot — pinned to Godot 4.8 .NET" />
+      <File name="RTSFramework.csproj / .sln — C# assembly (net10.0)" />
+      <File name="export_presets.cfg — Windows and Linux presets" />
+      <Folder name="addons" defaultOpen>
+        <Folder name="cohors — the framework (ships)" defaultOpen>
+          <Folder name="core">
+            <Folder name="spatial — ISpatialAdapter, 2D and 3D adapters" />
+          </Folder>
+          <Folder name="entities" />
+          <Folder name="features — camera, combat, command, …" />
+          <Folder name="dotnet/Core — C# interop probe" />
+          <File name="plugin.cfg" />
+          <File name="plugin.gd — editor plugin entry" />
+          <File name="plugin_types.gd — the one list of registered node types" />
+        </Folder>
+        <Folder name="gdUnit4 — test runner (not shipped)" />
+      </Folder>
+      <Folder name="demo — technical feature scenes" />
+      <Folder name="tests — gdscript/ and csharp/" />
+    </Folder>
+    <Folder name="website — this site" />
+    <Folder name="docs — internal planning and decisions" />
+    <Folder name="tools/ci — toolchain, import, test, export scripts" />
+    <Folder name=".github — workflows" />
+  </Folder>
+</Files>
+
+## Where new code goes
+
+| You are adding… | Put it in | Notes |
+|---|---|---|
+| A module's GDScript nodes or resources | `addons/cohors/features/<module>/` | Extend the feature folder; no parallel `components/` or `systems/` trees |
+| A module's C# rules | `addons/cohors/dotnet/<Module>/` | Separate assembly per module so games pull only what they use |
+| Cross-cutting contracts | `addons/cohors/core/` | Identity, events, modules, spatial, input |
+| A native kernel | `native/rts_core/` (+ adapter in `native/godot_extension/`) | Core has no Godot types; binaries land in `addons/cohors/bin/` |
+| A node type visible in *Add Node* | one row in `plugin_types.gd` | Nothing else names registered types |
+| A demo | `demo/<feature>/` with `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos are technical scenes, not a game |
+| A performance workload | `benchmarks/` | Benchmarks are not demos |
+
+## Rules that keep the layout honest
+
+- **Nothing the addon needs at runtime lives outside `addons/cohors/`.** Releases are built from that
+  folder alone.
+- **Directories appear with the task that needs them.** The target tree is a plan, not a scaffold.
+- **Framework, demos, and website version together** — one repository version, starting at `0.1.0`.
+- **Godot paths are relative to `godot/`.** When the docs say `addons/` or `demo/`, they mean
+  `godot/addons/` and `godot/demo/`.

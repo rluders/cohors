@@ -1,0 +1,92 @@
+---
+title: Editor workflow
+description: Configure Cohors from the Godot editor — custom nodes, Resource definitions, event channels, and debug tools.
+---
+
+Cohors is **editor-first** (ADR-013): you wire a game in the editor; code is for extending it, not for
+connecting it. Debug overlays and gizmos are part of the product, not an afterthought.
+
+## What you configure where
+
+<Diagram>
+  <Boundary title="In the Godot editor" columns={2}>
+    <Box title="Custom nodes" tone="gdscript" tech="Add Node dialog">
+      Entities, components, managers, and modules appear with icons and inspector exports.
+    </Box>
+    <Box title="Definitions as Resources" tone="data" tech=".tres assets" planned milestone="M1–M7">
+      `UnitDefinition`, `NavigationProfile`, `FormationLayout`, `AbilityDefinition`, `FactionDefinition`.
+    </Box>
+    <Box title="Event channels" tone="data" tech="EventChannel .tres" planned milestone="M1-04">
+      Drag a channel into two nodes' exports to connect them; no code references.
+    </Box>
+    <Box title="Signals" tone="gdscript" tech="Node dock">
+      Every module documents its signals as output ports and exposes callable inputs.
+    </Box>
+    <Box title="Module registry and inspectors" tone="gdscript" planned milestone="M7-01">
+      Enable modules, pick backends, and see configuration warnings in one place.
+    </Box>
+    <Box title="Debug dock and overlays" tone="gdscript" planned milestone="M2-11, M5-05, M7-02">
+      Grid, costs, flow arrows, paths, neighbours, formation slots, vision, per-system timings.
+    </Box>
+  </Boundary>
+</Diagram>
+
+## Node type registration
+
+<Status state="done" milestone="M0-07" /> The editor plugin registers custom node types from **one table**,
+[`addons/cohors/plugin_types.gd`](https://github.com/rluders/cohors/blob/main/godot/addons/cohors/plugin_types.gd).
+A task that adds a public node type appends one row; nothing else names registered types.
+
+| Row key | Type | Meaning |
+|---|---|---|
+| `name` | String | type name shown in *Add Node* |
+| `base` | String | built-in base class, e.g. `Node3D` |
+| `script` | String | `res://` path of the type's script |
+| `icon` | String | `res://` path of a `Texture2D`, or `""` |
+
+```mermaid
+sequenceDiagram
+  participant E as Godot editor
+  participant P as plugin.gd
+  participant R as PluginTypeRegistrar
+  participant T as plugin_types.gd
+  E->>P: _enter_tree()
+  P->>R: register_all(TYPES, add_custom_type)
+  R->>T: read rows
+  R->>R: validate each row
+  R->>E: add_custom_type(...) for valid rows
+  R-->>P: errors for invalid rows → push_error
+  E->>P: _exit_tree()
+  P->>R: unregister_all(remove_custom_type)
+  Note over R: removes exactly what it registered
+```
+
+The table is **empty today**: prototype types are not registered, and each replacing task (M1–M6) adds
+its own row.
+
+## Validation in the editor
+
+Nodes and resources report problems through `_get_configuration_warnings`, so mistakes show up as
+warning icons in the scene tree instead of runtime surprises. Planned checks include:
+
+- two `EntityRegistry` nodes in one world;
+- a module with a missing dependency or a dependency cycle;
+- duplicate event subscriptions, or emitting on a channel with no listeners;
+- a navigation grid that is out of date with its level geometry.
+
+The same validation runs headless in CI.
+
+## Debug tooling
+
+Debug tools are part of the product and should work on desktop and, where the platform allows, on
+consoles.
+
+| Area | Planned overlays | Milestone |
+|---|---|---|
+| Navigation | grid, chunks, costs, obstacles, integration and direction fields, A* paths, cache hit ratio | M2-11 |
+| Movement | desired vs current velocity, neighbours, avoidance, formation slots, stuck units | M3, M7-02 |
+| Vision | visibility grid, fog, reveal radii, 2D/3D parity | M5-05 |
+| Simulation | per-system timings, tick budget, active and visible units, memory | M7-02 |
+
+A visual graph editor (behaviour or ability graphs) is optional and later; Godot no longer ships
+VisualScript, so it would be a custom `GraphEdit` tool, built only on real demand.

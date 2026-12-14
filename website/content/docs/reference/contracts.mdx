@@ -1,0 +1,84 @@
+---
+title: Contracts
+description: The catalog of framework contracts (C-01 to C-22) — what each one is, which milestone owns it, and whether it exists yet.
+---
+
+A **contract** is a stable seam between parts of the framework: a type, a method set, or a resource
+shape that other code is allowed to depend on. Every planned task names the contracts it creates or
+consumes, so this catalog is the map of the public surface Cohors is building.
+
+<Callout title="Nothing is public before 0.1.0">
+  Contracts can still change until the first tagged release (ADR-027). From `0.1.0`, documented nodes,
+  Resources, signals, `EventChannel`s, and module-registry APIs are the public surface and follow SemVer
+  (ADR-023).
+</Callout>
+
+## Catalog
+
+| ID | Contract | Milestone | Status | Read more |
+|---|---|---|---|---|
+| C-01 | `EntityId` — index + generation, packed in 64 bits | M1 | <Status state="planned" /> | [Entities](../architecture/entities-and-identity) |
+| C-02 | `EntityRegistry` — spawn, despawn, lookup, iterate | M1 | <Status state="planned" /> | [Entities](../architecture/entities-and-identity) |
+| C-03 | `ISpatialAdapter` — sim position, forward, dimension; Node2D and Node3D adapters | M0 | <Status state="done" /> | [2D and 3D](../architecture/spatial-and-dimensions) |
+| C-04 | `EventChannel` and `GameEvent` — typed, editor-wired events | M1 | <Status state="planned" /> | [Modules and events](../architecture/modules-and-events) |
+| C-05 | `ModuleSpec` and `ModuleRegistry` — inputs, outputs, dependencies, backends | M1 | <Status state="planned" /> | [Modules and events](../architecture/modules-and-events) |
+| C-06 | `Command`, `CommandQueue`, `ICommandValidator` | M1 | <Status state="planned" /> | [Commands](../architecture/commands-and-selection) |
+| C-07 | `INavigationBackend` and `NavigationProfile` | M2 | <Status state="planned" /> | [Navigation](../systems/navigation) |
+| C-08 | `NavigationWorld` — chunked grid with cost, elevation, obstacle, revision | M2 | <Status state="planned" /> | [Navigation](../systems/navigation) |
+| C-09 | `IMovementBackend` and steering stages | M3 | <Status state="planned" /> | [Movement](../systems/movement) |
+| C-10 | `ISpatialIndex` — neighbour queries with batch access | M3 | <Status state="planned" /> | [Movement](../systems/movement) |
+| C-11 | `IFormation` and `FormationLayout` | M3 | <Status state="planned" /> | [Movement](../systems/movement) |
+| C-12 | `SimulationWorld` — create units, submit commands, step | M4 | <Status state="planned" /> | [Simulation](../systems/simulation-and-presentation) |
+| C-13 | `SnapshotBuffer` — double-buffered packed arrays + dirty IDs | M4 | <Status state="planned" /> | [Simulation](../systems/simulation-and-presentation) |
+| C-14 | `IPresentationAdapter` — bind `EntityId` to a visual | M4 | <Status state="planned" /> | [Simulation](../systems/simulation-and-presentation) |
+| C-15 | `IVisionBackend` — grid visibility, reveal, fog | M5 | <Status state="planned" /> | [Vision](../systems/vision) |
+| C-16 | `ICombat` and damage model | M6 | <Status state="planned" /> | [Gameplay](../systems/gameplay) |
+| C-17 | `IEconomy` — amounts, gather, collect | M6 | <Status state="planned" /> | [Gameplay](../systems/gameplay) |
+| C-18 | `IProduction` — queues and progress | M6 | <Status state="planned" /> | [Gameplay](../systems/gameplay) |
+| C-19 | `IAbility` and `ISquad` | M6 | <Status state="planned" /> | [Gameplay](../systems/gameplay) |
+| C-20 | `IBenchmarkScenario` and `BenchmarkReport` (JSON) | M0 | <Status state="ready" /> | [Performance budgets](./performance-budgets) |
+| C-21 | `IEditorModule` and plugin registration | M0 / M7 | <Status state="done">Registration done</Status> | [Editor workflow](../architecture/editor-workflow) |
+| C-22 | `IComponent` and typed capability access | M1 | <Status state="planned" /> | [Entities](../architecture/entities-and-identity) |
+
+## Contracts by layer
+
+```mermaid
+flowchart TB
+  subgraph core["Core"]
+    C01[C-01 EntityId] --> C02[C-02 EntityRegistry]
+    C02 --> C22[C-22 Components]
+    C03[C-03 SpatialAdapter]
+    C04[C-04 Events] --> C05[C-05 Modules]
+    C06[C-06 Commands]
+  end
+  subgraph sys["Systems"]
+    C07[C-07 NavBackend] --- C08[C-08 NavigationWorld]
+    C09[C-09 Movement] --- C10[C-10 SpatialIndex]
+    C11[C-11 Formation] --> C09
+    C12[C-12 SimulationWorld] --> C13[C-13 Snapshot] --> C14[C-14 Presentation]
+    C15[C-15 Vision]
+  end
+  subgraph game["Gameplay"]
+    C16[C-16 Combat]
+    C17[C-17 Economy] --> C18[C-18 Production]
+    C19[C-19 Ability / Squad]
+  end
+  subgraph tools["Tooling"]
+    C20[C-20 Benchmark]
+    C21[C-21 Editor modules]
+  end
+  C01 --> C12
+  C06 --> C12
+  C08 --> C15
+  C08 --> C07
+  C12 --> C16
+  C12 --> C18
+```
+
+## Conventions
+
+- **Method sets, not base classes**, where both GDScript and C# must conform — C-03 is the model.
+  Conformance tests check the method set.
+- **Batch access** for anything called at scale: packed arrays in, packed arrays out.
+- **Interfaces only when there is more than one real implementation** or a clear extension need.
+- **IDs, not references.** Contracts that address entities take `EntityId`.

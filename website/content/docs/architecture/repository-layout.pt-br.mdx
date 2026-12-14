@@ -1,0 +1,83 @@
+---
+title: Estrutura do repositório
+description: O monorepo, a única pasta distribuída e onde cada tipo de código vive.
+---
+
+O Cohors é um monorepo, mas **apenas `godot/` é um projeto Godot** (ADR-024). O framework que você
+adiciona ao jogo é exatamente uma pasta: `godot/addons/cohors/`. Todo o resto — site, documentação
+interna, fontes nativas e ferramentas — fica ao lado do projeto Godot, para que o editor nunca o importe
+e seu jogo nunca o receba.
+
+<Diagram caption="Somente o limite destacado é distribuído. Caixas tracejadas aparecem quando a tarefa delas chega.">
+  <Boundary title="cohors/ (repositório)" columns={3}>
+    <Boundary title="godot/ — o projeto Godot" subtitle="ambiente de desenvolvimento, não distribuído" columns={3}>
+      <Boundary title="addons/cohors/ — o framework" subtitle="o único artefato distribuído" columns={3}>
+        <Box title="core/" tone="gdscript">Tipos base, adaptadores espaciais, entrada, eventos, módulos</Box>
+        <Box title="entities/" tone="gdscript">Entidades Node</Box>
+        <Box title="features/<module>/" tone="gdscript">Uma pasta por módulo, com apresentação 2D e 3D dentro</Box>
+        <Box title="dotnet/<Module>/" tone="csharp">Fontes C#, um assembly por módulo</Box>
+        <Box title="editor/ · debug/" tone="gdscript" planned milestone="M2–M7">Módulos de editor, overlays, painel de depuração</Box>
+        <Box title="bin/" tone="cpp" planned milestone="M2">Binários nativos, gerados, nunca versionados</Box>
+      </Boundary>
+      <Box title="demo/" tone="game">Cenas por recurso, 2D e 3D, mais um lançador</Box>
+      <Box title="tests/" tone="neutral">Suítes GdUnit4 para GDScript e C#</Box>
+      <Box title="benchmarks/" tone="neutral" planned milestone="M0">Harness e cenas de carga</Box>
+    </Boundary>
+    <Box title="native/" tone="cpp" planned milestone="M2">`rts_core/` (C++20, sem tipos Godot) e `godot_extension/` (adaptador)</Box>
+    <Box title="website/" tone="neutral">Este site de documentação (Next.js + Fumadocs)</Box>
+    <Box title="docs/ · tools/ · .github/" tone="neutral">Planos internos e ADRs, scripts de CI, workflows</Box>
+  </Boundary>
+</Diagram>
+
+## Árvore
+
+<Files>
+  <Folder name="cohors" defaultOpen>
+    <Folder name="godot" defaultOpen>
+      <File name="project.godot — fixado no Godot 4.8 .NET" />
+      <File name="RTSFramework.csproj / .sln — assembly C# (net10.0)" />
+      <File name="export_presets.cfg — presets Windows e Linux" />
+      <Folder name="addons" defaultOpen>
+        <Folder name="cohors — o framework (distribuído)" defaultOpen>
+          <Folder name="core">
+            <Folder name="spatial — ISpatialAdapter, adaptadores 2D e 3D" />
+          </Folder>
+          <Folder name="entities" />
+          <Folder name="features — camera, combat, command, …" />
+          <Folder name="dotnet/Core — sonda de interoperabilidade C#" />
+          <File name="plugin.cfg" />
+          <File name="plugin.gd — entrada do plugin do editor" />
+          <File name="plugin_types.gd — a única lista de tipos de node registrados" />
+        </Folder>
+        <Folder name="gdUnit4 — executor de testes (não distribuído)" />
+      </Folder>
+      <Folder name="demo — cenas técnicas por recurso" />
+      <Folder name="tests — gdscript/ e csharp/" />
+    </Folder>
+    <Folder name="website — este site" />
+    <Folder name="docs — planejamento e decisões internas" />
+    <Folder name="tools/ci — scripts de toolchain, importação, testes, exportação" />
+    <Folder name=".github — workflows" />
+  </Folder>
+</Files>
+
+## Onde colocar código novo
+
+| Você está adicionando… | Coloque em | Observações |
+|---|---|---|
+| Nodes ou recursos GDScript de um módulo | `addons/cohors/features/<module>/` | Estenda a pasta do recurso; sem árvores paralelas `components/` ou `systems/` |
+| Regras C# de um módulo | `addons/cohors/dotnet/<Module>/` | Um assembly por módulo, para que jogos levem só o que usam |
+| Contratos transversais | `addons/cohors/core/` | Identidade, eventos, módulos, espacial, entrada |
+| Um kernel nativo | `native/rts_core/` (+ adaptador em `native/godot_extension/`) | O núcleo não tem tipos Godot; os binários vão para `addons/cohors/bin/` |
+| Um tipo de node visível em *Adicionar Node* | uma linha em `plugin_types.gd` | Nada mais nomeia tipos registrados |
+| Uma demo | `demo/<feature>/` com `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos são cenas técnicas, não um jogo |
+| Uma carga de desempenho | `benchmarks/` | Benchmarks não são demos |
+
+## Regras que mantêm a estrutura honesta
+
+- **Nada de que o addon precisa em tempo de execução vive fora de `addons/cohors/`.** As versões são
+  geradas apenas a partir dessa pasta.
+- **Diretórios aparecem com a tarefa que precisa deles.** A árvore-alvo é um plano, não um esqueleto.
+- **Framework, demos e site são versionados juntos** — uma versão do repositório, começando em `0.1.0`.
+- **Caminhos Godot são relativos a `godot/`.** Quando a documentação diz `addons/` ou `demo/`, quer dizer
+  `godot/addons/` e `godot/demo/`.

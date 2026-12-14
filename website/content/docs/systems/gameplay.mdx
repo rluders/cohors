@@ -1,0 +1,88 @@
+---
+title: Gameplay modules
+description: Combat, economy, production, squads, and abilities as optional C# modules on top of the simulation.
+---
+
+<Status state="planned" milestone="M6" />
+
+Gameplay modules hold the rules: who can hit whom, how much damage lands, how resources flow, what a
+building produces. They are **optional** — a game can use navigation and movement without any of them —
+and they live in <Tier tone="csharp" />, with thin GDScript nodes for the editor.
+
+<Diagram caption="Every module talks to the others through events and commands.">
+  <Boundary title="Gameplay modules" columns={2}>
+    <Box title="Combat" tone="csharp" tech="C-16" planned milestone="M6-01..03">
+      Damage model, attack, targeting, range, cooldowns, projectiles.
+    </Box>
+    <Box title="Economy" tone="csharp" tech="C-17" planned milestone="M6-04">
+      Resource types, amounts, capacity, collection, deposit, depletion.
+    </Box>
+    <Box title="Production" tone="csharp" tech="C-18" planned milestone="M6-05">
+      Per-building queues, durations, progress on the tick, cancellation.
+    </Box>
+    <Box title="Squads and abilities" tone="csharp" tech="C-19" planned milestone="M6-06">
+      Membership, leader, shared orders; ability definitions, cooldowns, effects.
+    </Box>
+  </Boundary>
+</Diagram>
+
+## Combat
+
+```mermaid
+flowchart LR
+  cmd["Attack command"] --> tgt{"Valid target?<br/>alive · enemy · in range · off cooldown"}
+  tgt -- no --> fail["OrderFailed(reason)"]
+  tgt -- yes --> kind{"Attack kind"}
+  kind -- melee --> dmg["Damage model"]
+  kind -- projectile --> proj["Projectile simulation<br/>instant · travelling · arcing"]
+  proj -- hit --> dmg
+  proj -. follows .-> vis["Projectile presentation<br/>2D / 3D"]
+  dmg --> ev["DamageApplied"]
+  dmg -- "health ≤ 0 (once)" --> dead["EntityDestroyed"]
+```
+
+- **One damage model** owns health, damage, overkill clamp, repair limits, and death — death fires once.
+- Range checks use simulation-plane distance, so they work in 2D and 3D.
+- **Hit resolution is simulation; the visible projectile is presentation.** A projectile node never
+  applies damage.
+- Projectile kinds are data, not new classes.
+
+## Economy and production
+
+<Flow
+  steps={[
+    { label: 'Resource node', note: 'entity with an amount', tone: 'data', planned: true },
+    { label: 'Collect', note: 'ResourceCollected', tone: 'csharp', planned: true },
+    { label: 'Deposit / wallet', tone: 'csharp', planned: true },
+    { label: 'Queue item', note: 'ProductionQueued', tone: 'csharp', planned: true },
+    { label: 'Progress per tick', note: 'ProductionProgress', tone: 'csharp', planned: true },
+    { label: 'Completed', note: 'your game spawns the result', tone: 'game', planned: true },
+  ]}
+/>
+
+- A **resource node** (a gold mine, a tree) is different from a **stockpile or wallet** (what a player owns).
+- Production advances on the simulation tick, not in a node's `_process`.
+- The module reports completion; **your game decides what to spawn** — it never instantiates scenes by
+  itself.
+
+## Squads and abilities
+
+- A squad shares move and attack orders across members and survives the leader's death by rule.
+- An ability is a definition Resource with a cooldown, a target rule, and an effect hook — the extension
+  point for game-specific abilities.
+- The first example ability is built only on public APIs, to prove the extension point.
+
+## Feature demos
+
+| Demo | Shows | Task |
+|---|---|---|
+| Economy | collectors drain a node, a building queues and completes items | M6-07 |
+| Combat | two squads in formation, melee and projectiles, damage, one ability | M6-08 |
+
+Both use a debug overlay, not game UI, and run headless smoke tests in 2D and 3D.
+
+## What this replaces
+
+The prototype `DamageableComponent`, `AttackComponent` family, `CollectableComponent`, `QueueComponent`,
+and `ConstructionManager` are deleted by the tasks above. Their known bugs — a broken range check, a
+typo that stops projectiles from dealing damage — are closed against those tasks, not patched.

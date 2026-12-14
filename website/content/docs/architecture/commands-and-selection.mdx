@@ -1,0 +1,107 @@
+---
+title: Commands and selection
+description: How a click becomes a selection of IDs, then a validated command in an ordered queue, then execution.
+---
+
+<Status state="planned" milestone="M0-10, M1-08, M1-09, M4-06" />
+
+Every change to the game state goes through a **serialisable command**. Input, AI, replays, and tests
+all produce the same `Command` values, and nothing reaches a unit any other way. This is also what keeps
+multiplayer possible later without building it now (ADR-020).
+
+## Pipeline
+
+<Flow
+  steps={[
+    { label: 'Input seam', note: '2D/3D raycast and picking', tone: 'gdscript', planned: true },
+    { label: 'Selection', note: 'ordered set of EntityId', tone: 'gdscript', planned: true },
+    { label: 'Command', note: 'type, team, recipients, target', tone: 'csharp', planned: true },
+    { label: 'Validator', note: 'pure, read-only', tone: 'csharp', planned: true },
+    { label: 'CommandQueue', note: 'per team, ordered', tone: 'csharp', planned: true },
+    { label: 'Dispatch / tick', note: 'recipients by ID', tone: 'csharp', planned: true },
+  ]}
+/>
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor P as Player
+  participant I as Input seam
+  participant S as SelectionManager
+  participant ch as selection channel
+  participant M as CommandManager
+  participant V as ICommandValidator
+  participant Q as CommandQueue
+  participant o as orders channel
+  P->>I: drag box
+  I->>S: entities in box (via registry)
+  S->>S: diff old/new set
+  S-->>ch: SelectionChanged (only on change)
+  P->>I: right-click ground
+  I->>M: target position
+  M->>M: build Command{Move, team, ids, target}
+  M->>V: validate(command, read-only world)
+  alt accepted
+    V-->>M: ok
+    M->>Q: enqueue
+    M-->>o: OrderIssued
+  else rejected
+    V-->>M: reason
+    M-->>o: OrderFailed(reason)
+  end
+  Q->>Q: drain valid in order → resolve IDs → execute
+```
+
+## Selection
+
+- The selection is an **insertion-ordered set of `EntityId`**, not a node array. Order matters for
+  command targeting.
+- Clicks and boxes resolve through the input seam and the registry — not a scan of the `units` group.
+- Team filtering uses entity data, not group membership.
+- Events fire **once per actual change**: `EntitySelected`, `EntityDeselected`, `SelectionChanged`.
+- Stale IDs (a unit died while selected) are dropped safely.
+- From M4, selection queries the simulation's spatial index and snapshots, so a box over 5,000 units
+  stays cheap.
+
+## Command (C-06)
+
+| Field | Meaning |
+|---|---|
+| type | `Move`, `Attack`, `Gather`, `Build`, `Patrol`, `Hold`, `Follow`… — only the types demos use are built first |
+| team | issuing team |
+| recipients | captured `EntityId` list; a command with no recipients is invalid |
+| target | an `EntityId` or a world position |
+| payload | command-specific data |
+| issuer | metadata (player, AI, replay) |
+
+A selection-wide order captures the IDs **at issue time**: if the selection changes before dispatch,
+the order still reaches the units it was given to.
+
+### Built-in validation
+
+The validator is **pure**: it reads a view of the world and never mutates it.
+
+<Steps>
+  <Step>**Ownership** — the issuing team owns every recipient.</Step>
+  <Step>**Liveness** — every recipient and the target entity exist and are alive.</Step>
+  <Step>**Target kind** — the target is valid for the command (you cannot `Gather` from an enemy tank).</Step>
+  <Step>**Bounds** — a target position is inside the map.</Step>
+</Steps>
+
+Games add their own rules by implementing `ICommandValidator`. A rejected command produces
+`OrderFailed` with a reason, never a silent no-op. A full queue is reported, not dropped.
+
+## Where commands execute
+
+| Phase | Executor |
+|---|---|
+| M1-09 | GDScript `CommandManager` dispatches to Node entities by ID |
+| M4-01 | `SimulationWorld.submit_commands()` consumes the queue at the start of each tick |
+| M4-06 | Selection and commands run against snapshots and the spatial index |
+
+The contract is shaped for the C# executor from the start, so the move is internal.
+
+## What this replaces
+
+The prototype raycasts every frame and dispatches through `call_group("team_N_selected", …)`. Both
+are deleted by M1-09, with no compatibility path (ADR-027). See [Prototype status](../prototype-status).

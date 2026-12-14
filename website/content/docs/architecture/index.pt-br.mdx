@@ -1,0 +1,160 @@
+---
+title: Visão geral da arquitetura
+description: O formato do Cohors em uma página — camadas, níveis de linguagem, módulos e como os dados vão da entrada aos pixels.
+---
+
+O Cohors é um framework modular para jogos de estratégia em tempo real no Godot 4.8 .NET. Esta seção
+explica a **arquitetura-alvo** para a qual o projeto está sendo reconstruído e marca cada parte com seu
+estado de entrega, para que você saiba o que já existe e o que está planejado.
+
+<Callout type="warn" title="Pré-lançamento">
+  A maior parte do que está descrito aqui é planejada. Partes que existem na `main` são marcadas{' '}
+  <Status state="done">Implementado</Status>; partes ainda não construídas levam{' '}
+  <Status state="planned" milestone="Mx">Planejado</Status> com o marco que as entrega. O protótipo
+  atual em GDScript está descrito em [Estado do protótipo](../prototype-status) e é substituído, não
+  estendido.
+</Callout>
+
+## A ideia em um parágrafo
+
+O Godot continua fazendo o que faz bem — cenas, renderização, física, entrada, áudio e o editor. O
+Cohors adiciona por cima os sistemas de que um RTS precisa: **identidade, comandos, navegação,
+movimento, simulação, visão e módulos de gameplay**. Cada sistema vive no nível de linguagem mais barato
+que cumpre seu orçamento de desempenho, conversa com os outros por **eventos e IDs** em vez de
+referências diretas e funciona do mesmo jeito em **2D e 3D**.
+
+## Camadas
+
+<LayerStack
+  caption="Cada camada depende apenas das camadas abaixo dela."
+  layers={[
+    {
+      title: 'Seu jogo',
+      tone: 'game',
+      subtitle: 'cenas, unidades, regras, UI, assets',
+      items: ['Definições de unidades e facções', 'Módulos próprios', 'Eventos próprios', 'UI do jogo'],
+    },
+    {
+      title: 'Integração com o jogo',
+      tone: 'gdscript',
+      subtitle: 'GDScript — nível leve',
+      items: ['Controladores', 'Entrada e câmera', 'UI de seleção', 'Entidades Node', 'Plugin do editor', 'Demos'],
+    },
+    {
+      title: 'Sistemas de RTS',
+      tone: 'csharp',
+      subtitle: 'C# — nível médio',
+      items: [
+        'Comandos e validação',
+        'Mundo de simulação',
+        'Combate e alvos',
+        'Economia e produção',
+        'Esquadrões e habilidades',
+        'Formações',
+      ],
+    },
+    {
+      title: 'Núcleo nativo',
+      tone: 'cpp',
+      subtitle: 'C++20 via GDExtension — nível quente',
+      planned: true,
+      items: ['Consultas de grade', 'A* e Dijkstra', 'Campos de fluxo', 'Hash espacial', 'Steering e movimento em lote', 'Visão em grade'],
+    },
+    {
+      title: 'Serviços do Godot',
+      tone: 'godot',
+      subtitle: 'fornecidos pelo Godot 4.8 .NET',
+      items: ['SceneTree e Nodes', 'Renderização', 'Física', 'NavigationServer', 'Entrada', 'Editor'],
+    },
+  ]}
+/>
+
+<Legend tones={['game', 'gdscript', 'csharp', 'cpp', 'godot']} />
+
+As camadas correspondem aos [níveis de linguagem](./language-tiers): o código só passa para um nível
+mais caro quando um orçamento de desempenho medido exige.
+
+## Da entrada aos pixels
+
+Toda ação de gameplay segue o mesmo caminho. A entrada vira um **comando** serializável, a **simulação**
+avança em um tick fixo e a **apresentação** desenha o resultado a partir de um snapshot. Nada na
+simulação lê a árvore de cena.
+
+<Flow
+  steps={[
+    { label: 'Entrada do jogador', note: 'mouse, teclas, IA', tone: 'gdscript' },
+    { label: 'Comando', note: 'tipo, time, IDs, alvo', tone: 'csharp', planned: true },
+    { label: 'Validador', note: 'aceita ou rejeita', tone: 'csharp', planned: true },
+    { label: 'Fila de comandos', note: 'ordenada', tone: 'csharp', planned: true },
+    { label: 'Tick de simulação', note: '30 Hz fixo', tone: 'csharp', planned: true },
+    { label: 'Snapshot', note: 'buffer duplo', tone: 'data', planned: true },
+    { label: 'Apresentação', note: 'Nodes ou MultiMesh', tone: 'godot', planned: true },
+  ]}
+/>
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Jogador / IA
+  participant C as Controlador (GDScript)
+  participant Q as CommandQueue (C#)
+  participant S as SimulationWorld (C#)
+  participant K as Kernels nativos (C++)
+  participant V as Apresentação (Nodes / MultiMesh)
+  P->>C: clique "mover para cá"
+  C->>Q: envia Command{Move, time, ids[], alvo}
+  Note over Q: ICommandValidator aceita ou rejeita
+  loop a cada tick fixo (1/30 s)
+    S->>Q: consome comandos aceitos
+    S->>K: lote: caminhos, campos de fluxo, vizinhos, steering
+    K-->>S: resultados empacotados
+    S->>S: integra movimento, combate, visão
+    S-->>V: publica snapshot (posições, rotações, IDs sujos)
+  end
+  V->>V: interpola e desenha a cada frame
+```
+
+## Seis regras que moldam tudo
+
+<Cards>
+  <Card title="Módulos, não um monólito" href="./modules-and-events">
+    Navegação, movimento, combate, visão, economia… cada um é opcional e declara entradas, saídas,
+    dependências e backends.
+  </Card>
+  <Card title="Tudo tem um EntityId" href="./entities-and-identity">
+    Heróis feitos de Nodes e milhares de soldados simulados compartilham uma identidade (índice + geração).
+  </Card>
+  <Card title="Eventos, não referências" href="./modules-and-events">
+    Módulos conversam por recursos `EventChannel` ligados no inspetor, nunca pelos tipos uns dos outros.
+  </Card>
+  <Card title="Lotes entre níveis" href="./language-tiers">
+    GDScript, C# e C++ trocam arrays empacotados — nunca uma chamada por unidade por frame.
+  </Card>
+  <Card title="Simulação ≠ renderização" href="../systems/simulation-and-presentation">
+    Uma simulação de tick fixo produz snapshots; adaptadores de apresentação os desenham.
+  </Card>
+  <Card title="2D e 3D desde o dia 0" href="./spatial-and-dimensions">
+    A simulação roda em um plano; adaptadores espaciais e de apresentação a mapeiam para `Node2D` ou `Node3D`.
+  </Card>
+</Cards>
+
+## O que ler a seguir
+
+| Se você quer… | Leia |
+|---|---|
+| Ver o sistema de fora para dentro, no estilo C4 | [Modelo C4](./c4-model) |
+| Saber qual pasta guarda o quê e o que é distribuído | [Estrutura do repositório](./repository-layout) |
+| Entender por que um código é GDScript, C# ou C++ | [Níveis de linguagem](./language-tiers) |
+| Escrever código que funcione em 2D e 3D | [2D, 3D e o adaptador espacial](./spatial-and-dimensions) |
+| Endereçar unidades e componentes | [Entidades e identidade](./entities-and-identity) |
+| Conectar módulos sem acoplá-los | [Módulos e eventos](./modules-and-events) |
+| Seguir uma ordem do clique à execução | [Comandos e seleção](./commands-and-selection) |
+| Configurar tudo pelo editor | [Fluxo no editor](./editor-workflow) |
+| Aprofundar em um subsistema | [Navegação](../systems/navigation), [Movimento](../systems/movement), [Simulação](../systems/simulation-and-presentation), [Visão](../systems/vision), [Gameplay](../systems/gameplay) |
+| Consultar um contrato, evento ou decisão | [Contratos](../reference/contracts), [Eventos](../reference/events), [Decisões](../reference/decisions) |
+
+## Meta de escala
+
+O objetivo são cenários experimentais com **5.000–10.000 unidades**, medidos com benchmarks publicados
+em 100, 500, 1k, 2k, 5k e 10k unidades. É uma meta, não uma garantia: os resultados dependem da carga
+por unidade e do hardware. Veja [Orçamentos de desempenho](../reference/performance-budgets).

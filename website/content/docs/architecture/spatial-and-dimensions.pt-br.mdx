@@ -1,0 +1,103 @@
+---
+title: 2D, 3D e o adaptador espacial
+description: Como uma única simulação controla jogos com Node2D e Node3D, e o contrato do adaptador espacial que torna isso possível.
+---
+
+<Status state="done" milestone="M0-08">Implementado</Status> O adaptador espacial é a primeira peça da
+arquitetura-alvo na `main`.
+
+O Cohors suporta 2D e 3D **desde o dia 0** (ADR-014). O truque é que a simulação nunca trabalha em 3D:
+ela trabalha em um **plano 2D com altura opcional**. Adaptadores mapeiam esse plano para o node que o
+jogo usa.
+
+## O plano de simulação
+
+<Diagram caption="As mesmas coordenadas de simulação, duas apresentações.">
+  <Boundary title="Simulação" subtitle="independente de dimensão" columns={1}>
+    <Box title="Posição no plano (x, y) + direção (x, y)" tone="csharp" tech="Vector2">
+      Grades de navegação, grades de visão, o hash espacial e o movimento usam essas coordenadas.
+    </Box>
+  </Boundary>
+  <Boundary title="Adaptadores" columns={2}>
+    <Box title="SpatialAdapter2D" tone="gdscript" tech="host Node2D">
+      Plano ↔ global **(x, y)**. A frente é o eixo **+X** do node; um `Node2D` sempre tem uma frente.
+    </Box>
+    <Box title="SpatialAdapter3D" tone="gdscript" tech="host Node3D">
+      Plano ↔ global **(x, z)**. A altura **y pertence ao host** e nunca é alterada. A frente é **−Z**
+      projetado em XZ; zero quando olha diretamente para cima ou para baixo.
+    </Box>
+  </Boundary>
+</Diagram>
+
+| Simulação | `Node2D` | `Node3D` |
+|---|---|---|
+| `position.x` | `global_position.x` | `global_position.x` |
+| `position.y` | `global_position.y` | `global_position.z` |
+| altura | — | `global_position.y` (mantida) |
+| frente | +X girado por `rotation` | −Z de `global_basis`, projetado em XZ |
+| frente em `apply_transform` | define `rotation` | define só o yaw; pitch e roll mantidos |
+
+## Por que um adaptador
+
+`Node2D` e `Node3D` não compartilham uma classe base de transformação. Código que lê `position` fica
+preso a uma dimensão. Em vez de escrever cada sistema duas vezes, o framework conversa com o host por um
+pequeno conjunto de métodos:
+
+| Método | Significado |
+|---|---|
+| `get_dimension() -> int` | `SpatialDimension.DIM_2D` ou `DIM_3D`, fixo por adaptador |
+| `get_host() -> Node` | o node que o adaptador lê e escreve |
+| `get_sim_position() -> Vector2` | posição global no plano de simulação |
+| `set_sim_position(Vector2)` | move o host; em 3D mantém a altura |
+| `get_forward() -> Vector2` | frente normalizada no plano; `Vector2.ZERO` quando indefinida |
+| `apply_transform(position, forward)` | define a posição e, para uma direção não nula, a frente |
+
+O contrato é um **conjunto de métodos, não uma classe base**, então um tipo C# também pode cumpri-lo.
+`SpatialAdapterContract.missing_methods()` é a verificação de conformidade usada nos testes.
+
+```gdscript
+var adapter := SpatialAdapter3D.new(unit)          # ou SpatialAdapter2D.new(sprite)
+var p := adapter.get_sim_position()                # Vector2 no plano
+adapter.apply_transform(p + Vector2(4, 0), Vector2.RIGHT)
+```
+
+Código-fonte: [`godot/addons/cohors/core/spatial/`](https://github.com/rluders/cohors/tree/main/godot/addons/cohors/core/spatial).
+
+## Quem deve usá-lo
+
+Todo código novo ou substituto do framework que lê ou escreve a posição ou a frente de uma entidade passa
+por um adaptador — nunca por `position`, `global_position`, `rotation` ou um cast para `Node2D`/`Node3D`.
+
+```mermaid
+flowchart LR
+  subgraph users["Consumidores do C-03"]
+    reg["EntityRegistry (M1)"]
+    sel["Seleção + comandos (M1)"]
+    nav["Navegação (M2)"]
+    mov["Movimento (M3)"]
+    sim["Entrega da simulação (M4)"]
+    vis["Visão (M5)"]
+  end
+  users --> c03["ISpatialAdapter (C-03)"]
+  c03 --> a2["SpatialAdapter2D → Node2D"]
+  c03 --> a3["SpatialAdapter3D → Node3D"]
+```
+
+**Fora do escopo do adaptador espacial**, cada um com sua própria interface:
+
+- raycasts e entrada — a interface de entrada ciente de dimensão <Status state="planned" milestone="M0-10">Planejado</Status>;
+- visuais e MultiMesh — adaptadores de apresentação, C-14 <Status state="planned" milestone="M4-04">Planejado</Status>;
+- regras de elevação além de manter a altura do host.
+
+## O que mais é independente de dimensão
+
+| Assunto | 2D | 3D |
+|---|---|---|
+| Grade de navegação | grade 2D | grade 2D + elevação por célula |
+| Backend de navmesh | `NavigationServer2D` | `NavigationServer3D` |
+| Grade de visão | 2D | 2D |
+| Apresentação | `Node2D`, `MultiMeshInstance2D` | `Node3D`, `MultiMeshInstance3D` |
+| Demos | `<feature>_2d.tscn` | `<feature>_3d.tscn` |
+
+Paridade é requisito, não complemento: cada recurso traz uma cena de demo 2D e uma 3D, e o protótipo 3D
+é substituído, não embrulhado.

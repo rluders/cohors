@@ -1,0 +1,50 @@
+---
+title: Events
+description: The catalog of framework events (E-01 to E-10), who emits them, and which are batched.
+---
+
+Events are how modules talk without referencing each other. They travel on
+[`EventChannel` resources](../architecture/modules-and-events) you wire in the inspector.
+
+<Status state="planned" milestone="M1-04" /> The first domain events (E-01 to E-03) land with
+`EventChannel`; the rest arrive with their modules.
+
+## Catalog
+
+| ID | Events | Emitted by | Kind | Milestone |
+|---|---|---|---|---|
+| E-01 | `EntitySpawned`, `EntityDespawned` | identity / registry | domain | M1 |
+| E-02 | `EntitySelected`, `EntityDeselected`, `SelectionChanged` | selection | domain | M1 |
+| E-03 | `OrderIssued`, `OrderCompleted`, `OrderFailed` | commands | domain | M1 |
+| E-04 | `DamageApplied`, `EntityDestroyed` | combat | domain | M6 |
+| E-05 | `ResourceCollected`, `ResourceDepleted` | economy | domain | M6 |
+| E-06 | `ProductionQueued`, `ProductionStarted`, `ProductionProgress`, `ProductionCompleted` | production | domain | M6 |
+| E-07 | `VisionChanged`, `EntityRevealed`, `EntityHidden` | vision | **batched** | M5 |
+| E-08 | `StateChanged` | state machines | node-local signal only | — |
+| E-09 | `SimulationTicked`, `SnapshotReady` | simulation | **batched**, once per tick | M4 |
+| E-10 | `ModuleRegistered`, `ModuleWarning` | module registry | framework | M1 |
+
+## Who listens to what
+
+```mermaid
+flowchart LR
+  sel([selection]) -- E-02 --> cmd([commands])
+  sel -- E-02 --> ui[[your HUD]]
+  cmd -- E-03 --> ui
+  sim([simulation]) -- E-09 --> pres([presentation])
+  sim -- E-09 --> vis([vision])
+  vis -- E-07 --> mini([minimap])
+  cbt([combat]) -- E-04 --> ui
+  cbt -- E-04 --> reg([registry])
+  eco([economy]) -- E-05 --> prod([production])
+  prod -- E-06 --> ui
+  modreg([module registry]) -- E-10 --> editor[[editor]]
+```
+
+## Rules
+
+- **Event names are constants**, never raw strings at call sites.
+- **Fire on change, not per frame.** `SelectionChanged` fires once per actual change.
+- **Batched events carry many IDs.** E-07 and E-09 are never emitted once per entity per frame.
+- **`OrderFailed` always carries a reason.** A rejected command is never a silent no-op.
+- **Custom events** subclass `GameEvent` or `EventChannel`; no framework change needed.

@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "getting-started",
+    "---Arquitetura---",
+    "...architecture",
+    "---Sistemas---",
+    "...systems",
+    "---Referência---",
+    "...reference",
+    "---Projeto---",
+    "roadmap",
+    "demos",
+    "prototype-status",
+    "toolchain"
+  ]
+}

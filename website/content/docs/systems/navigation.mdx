@@ -1,0 +1,127 @@
+---
+title: Navigation
+description: Where to go — backends, the chunked NavigationWorld grid, A*, Dijkstra, flow fields, and their cache.
+---
+
+<Status state="planned" milestone="M2" />
+
+Navigation answers **where to go**. It does not move anything; [movement](./movement) does. There is no
+single algorithm that fits every case, so Cohors treats navigation as a set of strategies behind one
+backend contract (ADR-005).
+
+## Strategies
+
+| Strategy | Use it for | Status |
+|---|---|---|
+| **A\*** | one unit, one destination, one-off queries | M2-06 (C#) → M2-09 (C++) |
+| **Dijkstra** | integration fields, propagation from a destination | M2-06 → M2-09 |
+| **Flow field** | many units sharing a destination and profile | M2-07 → M2-10 |
+| **Godot navmesh** | Node units and small populations | M2-02 |
+| HPA\*, Theta\*, JPS | large maps, any-angle paths, uniform grids | candidates, not scheduled |
+
+```mermaid
+flowchart TD
+  q([Path request]) --> n{"How many units<br/>share the destination?"}
+  n -- "one / few" --> b{"Backend"}
+  b -- grid --> astar["A* over NavigationWorld"]
+  b -- navmesh --> nm["NavigationServer2D/3D"]
+  n -- many --> ff["Flow field<br/>(one build, N samples)"]
+  ff --> cache[("Cache by goal + profile<br/>+ chunk revisions")]
+```
+
+## Navigation levels
+
+<LayerStack
+  layers={[
+    { title: 'Strategic', tone: 'neutral', subtitle: 'routes between regions or chunks', items: ['HPA* or region graph'], planned: true },
+    { title: 'Tactical', tone: 'cpp', subtitle: 'this milestone', items: ['A*', 'Dijkstra', 'Flow field'], planned: true },
+    { title: 'Local', tone: 'csharp', subtitle: 'handled by movement', items: ['Steering', 'Separation', 'Avoidance'], planned: true },
+  ]}
+  caption="Not every level is mandatory in the first release."
+/>
+
+## Backend contract (C-07)
+
+Every implementation — grid, navmesh, native — exposes the same small method set, so a unit does not
+care which one answers. C# implementations derive from a `NavigationBackend : Node` base; GDScript ones
+match the documented method set. Conformance tests run against a fake backend.
+
+A **`NavigationProfile`** Resource describes the agent: dimension, radius, height, max slope, cell size,
+and terrain costs. Profiles such as *Infantry*, *WheeledVehicle*, *Aircraft*, or *Worker* are data, not
+code. Impossible profiles (a radius larger than the cell) raise editor warnings.
+
+## NavigationWorld (C-08)
+
+The **chunked grid** is the primary representation for group navigation and for vision (ADR-017). It is
+2D in both modes; 3D adds elevation as cell data.
+
+<Diagram caption="A NavigationWorld is a grid of chunks. Each chunk carries its own revision.">
+  <Boundary title="NavigationWorld" subtitle="cell size · chunk size · origin" columns={4}>
+    <Box title="chunk (0,0)" tone="data" tech="rev 3" />
+    <Box title="chunk (1,0)" tone="data" tech="rev 1" />
+    <Box title="chunk (2,0)" tone="data" tech="rev 7 — building placed" />
+    <Box title="chunk (3,0)" tone="data" tech="rev 1" />
+    <Boundary title="Per cell" columns={4}>
+      <Box title="traversal cost" />
+      <Box title="elevation" />
+      <Box title="blocked flag" />
+      <Box title="region / flags" />
+    </Boundary>
+  </Boundary>
+</Diagram>
+
+- **Deterministic and serialisable**: versioned header, dimensions, cell size, packed arrays.
+- **Editor bake** (M2-04): a `@tool` action rasterises collision shapes and navmesh triangles into the
+  grid. Baking twice produces the same hash.
+- **Runtime updates** (M2-05): `set_area_blocked` and friends update the overlapped cells and bump
+  **only the affected chunks' revisions**, then emit a signal with the changed chunks. A batch form
+  applies many updates in one call. Updates run on the main thread for now.
+
+## Flow fields
+
+<Flow
+  numbered
+  steps={[
+    { label: 'Cost field', note: 'cell traversal cost', tone: 'data' },
+    { label: 'Integration field', note: 'Dijkstra from the goal', tone: 'cpp', planned: true },
+    { label: 'Direction field', note: 'downhill per cell', tone: 'cpp', planned: true },
+    { label: 'Cache', note: 'goal + profile + chunk revisions', tone: 'csharp', planned: true },
+    { label: 'Batch sample', note: 'N positions → N directions', tone: 'cpp', planned: true },
+  ]}
+/>
+
+One flow-field build plus N samples replaces N individual A\* queries; M2-07 benchmarks exactly that
+trade (ADR-006).
+
+### Cache key and invalidation
+
+```cpp
+struct FlowFieldKey {
+    uint64_t destination_id;
+    uint32_t navigation_profile_id;
+    uint32_t movement_layer_id;
+    uint32_t map_revision;              // global events only: new map, full rebuild
+    uint64_t dependency_fingerprint;    // stable hash of sorted (chunk_id, revision) pairs
+};
+```
+
+A field depends on every chunk it crossed. When a building lands in chunk (2,0), only fields whose
+fingerprint includes chunk (2,0) are invalidated — the rest of the map keeps its cache.
+
+## Debug overlays
+
+M2-11 adds 2D and 3D overlays for cell bounds, blocked cells, cost shading, chunk revisions, flow arrows,
+and a sample path, usable in the editor on a baked grid and at runtime, with a draw budget.
+
+## Delivery
+
+| Task | Delivers | Tier |
+|---|---|---|
+| M2-01 | `INavigationBackend`, `NavigationProfile` | <Tier tone="csharp" /> |
+| M2-02 | Godot navmesh backends, 2D and 3D | <Tier tone="gdscript" /> |
+| M2-03 | `NavigationWorld` grid model | <Tier tone="csharp" /> |
+| M2-04 / M2-05 | Editor bake, runtime per-chunk obstacles | <Tier tone="gdscript" /> |
+| M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> |
+| M2-08 | Native scaffold: CMake, godot-cpp, GDExtension, Catch2 | <Tier tone="cpp" /> |
+| M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> |
+| M2-11 | Debug overlays | <Tier tone="gdscript" /> |

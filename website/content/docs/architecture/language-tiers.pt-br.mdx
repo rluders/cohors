@@ -1,0 +1,117 @@
+---
+title: Níveis de linguagem
+description: Por que o Cohors usa GDScript, C# e C++20, como um sistema recebe seu nível e como os níveis conversam.
+---
+
+O Cohors usa três linguagens de propósito. Cada sistema vive no **nível mais barato que cumpre seu
+orçamento de desempenho**, e os kernels quentes que reconhecidamente dominam o tick de um RTS vão para
+C++ (ADR-001, ADR-026). Você usa todo módulo do mesmo jeito a partir de GDScript ou C#.
+
+<Diagram>
+  <Boundary title="Três níveis" columns={3}>
+    <Box title="Leve" tone="gdscript" tech="GDScript">
+      Por ação do usuário ou por evento. Controladores, entrada, UI de seleção, câmera, plugins de editor,
+      demos, ligação de sinais, componentes simples.
+    </Box>
+    <Box title="Médio" tone="csharp" tech="C# / .NET 10">
+      Por tick sobre agregados, ou regras que se beneficiam de tipagem estática. IA, dano e habilidades,
+      alvos, produção, esquadrões, validação de comandos, economia, formações, a fachada da simulação.
+    </Box>
+    <Box title="Quente" tone="cpp" tech="C++20 · GDExtension" planned milestone="M2–M5">
+      Por entidade a cada tick com 1k+ entidades. Consultas de grade, A*/Dijkstra, campos de fluxo, hash
+      espacial, steering e movimento em lote, visão em grade.
+    </Box>
+  </Boundary>
+</Diagram>
+
+## Como um sistema recebe seu nível
+
+Estime **chamadas por segundo × trabalho por chamada** na escala-alvo e siga a decisão:
+
+```mermaid
+flowchart TD
+  start([Novo sistema]) --> heavy{"Está na lista obrigatória de C++?<br/>grade, A*/Dijkstra, campos de fluxo,<br/>hash espacial, steering, visão em grade"}
+  heavy -- sim --> interim["Escreva uma versão interina em C#<br/>para validar API e modelo de dados"] --> port["Porte para C++ no mesmo marco<br/>+ teste de equivalência + benchmark"] --> cpp[["Nível quente · C++"]]
+  heavy -- não --> tick{"Roda a cada tick sobre grupos,<br/>ou tem regras tipadas complexas?"}
+  tick -- sim --> cs[["Nível médio · C#"]]
+  tick -- não --> gd[["Nível leve · GDScript"]]
+  cs --> measure{"Estouro de orçamento medido<br/>atribuído a este sistema?"}
+  gd --> measure
+  measure -- sim --> promote["Promova um nível<br/>com teste de equivalência"]
+  measure -- "não, e um nível mais barato passa" --> demote["Pode rebaixar"]
+```
+
+<Callout title="A lista de C++ é fechada">
+  O ADR-026 nomeia exatamente seis kernels: consultas de grade/navegação, A* e Dijkstra, campos de fluxo,
+  o hash espacial, steering/desvio com movimento em lote e visão em grade. Todo o resto — inclusive o tick
+  e o armazenamento do `SimulationWorld` — começa em C# e só muda diante de um estouro de orçamento medido
+  (decidido no M4-08).
+</Callout>
+
+### Onde cada kernel começa e termina
+
+| Kernel | Interino em C# | Porte para C++ |
+|---|---|---|
+| A* e Dijkstra | M2-06 | M2-09 |
+| Campos de fluxo | M2-07 | M2-10 |
+| Hash espacial | M3-03 | M3-04 |
+| Steering, desvio, movimento em lote | M3-01 | M3-05 |
+| Visão em grade | M5-01 | M5-02 |
+
+## Cruzando níveis
+
+Toda chamada entre níveis passa pelo marshalling de `Variant` do Godot, então o custo é por chamada, não
+por byte. O Cohors cruza em **lotes**:
+
+<Flow
+  steps={[
+    { label: 'GDScript / C#', note: 'reúne IDs e alvos', tone: 'csharp' },
+    { label: 'PackedArrays', note: 'um buffer por campo', tone: 'data' },
+    { label: 'Adaptador GDExtension', note: 'converte tipos Godot ↔ núcleo', tone: 'cpp', planned: true },
+    { label: 'rts_core', note: 'sem tipos Godot, Vec2/Vec3 próprios', tone: 'cpp', planned: true },
+    { label: 'PackedArrays', note: 'resultados', tone: 'data' },
+  ]}
+  caption="Uma chamada por lote. Nunca uma chamada por unidade por frame (ADR-009)."
+/>
+
+<Tabs items={['Faça', 'Não faça']}>
+  <Tab value="Faça">
+    ```gdscript
+    # uma travessia para o grupo inteiro
+    var paths := navigation.find_paths(starts, goals, profile_id)
+    ```
+  </Tab>
+  <Tab value="Não faça">
+    ```gdscript
+    # N travessias por frame — é isto que a regra de lote proíbe
+    for unit in units:
+        unit.path = navigation.find_path(unit.position, goal)
+    ```
+  </Tab>
+</Tabs>
+
+O código acima é ilustrativo, não uma API final.
+
+## Regras de fronteira
+
+- **C# e GDScript se encontram por Nodes, Resources e sinais** — nunca pelos tipos um do outro. É isso
+  que mantém toda API pública utilizável nas duas linguagens.
+- **O núcleo C++ não tem tipos Godot**, nem mesmo tipos matemáticos (ADR-003). Ele usa `Vec2`/`Vec3` e
+  contêineres próprios; o adaptador GDExtension converte na fronteira e expõe classes Godot, para que C# e
+  GDScript o chamem do mesmo jeito.
+- **Toda migração traz um teste de equivalência e um benchmark de antes/depois.** Comparações usam
+  relatórios registrados, não uma chave de volta ao código antigo (ADR-027).
+
+## Consequências aceitas
+
+| Consequência | Por quê |
+|---|---|
+| Exige a **versão .NET** do Godot | O nível médio é C# |
+| Sem navegador ou mobile | Restrições de .NET e GDExtension; os alvos são desktop e consoles (ADR-022) |
+| Consoles exigem validação por plataforma | A exportação de .NET e GDExtension para console é verificada antes do compromisso (M7-05) |
+| Três toolchains na CI | Exportação Godot, `dotnet build`, CMake + godot-cpp |
+| Um assembly por módulo C# | O jogo leva apenas os módulos que usa |
+
+Hoje: o projeto C# (`RTSFramework.csproj`, `net10.0`) e uma sonda de interoperabilidade existem{' '}
+<Status state="done" milestone="M0-02">Implementado</Status>; o esqueleto nativo chega no{' '}
+<Status state="planned" milestone="M2-08">Planejado</Status>.

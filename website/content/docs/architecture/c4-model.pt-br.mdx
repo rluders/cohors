@@ -1,0 +1,166 @@
+---
+title: Modelo C4
+description: O Cohors de fora para dentro — contexto do sistema, contêineres e os componentes dentro do addon.
+---
+
+O [modelo C4](https://c4model.com) descreve software em quatro níveis de zoom. Esta página usa os três
+primeiros: **contexto** (quem usa o Cohors e com o que ele se relaciona), **contêineres** (as partes
+executáveis e distribuíveis) e **componentes** (os módulos dentro do addon). O detalhe de código fica nas
+páginas de sistemas.
+
+## Nível 1 — Contexto do sistema
+
+O Cohors é um addon do Godot. A pessoa desenvolvedora adiciona o addon ao projeto, configura no editor
+do Godot e o distribui dentro do jogo. Jogadores nunca veem o Cohors diretamente; eles jogam o jogo.
+
+```mermaid
+C4Context
+  title Contexto do sistema: Cohors
+  Person(dev, "Desenvolvedor(a) de jogos", "Cria um RTS, MOBA ou jogo tático no Godot")
+  Person(player, "Jogador(a)", "Joga o jogo exportado no desktop ou console")
+  System(cohors, "Cohors", "Framework modular de RTS: identidade, comandos, navegação, movimento, simulação, visão, gameplay")
+  System_Ext(godot, "Godot 4.8 .NET", "Engine e editor: cenas, renderização, física, entrada")
+  System_Ext(dotnet, ".NET 10 SDK", "Compila o nível C#")
+  System_Ext(game, "O jogo", "Cenas, assets, regras, UI")
+  Rel(dev, godot, "Cria cenas e recursos em")
+  Rel(dev, cohors, "Ativa módulos, configura definições")
+  Rel(game, cohors, "Usa nodes, recursos, eventos")
+  Rel(cohors, godot, "Roda dentro; usa serviços da engine")
+  Rel(godot, dotnet, "Compila C# com")
+  Rel(player, game, "Joga")
+```
+
+| Elemento | Responsabilidade | Não é responsável por |
+|---|---|---|
+| **Cohors** | Sistemas de RTS: identidade de entidades, pipeline de comandos, navegação, movimento, simulação, visão, combate, economia, produção | Renderização, física, áudio, dispositivos de entrada, rede, UI do jogo |
+| **Godot 4.8 .NET** | Árvore de cena, renderização, física, `NavigationServer2D/3D`, entrada, editor, exportação | Comportamento específico de RTS |
+| **Seu jogo** | Conteúdo, regras sobre os módulos, módulos e eventos próprios | Reimplementar sistemas do framework |
+
+## Nível 2 — Contêineres
+
+Dentro de um jogo em execução, o Cohors é formado por três contêineres de código que cooperam, mais
+recursos de dados. O plugin do editor é um quarto contêiner que só roda dentro do editor do Godot.
+
+```mermaid
+C4Container
+  title Contêineres: o Cohors dentro de um jogo
+  Person(dev, "Desenvolvedor(a)")
+  System_Boundary(addon, "addons/cohors (a única pasta distribuída)") {
+    Container(gd, "Camada de integração", "GDScript", "Controladores, entrada, UI de seleção, câmera, entidades Node, adaptadores espaciais")
+    Container(cs, "Gameplay e simulação", "Assemblies C#, um por módulo", "Comandos, SimulationWorld, combate, economia, produção, esquadrões, formações")
+    Container(native, "Núcleo nativo", "C++20 + GDExtension", "Consultas de grade, A*, Dijkstra, campos de fluxo, hash espacial, steering, visão em grade")
+    Container(editor, "Plugin do editor", "GDScript @tool", "Registra tipos de node, inspetores, validação, painel de depuração")
+    ContainerDb(res, "Definições", "Resources do Godot (.tres)", "UnitDefinition, NavigationProfile, FormationLayout, EventChannel")
+  }
+  System_Ext(godot, "Engine Godot", "SceneTree, renderização, física, NavigationServer")
+  Rel(dev, editor, "Configura pelo")
+  Rel(gd, cs, "Sinais, Nodes, Resources")
+  Rel(cs, native, "Chamadas em lote com arrays empacotados")
+  Rel(gd, native, "Chamadas em lote com arrays empacotados")
+  Rel(gd, res, "Lê")
+  Rel(cs, res, "Lê")
+  Rel(gd, godot, "Usa")
+  Rel(editor, godot, "Estende o editor do")
+```
+
+A mesma figura em caixas, com o estado de entrega:
+
+<Diagram caption="Caixas tracejadas são planejadas. Todos os contêineres são distribuídos dentro de addons/cohors/.">
+  <Boundary title="addons/cohors/" subtitle="distribuído aos usuários (ADR-024)" columns={2}>
+    <Box title="Camada de integração" tone="gdscript" tech="GDScript">
+      Controladores, entrada, câmera, UI de seleção, entidades Node. Os adaptadores espaciais já existem;
+      o resto é protótipo em substituição.
+    </Box>
+    <Box title="Plugin do editor" tone="gdscript" tech="GDScript @tool">
+      Registra tipos de node a partir de uma tabela (`plugin_types.gd`). Inspetores, validação e painel de
+      depuração chegam no M7.
+    </Box>
+    <Box title="Gameplay e simulação" tone="csharp" tech="Assemblies C# por módulo" planned milestone="M1–M6">
+      Comandos, `SimulationWorld`, combate, economia, produção, esquadrões, formações. O projeto C# e uma
+      sonda de interoperabilidade já existem.
+    </Box>
+    <Box title="Núcleo nativo" tone="cpp" tech="C++20 · GDExtension" planned milestone="M2–M5">
+      Biblioteca de domínio sem Godot mais um adaptador fino. Os binários são gerados em `addons/cohors/bin/`.
+    </Box>
+    <Box title="Definições" tone="data" tech="Resources do Godot" planned milestone="M1+">
+      `UnitDefinition`, `NavigationProfile`, `FormationLayout`, `EventChannel` editados no inspetor.
+    </Box>
+  </Boundary>
+  <Boundary title="Godot 4.8 .NET" subtitle="externo" columns={4}>
+    <Box title="SceneTree" tone="godot" />
+    <Box title="Renderização" tone="godot" />
+    <Box title="Física" tone="godot" />
+    <Box title="NavigationServer" tone="godot" />
+  </Boundary>
+</Diagram>
+
+### Como os contêineres conversam
+
+| De → para | Mecanismo | Regra |
+|---|---|---|
+| GDScript ↔ C# | Nodes, Resources, sinais | Nunca pelos tipos um do outro, para que toda API funcione nas duas linguagens |
+| GDScript / C# → C++ | Classes Godot expostas pelo adaptador GDExtension | Arrays empacotados na ida e na volta, uma chamada por lote, nunca por unidade por frame (ADR-009) |
+| Qualquer módulo → qualquer módulo | Recursos `EventChannel` | Módulos não se referenciam diretamente (ADR-012) |
+| Simulação → apresentação | `SnapshotBuffer` | A apresentação lê o buffer anterior enquanto a simulação escreve o próximo (ADR-019) |
+
+## Nível 3 — Componentes do addon
+
+Cada contêiner é dividido em **módulos**. Um módulo cuida de um assunto, declara entradas e saídas e
+pode ser desativado. As setas abaixo são dependências de dados, não chamadas diretas: a maioria passa
+por eventos ou pela fila de comandos.
+
+```mermaid
+flowchart TB
+  subgraph core["core — sempre ativo"]
+    id["EntityId + EntityRegistry<br/>C-01, C-02"]
+    ev["EventChannel / GameEvent<br/>C-04"]
+    mod["ModuleSpec / ModuleRegistry<br/>C-05"]
+    sp["Adaptadores espaciais<br/>C-03 ✓"]
+    cmd["Command / CommandQueue / Validator<br/>C-06"]
+  end
+  subgraph systems["sistemas — módulos opcionais"]
+    nav["Navegação<br/>C-07, C-08"]
+    mov["Movimento + steering<br/>C-09, C-10"]
+    form["Formações<br/>C-11"]
+    sim["SimulationWorld<br/>C-12, C-13"]
+    pres["Apresentação<br/>C-14"]
+    vis["Visão<br/>C-15"]
+  end
+  subgraph gameplay["gameplay — módulos opcionais"]
+    cbt["Combate<br/>C-16"]
+    eco["Economia<br/>C-17"]
+    prod["Produção<br/>C-18"]
+    sq["Esquadrões + habilidades<br/>C-19"]
+  end
+  cmd --> sim
+  sim --> nav
+  sim --> mov
+  form --> mov
+  nav --> mov
+  sim --> vis
+  sim --> cbt
+  sim --> pres
+  eco --> prod
+  cbt --> sq
+  id -.-> sim
+  ev -.-> gameplay
+  mod -.-> systems
+  sp -.-> pres
+```
+
+Cada componente é descrito em sua própria página:
+
+| Componente | IDs de contrato | Página |
+|---|---|---|
+| Identidade e componentes | C-01, C-02, C-22 | [Entidades e identidade](./entities-and-identity) |
+| Eventos e módulos | C-04, C-05 | [Módulos e eventos](./modules-and-events) |
+| Adaptadores espaciais | C-03 | [2D, 3D e o adaptador espacial](./spatial-and-dimensions) |
+| Comandos | C-06 | [Comandos e seleção](./commands-and-selection) |
+| Navegação | C-07, C-08 | [Navegação](../systems/navigation) |
+| Movimento, índice espacial, formações | C-09, C-10, C-11 | [Movimento e formações](../systems/movement) |
+| Simulação, snapshots, apresentação | C-12, C-13, C-14 | [Simulação e apresentação](../systems/simulation-and-presentation) |
+| Visão | C-15 | [Visão](../systems/vision) |
+| Combate, economia, produção, esquadrões | C-16 – C-19 | [Módulos de gameplay](../systems/gameplay) |
+| Módulos de editor e registro | C-21 | [Fluxo no editor](./editor-workflow) |
+
+A lista completa com estado está no [catálogo de contratos](../reference/contracts).

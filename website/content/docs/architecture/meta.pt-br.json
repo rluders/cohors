@@ -1,0 +1,14 @@
+{
+  "title": "Arquitetura",
+  "pages": [
+    "index",
+    "c4-model",
+    "repository-layout",
+    "language-tiers",
+    "spatial-and-dimensions",
+    "entities-and-identity",
+    "modules-and-events",
+    "commands-and-selection",
+    "editor-workflow"
+  ]
+}

@@ -1,0 +1,103 @@
+---
+title: 2D, 3D, and the spatial adapter
+description: How one simulation drives both Node2D and Node3D games, and the spatial adapter contract that makes it possible.
+---
+
+<Status state="done" milestone="M0-08" /> The spatial adapter is the first piece of the target
+architecture on `main`.
+
+Cohors supports 2D and 3D **from day 0** (ADR-014). The trick is that the simulation never works in
+3D: it works on a **2D plane with an optional height**. Adapters map that plane to whatever node the
+game uses.
+
+## The simulation plane
+
+<Diagram caption="Same simulation coordinates, two presentations.">
+  <Boundary title="Simulation" subtitle="dimension-agnostic" columns={1}>
+    <Box title="Plane position (x, y) + forward (x, y)" tone="csharp" tech="Vector2">
+      Navigation grids, vision grids, the spatial hash, and movement all use these coordinates.
+    </Box>
+  </Boundary>
+  <Boundary title="Adapters" columns={2}>
+    <Box title="SpatialAdapter2D" tone="gdscript" tech="Node2D host">
+      Plane ↔ global **(x, y)**. Facing is the node's **+X** axis; a `Node2D` always has a facing.
+    </Box>
+    <Box title="SpatialAdapter3D" tone="gdscript" tech="Node3D host">
+      Plane ↔ global **(x, z)**. Height **y belongs to the host** and is never changed. Facing is **−Z**
+      projected on XZ; zero when looking straight up or down.
+    </Box>
+  </Boundary>
+</Diagram>
+
+| Simulation | `Node2D` | `Node3D` |
+|---|---|---|
+| `position.x` | `global_position.x` | `global_position.x` |
+| `position.y` | `global_position.y` | `global_position.z` |
+| height | — | `global_position.y` (kept) |
+| forward | +X rotated by `rotation` | −Z of `global_basis`, projected on XZ |
+| `apply_transform` facing | sets `rotation` | sets yaw only; pitch and roll kept |
+
+## Why an adapter
+
+`Node2D` and `Node3D` share no transform base class. Code that reads `position` is locked to one
+dimension. Instead of writing every system twice, framework code talks to its host through a small
+method set:
+
+| Method | Meaning |
+|---|---|
+| `get_dimension() -> int` | `SpatialDimension.DIM_2D` or `DIM_3D`, fixed per adapter |
+| `get_host() -> Node` | the node the adapter reads and writes |
+| `get_sim_position() -> Vector2` | global position on the simulation plane |
+| `set_sim_position(Vector2)` | moves the host; 3D keeps its height |
+| `get_forward() -> Vector2` | normalized facing on the plane; `Vector2.ZERO` when undefined |
+| `apply_transform(position, forward)` | sets position and, for a non-zero direction, facing |
+
+The contract is a **method set, not a base class**, so a C# type can conform too.
+`SpatialAdapterContract.missing_methods()` is the conformance check used by the tests.
+
+```gdscript
+var adapter := SpatialAdapter3D.new(unit)          # or SpatialAdapter2D.new(sprite)
+var p := adapter.get_sim_position()                # Vector2 on the plane
+adapter.apply_transform(p + Vector2(4, 0), Vector2.RIGHT)
+```
+
+Source: [`godot/addons/cohors/core/spatial/`](https://github.com/rluders/cohors/tree/main/godot/addons/cohors/core/spatial).
+
+## Who must use it
+
+Any new or replacing framework code that reads or writes an entity's position or facing goes through
+an adapter — never through `position`, `global_position`, `rotation`, or a cast to `Node2D`/`Node3D`.
+
+```mermaid
+flowchart LR
+  subgraph users["Consumers of C-03"]
+    reg["EntityRegistry (M1)"]
+    sel["Selection + commands (M1)"]
+    nav["Navigation (M2)"]
+    mov["Movement (M3)"]
+    sim["Simulation hand-off (M4)"]
+    vis["Vision (M5)"]
+  end
+  users --> c03["ISpatialAdapter (C-03)"]
+  c03 --> a2["SpatialAdapter2D → Node2D"]
+  c03 --> a3["SpatialAdapter3D → Node3D"]
+```
+
+**Not covered by the spatial adapter**, each with its own seam:
+
+- raycasts and input — the dimension-aware input seam <Status state="planned" milestone="M0-10" />;
+- visuals and MultiMesh — presentation adapters, C-14 <Status state="planned" milestone="M4-04" />;
+- elevation rules beyond keeping the host's height.
+
+## What else is dimension-agnostic
+
+| Concern | 2D | 3D |
+|---|---|---|
+| Navigation grid | 2D grid | 2D grid + elevation per cell |
+| Navmesh backend | `NavigationServer2D` | `NavigationServer3D` |
+| Vision grid | 2D | 2D |
+| Presentation | `Node2D`, `MultiMeshInstance2D` | `Node3D`, `MultiMeshInstance3D` |
+| Demos | `<feature>_2d.tscn` | `<feature>_3d.tscn` |
+
+Parity is a requirement, not an add-on: every feature ships a 2D and a 3D demo scene, and the
+3D prototype is replaced, not wrapped.

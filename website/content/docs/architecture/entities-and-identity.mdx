@@ -1,0 +1,121 @@
+---
+title: Entities and identity
+description: EntityId, the per-world registry, Node and simulated entities, and typed component access.
+---
+
+<Status state="planned" milestone="M1, M4" /> Identity is the spine of every other system.
+
+Every entity — a hero built from Nodes or one of ten thousand simulated soldiers — has an **`EntityId`**.
+Selection, commands, vision, combat, and the minimap address entities **by ID and by spatial query**,
+never by scanning scene groups or calling `call_group` (ADR-016).
+
+## EntityId (C-01)
+
+An `EntityId` is an **index** into storage plus a **generation** counter, packed into one 64-bit value.
+
+<Diagram caption="Packed EntityId. The generation detects stale references after a slot is reused.">
+  <Boundary title="EntityId — 64 bits" columns={2}>
+    <Box title="generation · 32 bits" tone="data">
+      Bumped every time the slot is reused. `0` is invalid; the first live generation is `1`; wrap skips `0`.
+    </Box>
+    <Box title="index · 32 bits" tone="data">
+      Slot in the registry or simulation storage. `0xFFFFFFFF` is the invalid sentinel.
+    </Box>
+  </Boundary>
+</Diagram>
+
+Why the generation? Without it, a unit that dies and a new unit that takes its slot would have the same
+ID, and an old command or selection would silently target the newcomer.
+
+```mermaid
+sequenceDiagram
+  participant R as EntityRegistry
+  participant A as Archer
+  participant K as Knight
+  A->>R: register
+  R-->>A: id = (index 7, gen 1)
+  A->>R: unregister (died)
+  K->>R: register
+  R-->>K: id = (index 7, gen 2)
+  Note over R: resolve(7, gen 1) → null — a stale ID fails safely
+```
+
+The value is defined identically in GDScript and C# and checked with **shared JSON test vectors** in
+both languages. GDScript integers are signed 64-bit, so a packed ID may print as negative; masking rules
+are explicit and tested.
+
+## EntityRegistry (C-02)
+
+<Flow
+  steps={[
+    { label: 'Entity enters tree', tone: 'gdscript' },
+    { label: 'register()', note: 'returns EntityId', tone: 'gdscript', planned: true },
+    { label: 'Systems resolve(id)', note: 'or iterate live IDs', tone: 'csharp', planned: true },
+    { label: 'Entity exits tree', tone: 'gdscript' },
+    { label: 'unregister(id)', note: 'slot freed, generation bumps on reuse', tone: 'gdscript', planned: true },
+  ]}
+/>
+
+- **One registry per world**, not an autoload. A scene with two registries gets a configuration warning.
+- API: register → `EntityId`, unregister by ID, resolve ID → entity, contains, iterate live IDs, live count.
+- Iteration order is deterministic, so tests and replays are stable.
+- It is identity infrastructure, not a gameplay manager. If it is missing, the entity logs one warning
+  and stays unregistered instead of crashing.
+- In M4 the simulation's storage becomes the **single ID allocator** for both kinds of entity.
+
+## Two kinds of entity
+
+Cohors does not force everything into one model (ADR-004). Choose per entity profile:
+
+<Diagram>
+  <Boundary title="Same EntityId space" columns={2}>
+    <Box title="Node entities" tone="gdscript" tech="Node2D / Node3D + components">
+      Heroes, buildings, special units, anything with complex behaviour or scene integration. Built
+      from child component nodes; position via the [spatial adapter](./spatial-and-dimensions).
+    </Box>
+    <Box title="Simulated entities" tone="csharp" tech="SimulationWorld storage" planned milestone="M4">
+      Large homogeneous populations. Structure-of-arrays storage, fixed tick, drawn from snapshots —
+      often with MultiMesh. No Node per unit.
+    </Box>
+  </Boundary>
+</Diagram>
+
+| | Node entity | Simulated entity |
+|---|---|---|
+| Typical count | tens to hundreds | thousands |
+| Storage | scene tree | SoA arrays in `SimulationWorld` |
+| Behaviour | components, state, scripts | batched systems per tick |
+| Rendering | the node itself | presentation adapter, MultiMesh |
+| Addressed by | `EntityId` | `EntityId` |
+
+Because both share `EntityId`, a box selection can contain a hero and a hundred simulated spearmen,
+and the same `Move` command reaches all of them.
+
+## Typed components (C-22)
+
+Node entities are composed from component nodes (damageable, attack, selectable, collectable…).
+Components are looked up **by type, not by node name**:
+
+```gdscript
+# planned API shape — resolves subclasses too
+var attack := entity.get_component(AttackComponent)   # a MeleeAttackComponent also matches
+if entity.has_component(DamageableComponent):
+    ...
+```
+
+- Renaming a component node never changes the result.
+- A subclass satisfies a query for its base type; when several match, the first in scene order wins.
+- A missing component returns `null` without an error.
+
+This replaces the prototype's `get_node("Components/" + name + "Component")` lookup
+<Status state="planned" milestone="M1-06" />.
+
+## Delivery
+
+| Task | Delivers |
+|---|---|
+| M1-01 | `EntityId` in GDScript and C# with equivalence tests |
+| M1-02 | `EntityRegistry` service |
+| M1-03 | Every `BaseEntity` registers on enter and releases on exit |
+| M1-06 | Typed component access |
+| M4-02 | SoA storage and the single ID allocator |

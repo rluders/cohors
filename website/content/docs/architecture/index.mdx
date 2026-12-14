@@ -1,0 +1,160 @@
+---
+title: Architecture overview
+description: The shape of Cohors in one page — layers, tiers, modules, and how data flows from input to pixels.
+---
+
+Cohors is a modular framework for real-time strategy games in Godot 4.8 .NET. This section explains
+the **target architecture** the project is being rebuilt toward, and marks every part with its
+delivery status so you can tell what exists today from what is planned.
+
+<Callout type="warn" title="Pre-release">
+  Most of what is described here is planned. Parts that exist on `main` are marked{' '}
+  <Status state="done" />; parts that are not built yet carry <Status state="planned" milestone="Mx" />{' '}
+  with the milestone that delivers them. The current GDScript prototype is described in{' '}
+  [Prototype status](../prototype-status) and is replaced, not extended.
+</Callout>
+
+## The idea in one paragraph
+
+Godot keeps doing what it does well — scenes, rendering, physics, input, audio, and the editor. Cohors
+adds the systems an RTS needs on top: **identity, commands, navigation, movement, simulation, vision,
+and gameplay modules**. Each system lives in the cheapest language tier that meets its performance
+budget, talks to other systems through **events and IDs** rather than direct references, and works the
+same way in **2D and 3D**.
+
+## Layers
+
+<LayerStack
+  caption="Each layer only depends on the layers below it."
+  layers={[
+    {
+      title: 'Your game',
+      tone: 'game',
+      subtitle: 'scenes, units, rules, UI, assets',
+      items: ['Unit and faction definitions', 'Custom modules', 'Custom events', 'Game UI'],
+    },
+    {
+      title: 'Game integration',
+      tone: 'gdscript',
+      subtitle: 'GDScript — light tier',
+      items: ['Controllers', 'Input and camera', 'Selection UI', 'Node entities', 'Editor plugin', 'Demos'],
+    },
+    {
+      title: 'RTS systems',
+      tone: 'csharp',
+      subtitle: 'C# — medium tier',
+      items: [
+        'Commands and validation',
+        'Simulation world',
+        'Combat and targeting',
+        'Economy and production',
+        'Squads and abilities',
+        'Formations',
+      ],
+    },
+    {
+      title: 'Native core',
+      tone: 'cpp',
+      subtitle: 'C++20 via GDExtension — hot tier',
+      planned: true,
+      items: ['Grid queries', 'A* and Dijkstra', 'Flow fields', 'Spatial hash', 'Steering and batch movement', 'Grid vision'],
+    },
+    {
+      title: 'Godot engine services',
+      tone: 'godot',
+      subtitle: 'provided by Godot 4.8 .NET',
+      items: ['SceneTree and Nodes', 'Rendering', 'Physics', 'NavigationServer', 'Input', 'Editor'],
+    },
+  ]}
+/>
+
+<Legend tones={['game', 'gdscript', 'csharp', 'cpp', 'godot']} />
+
+The layers map to the [language tiers](./language-tiers): code moves to a more expensive tier only when
+a measured performance budget says it must.
+
+## From input to pixels
+
+Every gameplay action follows the same path. Input becomes a serialisable **command**, the **simulation**
+advances on a fixed tick, and **presentation** draws the result from a snapshot. Nothing in the
+simulation reads the scene tree.
+
+<Flow
+  steps={[
+    { label: 'Player input', note: 'mouse, keys, AI', tone: 'gdscript' },
+    { label: 'Command', note: 'type, team, IDs, target', tone: 'csharp', planned: true },
+    { label: 'Validator', note: 'accept or reject', tone: 'csharp', planned: true },
+    { label: 'Command queue', note: 'ordered', tone: 'csharp', planned: true },
+    { label: 'Simulation tick', note: 'fixed 30 Hz', tone: 'csharp', planned: true },
+    { label: 'Snapshot', note: 'double-buffered', tone: 'data', planned: true },
+    { label: 'Presentation', note: 'Nodes or MultiMesh', tone: 'godot', planned: true },
+  ]}
+/>
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as Player / AI
+  participant C as Controller (GDScript)
+  participant Q as CommandQueue (C#)
+  participant S as SimulationWorld (C#)
+  participant K as Native kernels (C++)
+  participant V as Presentation (Nodes / MultiMesh)
+  P->>C: click "move here"
+  C->>Q: submit Command{Move, team, ids[], target}
+  Note over Q: ICommandValidator accepts or rejects
+  loop every fixed tick (1/30 s)
+    S->>Q: drain accepted commands
+    S->>K: batch: paths, flow fields, neighbours, steering
+    K-->>S: packed results
+    S->>S: integrate movement, combat, vision
+    S-->>V: publish snapshot (positions, rotations, dirty IDs)
+  end
+  V->>V: interpolate and draw every frame
+```
+
+## Six rules that shape everything
+
+<Cards>
+  <Card title="Modules, not a monolith" href="./modules-and-events">
+    Navigation, movement, combat, vision, economy… each is optional and declares its inputs, outputs,
+    dependencies, and backends.
+  </Card>
+  <Card title="Everything has an EntityId" href="./entities-and-identity">
+    Node heroes and thousands of simulated soldiers share one identity (index + generation).
+  </Card>
+  <Card title="Events, not references" href="./modules-and-events">
+    Modules talk through `EventChannel` resources wired in the inspector, never through each other's
+    types.
+  </Card>
+  <Card title="Batch across tiers" href="./language-tiers">
+    GDScript, C#, and C++ exchange packed arrays — never one call per unit per frame.
+  </Card>
+  <Card title="Simulation ≠ rendering" href="../systems/simulation-and-presentation">
+    A fixed-tick simulation produces snapshots; presentation adapters draw them.
+  </Card>
+  <Card title="2D and 3D from day 0" href="./spatial-and-dimensions">
+    Simulation runs on a plane; spatial and presentation adapters map it to `Node2D` or `Node3D`.
+  </Card>
+</Cards>
+
+## Where to read next
+
+| If you want to… | Read |
+|---|---|
+| See the system from the outside in, C4 style | [C4 model](./c4-model) |
+| Know which folder holds what, and what ships | [Repository layout](./repository-layout) |
+| Understand why some code is GDScript, C#, or C++ | [Language tiers](./language-tiers) |
+| Write code that works in 2D and 3D | [2D, 3D, and the spatial adapter](./spatial-and-dimensions) |
+| Address units and components | [Entities and identity](./entities-and-identity) |
+| Connect modules without coupling them | [Modules and events](./modules-and-events) |
+| Follow an order from click to execution | [Commands and selection](./commands-and-selection) |
+| Configure everything from the editor | [Editor workflow](./editor-workflow) |
+| Dive into a subsystem | [Navigation](../systems/navigation), [Movement](../systems/movement), [Simulation](../systems/simulation-and-presentation), [Vision](../systems/vision), [Gameplay](../systems/gameplay) |
+| Look up a contract, event, or decision | [Contracts](../reference/contracts), [Events](../reference/events), [Decisions](../reference/decisions) |
+
+## Scale target
+
+The goal is experimental scenarios with **5,000–10,000 units**, measured with published benchmarks at
+100, 500, 1k, 2k, 5k, and 10k units. It is a target, not a guarantee: results depend on your per-unit
+workload and hardware. See [Performance budgets](../reference/performance-budgets).

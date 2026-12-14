@@ -1,0 +1,103 @@
+---
+title: Movement and formations
+description: How to get there — the steering pipeline, the spatial hash, crowd movement, and formation slots.
+---
+
+<Status state="planned" milestone="M3" />
+
+Movement answers **how to get there**. It takes a navigation result and turns it into velocity and
+position, while keeping units apart, out of walls, and in formation.
+
+## Separation of responsibilities
+
+| Concern | Owner |
+|---|---|
+| Where to go | [Navigation](./navigation) |
+| Relative positions in a group | Formation |
+| Desired velocity | Steering stages |
+| Local conflicts with neighbours | Avoidance |
+| Integrating motion | Movement integration — **exactly one system** |
+| State | Simulation |
+| Visuals | [Presentation](./simulation-and-presentation) |
+
+## The pipeline (C-09)
+
+<Flow
+  steps={[
+    { label: 'Navigation result', note: 'path or flow direction', tone: 'cpp' },
+    { label: 'Formation', note: 'slot offset', tone: 'csharp' },
+    { label: 'Seek / Arrive', note: 'toward target', tone: 'csharp' },
+    { label: 'Separation', note: 'neighbours', tone: 'cpp' },
+    { label: 'Avoidance', note: 'obstacles', tone: 'cpp' },
+    { label: 'Integration', note: 'velocity → position', tone: 'cpp' },
+    { label: 'Simulation state', tone: 'data' },
+  ]}
+  caption="Each stage is a pure function: no Node, no SceneTree, no physics calls."
+/>
+
+Stages are independent and composable. Their configuration — weights, radii, max speed, acceleration,
+arrival tolerance — is data. Because they are pure, each stage is unit-tested on fixed inputs, and the
+neighbour-heavy ones can move to C++ without changing the others.
+
+| Stage | Tier | Native port |
+|---|---|---|
+| Seek, Arrive | <Tier tone="csharp" /> | stays C# |
+| Separation, avoidance, crowd | <Tier tone="csharp" /> interim | M3-05 <Tier tone="cpp" /> |
+| Batch integration | <Tier tone="csharp" /> interim | M3-05 <Tier tone="cpp" /> |
+
+Alignment, cohesion, formation steering, and flow following are candidates added only when a real
+scenario needs them. RVO/ORCA is evaluated on cost and visual quality, not applied to every unit.
+
+## Spatial index (C-10)
+
+Naive neighbour search compares every unit with every other unit — 10,000 units means 50 million pairs.
+A **uniform spatial hash** buckets units by cell, so a query only checks nearby cells (ADR-007).
+
+<Diagram caption="A radius query visits only the cells it overlaps.">
+  <Boundary title="Spatial hash — batch API" columns={3}>
+    <Box title="insert / update / remove" tone="cpp">Packed IDs and positions in; one call per batch.</Box>
+    <Box title="radius query" tone="cpp">Packed IDs out, with a documented max result count.</Box>
+    <Box title="batch query" tone="cpp">Many queries resolved in one call; deterministic ordering.</Box>
+  </Boundary>
+</Diagram>
+
+The hash is checked against a loose quadtree on clustered distributions in the M3 benchmarks, since
+ADR-007 is provisional.
+
+## Formations (C-11)
+
+<Steps>
+  <Step>
+    **Author a layout.** A `FormationLayout` Resource sets kind (line, grid, wedge, circle), spacing, and
+    ranks in the inspector, with 2D and 3D previews and warnings for impossible values.
+  </Step>
+  <Step>
+    **Assign slots.** A group order takes the selected `EntityId`s, the layout, an anchor, and a facing,
+    and assigns units to slots deterministically, greedy by distance.
+  </Step>
+  <Step>
+    **Issue orders.** Assignment emits one move order per unit **through the command queue**; it never
+    moves entities directly.
+  </Step>
+</Steps>
+
+```mermaid
+flowchart LR
+  sel["Selected IDs"] --> assign["Slot assignment<br/>(greedy by distance)"]
+  layout[("FormationLayout.tres")] --> assign
+  anchor["Anchor + facing"] --> assign
+  assign --> q["CommandQueue<br/>one Move per unit"]
+  q --> sim["Movement pipeline"]
+```
+
+## Removing the prototype path
+
+The prototype drives every unit with its own `NavigationAgent3D`, and a demo `MoveState` competes with
+`UnitEntity` to move it. M3-02 moves units onto the C# pipeline; M3-08 deletes the agent nodes and
+reduces the state machine to bookkeeping. Godot navmesh stays available as a navigation **backend**,
+queried directly through `NavigationServer2D/3D`.
+
+## Crowd target
+
+M3-09 is the milestone exit: **1,000 units through a choke point** in 2D and 3D, inside the frozen
+budgets, using the native spatial index and steering, starting from a formation order.

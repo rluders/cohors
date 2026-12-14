@@ -1,0 +1,83 @@
+---
+title: Toolchain and quality
+description: The pinned engine and SDK, how CI proves every change, and how tests are organised across GDScript, C#, and C++.
+---
+
+Every change to Cohors is proven on a **pinned toolchain** in CI. This page explains the toolchain, the
+quality gates, and how they grow as the native tier and benchmarks arrive.
+
+## Pinned toolchain
+
+| Tool | Version | Why |
+|---|---|---|
+| Godot | **4.8-stable .NET** | editor and export templates, checksum-verified (ADR-015) |
+| .NET SDK | 10.0.x | Godot 4.8 requires .NET 10 |
+| GdUnit4 | 6.2.3 | GDScript tests, vendored, never shipped |
+| GdUnit4Net | adapter 3.2.0 + api 5.1.0-rc7 | C# tests under `dotnet test` |
+| C++ toolchain | C++20, CMake, godot-cpp, Catch2 | <Status state="planned" milestone="M2-08" /> |
+
+Only one Godot minor version is supported at a time, because godot-cpp is tied to it.
+
+## CI pipeline
+
+<Flow
+  steps={[
+    { label: 'Install toolchain', note: 'SHA-verified, cached', tone: 'neutral' },
+    { label: 'dotnet build', tone: 'csharp' },
+    { label: 'Headless import', note: 'fails on any ERROR line', tone: 'godot' },
+    { label: 'Tests', note: 'GdUnit4 + GdUnit4Net', tone: 'gdscript' },
+    { label: 'Export', note: 'Windows + Linux', tone: 'godot' },
+    { label: 'Artifacts', note: 'builds + test reports', tone: 'neutral' },
+  ]}
+  caption="Runs on every pull request and every push to main."
+/>
+
+```mermaid
+flowchart LR
+  pr([Pull request]) --> godot["godot-ci.yml<br/>build · import · test · export"]
+  pr --> site["website build<br/>typecheck · build"]
+  main([Push to main]) --> godot
+  main --> pages["website-pages.yml<br/>deploy to GitHub Pages"]
+  godot -.->|"planned: M2-08"| native["native job<br/>CMake · Catch2 · load extension"]
+  godot -.->|"planned: M0-05, M0.5-04"| bench["benchmark smoke<br/>performance gate"]
+```
+
+## Test layers
+
+<LayerStack
+  layers={[
+    { title: 'Demo smoke tests', tone: 'game', subtitle: 'every feature scene boots headless in 2D and 3D', items: ['demo/<feature>/'], planned: true },
+    { title: 'Integration tests', tone: 'gdscript', subtitle: 'GdUnit4 — scenes, nodes, editor plugin', items: ['tests/gdscript/test_*.gd'] },
+    { title: 'Managed tests', tone: 'csharp', subtitle: 'GdUnit4Net — pure logic runs without the engine', items: ['tests/csharp/*Test.cs'] },
+    { title: 'Native tests', tone: 'cpp', subtitle: 'Catch2 on the Godot-free core', items: ['native/rts_core/tests/'], planned: true },
+    { title: 'Equivalence + benchmarks', tone: 'data', subtitle: 'every tier port proves same results and reports before/after', items: ['shared JSON vectors', 'benchmarks/'], planned: true },
+  ]}
+/>
+
+Tests travel with the change: bug fixes ship a regression test, and tier migrations ship an equivalence
+test and a benchmark.
+
+## How work is delivered
+
+The backlog is 72 small tasks across milestones M0 to M7. Each follows the same shape:
+
+<Steps>
+  <Step>**One task = one issue = one pull request**, one observable behaviour, ~300 changed lines at most.</Step>
+  <Step>**Refinement** before code: contracts, measurements, and open questions settled on the issue.</Step>
+  <Step>**Replace, do not shim**: the PR deletes the prototype code, scenes, and docs it replaces (ADR-027).</Step>
+  <Step>**Docs and demos move with the code**: the same PR updates these pages and the 2D/3D demos.</Step>
+  <Step>**Green after every merge**: build, import, tests, and demo boot all pass on `main`.</Step>
+</Steps>
+
+## Run it locally
+
+```sh
+# Pinned toolchain (Linux x86_64); prints GODOT and DOTNET_ROOT
+tools/ci/setup-toolchain.sh
+
+dotnet build godot/RTSFramework.csproj
+tools/ci/godot-import.sh godot
+tools/ci/run-tests.sh godot
+```
+
+For this website: `npm ci && npm run typecheck && npm run build` from `website/`.

@@ -1,0 +1,112 @@
+---
+title: Modules and events
+description: How optional modules declare their inputs and outputs, and how EventChannel resources connect them without coupling.
+---
+
+<Status state="planned" milestone="M1-04, M1-05" />
+
+Cohors is a set of **optional modules**. A strategy game with base building needs economy and
+production; a MOBA needs abilities and lanes but no harvesting. Each game enables only what it uses,
+and third parties can ship their own modules as separate addons (ADR-012).
+
+## Anatomy of a module
+
+Every module publishes a `ModuleSpec` (C-05): a declarative description the registry validates.
+
+<Diagram caption="A module's ports. Nothing else about it is visible to other modules.">
+  <Boundary title="ModuleSpec — e.g. Vision" columns={4}>
+    <Box title="Inputs" tone="neutral">Commands and events it consumes — `EntitySpawned`, `SimulationTicked`</Box>
+    <Box title="Outputs" tone="neutral">Signals and events it emits — `VisionChanged`, `EntityRevealed`</Box>
+    <Box title="Dependencies" tone="neutral">Modules it requires — navigation grid, identity</Box>
+    <Box title="Backends" tone="neutral">Swappable implementations — C# grid, native grid</Box>
+  </Boundary>
+</Diagram>
+
+A spec also carries a stable ID, a display name, an enabled flag, and an optional configuration
+Resource.
+
+## ModuleRegistry
+
+The registry is **declarative**: it validates a configuration, it does not locate services or decide
+start order by registration order.
+
+```mermaid
+flowchart LR
+  spec["ModuleSpec added"] --> dup{"Duplicate ID?"}
+  dup -- yes --> w1["ModuleWarning: duplicate"]
+  dup -- no --> deps{"All dependencies<br/>present?"}
+  deps -- no --> w2["ModuleWarning: missing &lt;id&gt; required by &lt;id&gt;"]
+  deps -- yes --> cyc{"Dependency cycle?"}
+  cyc -- yes --> w3["ModuleWarning: cycle (reported once)"]
+  cyc -- no --> ok["ModuleRegistered"]
+```
+
+Warnings appear in the editor (configuration warnings) and in a headless validation run that returns a
+non-zero result in CI. The editor dock that lists modules arrives in M7-01.
+
+## Events instead of references
+
+Modules never call each other. They talk through **`EventChannel` Resources** (C-04): assets that any
+node can emit to or listen on, wired in the inspector.
+
+```mermaid
+flowchart LR
+  sel["Selection module"] -- emit --> ch[("selection.tres<br/>EventChannel")]
+  ch -- signal --> hud["Your HUD"]
+  ch -- signal --> cmd["Command module"]
+  ch -- signal --> audio["Your audio cue"]
+```
+
+The selection module does not know the HUD exists. You can add a listener — a portrait panel, a sound,
+an analytics hook — without touching framework code.
+
+### GameEvent envelope
+
+| Field | Purpose |
+|---|---|
+| name | constant, e.g. `SelectionChanged` — never a raw string at call sites |
+| subject | `EntityId` the event is about |
+| secondary | optional second `EntityId` (attacker, target) |
+| position / target | world position or target value |
+| payload | small dictionary for extra data |
+
+Typed subclasses can be added later without breaking the base envelope. Users create **custom events**
+by subclassing `GameEvent` or `EventChannel` — no framework change needed.
+
+### Delivery rules
+
+- **One channel per domain** (selection, orders, combat…). There is no global event bus.
+- **Synchronous** delivery for now; no cross-thread ordering guarantees.
+- Channels do not retain freed Nodes; the target is validated before emitting.
+- Duplicate subscriptions and emits with no subscribers raise validation warnings.
+- **High-volume data is batched.** `SimulationTicked`, `SnapshotReady`, and vision events carry many
+  IDs per emit. Nothing emits one signal per unit per frame.
+
+## Domain events vs simulation events
+
+<Diagram>
+  <Boundary title="Two kinds of event" columns={2}>
+    <Box title="Gameplay events" tone="csharp" tech="per occurrence">
+      `EntitySpawned`, `OrderCompleted`, `DamageApplied`, `ProductionCompleted`. Rare, meaningful,
+      good for UI and audio.
+    </Box>
+    <Box title="Simulation events" tone="data" tech="batched per tick">
+      `SimulationTicked`, `SnapshotReady`, `VisionChanged`. Carry packed lists of IDs; consumers read
+      the batch, not one signal per unit.
+    </Box>
+  </Boundary>
+</Diagram>
+
+The complete list is in the [event catalog](../reference/events).
+
+## Extensibility test
+
+The module boundaries are judged by whether these styles can be built as modules on the same core.
+They are design references for mechanics only; Cohors ships no content from them.
+
+| Style | Needs beyond the core |
+|---|---|
+| Company of Heroes–like | squads, cover, suppression, directional armour, territory |
+| Command & Conquer–like | base building, harvesting, production queues, large armies |
+| MOBA–like | one hero per player, abilities with cooldowns, lanes and creep waves |
+| Dawn of War–like | squads with leaders, morale, melee sync, mixed scale |

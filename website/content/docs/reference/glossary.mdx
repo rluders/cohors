@@ -1,0 +1,34 @@
+---
+title: Glossary
+description: Terms used across the Cohors documentation.
+---
+
+| Term | Meaning |
+|---|---|
+| **Adapter (spatial)** | Object that maps the simulation plane to a `Node2D` or `Node3D` host. See [C-03](../architecture/spatial-and-dimensions). |
+| **Adapter (presentation)** | Object that binds an `EntityId` to a visual and updates it from snapshots (C-14). |
+| **Adapter (GDExtension)** | The thin C++ layer that exposes the Godot-free core as Godot classes. |
+| **Backend** | Swappable implementation of a module contract — e.g. grid, navmesh, or native navigation. |
+| **Batch** | One call that carries many entities' data in packed arrays. The only way to cross tiers. |
+| **Chunk** | Fixed-size block of grid cells with its own revision, used for local invalidation. |
+| **Command** | Serialisable order: type, team, recipient IDs, target, payload (C-06). |
+| **Contract** | Stable seam other code may depend on, numbered C-01…C-22. See [Contracts](./contracts). |
+| **Dirty IDs** | Entities whose snapshot data changed this tick. |
+| **EntityId** | Index + generation packed in 64 bits; identifies every entity (C-01). |
+| **Equivalence test** | Test proving a ported implementation (e.g. C# → C++) returns the same results. |
+| **EventChannel** | Resource that carries `GameEvent`s between modules without references (C-04). |
+| **Flow field** | Per-cell direction toward a goal, shared by many units (ADR-006). |
+| **Generation** | Counter bumped when an `EntityId` slot is reused; detects stale IDs. |
+| **Hot / medium / light tier** | C++20 / C# / GDScript. See [Language tiers](../architecture/language-tiers). |
+| **Integration field** | Accumulated cost to a goal per cell, computed with Dijkstra. |
+| **Interim** | First C# implementation of a required C++ kernel, used to validate API and data model. |
+| **Module** | Optional unit of functionality with a `ModuleSpec` declaring inputs, outputs, dependencies, backends (C-05). |
+| **NavigationProfile** | Resource describing an agent's size, slope, and terrain costs. |
+| **NavigationWorld** | The chunked navigation grid (C-08). |
+| **Presentation** | Everything that draws: Nodes, MultiMesh, effects. Never owns game state. |
+| **Simulation plane** | The 2D coordinate space every system computes in; 3D adds height. |
+| **SimulationWorld** | Fixed-tick facade owning entity storage and stages (C-12). |
+| **Snapshot** | Double-buffered packed arrays the simulation publishes each tick (C-13). |
+| **SoA** | Structure of arrays: one array per field instead of one object per entity. |
+| **Spatial hash** | Uniform grid of buckets for fast neighbour queries (C-10). |
+| **Tick** | One fixed simulation step, 1/30 s by default. |
