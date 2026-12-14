@@ -1,0 +1,42 @@
+# Spatial adapter (C-03)
+
+`Node2D` and `Node3D` share no transform base class, so framework code that reads `position` or
+`global_position` is tied to one dimension. The spatial adapter (`ISpatialAdapter`, C-03, M0-08)
+gives every host node the same calling code.
+
+## Contract
+
+The contract is a method set, documented and checked in
+[`spatial_adapter_contract.gd`](../godot/addons/cohors/core/spatial/spatial_adapter_contract.gd). It is
+not a base class, so a C# implementation can conform too; `SpatialAdapterContract.missing_methods()`
+and `tests/gdscript/test_spatial_adapter.gd` are the conformance check.
+
+| Method | Meaning |
+|---|---|
+| `get_dimension() -> int` | `SpatialDimension.DIM_2D` or `DIM_3D`, fixed per adapter |
+| `get_host() -> Node` | the node the adapter reads and writes |
+| `get_sim_position() -> Vector2` | global position on the simulation plane |
+| `set_sim_position(Vector2)` | moves the host; 3D keeps its height |
+| `get_forward() -> Vector2` | normalized facing on the plane; `Vector2.ZERO` when undefined |
+| `apply_transform(position, forward)` | sets position and, for a non-zero direction, facing |
+
+Plane mapping: `Node2D` → global (x, y), facing its +X axis. `Node3D` → global (x, z), facing −Z
+projected onto XZ (undefined, so zero, when it looks straight up or down); its height (y) is never
+changed by the adapter.
+
+Implementations: `SpatialAdapter2D` and `SpatialAdapter3D` in `godot/addons/cohors/core/spatial/`.
+
+## Who must use it
+
+Any **new or replacing** framework code that reads or writes an entity's simulation position or
+facing goes through an adapter, never through `position`, `global_position`, `rotation`, or a cast to
+`Node2D`/`Node3D`:
+
+- entity identity and registry (M1-01..M1-03) when they record positions;
+- selection and commands (M1-08, M1-09), vision (M5), navigation and movement (M2, M3);
+- the simulation hand-off to presentation (M4), which uses the adapter on the Node side.
+
+Not covered: raycasts and input (M0-10 adds its own dimension-aware seam), visuals and MultiMesh
+(presentation adapters, C-14, M4-04), and height/elevation rules beyond keeping the host's value.
+
+Existing prototype scripts are not forced to adopt it; the tasks that replace them do (ADR-027).

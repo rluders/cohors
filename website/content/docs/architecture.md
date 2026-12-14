@@ -40,7 +40,9 @@ batched; nothing emits one signal per unit per frame.
 ## 2D and 3D
 
 The simulation works on a 2D plane with optional height. Spatial and presentation adapters connect it
-to `Node2D` or `Node3D`, so the same gameplay code drives a 2D or a 3D game. Every feature ships with a
+to `Node2D` or `Node3D`, so the same gameplay code drives a 2D or a 3D game. The spatial adapter
+(`SpatialAdapter2D`, `SpatialAdapter3D`) is the first of them: positions and facing are read and written
+on the simulation plane, and a 3D node keeps its own height. Every feature ships with a
 2D and a 3D demo scene.
 
 ## Three language tiers

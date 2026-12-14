@@ -17,6 +17,7 @@ cohors/
 │   ├── export_presets.cfg        # Windows and Linux presets; exports go to godot/build/
 │   ├── addons/cohors/            # framework addon (GDScript prototype, being replaced) — ships
 │   │   ├── core/                 # base component/manager, RTSController, Raycaster and Signals autoloads
+│   │   │   └── spatial/          # ISpatialAdapter (C-03): 2D and 3D adapters (M0-08)
 │   │   ├── entities/             # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
 │   │   ├── features/             # camera, combat, command, construction, resource,
 │   │   │                         # selection, state_machine, vision

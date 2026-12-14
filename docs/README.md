@@ -7,6 +7,9 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Users | What is Cohors, how do I run it, what works today? | `website/content/docs/` (published at <https://rluders.github.io/cohors/>) |
 | Users | Which prototype parts exist and what replaces them? | `website/content/docs/prototype-status.md` |
 | Contributors | How is the repository laid out? | [STRUCTURE.md](STRUCTURE.md) |
+| Contributors | How does CI work and how do I reproduce it? | [ci.md](ci.md) |
+| Contributors | How do I run and write tests? | [testing.md](testing.md) |
+| Contributors | How does framework code read positions in 2D and 3D? | [spatial.md](spatial.md) |
 | Contributors | Which runtime warnings and signal wiring does the prototype have today? | [runtime-baseline.md](runtime-baseline.md) |
 | Contributors | What did we decide and why? | [planning/plan/08-architecture-decisions.md](planning/plan/08-architecture-decisions.md) |
 | Contributors | What do we build, in which order, and what is blocked? | [planning/execution/SEQUENCE.md](planning/execution/SEQUENCE.md) |

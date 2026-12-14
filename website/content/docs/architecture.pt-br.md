@@ -41,7 +41,9 @@ de alto volume são enviados em lote; nada emite um sinal por unidade por quadro
 ## 2D e 3D
 
 A simulação trabalha em um plano 2D com altura opcional. Adaptadores espaciais e de apresentação a
-ligam a `Node2D` ou `Node3D`, então o mesmo código de jogo funciona em 2D ou 3D. Cada recurso tem uma
+ligam a `Node2D` ou `Node3D`, então o mesmo código de jogo funciona em 2D ou 3D. O adaptador espacial
+(`SpatialAdapter2D`, `SpatialAdapter3D`) é o primeiro deles: posição e direção são lidas e escritas no
+plano da simulação, e um nó 3D mantém a própria altura. Cada recurso tem uma
 cena de demonstração 2D e uma 3D.
 
 ## Três camadas de linguagem
