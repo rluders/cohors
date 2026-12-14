@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build, import, and export
+    name: Build, test, and export
     runs-on: ubuntu-24.04
     env:
       TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
@@ -54,9 +54,46 @@ jobs:
       - name: Import project headless
         run: tools/ci/godot-import.sh godot
 
-      - name: Check C# interop
+      - name: Run GDScript and C# tests
+        run: tools/ci/run-tests.sh godot
+
+      - name: Publish test summary
+        if: always()
         run: |
-          "$GODOT" --headless --path godot --script res://tests/gdscript/interop_probe_check.gd
+          {
+            echo "## Test results"
+            echo
+            if [ -f godot/reports/report_1/results.xml ]; then
+              python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          r = ET.parse("godot/reports/report_1/results.xml").getroot()
+          print(f"- GDScript (GdUnit4): {r.get('tests')} tests, {r.get('failures')} failures, {r.get('errors', '0')} errors")
+          PY
+            else
+              echo "- GDScript (GdUnit4): no report"
+            fi
+            trx=$(ls godot/TestResults/*.trx 2>/dev/null | head -n 1)
+            if [ -n "$trx" ]; then
+              python3 - "$trx" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          c = ET.parse(sys.argv[1]).getroot().find("t:ResultSummary/t:Counters", ns)
+          print(f"- C# (GdUnit4Net): {c.get('total')} tests, {c.get('failed')} failed, {c.get('passed')} passed")
+          PY
+            else
+              echo "- C# (GdUnit4Net): no report"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            godot/reports/
+            godot/TestResults/
+          if-no-files-found: warn
 
       - name: Export Linux
         run: tools/ci/godot-export.sh Linux build/linux/game.x86_64 godot

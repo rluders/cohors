@@ -24,11 +24,12 @@ cohors/
 │   │   ├── plugin.cfg
 │   │   └── plugin.gd             # registration currently commented out (M0-07)
 │   ├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
-│   ├── tests/gdscript/           # headless interop check (GdUnit4 from M0-04)
+│   ├── addons/gdUnit4/           # GDScript test runner 6.2.3 (M0-04) — test dependency, not shipped
+│   ├── tests/{gdscript,csharp}/  # GdUnit4 and GdUnit4Net smoke suites (M0-04); see docs/testing.md
 │   └── script_templates/
 ├── website/                      # Next.js + Fumadocs site; published docs in content/docs/
 ├── docs/                         # internal docs: this file, ci.md, README.md (map), planning/
-├── tools/ci/                     # toolchain setup, headless import, and export scripts (M0-03)
+├── tools/ci/                     # toolchain setup, import, test, and export scripts (M0-03, M0-04)
 ├── .agents/skills/               # repeatable agent procedures
 └── .github/                      # workflows (godot-ci.yml, website-pages.yml), instructions
 ```
@@ -82,7 +83,7 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 | Change area | Checks |
 |---|---|
 | `website/**` | npm ci, typecheck, build |
-| `godot/**`, `tools/ci/**` | .NET build, headless import, desktop exports (M0-03, see [ci.md](ci.md)); tests and demo boot from M0-04 |
+| `godot/**`, `tools/ci/**` | .NET build, headless import, GDScript and C# tests, desktop exports (see [ci.md](ci.md), [testing.md](testing.md)); demo boot from M0-11 |
 | `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
 | `godot/benchmarks/**` | benchmark smoke run (from M0-05) |
 | shared root files, `docs/**` | all checks whose inputs changed; link check once added |

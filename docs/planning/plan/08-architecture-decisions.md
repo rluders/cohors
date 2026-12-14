@@ -90,6 +90,7 @@ Double-buffered packed arrays per field (positions, rotations, states, and so on
 
 ## ADR-021 — Testing (Accepted, delegated)
 **GdUnit4** for GDScript and C#. It supports both languages and runs headless in CI. **Catch2** for the C++ core. Check that GdUnit4 supports 4.8 in M0.
+Verified in M0-04 on Godot 4.8-stable .NET: GdUnit4 **6.2.3** (vendored addon) for GDScript; GdUnit4Net `gdUnit4.test.adapter` **3.2.0** with `gdUnit4.api` **5.1.0-rc7** (pre-release; the first line that targets `net10.0`) under `dotnet test` for C#. See `docs/testing.md`.
 
 ## ADR-022 — Platforms and distribution (Accepted, revised)
 Targets are desktop (Windows, Linux, macOS) and consoles. Browser and mobile are explicitly out of scope. Desktop is the primary development and CI target; console support depends on Godot's console export path and on per-console .NET/GDExtension support, which must be validated before a console is committed. Prebuilt GDExtension binaries ship per supported platform; console packaging follows the engine and vendor path.

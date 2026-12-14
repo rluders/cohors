@@ -12,9 +12,10 @@ the listed tasks · **External** waiting on something outside the repository (se
 - Done: M0-01 (engine pinned to Godot 4.8 .NET, PR #124), M0-06 (this documentation
   consolidation), M0-02 (`RTSFramework.csproj`, `net10.0`, C# interop probe), and M0-03 (CI on the
   pinned toolchain: .NET build, headless import, Windows and Linux exports; see `docs/ci.md`), and
-  M0-12 (the Godot project lives in `godot/`, the addon is `addons/cohors/`; ADR-024 amended).
-- **Ready: M0-04** (test runner) and **M0-05** (benchmark harness). Everything else is downstream of
-  the M0 test-runner spine (M0-04).
+  M0-12 (the Godot project lives in `godot/`, the addon is `addons/cohors/`; ADR-024 amended), and
+  M0-04 (GdUnit4 6.2.3 for GDScript and GdUnit4Net for C#, run in CI; see `docs/testing.md`).
+- **Ready: M0-05** (benchmark harness), **M0-07** (plugin type registration), and **M0-08** (spatial
+  adapter); M0-08 → M0-09 → M0-11 → M0-10 is the M0 dimension track.
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -56,10 +57,10 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 3 | **M0-02** Add the C# project and an interop probe | #53 | M0-01 | Done |
 | 4 | **M0-03** Make CI build .NET, import headless, and export desktop | #54 | M0-02 | Done |
 | 4a | **M0-12** Split the monorepo: Godot project into `godot/`, addon renamed to `addons/cohors/` | #133 | M0-03 | Done |
-| 5 | **M0-04** Add GdUnit4 for GDScript and C# with smoke tests | #55 | M0-03 | Ready |
+| 5 | **M0-04** Add GdUnit4 for GDScript and C# with smoke tests | #55 | M0-03 | Done |
 | 6 | **M0-05** Add the benchmark harness skeleton | #56 | M0-03 | Ready |
-| 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Blocked |
-| 8 | **M0-08** Add the spatial adapter contract with 2D and 3D implementations | #59 | M0-04 | Blocked |
+| 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Ready |
+| 8 | **M0-08** Add the spatial adapter contract with 2D and 3D implementations | #59 | M0-04 | Ready |
 | 9 | **M0-09** Add the 2D demo skeleton | #60 | M0-08 | Blocked |
 | 10 | **M0-11** Reorganize the demo into feature scenes and a launcher | new | M0-04, M0-09 | Blocked |
 | 11 | **M0-10** Add the dimension-aware input and raycast seam | #61 | M0-08, M0-11 | Blocked |
@@ -396,8 +397,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03,M0_12 done;
-  class M0_04,M0_05 ready;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04 done;
+  class M0_05,M0_07,M0_08 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

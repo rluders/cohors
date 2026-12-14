@@ -39,8 +39,8 @@ production, squads, and abilities — for Godot 4.8 .NET:
 
 ## Status
 
-Milestone **M0 (foundation)** is in progress: the engine is pinned to Godot 4.8 .NET and the C# project
-builds; CI and tests are next. The ordered task list, current status, and blocked items are in
+Milestone **M0 (foundation)** is in progress: the engine is pinned to Godot 4.8 .NET, the C# project
+builds, and CI runs GDScript and C# tests and exports desktop builds. The ordered task list, current status, and blocked items are in
 [`docs/planning/execution/SEQUENCE.md`](docs/planning/execution/SEQUENCE.md). Milestones are on
 [GitHub](https://github.com/rluders/cohors/milestones).
 
@@ -51,10 +51,11 @@ open `godot/project.godot` and run the project:
 
 ```sh
 dotnet build godot/RTSFramework.csproj                                               # net10.0
-godot --headless --path godot --script res://tests/gdscript/interop_probe_check.gd   # C# interop check
+GODOT=$(command -v godot) tools/ci/run-tests.sh godot                               # GDScript + C# tests
 ```
 
-CI and the full local reproduction are described in [`docs/ci.md`](docs/ci.md).
+Tests are described in [`docs/testing.md`](docs/testing.md); CI and the full local reproduction in
+[`docs/ci.md`](docs/ci.md).
 
 Today it opens the prototype 3D scene; see
 [Prototype status](https://rluders.github.io/cohors/en/docs/prototype-status) for what it contains and

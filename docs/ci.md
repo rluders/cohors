@@ -1,7 +1,7 @@
 # Continuous integration
 
 CI proves that a clean checkout builds the C# assembly, imports the Godot project (`godot/`, ADR-024)
-headless, runs the C# interop check, and exports the Windows and Linux desktop presets on the pinned
+headless, runs the GDScript and C# test suites, and exports the Windows and Linux desktop presets on the pinned
 toolchain (ADR-015). It runs on every pull request to
 `main` and on every push to `main`.
 
@@ -9,14 +9,15 @@ toolchain (ADR-015). It runs on every pull request to
 
 | File | Role |
 |---|---|
-| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → headless import → interop check → export Linux and Windows → upload `build-Linux` and `build-Windows` artifacts. |
+| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → headless import → tests (GdUnit4 and GdUnit4Net) → test summary and `test-reports` artifact → export Linux and Windows → upload `build-Linux` and `build-Windows` artifacts. |
 | [`tools/ci/setup-toolchain.sh`](../tools/ci/setup-toolchain.sh) | Downloads and installs the Godot 4.8-stable .NET editor, its .NET export templates, and the .NET SDK 10.0.405. Every archive is checked against a pinned SHA-256 (Godot, from ADR-015) or SHA-512 (.NET, from Microsoft's release metadata) on every run, cached or not. |
 | [`tools/ci/godot-import.sh`](../tools/ci/godot-import.sh) | Runs `godot --headless --import` and fails on a non-zero exit code or on any `ERROR:`, `SCRIPT ERROR:`, or `USER ERROR:` line. |
+| [`tools/ci/run-tests.sh`](../tools/ci/run-tests.sh) | Builds Debug, runs the GDScript suites (GdUnit4) and the C# suites (GdUnit4Net via `dotnet test`), and fails if either fails. See [testing.md](testing.md). |
 | [`tools/ci/godot-export.sh`](../tools/ci/godot-export.sh) | Exports one preset and fails on a non-zero exit code or any error line. Godot can exit 0 when the .NET part of an export fails (for example without `RTSFramework.sln`), so the log is checked. |
 | [`.github/workflows/website-pages.yml`](../.github/workflows/website-pages.yml) | Builds and deploys the documentation website (separate from the Godot gate). |
 
 The job fails when the toolchain checksum does not match, when `dotnet build` fails, when the import
-or an export reports an error, or when an export does not produce its binary, `.pck`, and .NET data
+or an export reports an error, when a test fails, or when an export does not produce its binary, `.pck`, and .NET data
 folder.
 
 **Caching.** The downloaded archives are cached under a key built from the engine version, the
@@ -37,7 +38,7 @@ export DOTNET_ROOT=~/.local/cohors-toolchain/dotnet PATH=~/.local/cohors-toolcha
 
 dotnet build godot/RTSFramework.csproj
 tools/ci/godot-import.sh godot
-"$GODOT" --headless --path godot --script res://tests/gdscript/interop_probe_check.gd
+tools/ci/run-tests.sh godot
 tools/ci/godot-export.sh Linux build/linux/game.x86_64 godot      # writes godot/build/linux/
 tools/ci/godot-export.sh Windows build/windows/game.exe godot
 ```
@@ -48,5 +49,5 @@ import should leave them unchanged; if one changes, check why before committing 
 
 ## Not covered yet
 
-Tests (M0-04), benchmarks (M0-05), the performance gate (M0.5-04), macOS, consoles, code signing, and
+Benchmarks (M0-05), the performance gate (M0.5-04), macOS, consoles, code signing, and
 release tagging.
