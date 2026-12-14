@@ -7,25 +7,25 @@ func _enter_tree() -> void:
 	#add_custom_type(
 		#"CollectableComponent",
 		#"Node3D",
-		#preload("res://addons/rts_framework/components/collectable_component.gd"),
+		#preload("res://addons/rts_framework/features/resource/collectable_component.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"DamageableComponent",
 		#"Node3D",
-		#preload("res://addons/rts_framework/components/damageable_component.gd"),
+		#preload("res://addons/rts_framework/features/combat/damageable_component.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"QueueComponent",
 		#"Node3D",
-		#preload("res://addons/rts_framework/components/queue_component.gd"),
+		#preload("res://addons/rts_framework/features/construction/queue_component.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"SelectableComponent",
 		#"Node3D",
-		#preload("res://addons/rts_framework/components/selectable_component.gd"),
+		#preload("res://addons/rts_framework/features/selection/selectable_component.gd"),
 		#null
 	#)
 	#
@@ -33,13 +33,13 @@ func _enter_tree() -> void:
 	#add_custom_type(
 		#"CameraController",
 		#"Node3D",
-		#preload("res://addons/rts_framework/core/camera_controller.gd"),
+		#preload("res://addons/rts_framework/features/camera/camera_controller.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"ConstructionManager",
 		#"Node",
-		#preload("res://addons/rts_framework/core/construction_manager.gd"),
+		#preload("res://addons/rts_framework/features/construction/construction_manager.gd"),
 		#null
 	#)
 	#add_custom_type(
@@ -85,13 +85,13 @@ func _enter_tree() -> void:
 	#add_custom_type(
 		#"CommandManager",
 		#"Node3D",
-		#preload("res://addons/rts_framework/managers/command_manager.gd"),
+		#preload("res://addons/rts_framework/features/command/command_manager.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"SelectionManager",
 		#"Node3D",
-		#preload("res://addons/rts_framework/managers/selection_manager.gd"),
+		#preload("res://addons/rts_framework/features/selection/selection_manager.gd"),
 		#null
 	#)
 	#
@@ -99,13 +99,13 @@ func _enter_tree() -> void:
 	#add_custom_type(
 		#"State",
 		#"Node",
-		#preload("res://addons/rts_framework/states/state.gd"),
+		#preload("res://addons/rts_framework/features/state_machine/state.gd"),
 		#null
 	#)
 	#add_custom_type(
 		#"StateMachine",
 		#"Node",
-		#preload("res://addons/rts_framework/states/state_machine.gd"),
+		#preload("res://addons/rts_framework/features/state_machine/state_machine.gd"),
 		#null
 	#)
 
