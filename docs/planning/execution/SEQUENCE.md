@@ -23,8 +23,9 @@ the listed tasks · **External** waiting on something outside the repository (se
   - M0-09: 2D sandbox `demo/sandbox/sandbox_2d.tscn` (unit placed through the spatial adapter).
   - M0-11: demo launcher (`demo/launcher.tscn`, main scene) built from `demo_catalog.tres`; shared demo
     content in `demo/common/`; every catalog scene boots headless in the tests.
-- **Ready: M0-10** (dimension-aware input and raycast seam), the last M0 task, and **M0.5-01**
-  (reference workloads).
+  - M0-10: picking seam (`Picking.for_viewport`, 2D and 3D services, `PickingProfile` masks); the
+    `Raycaster` autoload is gone. **M0 is complete.**
+- **Ready: M0.5-01** (reference workloads); the M0.5 baseline chain follows (M0.5-01 → M0.5-04).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -72,7 +73,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 8 | **M0-08** Add the spatial adapter contract with 2D and 3D implementations | #59 | M0-04 | Done |
 | 9 | **M0-09** Add the 2D demo skeleton | #60 | M0-08 | Done |
 | 10 | **M0-11** Reorganize the demo into feature scenes and a launcher | #139 | M0-04, M0-09 | Done |
-| 11 | **M0-10** Add the dimension-aware input and raycast seam | #61 | M0-08, M0-11 | Ready |
+| 11 | **M0-10** Add the dimension-aware input and raycast seam | #61 | M0-08, M0-11 | Done |
 
 ### M0.5
 
@@ -406,8 +407,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11 done;
-  class M0_10,M0_5_01 ready;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10 done;
+  class M0_5_01 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

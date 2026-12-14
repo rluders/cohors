@@ -3,7 +3,6 @@ extends RTSController
 signal focus_on_position(position: Vector3)
 
 func _ready() -> void:
-	Raycaster.camera = get_viewport().get_camera_3d()
 	connect_events()
 
 func connect_events() -> void:

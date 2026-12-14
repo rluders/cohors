@@ -10,7 +10,6 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Prototype part | Location | Known issues | Replaced by |
 |---|---|---|---|
 | Editor plugin | `plugin.gd` | registers no types | M0-07 |
-| `Raycaster` autoload | `core/raycaster.gd` | 3D only, hardcoded collision masks | M0-10 |
 | `Signals` autoload | `core/signals.gd` | empty | M1-11 |
 | `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | connects `units_selected`/`command_issued`, which are never emitted; the demo subclass skips `super._ready()` | M1-11 |
 | Entities | `entities/*.gd` | no stable identity; components found by node name | M1-03, M1-06 |

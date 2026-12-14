@@ -24,7 +24,7 @@ Legend: [x] verified · [~] partly verified · [ ] open (owner task in parenthes
 
 - [x] Layout is `addons/cohors/{core,entities,features}`; features: camera, combat, command, construction, resource, selection, state_machine, vision.
 - [x] Plugin registration is commented out; the plugin is a no-op (M0-07).
-- [x] `Raycaster` and `Signals` autoloads; `Signals` is empty (M0-10, M1-11).
+- [x] `Raycaster` and `Signals` autoloads; `Signals` is empty (M0-10, M1-11). `Raycaster` was removed in M0-10 (picking seam).
 - [x] Movement: one `NavigationAgent3D` per unit driven from `_physics_process`, plus the demo `MoveState` writing movement (M3-02, M3-08).
 - [x] Commands: per-frame raycast and `call_group("team_N_selected", ...)` dispatch (M1-09).
 - [x] Selection: `units` group scan with screen projection (M1-08, M4-06).

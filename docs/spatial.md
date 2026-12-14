@@ -36,7 +36,25 @@ facing goes through an adapter, never through `position`, `global_position`, `ro
 - selection and commands (M1-08, M1-09), vision (M5), navigation and movement (M2, M3);
 - the simulation hand-off to presentation (M4), which uses the adapter on the Node side.
 
-Not covered: raycasts and input (M0-10 adds its own dimension-aware seam), visuals and MultiMesh
+Not covered: visuals and MultiMesh
 (presentation adapters, C-14, M4-04), and height/elevation rules beyond keeping the host's value.
 
 Existing prototype scripts are not forced to adopt it; the tasks that replace them do (ADR-027).
+
+## Picking seam (M0-10)
+
+Input code picks and projects through a picking service instead of 3D-only globals (the former
+`Raycaster` autoload is gone). `Picking.for_viewport(viewport)` returns the service for the active
+dimension: a `Camera3D` in the viewport means `PickingService3D`, otherwise `PickingService2D`.
+
+| Method | 2D | 3D |
+|---|---|---|
+| `pick(screen, mask) -> Dictionary` | physics point query at the world point; `{collider, position}` | camera ray (`intersect_ray` result) |
+| `screen_to_world(screen)` | inverse canvas transform → `Vector2` | camera ray ∩ ground plane at `ground_height` → `Vector3`, or `null` |
+| `world_to_screen(world) -> Vector2` | canvas transform | `Camera3D.unproject_position` |
+| `get_dimension()`, `get_camera()` | `DIM_2D`, the active `Camera2D` | `DIM_3D`, the `Camera3D` |
+
+Collision masks come from a `PickingProfile` resource (`select_mask`, `command_mask`), exported on
+`SelectionManager` and `CommandManager`; defaults keep the prototype's values until M1-08/M1-09
+replace those managers. Tests use fixed cameras in a `SubViewport`
+(`tests/gdscript/test_picking.gd`), never the live window.

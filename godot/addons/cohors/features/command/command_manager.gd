@@ -7,12 +7,15 @@ class_name CommandManager
 			push_error("Team ID cannot be negative")
 			return
 		team = value
+## Collision masks for picking (M0-10).
+@export var picking_profile: PickingProfile = PickingProfile.new()
 
 var current_target: Dictionary
 
 func _process(delta: float) -> void:
 	# Detect object under mouse for hover
-	var new_target = Raycaster.perform_raycast(255)  # Adjust mask as necessary
+	var viewport := get_viewport()
+	var new_target = Picking.for_viewport(viewport).pick(viewport.get_mouse_position(), picking_profile.command_mask)
 	if new_target and new_target.collider:
 		current_target = new_target
 	else:

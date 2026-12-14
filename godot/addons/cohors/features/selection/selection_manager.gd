@@ -4,6 +4,8 @@ class_name SelectionManager
 const CLICK_DISTANCE_THRESHOLD : float = 16.0
 
 @export var selection_box: ColorRect
+## Collision masks for picking (M0-10).
+@export var picking_profile: PickingProfile = PickingProfile.new()
 @export var team: int = 0:
 	set(value):
 		if value < 0:
@@ -86,7 +88,7 @@ func _get_mouse_position() -> Vector2:
 	return get_viewport().get_mouse_position()
 
 func _get_clicked_unit() -> Array:
-	var result = Raycaster.perform_raycast(3)  # Layer mask for units
+	var result = Picking.for_viewport(get_viewport()).pick(_get_mouse_position(), picking_profile.select_mask)
 	if result and result.collider:
 		var unit = result.collider
 		if unit and "team" in unit and unit.team == team and unit.is_in_group("units"):
@@ -95,10 +97,11 @@ func _get_clicked_unit() -> Array:
 
 func _get_units_in_rect(rect: Rect2) -> Array:
 	var units = []
+	var picking := Picking.for_viewport(get_viewport())
 	for unit in get_tree().get_nodes_in_group("units"):
 		if unit.team != team:
 			continue
-		var screen_pos = Raycaster.world_to_screen(unit.global_transform.origin)
+		var screen_pos = picking.world_to_screen(unit.global_transform.origin)
 		if rect.has_point(screen_pos):
 			units.append(unit)
 	return units
