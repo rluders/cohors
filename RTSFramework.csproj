@@ -1,0 +1,9 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0">
+  <PropertyGroup>
+    <!-- Godot.NET.Sdk 4.8.0 references GodotSharp 4.8.0, which ships only lib/net10.0 (ADR-015). -->
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>RTSFramework</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

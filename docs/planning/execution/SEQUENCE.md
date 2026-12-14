@@ -9,10 +9,10 @@ the listed tasks · **External** waiting on something outside the repository (se
 
 ## 1. Where we are
 
-- Done: M0-01 (engine pinned to Godot 4.8 .NET, PR #124) and M0-06 (this documentation
-  consolidation).
-- **Next and only Ready task: M0-02** (C# project and interop probe). Everything else is downstream of
-  the M0 CI and test-runner spine (M0-02 → M0-03 → M0-04).
+- Done: M0-01 (engine pinned to Godot 4.8 .NET, PR #124), M0-06 (this documentation
+  consolidation), and M0-02 (`RTSFramework.csproj`, `net10.0`, C# interop probe).
+- **Next and only Ready task: M0-03** (CI builds .NET, imports headless, exports desktop). Everything
+  else is downstream of the M0 CI and test-runner spine (M0-03 → M0-04).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -51,8 +51,8 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 |---|---|---|---|---|
 | 1 | **M0-01** Pin the engine and align project configuration | #52 | — | Done |
 | 2 | **M0-06** Reconcile documentation with the real directory tree | #57 | — | Done |
-| 3 | **M0-02** Add the C# project and an interop probe | #53 | M0-01 | Ready |
-| 4 | **M0-03** Make CI build .NET, import headless, and export desktop | #54 | M0-02 | Blocked |
+| 3 | **M0-02** Add the C# project and an interop probe | #53 | M0-01 | Done |
+| 4 | **M0-03** Make CI build .NET, import headless, and export desktop | #54 | M0-02 | Ready |
 | 5 | **M0-04** Add GdUnit4 for GDScript and C# with smoke tests | #55 | M0-03 | Blocked |
 | 6 | **M0-05** Add the benchmark harness skeleton | #56 | M0-03 | Blocked |
 | 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Blocked |
@@ -391,8 +391,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06 done;
-  class M0_02 ready;
+  class M0_01,M0_06,M0_02 done;
+  class M0_03 ready;
 ```
 
 ## 5. Blockers, gates, and decisions
@@ -445,19 +445,18 @@ reduced to the sandbox purpose as later tasks move each feature into its own fol
 
 These changes make GitHub match this folder. They are not applied yet.
 
-1. Close #52 (M0-01) as completed by PR #124.
-2. Close #57 (M0-06) and #126 with the consolidation PR; close PRs #127, #128, #129 as superseded.
-3. Close #72 (M1-07) as superseded by M6-01/M6-02.
-4. Create issues for **M0-11** and **M6-08**; retitle #116 to the M6-07 title and #58 to the new M0-07
+1. Close #57 (M0-06) and #126 with the consolidation PR; close PRs #127, #128, #129 as superseded.
+2. Close #72 (M1-07) as superseded by M6-01/M6-02.
+3. Create issues for **M0-11** and **M6-08**; retitle #116 to the M6-07 title and #58 to the new M0-07
    title.
-5. Replace the bodies of every task whose text changed on 2026-12-14 (M0-06, M0-07, M0-08, M0-09,
+4. Replace the bodies of every task whose text changed on 2026-12-14 (M0-06, M0-07, M0-08, M0-09,
    M0-10, M0.5-01, M1-01, M1-03, M1-04, M1-06, M1-08, M1-09, M1-10, M1-11, M2-01, M2-03, M2-08, M3-01,
    M3-02, M3-03, M3-06, M3-08, M3-09, M4-02, M4-08, M5-03, M5-05, M6-01, M6-02, M6-04, M6-05, M6-07,
    M7-03) with the canonical text.
-6. Mirror every `Depends on` as a native blocked-by link.
-7. Fix tier labels to match the Tier column of the task maps. 17 issues disagree on 2026-12-14:
+5. Mirror every `Depends on` as a native blocked-by link.
+6. Fix tier labels to match the Tier column of the task maps. 17 issues disagree on 2026-12-14:
    #59, #61, #67, #68, #69, #70, #71, #74, #78, #81, #93, #99, #100, #103, #107, #113, #114 (and
    #116 after the M6-07 change).
-8. Rename the `compatibility` label to `legacy-removal`.
-9. Mark the 2026-12-12 bulk refinement comments as superseded (execution README §11).
-10. Apply the §7 legacy-issue decisions.
+7. Rename the `compatibility` label to `legacy-removal`.
+8. Mark the 2026-12-12 bulk refinement comments as superseded (execution README §11).
+9. Apply the §7 legacy-issue decisions.

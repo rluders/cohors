@@ -223,3 +223,9 @@ xcuserdata/
 AGENTS.local.md
 
 # End of https://www.toptal.com/developers/gitignore/api/vim,emacs,linux,macos,xcode,windows,visualstudiocode,godot
+
+# C# / .NET build output (Godot's own C# temp data lives under .godot/mono/, ignored above)
+bin/
+obj/
+*.csproj.user
+.vs/

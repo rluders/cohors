@@ -39,15 +39,22 @@ production, squads, and abilities — for Godot 4.8 .NET:
 
 ## Status
 
-Milestone **M0 (foundation)** is in progress: the engine is pinned to Godot 4.8 .NET; the C# project,
-CI, and tests are next. The ordered task list, current status, and blocked items are in
+Milestone **M0 (foundation)** is in progress: the engine is pinned to Godot 4.8 .NET and the C# project
+builds; CI and tests are next. The ordered task list, current status, and blocked items are in
 [`docs/planning/execution/SEQUENCE.md`](docs/planning/execution/SEQUENCE.md). Milestones are on
 [GitHub](https://github.com/rluders/cohors/milestones).
 
 ## Try it
 
-Requirements: Godot 4.8 .NET and the .NET 10 SDK. Clone the repository, open `project.godot`, and run
-the project. Today it opens the prototype 3D scene; see
+Requirements: Godot 4.8 .NET and the .NET 10 SDK. Clone the repository, build the C# assembly, then
+open `project.godot` and run the project:
+
+```sh
+dotnet build                      # builds RTSFramework.csproj (net10.0)
+godot --headless --path . --script res://tests/gdscript/interop_probe_check.gd   # C# interop check
+```
+
+Today it opens the prototype 3D scene; see
 [Prototype status](https://rluders.github.io/cohors/en/docs/prototype-status) for what it contains and
 what replaces each part.
 

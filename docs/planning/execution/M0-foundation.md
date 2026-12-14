@@ -134,7 +134,8 @@ Windows and Linux desktop builds.
 
 **In scope**
 - Replace the `barichello/godot-ci:4.3` job with a pinned .NET-capable toolchain.
-- Install the pinned Godot .NET editor, matching export templates, and the .NET SDK, with caching.
+- Install the pinned Godot .NET editor, matching export templates, and the **.NET 10 SDK** (M0-02:
+  GodotSharp 4.8.0 ships only `net10.0`, so `RTSFramework.csproj` targets `net10.0`), with caching.
 - Run `dotnet build` before import.
 - Run a headless import (`--headless --editor --quit` or the pin's equivalent) and fail on errors.
 - Export the Windows and Linux presets; upload artifacts.
