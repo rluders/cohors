@@ -22,6 +22,8 @@
     </Loggers>
   </LoggerRunSettings>
   <GdUnit4>
+    <!-- CI runners have no display; the Godot runtime host must start headless. -->
+    <Parameters>--headless</Parameters>
     <DisplayName>FullyQualifiedName</DisplayName>
     <CaptureStdOut>true</CaptureStdOut>
     <CompileProcessTimeout>300000</CompileProcessTimeout>

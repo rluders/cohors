@@ -227,6 +227,8 @@ AGENTS.local.md
 # C# / .NET build output (Godot's own C# temp data lives under .godot/mono/, ignored above)
 bin/
 obj/
+# GdUnit4 keeps its command-line runner in bin/ (M0-04)
+!godot/addons/gdUnit4/bin/
 *.csproj.user
 .vs/
 
