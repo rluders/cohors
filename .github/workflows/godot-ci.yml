@@ -1,7 +1,8 @@
 name: Godot CI
 
 # Pinned toolchain (ADR-015): Godot 4.8-stable .NET editor and export templates, .NET SDK 10.0.405.
-# Versions and checksums live in .github/scripts/setup-toolchain.sh; change them there and in ADR-015.
+# Versions and checksums live in tools/ci/setup-toolchain.sh; change them there and in ADR-015.
+# The Godot project is godot/ (ADR-024); nothing outside it is imported or exported.
 
 on:
   push:
@@ -36,46 +37,50 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.TOOLCHAIN_CACHE }}
-          key: toolchain-godot-4.8-stable-mono-templates-4.8-stable-mono-dotnet-10.0.405-${{ hashFiles('.github/scripts/setup-toolchain.sh') }}
+          key: toolchain-godot-4.8-stable-mono-templates-4.8-stable-mono-dotnet-10.0.405-${{ hashFiles('tools/ci/setup-toolchain.sh') }}
 
       - name: Cache NuGet packages
         uses: actions/cache@v4
         with:
           path: ${{ env.NUGET_PACKAGES }}
-          key: nuget-dotnet-10.0.405-${{ hashFiles('**/*.csproj') }}
+          key: nuget-dotnet-10.0.405-${{ hashFiles('godot/**/*.csproj') }}
 
       - name: Install pinned toolchain
-        run: .github/scripts/setup-toolchain.sh
+        run: tools/ci/setup-toolchain.sh
 
       - name: Build C# assembly
-        run: dotnet build RTSFramework.csproj --configuration Debug
+        run: dotnet build godot/RTSFramework.csproj --configuration Debug
 
       - name: Import project headless
-        run: .github/scripts/godot-import.sh .
+        run: tools/ci/godot-import.sh godot
+
+      - name: Check C# interop
+        run: |
+          "$GODOT" --headless --path godot --script res://tests/gdscript/interop_probe_check.gd
 
       - name: Export Linux
-        run: .github/scripts/godot-export.sh Linux build/linux/game.x86_64 .
+        run: tools/ci/godot-export.sh Linux build/linux/game.x86_64 godot
 
       - name: Export Windows
-        run: .github/scripts/godot-export.sh Windows build/windows/game.exe .
+        run: tools/ci/godot-export.sh Windows build/windows/game.exe godot
 
       - name: Check export outputs
         run: |
-          test -s build/linux/game.x86_64
-          test -s build/linux/game.pck
-          test -s build/windows/game.exe
-          test -s build/windows/game.pck
-          test -d build/linux/data_RTSFramework_linuxbsd_x86_64
-          test -d build/windows/data_RTSFramework_windows_x86_64
-          ls -la build/linux build/windows
+          test -s godot/build/linux/game.x86_64
+          test -s godot/build/linux/game.pck
+          test -s godot/build/windows/game.exe
+          test -s godot/build/windows/game.pck
+          test -d godot/build/linux/data_RTSFramework_linuxbsd_x86_64
+          test -d godot/build/windows/data_RTSFramework_windows_x86_64
+          ls -la godot/build/linux godot/build/windows
 
       - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
           name: build-Linux
           path: |
-            build/linux/
-            !build/linux/.gitignore
+            godot/build/linux/
+            !godot/build/linux/.gitignore
           if-no-files-found: error
 
       - name: Upload Windows build
@@ -83,6 +88,6 @@ jobs:
         with:
           name: build-Windows
           path: |
-            build/windows/
-            !build/windows/.gitignore
+            godot/build/windows/
+            !godot/build/windows/.gitignore
           if-no-files-found: error

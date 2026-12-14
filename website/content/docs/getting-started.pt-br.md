@@ -22,7 +22,7 @@ alvo o Godot 4.8 .NET, desktop e consoles, e jogos 2D e 3D.
 ## Execute a demonstração
 
 1. Clone o [repositório](https://github.com/rluders/cohors).
-2. Abra o `project.godot` da raiz no Godot 4.8 .NET.
+2. Abra o `godot/project.godot` no Godot 4.8 .NET.
 3. Execute o projeto. Hoje ele abre a cena 3D do protótipo (`demo/game.tscn`); quando o lançador de
    demonstrações chegar, ele abrirá a lista de [demonstrações](./demos).
 
@@ -30,7 +30,8 @@ alvo o Godot 4.8 .NET, desktop e consoles, e jogos 2D e 3D.
 
 Ainda não. Até a `0.1.0`, qualquer tipo público pode mudar ou desaparecer entre commits, e o plugin do
 editor não registra tipos de nó. A primeira versão trará um pacote instalável e um guia de instalação
-passo a passo neste site.
+passo a passo neste site. O pacote contém apenas a pasta do addon (`addons/cohors/`): sem site,
+documentação ou ferramentas. Não adicione o repositório inteiro ao seu projeto.
 
 ## Próximos passos
 

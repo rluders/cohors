@@ -49,9 +49,9 @@ dependency.
 
 **Contracts / events:** C-21; consumes C-05, C-07, C-11, C-22.
 
-**Touchpoints:** `addons/rts_framework/plugin.gd`, `addons/rts_framework/editor/`,
-`addons/rts_framework/core/modules/`, `addons/rts_framework/features/navigation/`,
-`addons/rts_framework/features/formation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/plugin.gd`, `addons/cohors/editor/`,
+`addons/cohors/core/modules/`, `addons/cohors/features/navigation/`,
+`addons/cohors/features/formation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The module graph shows inputs, outputs, dependencies, and backends.
@@ -97,7 +97,7 @@ without writing code.
 
 **Contracts / events:** consumes C-08, C-09, C-13, C-15, C-20.
 
-**Touchpoints:** `addons/rts_framework/editor/`, `addons/rts_framework/debug/`,
+**Touchpoints:** `addons/cohors/editor/`, `addons/cohors/debug/`,
 `tests/`, `docs/`.
 
 **Acceptance / tests**

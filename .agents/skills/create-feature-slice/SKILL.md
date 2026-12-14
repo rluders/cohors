@@ -9,7 +9,7 @@ argument-hint: 'Task ID (for example M1-08)'
 ## Procedure
 1. Read the task in `docs/planning/execution/M*.md` and confirm it is **Ready** in `docs/planning/execution/SEQUENCE.md`. Stop if a dependency is not merged.
 2. Read the ADRs the task cites (`docs/planning/plan/08-architecture-decisions.md`), especially ADR-009 (batch across tiers), ADR-026 (tiers), and ADR-027 (replace, do not shim).
-3. Inspect the prototype code the task replaces under `addons/rts_framework/` and every caller in the addon and `demo/`.
+3. Inspect the prototype code the task replaces under `addons/cohors/` and every caller in the addon and `demo/`.
 4. Implement in the declared tier and directory (ADR-024): GDScript in `features/<module>/`, C# in `dotnet/<Module>/`, C++ in `native/`.
 5. Delete the replaced prototype code, scenes, autoloads, and docs in the same PR. No aliases, legacy flags, or deprecation warnings.
 6. Update the feature's demo scenes (`demo/<feature>/`, 2D and 3D) and the matching `website/content/docs/` page.

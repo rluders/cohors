@@ -63,8 +63,8 @@ positions without a scene.
 
 **Contracts / events:** C-12; consumes C-06, C-09.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Simulation/`,
-`addons/rts_framework/features/simulation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Simulation/`,
+`addons/cohors/features/simulation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The world advances only by the fixed step.
@@ -111,7 +111,7 @@ safe reuse.
 
 **Contracts / events:** C-12, C-01; prepares C-13.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Simulation/`, `tests/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Simulation/`, `tests/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Indices are stable for the lifetime of an entity.
@@ -160,7 +160,7 @@ IDs that changed.
 
 **Contracts / events:** C-13; E-09.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Simulation/`, `tests/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Simulation/`, `tests/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Reads never observe a half-written tick.
@@ -204,8 +204,8 @@ layout documented for the native port.
 
 **Contracts / events:** C-14; consumes C-13.
 
-**Touchpoints:** `addons/rts_framework/features/presentation/2d/`,
-`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/simulation/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/presentation/2d/`,
+`addons/cohors/features/presentation/3d/`, `tests/`, `demo/simulation/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Binding twice for the same ID is rejected or returns the existing binding.
@@ -248,8 +248,8 @@ units, the entity ID remains the join key.
 
 **Contracts / events:** C-14; consumes C-13.
 
-**Touchpoints:** `addons/rts_framework/features/presentation/2d/`,
-`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/simulation/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/presentation/2d/`,
+`addons/cohors/features/presentation/3d/`, `tests/`, `demo/simulation/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Instance count equals live entity count.
@@ -298,8 +298,8 @@ order is submitted as one command with all recipient IDs rather than one command
 
 **Contracts / events:** C-12, C-14; E-02, E-03, E-09.
 
-**Touchpoints:** `addons/rts_framework/features/selection/`,
-`addons/rts_framework/features/command/`, `addons/rts_framework/dotnet/Simulation/`, `tests/`,
+**Touchpoints:** `addons/cohors/features/selection/`,
+`addons/cohors/features/command/`, `addons/cohors/dotnet/Simulation/`, `tests/`,
 `demo/simulation/`, `docs/`.
 
 **Acceptance / tests**
@@ -345,7 +345,7 @@ network determinism.
 
 **Contracts / events:** C-12; E-09.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Simulation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Simulation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] No simulation code calls global random functions.

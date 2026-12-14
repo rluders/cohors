@@ -23,7 +23,7 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 ## Run the demo
 
 1. Clone the [repository](https://github.com/rluders/cohors).
-2. Open the root `project.godot` in Godot 4.8 .NET.
+2. Open `godot/project.godot` in Godot 4.8 .NET.
 3. Run the project. Today it opens the prototype 3D scene (`demo/game.tscn`); once the demo launcher
    lands, it opens a list of [feature demos](./demos).
 
@@ -31,7 +31,8 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 
 Not yet. Until `0.1.0` every public type may change or disappear between commits, and the editor
 plugin registers no node types. The first release ships an installable addon package and a
-step-by-step install guide on this site.
+step-by-step install guide on this site. The package contains only the addon folder
+(`addons/cohors/`): no website, docs, or tooling. Do not add the whole repository to your project.
 
 ## Where to go next
 

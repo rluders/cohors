@@ -8,7 +8,7 @@ This plan operationalizes `06-roadmap-and-milestones.md` under the decisions in
 `08-architecture-decisions.md` (ADR-001 to ADR-027), the tier rules in
 `09-language-tiers-and-extensibility.md`, and the budgets in `10-performance-budgets.md`.
 
-It is architecture and execution guidance; it does not itself implement the addon. Cohors is a monorepo containing the reusable framework addon in `addons/rts_framework/`, the runnable demo project in `demo/`, the Next.js/Fumadocs website in `website/`, and internal engineering material in `docs/`.
+It is architecture and execution guidance; it does not itself implement the addon. Cohors is a monorepo containing the Godot project in `godot/` (ADR-024) with the reusable framework addon in `godot/addons/cohors/` and the demo scenes in `godot/demo/`, the Next.js/Fumadocs website in `website/`, and internal engineering material in `docs/`.
 
 ## The rule that governs every task
 

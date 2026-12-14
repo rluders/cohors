@@ -98,8 +98,23 @@ Targets are desktop (Windows, Linux, macOS) and consoles. Browser and mobile are
 SemVer, with `0.x` until 1.0, where breaking changes are allowed in minor versions but listed in the changelog. Public surface: documented nodes, Resources, signals, `EventChannel`s, and module registry APIs. Everything else is internal.
 The changelog and the public-surface promise start with the first tagged release, `0.1.0` (execution M7-04). Before that release nothing is public; see ADR-027.
 
-## ADR-024 — Repository layout (Accepted, delegated)
-Extend the existing `addons/rts_framework/features/<module>/` layout rather than adding the parallel `components/` and `systems/` trees. Native code goes in `native/` (core and extension), C# modules in `addons/rts_framework/dotnet/<module>/`, and tests and benchmarks at the top level. Validate the multi-assembly C# build and export path in M0.
+## ADR-024 — Repository layout and distribution (Accepted, amended in M0-12)
+The repository is a monorepo, but **only `godot/` is a Godot project**. It holds `project.godot`, the C#
+project and solution, export presets, the addon, the demo, tests, and benchmarks. `website/`, `docs/`,
+`native/` sources, and `tools/` sit beside it, so the editor never imports them and they never reach a
+user's project. Godot paths in plans (`addons/`, `demo/`, `tests/`, `benchmarks/`) are relative to
+`godot/`.
+
+The shipped framework is exactly one folder, `godot/addons/cohors/`. Releases are built from that folder
+alone (release tag plus package, M7); `.gitattributes` `export-ignore` keeps the website, docs, and
+tooling out of source archives. Nothing the addon needs at runtime may live outside it.
+
+Inside the addon, extend `addons/cohors/features/<module>/` rather than adding parallel `components/` and
+`systems/` trees. C# modules go in `addons/cohors/dotnet/<module>/`. Native sources go in `native/` (core
+and extension) and build their binaries into `addons/cohors/bin/` (not committed). Validate the
+multi-assembly C# build and export path in M0.
+*Why (amendment):* with the project at the repository root, the editor imported `website/` and exports
+packed `website/node_modules` JSON; anyone adding the repository to a game got the website and docs too.
 
 ## ADR-025 — License (Accepted, delegated)
 Keep MIT, as in the existing `LICENSE` files. Third-party code must be MIT-compatible.

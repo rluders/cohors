@@ -44,7 +44,7 @@ if native code is faster. Every migration needs an equivalence test.
 
 The framework should be usable mostly from the editor. Code is for extending it, not for wiring it up.
 
-- **Custom nodes with icons and inspector exports** for entities, components, managers, and modules (the pattern already exists in `addons/rts_framework/`).
+- **Custom nodes with icons and inspector exports** for entities, components, managers, and modules (the pattern already exists in `addons/cohors/`).
 - **Data as Resources:** `UnitDefinition`, `NavigationProfile`, `FormationLayout`, `AbilityDefinition`, `FactionDefinition`, editable in the inspector.
 - **Signals as the main in/out ports.** Every module emits documented signals and exposes callable inputs.
 - **Event channels:** `EventChannel` Resources (assets) that any node can emit to or listen on, connected in the inspector, so modules don't need to know about each other.

@@ -47,12 +47,14 @@ builds; CI and tests are next. The ordered task list, current status, and blocke
 ## Try it
 
 Requirements: Godot 4.8 .NET and the .NET 10 SDK. Clone the repository, build the C# assembly, then
-open `project.godot` and run the project:
+open `godot/project.godot` and run the project:
 
 ```sh
-dotnet build                      # builds RTSFramework.csproj (net10.0)
-godot --headless --path . --script res://tests/gdscript/interop_probe_check.gd   # C# interop check
+dotnet build godot/RTSFramework.csproj                                               # net10.0
+godot --headless --path godot --script res://tests/gdscript/interop_probe_check.gd   # C# interop check
 ```
+
+CI and the full local reproduction are described in [`docs/ci.md`](docs/ci.md).
 
 Today it opens the prototype 3D scene; see
 [Prototype status](https://rluders.github.io/cohors/en/docs/prototype-status) for what it contains and
@@ -62,8 +64,11 @@ what replaces each part.
 
 | Path | Contents |
 |---|---|
-| `addons/rts_framework/` | the framework addon |
-| `demo/` | technical feature demo scenes (2D and 3D), not a game |
+| `godot/` | the Godot project (development host): `project.godot`, C# project, export presets |
+| `godot/addons/cohors/` | the framework addon — the only part that ships |
+| `godot/demo/` | technical feature demo scenes (2D and 3D), not a game |
+| `godot/tests/` | Godot-side tests |
+| `tools/ci/` | CI toolchain setup, import, and export scripts |
 | `website/` | documentation site (Next.js + Fumadocs), published at <https://rluders.github.io/cohors/> |
 | `docs/` | internal docs: [map](docs/README.md), [structure](docs/STRUCTURE.md), [planning](docs/planning/README.md) |
 

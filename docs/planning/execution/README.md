@@ -4,7 +4,7 @@ Status: **published backlog; M0 in progress** (reconciled 2026-12-14). This fold
 `../plan/11-execution-plan.md` is the short index and points here. It is planning material only; it
 contains no code.
 
-The plans describe the reimplementation work that replaces the current prototype addon with the architecture described in `plan/01` to `plan/10`, under ADR-001 to ADR-027. Task order, status, and blocked items are tracked in [SEQUENCE.md](SEQUENCE.md). Cohors is a monorepo: the reusable Godot framework is in `addons/rts_framework/`, the runnable consumer/demo project is in `demo/`, and the customer-facing documentation site is in `website/`. Tasks may touch one or more workspaces; every issue must name its relevant touchpoints.
+The plans describe the reimplementation work that replaces the current prototype addon with the architecture described in `plan/01` to `plan/10`, under ADR-001 to ADR-027. Task order, status, and blocked items are tracked in [SEQUENCE.md](SEQUENCE.md). Cohors is a monorepo: the reusable Godot framework is in `addons/cohors/`, the runnable consumer/demo project is in `demo/`, and the customer-facing documentation site is in `website/`. Tasks may touch one or more workspaces; every issue must name its relevant touchpoints.
 
 Every task is written as a standalone GitHub issue. The shape is deliberate: an autonomous workflow
 such as **Amaru Light** can claim one issue, run one coding-agent session (Claude Code, Codex,
@@ -175,7 +175,7 @@ The ordered task path, the dependency graph, current status, and blocked items a
 
 ## 10. Repository and CI context
 
-Cohors is a monorepo: `addons/rts_framework/` contains the reusable Godot addon, `demo/` contains the demo scenes, `website/` contains the Next.js/Fumadocs documentation site, and `docs/` contains internal engineering material. `project.godot` declares Godot 4.8 (M0-01, done). The Godot workflow is still the legacy Windows/Linux export job on `barichello/godot-ci:4.3`; M0-03 replaces it with the pinned .NET toolchain, and M0-04 adds tests and demo boots. The website workflow runs Node install, typecheck, and build.
+Cohors is a monorepo; only `godot/` is a Godot project (ADR-024, M0-12). `godot/addons/cohors/` contains the reusable Godot addon (the only shipped folder), `godot/demo/` contains the demo scenes, `website/` contains the Next.js/Fumadocs documentation site, and `docs/` contains internal engineering material. `project.godot` declares Godot 4.8 (M0-01, done). The Godot workflow (M0-03, done) builds .NET, imports headless, and exports Windows and Linux on the pinned toolchain; see `docs/ci.md`. Godot paths in plans are relative to `godot/`.
 
 ## 11. GitHub publication status
 

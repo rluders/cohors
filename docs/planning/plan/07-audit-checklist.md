@@ -22,7 +22,7 @@ Legend: [x] verified · [~] partly verified · [ ] open (owner task in parenthes
 
 ## 2. Framework prototype (to be replaced)
 
-- [x] Layout is `addons/rts_framework/{core,entities,features}`; features: camera, combat, command, construction, resource, selection, state_machine, vision.
+- [x] Layout is `addons/cohors/{core,entities,features}`; features: camera, combat, command, construction, resource, selection, state_machine, vision.
 - [x] Plugin registration is commented out; the plugin is a no-op (M0-07).
 - [x] `Raycaster` and `Signals` autoloads; `Signals` is empty (M0-10, M1-11).
 - [x] Movement: one `NavigationAgent3D` per unit driven from `_physics_process`, plus the demo `MoveState` writing movement (M3-02, M3-08).

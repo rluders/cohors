@@ -1,2 +1,15 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# The GitHub source archive (and anything built from `git archive`) carries only the Godot project
+# (ADR-024). Released packages are built from godot/addons/cohors/ only.
+/website export-ignore
+/docs export-ignore
+/native export-ignore
+/tools export-ignore
+/.github export-ignore
+/.agents export-ignore
+/.claude export-ignore
+/.trail export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore

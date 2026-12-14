@@ -1,26 +1,36 @@
 # Cohors Repository Structure
 
-Cohors is a monorepo with three workspaces: the Godot framework addon, the demo scenes, and the
-documentation website. Planning and contributor material lives in `docs/`.
+Cohors is a monorepo. **Only `godot/` is a Godot project** (ADR-024): the framework addon, the demo
+scenes, tests, and benchmarks live there. The documentation website, internal docs, native sources, and
+tooling live beside it, so the editor never imports them and users never receive them. The shipped
+framework is the single folder `godot/addons/cohors/`.
+
+Godot paths in docs and plans (`addons/`, `demo/`, `tests/`, `benchmarks/`) are relative to `godot/`.
 
 ## Current tree
 
 ```text
 cohors/
-├── addons/rts_framework/     # Framework addon (GDScript prototype, being replaced)
-│   ├── core/                 # base component/manager, RTSController, Raycaster and Signals autoloads
-│   ├── entities/             # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
-│   ├── features/             # camera, combat, command, construction, resource,
-│   │                         # selection, state_machine, vision
-│   ├── plugin.cfg
-│   └── plugin.gd             # registration currently commented out (M0-07)
-├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
-├── website/                  # Next.js + Fumadocs site; published docs in content/docs/
-├── docs/                     # internal docs: this file, README.md (map), planning/
-├── .agents/skills/           # repeatable agent procedures
-├── .github/                  # workflows (godot-ci.yml, website-pages.yml), scripts/ (CI toolchain), instructions
-├── project.godot             # root Godot project: addon + demo, pinned to 4.8
-└── export_presets.cfg        # Windows and Linux presets
+├── godot/                        # the Godot project (development host, not shipped)
+│   ├── project.godot             # pinned to 4.8 .NET
+│   ├── RTSFramework.csproj/.sln  # C# assembly RTSFramework (net10.0)
+│   ├── export_presets.cfg        # Windows and Linux presets; exports go to godot/build/
+│   ├── addons/cohors/            # framework addon (GDScript prototype, being replaced) — ships
+│   │   ├── core/                 # base component/manager, RTSController, Raycaster and Signals autoloads
+│   │   ├── entities/             # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
+│   │   ├── features/             # camera, combat, command, construction, resource,
+│   │   │                         # selection, state_machine, vision
+│   │   ├── dotnet/Core/          # C# interop probe (M0-02)
+│   │   ├── plugin.cfg
+│   │   └── plugin.gd             # registration currently commented out (M0-07)
+│   ├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
+│   ├── tests/gdscript/           # headless interop check (GdUnit4 from M0-04)
+│   └── script_templates/
+├── website/                      # Next.js + Fumadocs site; published docs in content/docs/
+├── docs/                         # internal docs: this file, ci.md, README.md (map), planning/
+├── tools/ci/                     # toolchain setup, headless import, and export scripts (M0-03)
+├── .agents/skills/               # repeatable agent procedures
+└── .github/                      # workflows (godot-ci.yml, website-pages.yml), instructions
 ```
 
 ## Target tree
@@ -30,23 +40,26 @@ created ahead of its task.
 
 ```text
 cohors/
-├── RTSFramework.csproj                     # (M0-02)
-├── addons/rts_framework/
-│   ├── core/  spatial/ input/ events/ modules/   # (M0-08, M0-10, M1-04, M1-05)
-│   ├── entities/
-│   ├── features/<module>/                  # navigation, movement, formation, combat, vision,
-│   │                                       # resource, construction, simulation, presentation/{2d,3d}
-│   ├── dotnet/<Module>/                    # C# per-module sources (M0-02 onward, ADR-024)
-│   ├── debug/  editor/                     # (M2-11, M5-05, M7-01, M7-02)
-├── native/rts_core/ native/godot_extension/ # C++20 core and GDExtension adapter (M2-08)
-├── tests/{gdscript,csharp,data,fixtures}/  # (M0-04)
-├── benchmarks/                             # harness and workload scenes (M0-05, M0.5-01)
-├── demo/
-│   ├── launcher.tscn                       # lists feature scenes (M0-11)
-│   ├── common/                             # shared rig, units, materials (M0-11)
-│   └── <feature>/                          # <feature>_2d.tscn, <feature>_3d.tscn, README.md
+├── godot/
+│   ├── project.godot  RTSFramework.csproj  RTSFramework.sln  export_presets.cfg
+│   ├── addons/cohors/                      # the only shipped artifact
+│   │   ├── core/  spatial/ input/ events/ modules/   # (M0-08, M0-10, M1-04, M1-05)
+│   │   ├── entities/
+│   │   ├── features/<module>/              # navigation, movement, formation, combat, vision,
+│   │   │                                   # resource, construction, simulation, presentation/{2d,3d}
+│   │   ├── dotnet/<Module>/                # C# per-module sources (M0-02 onward, ADR-024)
+│   │   ├── debug/  editor/                 # (M2-11, M5-05, M7-01, M7-02)
+│   │   └── bin/                            # native binaries, built, not committed (M2-08)
+│   ├── tests/{gdscript,csharp,data,fixtures}/  # (M0-04)
+│   ├── benchmarks/                         # harness and workload scenes (M0-05, M0.5-01)
+│   └── demo/
+│       ├── launcher.tscn                   # lists feature scenes (M0-11)
+│       ├── common/                         # shared rig, units, materials (M0-11)
+│       └── <feature>/                      # <feature>_2d.tscn, <feature>_3d.tscn, README.md
+├── native/rts_core/ native/godot_extension/  # C++20 core and GDExtension adapter (M2-08)
 ├── website/
-└── docs/
+├── docs/
+└── tools/
 ```
 
 Demos are technical feature scenes, not games; the folder list and owning tasks are in
@@ -54,7 +67,9 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 
 ## Workspace rules
 
-- **Addon** — reusable behaviour only. No demo content, no website code.
+- **Godot project (`godot/`)** — only Godot content. Never add website, docs, or tooling files here.
+- **Addon** — reusable behaviour only. No demo content, no website code. Everything it needs at
+  runtime lives inside `addons/cohors/`; releases ship that folder alone (ADR-024).
 - **Demo** — one folder per feature, 2D and 3D scenes sharing scripts, a README, and a headless smoke
   test. Benchmarks are not demos.
 - **Website** — user documentation for the behaviour on `main`; run `npm ci`, `npm run typecheck`,
@@ -67,9 +82,9 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 | Change area | Checks |
 |---|---|
 | `website/**` | npm ci, typecheck, build |
-| `addons/**`, `demo/**`, `project.godot` | .NET build, headless import, desktop exports (M0-03, see [ci.md](ci.md)); tests and demo boot from M0-04 |
+| `godot/**`, `tools/ci/**` | .NET build, headless import, desktop exports (M0-03, see [ci.md](ci.md)); tests and demo boot from M0-04 |
 | `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
-| `benchmarks/**` | benchmark smoke run (from M0-05) |
+| `godot/benchmarks/**` | benchmark smoke run (from M0-05) |
 | shared root files, `docs/**` | all checks whose inputs changed; link check once added |
 
 Do not commit `.godot/`, build outputs, `bin/`/`obj/`, native binaries, or website build output.

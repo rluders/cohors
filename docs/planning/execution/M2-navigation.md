@@ -62,8 +62,8 @@ its map assumptions.
 
 **Contracts / events:** C-07.
 
-**Touchpoints:** `addons/rts_framework/features/navigation/`,
-`addons/rts_framework/dotnet/Navigation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/navigation/`,
+`addons/cohors/dotnet/Navigation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The conformance suite passes for the fake backend.
@@ -109,7 +109,7 @@ batched. Revisions are opaque values; callers compare equality, not order.
 
 **Contracts / events:** C-07.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Navigation/`, `addons/rts_framework/features/navigation/`,
+**Touchpoints:** `addons/cohors/dotnet/Navigation/`, `addons/cohors/features/navigation/`,
 `tests/`, test scenes under `tests/fixtures/` or `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
@@ -156,7 +156,7 @@ chunk.
 
 **Contracts / events:** C-08.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Navigation/`, `tests/csharp/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Navigation/`, `tests/csharp/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Round-trip serialization preserves every cell and revision.
@@ -203,7 +203,7 @@ and the surrounding cells are walkable.
 
 **Contracts / events:** C-08.
 
-**Touchpoints:** `addons/rts_framework/features/navigation/editor/`, test fixture scene,
+**Touchpoints:** `addons/cohors/features/navigation/editor/`, test fixture scene,
 `tests/`, `docs/`.
 
 **Acceptance / tests**
@@ -247,8 +247,8 @@ memory estimate before baking a huge level.
 
 **Contracts / events:** C-08.
 
-**Touchpoints:** `addons/rts_framework/features/navigation/`,
-`addons/rts_framework/dotnet/Navigation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/navigation/`,
+`addons/cohors/dotnet/Navigation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A one-cell update bumps only that chunk.
@@ -293,7 +293,7 @@ deterministic result.
 
 **Contracts / events:** C-07, C-08; C-20 for the micro-benchmark.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Navigation/`, `tests/csharp/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Navigation/`, `tests/csharp/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Dijkstra and A* return paths with the same cost on the same grid.
@@ -338,7 +338,7 @@ by chunk revision.
 
 **Contracts / events:** C-07, C-08.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Navigation/`, `tests/csharp/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Navigation/`, `tests/csharp/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The field routes around blocked cells.
@@ -433,7 +433,7 @@ a measured lower cost.
 **Contracts / events:** C-07, C-08; C-20 for the benchmark.
 
 **Touchpoints:** `native/rts_core/`, `native/godot_extension/`,
-`addons/rts_framework/dotnet/Navigation/` (switch only), `benchmarks/`, `tests/`, `docs/`.
+`addons/cohors/dotnet/Navigation/` (switch only), `benchmarks/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] C++ tests cover straight, detour, costed, and unreachable cases.
@@ -521,7 +521,7 @@ direction in both dimensions.
 
 **Contracts / events:** C-08.
 
-**Touchpoints:** `addons/rts_framework/debug/`, `addons/rts_framework/features/navigation/editor/`,
+**Touchpoints:** `addons/cohors/debug/`, `addons/cohors/features/navigation/editor/`,
 `demo/navigation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**

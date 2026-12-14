@@ -7,7 +7,7 @@ argument-hint: 'Release version or preparation task'
 # Update plugin release
 
 ## Procedure
-1. Inspect `addons/rts_framework/plugin.cfg`, `addons/rts_framework/plugin.gd`, README, license, export presets, and CI.
+1. Inspect `godot/addons/cohors/plugin.cfg`, `godot/addons/cohors/plugin.gd`, README, license, export presets, and CI.
 2. Confirm the requested version and public API changes against existing documentation.
 3. Update only release-owned metadata and directly affected docs/release notes.
 4. Verify addon enablement and demo startup headlessly or in the editor.

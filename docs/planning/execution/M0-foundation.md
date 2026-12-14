@@ -107,7 +107,7 @@ may offer to create one; decline here.
 
 **Contracts / events:** C# interop boundary only; no catalog ID.
 
-**Touchpoints:** `RTSFramework.csproj`, `addons/rts_framework/dotnet/` (probe and assembly sources),
+**Touchpoints:** `RTSFramework.csproj`, `addons/cohors/dotnet/` (probe and assembly sources),
 `tests/` (interop test), `.gitignore`, root `README.md`, `project.godot` (assembly name only).
 
 **Acceptance / tests**
@@ -121,7 +121,7 @@ may offer to create one; decline here.
 **Size:** M (four to five files).
 
 **Agent notes:** Godot expects the C# project at the project root; source files may live under
-`addons/rts_framework/dotnet/`. Keep the probe free of scene-tree dependencies so it can also run
+`addons/cohors/dotnet/`. Keep the probe free of scene-tree dependencies so it can also run
 under a plain `dotnet test` later. If the SDK requires a newer .NET runtime than the development
 host, record the required runtime in the PR and M0-03.
 
@@ -170,6 +170,58 @@ preset needs a dotnet option), `.gitignore`.
 version; verify before choosing an image. If no image exists, download the editor and templates in a
 setup script. The editor download names differ per platform; keep the setup script explicit instead
 of guessing URLs. Cache keyed by engine version, template version, and SDK version.
+
+---
+
+## M0-12 — Split the monorepo: Godot project into `godot/`, addon renamed to `addons/cohors/`
+
+**Status:** done (#133). Added after M0-03; runs before M0-04.
+
+**Goal:** the Godot project only sees Godot content, and the shippable framework is exactly one folder,
+`godot/addons/cohors/`. Website, docs, native sources, and tooling stay outside the Godot project, so
+nobody gets them in their game and the editor never imports them.
+
+**In scope**
+- Move `project.godot`, `export_presets.cfg`, `RTSFramework.csproj`, `RTSFramework.sln`, `icon.svg`,
+  `addons/`, and `demo/` into `godot/`. Move export outputs to `godot/build/`.
+- Rename `addons/rts_framework/` to `addons/cohors/` and update every `res://` path, `plugin.cfg`,
+  autoloads, and `editor_plugins`. `.uid` sidecars move with their files; `uid://` references stay valid.
+- Move CI scripts to `tools/ci/` and update `godot-ci.yml` to work in `godot/`.
+- Add `.gitattributes` `export-ignore` for `website/`, `docs/`, `native/`, `tools/`, `.github/`, and
+  agent folders, so the GitHub source archive has only the Godot project.
+- Amend ADR-024 (repository layout and distribution: the release package is `addons/cohors/` only),
+  and update `docs/STRUCTURE.md`, `docs/ci.md`, root `README.md`, `AGENTS.md`, `CLAUDE.md`, skills, the
+  execution plans, and `website/content/docs/` that name the old paths.
+- Keep the C# assembly name `RTSFramework`.
+
+**Out of scope**
+- Release packaging (zip, tagged package, `addon` branch): M7.
+- Behaviour changes, demo reorganization (M0-11), new modules.
+
+**Part / tier:** repository layout and build; no gameplay tier.
+
+**Feature slice:** opening `godot/project.godot` runs the existing 3D demo. CI builds, imports, and exports
+from `godot/`.
+
+**Contracts / events:** none (paths only).
+
+**Touchpoints:** repository root, `godot/`, `.github/workflows/`, `tools/ci/`, `.gitattributes`,
+docs listed above.
+
+**Acceptance / tests**
+- [ ] No `project.godot` at the repository root; the Godot project is `godot/`.
+- [ ] Headless import of `godot/` reports no missing dependency or script error, and imports nothing
+      from `website/`.
+- [ ] `dotnet build godot/RTSFramework.csproj`, the interop check, and both exports pass in CI.
+- [ ] `git grep rts_framework` returns only historical ADR text and changelog context.
+- [ ] `git archive HEAD` contains no `website/`, `docs/`, or `.github/`.
+
+**Depends on:** M0-03.
+
+**Size:** M (mostly renames).
+
+**Agent notes:** use `git mv` so history follows. Revert `.import` rewrites caused only by reimport.
+Nothing is public before 0.1.0 (ADR-027): no compatibility shims for old paths.
 
 ---
 
@@ -306,7 +358,7 @@ makes a type appear in the Add Node dialog.
 
 **Contracts / events:** C-21 (plugin registration portion only).
 
-**Touchpoints:** `addons/rts_framework/plugin.gd`, `addons/rts_framework/plugin.cfg`,
+**Touchpoints:** `addons/cohors/plugin.gd`, `addons/cohors/plugin.cfg`,
 `tests/gdscript/`.
 
 **Acceptance / tests**
@@ -349,7 +401,7 @@ identical calling code.
 
 **Contracts / events:** C-03 (`ISpatialAdapter`).
 
-**Touchpoints:** `addons/rts_framework/core/spatial/`, `tests/gdscript/`, `docs/`.
+**Touchpoints:** `addons/cohors/core/spatial/`, `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Both adapters pass the same contract test.
@@ -439,9 +491,9 @@ large map.
 
 **Contracts / events:** C-03.
 
-**Touchpoints:** `addons/rts_framework/core/raycaster.gd`, `addons/rts_framework/core/input/` or
-`core/spatial/`, `addons/rts_framework/features/selection/selection_manager.gd` (call sites only),
-`addons/rts_framework/features/command/command_manager.gd` (call sites only), `project.godot`
+**Touchpoints:** `addons/cohors/core/raycaster.gd`, `addons/cohors/core/input/` or
+`core/spatial/`, `addons/cohors/features/selection/selection_manager.gd` (call sites only),
+`addons/cohors/features/command/command_manager.gd` (call sites only), `project.godot`
 (remove the autoload), `tests/gdscript/`.
 
 **Acceptance / tests**

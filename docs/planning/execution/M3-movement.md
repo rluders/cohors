@@ -59,8 +59,8 @@ deterministic result.
 
 **Contracts / events:** C-09.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Movement/`,
-`addons/rts_framework/features/movement/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Movement/`,
+`addons/cohors/features/movement/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Seek points at the target and is capped at max speed.
@@ -110,8 +110,8 @@ the 2D demo unit does the same with the 2D backend.
 
 **Contracts / events:** C-03, C-09; consumes C-07.
 
-**Touchpoints:** `addons/rts_framework/entities/unit_entity.gd`,
-`addons/rts_framework/features/movement/`, `addons/rts_framework/features/navigation/`,
+**Touchpoints:** `addons/cohors/entities/unit_entity.gd`,
+`addons/cohors/features/movement/`, `addons/cohors/features/navigation/`,
 `demo/movement/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
@@ -158,8 +158,8 @@ but ensure this task does not make the duplication worse.
 
 **Contracts / events:** C-10; C-20 for the benchmark.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Movement/` or `.../Spatial/`,
-`addons/rts_framework/features/movement/`, `tests/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Movement/` or `.../Spatial/`,
+`addons/cohors/features/movement/`, `tests/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A radius query returns every ID inside the radius and no ID outside it.
@@ -247,7 +247,7 @@ still owns integration.
 **Contracts / events:** C-09, C-10; C-20.
 
 **Touchpoints:** `native/rts_core/`, `native/godot_extension/`,
-`addons/rts_framework/dotnet/Movement/`, `benchmarks/`, `tests/`, `docs/`.
+`addons/cohors/dotnet/Movement/`, `benchmarks/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Desired velocities match the C# stages within tolerance on fixed inputs.
@@ -291,8 +291,8 @@ neighbor-dependent stage calculation.
 
 **Contracts / events:** C-11.
 
-**Touchpoints:** `addons/rts_framework/features/formation/`,
-`addons/rts_framework/dotnet/Formation/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/formation/`,
+`addons/cohors/dotnet/Formation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Each layout produces the documented slot count and order.
@@ -339,8 +339,8 @@ wedge around the clicked point.
 
 **Contracts / events:** consumes C-11, C-06, C-09; E-03.
 
-**Touchpoints:** `addons/rts_framework/features/formation/`,
-`addons/rts_framework/dotnet/Formation/`, `addons/rts_framework/features/command/`, `tests/`,
+**Touchpoints:** `addons/cohors/features/formation/`,
+`addons/cohors/dotnet/Formation/`, `addons/cohors/features/command/`, `tests/`,
 `demo/movement/`, `docs/`.
 
 **Acceptance / tests**
@@ -387,7 +387,7 @@ double its velocity.
 
 **Contracts / events:** C-09; E-08 remains local.
 
-**Touchpoints:** `addons/rts_framework/entities/unit_entity.gd`,
+**Touchpoints:** `addons/cohors/entities/unit_entity.gd`,
 `demo/common/entities/units/states/move.gd`, `demo/common/entities/units/soldier.gd`,
 `demo/common/entities/units/base_unit.tscn`, `tests/`, `docs/`.
 

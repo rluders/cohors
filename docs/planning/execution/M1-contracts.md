@@ -59,8 +59,8 @@ and reuse.
 
 **Contracts / events:** C-01.
 
-**Touchpoints:** `addons/rts_framework/core/entity_id.gd`,
-`addons/rts_framework/dotnet/Core/EntityId.cs`, `tests/data/entity_id_vectors.json`,
+**Touchpoints:** `addons/cohors/core/entity_id.gd`,
+`addons/cohors/dotnet/Core/EntityId.cs`, `tests/data/entity_id_vectors.json`,
 `tests/gdscript/`, `tests/csharp/`, `docs/`.
 
 **Acceptance / tests**
@@ -107,7 +107,7 @@ index with a different generation.
 
 **Contracts / events:** C-02; consumes C-01.
 
-**Touchpoints:** `addons/rts_framework/core/entity_registry.gd`, `demo/sandbox/sandbox_3d.tscn`,
+**Touchpoints:** `addons/cohors/core/entity_registry.gd`, `demo/sandbox/sandbox_3d.tscn`,
 `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
@@ -153,8 +153,8 @@ after despawn gets a new generation.
 
 **Contracts / events:** consumes C-01 and C-02.
 
-**Touchpoints:** `addons/rts_framework/entities/base_entity.gd`,
-`addons/rts_framework/entities/unit_entity.gd`, other entity subclasses, `demo/sandbox/sandbox_3d.tscn`,
+**Touchpoints:** `addons/cohors/entities/base_entity.gd`,
+`addons/cohors/entities/unit_entity.gd`, other entity subclasses, `demo/sandbox/sandbox_3d.tscn`,
 `demo/sandbox/` (2D), `tests/gdscript/`.
 
 **Acceptance / tests**
@@ -202,7 +202,7 @@ direct reference between them.
 
 **Contracts / events:** C-04; E-01, E-02, E-03 (definitions).
 
-**Touchpoints:** `addons/rts_framework/core/events/`, `tests/gdscript/`, `docs/`.
+**Touchpoints:** `addons/cohors/core/events/`, `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Subscribe and unsubscribe are idempotent and safe.
@@ -249,7 +249,7 @@ a precise warning with both module IDs.
 
 **Contracts / events:** C-05; E-10.
 
-**Touchpoints:** `addons/rts_framework/core/modules/`, `addons/rts_framework/core/rts_controller.gd`
+**Touchpoints:** `addons/cohors/core/modules/`, `addons/cohors/core/rts_controller.gd`
 (optional registry reference), `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
@@ -294,8 +294,8 @@ its base type.
 
 **Contracts / events:** C-22.
 
-**Touchpoints:** `addons/rts_framework/core/base_component.gd`,
-`addons/rts_framework/entities/base_entity.gd`, `tests/gdscript/`, `docs/`.
+**Touchpoints:** `addons/cohors/core/base_component.gd`,
+`addons/cohors/entities/base_entity.gd`, `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Typed lookup finds a component by class and by base class.
@@ -352,8 +352,8 @@ selection without touching the selection manager.
 
 **Contracts / events:** consumes C-01, C-02, C-03, C-04; E-02.
 
-**Touchpoints:** `addons/rts_framework/features/selection/selection_manager.gd`,
-`addons/rts_framework/features/selection/selectable_component.gd` (only if signals need forwarding),
+**Touchpoints:** `addons/cohors/features/selection/selection_manager.gd`,
+`addons/cohors/features/selection/selectable_component.gd` (only if signals need forwarding),
 `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
@@ -406,7 +406,7 @@ produces an `OrderFailed` event instead of a silent no-op.
 
 **Contracts / events:** C-06; E-03.
 
-**Touchpoints:** `addons/rts_framework/features/command/`, `addons/rts_framework/core/events/`,
+**Touchpoints:** `addons/cohors/features/command/`, `addons/cohors/core/events/`,
 `tests/gdscript/`, `docs/`.
 
 **Acceptance / tests**
@@ -456,7 +456,7 @@ demo.
 
 **Contracts / events:** C-03; E-02.
 
-**Touchpoints:** `addons/rts_framework/features/camera/`, `demo/selection/`, `tests/gdscript/`,
+**Touchpoints:** `addons/cohors/features/camera/`, `demo/selection/`, `tests/gdscript/`,
 `docs/`.
 
 **Acceptance / tests**
@@ -500,7 +500,7 @@ and order events from channels.
 
 **Contracts / events:** C-04, C-06; E-02, E-03, E-08 (local only).
 
-**Touchpoints:** `addons/rts_framework/core/rts_controller.gd`, `addons/rts_framework/core/signals.gd`
+**Touchpoints:** `addons/cohors/core/rts_controller.gd`, `addons/cohors/core/signals.gd`
 (deleted), `project.godot`, `.github/workflows/`, `tests/gdscript/`.
 
 **Acceptance / tests**

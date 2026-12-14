@@ -57,8 +57,8 @@ and the destruction, for both entity kinds.
 
 **Contracts / events:** C-16; E-04.
 
-**Touchpoints:** `addons/rts_framework/features/combat/damageable_component.gd`,
-`addons/rts_framework/dotnet/Combat/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/combat/damageable_component.gd`,
+`addons/cohors/dotnet/Combat/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Applying more damage than health returns the remaining health and destroys once.
@@ -106,9 +106,9 @@ target with a reason.
 
 **Contracts / events:** C-16; E-03, E-04.
 
-**Touchpoints:** `addons/rts_framework/features/combat/attack_component.gd`,
+**Touchpoints:** `addons/cohors/features/combat/attack_component.gd`,
 `melee_attack_component.gd`, `projectile_attack_component.gd`, `attack_target.gd`,
-`addons/rts_framework/dotnet/Combat/`, `tests/`, `docs/`.
+`addons/cohors/dotnet/Combat/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] In-range attacks apply the expected damage once per cooldown.
@@ -155,10 +155,10 @@ model.
 
 **Contracts / events:** C-16; E-04.
 
-**Touchpoints:** `addons/rts_framework/features/combat/projectile*.gd`,
-`addons/rts_framework/features/combat/projectile*.tscn`,
-`addons/rts_framework/dotnet/Combat/`, `addons/rts_framework/features/combat/presentation/2d/`,
-`addons/rts_framework/features/combat/presentation/3d/`, `tests/`, `demo/combat/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/combat/projectile*.gd`,
+`addons/cohors/features/combat/projectile*.tscn`,
+`addons/cohors/dotnet/Combat/`, `addons/cohors/features/combat/presentation/2d/`,
+`addons/cohors/features/combat/presentation/3d/`, `tests/`, `demo/combat/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A travelling projectile applies damage only on hit.
@@ -205,8 +205,8 @@ the node depletes at zero.
 
 **Contracts / events:** C-17; E-05.
 
-**Touchpoints:** `addons/rts_framework/features/resource/`,
-`addons/rts_framework/dotnet/Economy/`, `tests/`, `demo/economy/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/resource/`,
+`addons/cohors/dotnet/Economy/`, `tests/`, `demo/economy/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A partial collection returns the requested amount.
@@ -256,8 +256,8 @@ once.
 
 **Contracts / events:** C-18; E-06; consumes C-17.
 
-**Touchpoints:** `addons/rts_framework/features/construction/`,
-`addons/rts_framework/dotnet/Production/`, `tests/`, `demo/economy/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/construction/`,
+`addons/cohors/dotnet/Production/`, `tests/`, `demo/economy/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Queue order is preserved.
@@ -306,8 +306,8 @@ cooldown.
 
 **Contracts / events:** C-19; consumes C-11, C-16, C-17.
 
-**Touchpoints:** `addons/rts_framework/dotnet/Gameplay/`,
-`addons/rts_framework/features/`, `tests/`, `demo/combat/`, `docs/`.
+**Touchpoints:** `addons/cohors/dotnet/Gameplay/`,
+`addons/cohors/features/`, `tests/`, `demo/combat/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A squad order reaches every live member exactly once.

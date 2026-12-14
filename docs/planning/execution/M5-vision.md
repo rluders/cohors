@@ -57,8 +57,8 @@ changes.
 
 **Contracts / events:** C-15; E-07; consumes C-08.
 
-**Touchpoints:** `addons/rts_framework/features/vision/`,
-`addons/rts_framework/dotnet/Vision/`, `tests/`, `benchmarks/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/vision/`,
+`addons/cohors/dotnet/Vision/`, `tests/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A viewer sees every unobstructed cell within its radius.
@@ -102,7 +102,7 @@ visibility set as C#.
 **Contracts / events:** C-15; C-20.
 
 **Touchpoints:** `native/rts_core/`, `native/godot_extension/`,
-`addons/rts_framework/dotnet/Vision/` (switch only), `benchmarks/`, `tests/`, `docs/`.
+`addons/cohors/dotnet/Vision/` (switch only), `benchmarks/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Visible cell sets match the C# backend on at least 100 generated maps.
@@ -150,9 +150,9 @@ unit when the new backend is active.
 
 **Contracts / events:** C-15; E-07; consumes C-01, C-14.
 
-**Touchpoints:** `addons/rts_framework/features/vision/vision_manager.gd`,
-`addons/rts_framework/features/vision/fog_of_war.gd`,
-`addons/rts_framework/features/vision/*.tscn`, `demo/vision/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/vision/vision_manager.gd`,
+`addons/cohors/features/vision/fog_of_war.gd`,
+`addons/cohors/features/vision/*.tscn`, `demo/vision/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] No `DynamicCircle2D` or `VisibilityShape3D` exists in the addon or demos.
@@ -196,8 +196,8 @@ without one node per unit.
 
 **Contracts / events:** C-15; consumes C-01, C-02, E-02.
 
-**Touchpoints:** `addons/rts_framework/features/vision/minimap.gd`,
-`addons/rts_framework/features/vision/minimap.tscn`, `demo/vision/`, `tests/`, `docs/`.
+**Touchpoints:** `addons/cohors/features/vision/minimap.gd`,
+`addons/cohors/features/vision/minimap.tscn`, `demo/vision/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The marker count equals the number of entities visible to the observing team.
@@ -242,7 +242,7 @@ bounds.
 
 **Contracts / events:** C-15; E-07.
 
-**Touchpoints:** `addons/rts_framework/debug/`, `addons/rts_framework/features/vision/`, `demo/vision/`,
+**Touchpoints:** `addons/cohors/debug/`, `addons/cohors/features/vision/`, `demo/vision/`,
 `tests/`, `docs/`.
 
 **Acceptance / tests**

@@ -98,7 +98,7 @@ This is a reference, not an instruction to create directories immediately:
 
 ```text
 cohors/
-├── addons/rts_framework/
+├── addons/cohors/
 │   ├── plugin.cfg
 │   ├── core/
 │   ├── entities/

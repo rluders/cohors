@@ -11,7 +11,8 @@ the listed tasks · **External** waiting on something outside the repository (se
 
 - Done: M0-01 (engine pinned to Godot 4.8 .NET, PR #124), M0-06 (this documentation
   consolidation), M0-02 (`RTSFramework.csproj`, `net10.0`, C# interop probe), and M0-03 (CI on the
-  pinned toolchain: .NET build, headless import, Windows and Linux exports; see `docs/ci.md`).
+  pinned toolchain: .NET build, headless import, Windows and Linux exports; see `docs/ci.md`), and
+  M0-12 (the Godot project lives in `godot/`, the addon is `addons/cohors/`; ADR-024 amended).
 - **Ready: M0-04** (test runner) and **M0-05** (benchmark harness). Everything else is downstream of
   the M0 test-runner spine (M0-04).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
@@ -22,7 +23,7 @@ the listed tasks · **External** waiting on something outside the repository (se
 Milestones close in order. Inside a milestone, the rows are listed in a valid execution order; rows
 with the same dependencies can run in parallel.
 
-1. **Toolchain spine** — M0-02 → M0-03 → M0-04. Unblocks every other task.
+1. **Toolchain spine** — M0-02 → M0-03 → M0-12 → M0-04. Unblocks every other task.
 2. **M0 parallel tracks** — benchmark harness (M0-05), plugin table (M0-07), and the dimension track
    M0-08 → M0-09 → M0-11 → M0-10.
 3. **Baseline** — M0.5-01 → M0.5-04. The prototype is measured *before* M1 changes it; M1-01 and
@@ -54,6 +55,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 2 | **M0-06** Reconcile documentation with the real directory tree | #57 | — | Done |
 | 3 | **M0-02** Add the C# project and an interop probe | #53 | M0-01 | Done |
 | 4 | **M0-03** Make CI build .NET, import headless, and export desktop | #54 | M0-02 | Done |
+| 4a | **M0-12** Split the monorepo: Godot project into `godot/`, addon renamed to `addons/cohors/` | #133 | M0-03 | Done |
 | 5 | **M0-04** Add GdUnit4 for GDScript and C# with smoke tests | #55 | M0-03 | Ready |
 | 6 | **M0-05** Add the benchmark harness skeleton | #56 | M0-03 | Ready |
 | 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Blocked |
@@ -181,6 +183,7 @@ flowchart LR
     M0_09["M0-09"]
     M0_10["M0-10"]
     M0_11["M0-11"]
+    M0_12["M0-12"]
   end
   subgraph M0_5["M0.5"]
     M0_5_01["M0.5-01"]
@@ -262,6 +265,7 @@ flowchart LR
   M0_01 --> M0_02
   M0_02 --> M0_03
   M0_03 --> M0_04
+  M0_03 --> M0_12
   M0_03 --> M0_05
   M0_04 --> M0_07
   M0_04 --> M0_08
@@ -392,7 +396,7 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12 done;
   class M0_04,M0_05 ready;
 ```
 

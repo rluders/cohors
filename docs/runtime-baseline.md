@@ -15,7 +15,7 @@ still needed. Update this baseline when the demo is run with the pinned editor.
 
 | Location | Source observation | Follow-up |
 |---|---|---|
-| `addons/rts_framework/core/rts_controller.gd`, `_ready()` | The base controller connects `SelectionManager.units_selected` and `CommandManager.command_issued` to its handlers when they are not already connected. If either connection already exists, it calls `push_warning()` with an “already connected” message. | M1-11 replaces the legacy signal wiring with the selection and command channels. Capture actual logs before that migration; do not treat the guarded warning branch as a reproduced warning. |
+| `addons/cohors/core/rts_controller.gd`, `_ready()` | The base controller connects `SelectionManager.units_selected` and `CommandManager.command_issued` to its handlers when they are not already connected. If either connection already exists, it calls `push_warning()` with an “already connected” message. | M1-11 replaces the legacy signal wiring with the selection and command channels. Capture actual logs before that migration; do not treat the guarded warning branch as a reproduced warning. |
 | `demo/scripts/rts_controller.gd`, `_ready()` and `connect_events()` | The demo subclass overrides `_ready()` without calling `super._ready()`. Its `connect_events()` body is `pass`; the former `units_selected` and `command_issued` connection calls remain commented out. | The demo subclass does not invoke the base controller's connection setup through this override. M1-11 is the canonical planned cleanup of these dead connections. |
 
 ### Planning cross-reference

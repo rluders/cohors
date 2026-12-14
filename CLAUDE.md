@@ -3,9 +3,9 @@
 Use [AGENTS.md](AGENTS.md) as the canonical repository-wide guidance. These Claude-specific additions are intentionally small.
 
 ## Default behavior
-- Work in the actual Godot architecture: `addons/rts_framework/core`, `addons/rts_framework/entities`, and `addons/rts_framework/features`.
+- Work in the actual Godot architecture: `godot/addons/cohors/core`, `godot/addons/cohors/entities`, and `godot/addons/cohors/features`. The Godot project is `godot/`; Godot paths in plans are relative to it.
 - Prefer the catalogued contracts (execution README §6–7) over parallel implementations. Prototype managers, components, and states are replaced by their tasks, not extended.
-- Keep addon code reusable; demos are technical feature scenes in `demo/<feature>/`, not a game.
+- Keep addon code reusable; demos are technical feature scenes in `godot/demo/<feature>/`, not a game.
 - Before editing, find the task in `docs/planning/execution/` and confirm it is Ready in `SEQUENCE.md`. Replace prototype code instead of shimming it (ADR-027).
 - After editing, run the smallest relevant Godot validation available and inspect changed files for accidental generated or import artifacts.
 
