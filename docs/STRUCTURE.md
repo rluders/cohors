@@ -22,7 +22,8 @@ cohors/
 │   │   │                         # selection, state_machine, vision
 │   │   ├── dotnet/Core/          # C# interop probe (M0-02)
 │   │   ├── plugin.cfg
-│   │   └── plugin.gd             # registration currently commented out (M0-07)
+│   │   ├── plugin_types.gd       # the only list of registered node types (M0-07, C-21)
+│   │   └── plugin.gd             # registers/unregisters the table via plugin_type_registrar.gd
 │   ├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
 │   ├── addons/gdUnit4/           # GDScript test runner 6.2.3 (M0-04) — test dependency, not shipped
 │   ├── tests/{gdscript,csharp}/  # GdUnit4 and GdUnit4Net smoke suites (M0-04); see docs/testing.md
