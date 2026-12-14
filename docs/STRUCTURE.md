@@ -25,8 +25,10 @@ cohors/
 │   │   ├── plugin.cfg
 │   │   ├── plugin_types.gd       # the only list of registered node types (M0-07, C-21)
 │   │   └── plugin.gd             # registers/unregisters the table via plugin_type_registrar.gd
-│   ├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
-│   │   └── sandbox/              # 2D sandbox boot proof (M0-09); 3D scene moves here in M0-11
+│   ├── demo/
+│   │   ├── launcher.tscn         # main scene: lists the demos from common/launcher/demo_catalog.tres (M0-11)
+│   │   ├── common/               # shared units, scripts, materials, textures, launcher code (M0-11)
+│   │   └── sandbox/              # sandbox_2d.tscn (M0-09), sandbox_3d.tscn (prototype scene, M0-11)
 │   ├── addons/gdUnit4/           # GDScript test runner 6.2.3 (M0-04) — test dependency, not shipped
 │   ├── tests/{gdscript,csharp}/  # GdUnit4 and GdUnit4Net smoke suites (M0-04); see docs/testing.md
 │   ├── benchmarks/               # harness, runner, report schema, smoke scenario (M0-05); see docs/benchmarks.md

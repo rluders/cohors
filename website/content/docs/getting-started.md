@@ -24,8 +24,8 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 
 1. Clone the [repository](https://github.com/rluders/cohors).
 2. Open `godot/project.godot` in Godot 4.8 .NET.
-3. Run the project. Today it opens the prototype 3D scene (`demo/game.tscn`); once the demo launcher
-   lands, it opens a list of [feature demos](./demos).
+3. Run the project. It opens the demo launcher, a list of [feature demos](./demos) with a 2D and a 3D
+   button each. Today it lists the Sandbox; its 3D scene is the prototype scene.
 
 ## Use it in your own project
 

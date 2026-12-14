@@ -21,5 +21,5 @@ controls. A launcher scene lists them.
 
 The first piece of the Sandbox is in: `godot/demo/sandbox/sandbox_2d.tscn` shows one unit on a grid,
 placed through the 2D spatial adapter, with a 2D camera that pans (arrow keys, screen edges) and zooms
-(mouse wheel). Until the launcher lands (M0), the project opens the prototype 3D scene described in
-[Prototype status](./prototype-status). Performance workloads live in `benchmarks/`, not in the demos.
+(mouse wheel). The project opens the launcher (`demo/launcher.tscn`), which lists every demo; the Sandbox 3D scene is
+still the prototype scene described in [Prototype status](./prototype-status). Performance workloads live in `benchmarks/`, not in the demos.

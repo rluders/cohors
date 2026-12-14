@@ -1,9 +1,9 @@
 extends GdUnitTestSuite
 ## M0-09: the 2D sandbox boots headless, places its unit through the spatial adapter, and its camera
-## pans and zooms with the shared input actions; the prototype 3D scene still boots.
+## pans and zooms with the shared input actions. Every catalog scene's boot is checked in
+## test_demo_launcher.gd.
 
 const SANDBOX_2D := "res://demo/sandbox/sandbox_2d.tscn"
-const SCENE_3D := "res://demo/game.tscn"
 const SANDBOX_SCRIPTS := [
 	"res://demo/sandbox/sandbox_2d.gd",
 	"res://demo/sandbox/sandbox_grid_2d.gd",
@@ -89,8 +89,3 @@ func test_camera_pans_and_stops_at_the_limits() -> void:
 	assert_vector(camera.key_direction()).is_equal(Vector2.LEFT)
 	Input.action_release("ui_left")
 
-
-func test_prototype_3d_scene_still_boots() -> void:
-	var scene := await _boot(SCENE_3D, 3)
-	assert_object(scene).is_not_null()
-	assert_bool(scene.is_inside_tree()).is_true()

@@ -12,7 +12,7 @@ O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, n
 | Plugin do editor | `plugin.gd` | não registra tipos | M0-07 |
 | Autoload `Raycaster` | `core/raycaster.gd` | só 3D, máscaras de colisão fixas | M0-10 |
 | Autoload `Signals` | `core/signals.gd` | vazio | M1-11 |
-| `RTSController` | `core/rts_controller.gd`, `demo/scripts/rts_controller.gd` | conecta `units_selected`/`command_issued`, que nunca são emitidos; a subclasse da demo não chama `super._ready()` | M1-11 |
+| `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | conecta `units_selected`/`command_issued`, que nunca são emitidos; a subclasse da demo não chama `super._ready()` | M1-11 |
 | Entidades | `entities/*.gd` | sem identidade estável; componentes buscados pelo nome do nó | M1-03, M1-06 |
 | Seleção | `features/selection/` | varre o grupo `units` e projeta cada unidade | M1-08, M4-06 |
 | Comandos | `features/command/` | raycast a cada quadro; envio por grupos `team_N_selected` | M1-09 |

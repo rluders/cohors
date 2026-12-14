@@ -16,7 +16,7 @@ still needed. Update this baseline when the demo is run with the pinned editor.
 | Location | Source observation | Follow-up |
 |---|---|---|
 | `addons/cohors/core/rts_controller.gd`, `_ready()` | The base controller connects `SelectionManager.units_selected` and `CommandManager.command_issued` to its handlers when they are not already connected. If either connection already exists, it calls `push_warning()` with an “already connected” message. | M1-11 replaces the legacy signal wiring with the selection and command channels. Capture actual logs before that migration; do not treat the guarded warning branch as a reproduced warning. |
-| `demo/scripts/rts_controller.gd`, `_ready()` and `connect_events()` | The demo subclass overrides `_ready()` without calling `super._ready()`. Its `connect_events()` body is `pass`; the former `units_selected` and `command_issued` connection calls remain commented out. | The demo subclass does not invoke the base controller's connection setup through this override. M1-11 is the canonical planned cleanup of these dead connections. |
+| `demo/common/scripts/rts_controller.gd`, `_ready()` and `connect_events()` | The demo subclass overrides `_ready()` without calling `super._ready()`. Its `connect_events()` body is `pass`; the former `units_selected` and `command_issued` connection calls remain commented out. | The demo subclass does not invoke the base controller's connection setup through this override. M1-11 is the canonical planned cleanup of these dead connections. |
 
 ### Planning cross-reference
 
@@ -29,19 +29,14 @@ the issue note if it is edited later. M0-06 does not change code.
 
 ## Runtime warnings
 
-No Godot runtime warning log was available in the source-level audit, and the
-demo was not executed for this documentation task. Consequently, there are no
-additional runtime warning messages that can be responsibly listed as
-reproduced facts here.
+Captured on 2026-12-14 with Godot 4.8-stable .NET by booting the prototype 3D scene
+(`demo/sandbox/sandbox_3d.tscn`, formerly `demo/game.tscn`) headless for five frames
+(`tests/gdscript/test_demo_launcher.gd`, M0-11). The 2D sandbox and the launcher boot with no errors
+or warnings.
 
-When the pinned editor/demo boot is available, capture the complete output and
-record each warning with:
+| Message | Reproduce | Origin | Owner |
+|---|---|---|---|
+| `ERROR: NavigationServer navigation map query failed because it was made before first map synchronization.` | Boot `sandbox_3d.tscn` (headless or in the editor); a prototype unit queries its `NavigationAgent3D` path on its first frames. | pre-existing prototype behaviour | M3-02 (Node-unit movement replaces the prototype move state) |
 
-- exact message and source location;
-- scene and steps needed to reproduce it;
-- whether it is pre-existing or introduced by the run;
-- the owning milestone/issue that will resolve it.
-
-Do not suppress or fix warnings in M0-06. Runtime warning remediation remains
-with the owning implementation tasks (M1 for the signal-wiring cleanup and
-other issues as assigned).
+Record new warnings in the same form: exact message, scene and steps, pre-existing or introduced,
+owning task. Runtime warning remediation stays with the owning implementation tasks.

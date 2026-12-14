@@ -21,6 +21,6 @@ lançadora lista todas.
 
 A primeira parte do Sandbox já existe: `godot/demo/sandbox/sandbox_2d.tscn` mostra uma unidade sobre
 uma grade, posicionada pelo adaptador espacial 2D, com uma câmera 2D que se move (setas, bordas da tela)
-e aplica zoom (roda do mouse). Até o lançador chegar (M0), o projeto abre a cena 3D do protótipo descrita em
-[Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
+e aplica zoom (roda do mouse). O projeto abre o lançador (`demo/launcher.tscn`), que lista todas as demonstrações; a cena 3D do Sandbox
+ainda é a cena do protótipo descrita em [Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
 demonstrações.
