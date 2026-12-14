@@ -18,7 +18,7 @@ cohors/
 ├── website/                  # Next.js + Fumadocs site; published docs in content/docs/
 ├── docs/                     # internal docs: this file, README.md (map), planning/
 ├── .agents/skills/           # repeatable agent procedures
-├── .github/                  # workflows (godot-ci.yml legacy export, website-pages.yml), instructions
+├── .github/                  # workflows (godot-ci.yml, website-pages.yml), scripts/ (CI toolchain), instructions
 ├── project.godot             # root Godot project: addon + demo, pinned to 4.8
 └── export_presets.cfg        # Windows and Linux presets
 ```
@@ -67,7 +67,7 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 | Change area | Checks |
 |---|---|
 | `website/**` | npm ci, typecheck, build |
-| `addons/**`, `demo/**`, `project.godot` | .NET build, headless import, tests, demo boot (from M0-03/M0-04; today only the legacy export runs) |
+| `addons/**`, `demo/**`, `project.godot` | .NET build, headless import, desktop exports (M0-03, see [ci.md](ci.md)); tests and demo boot from M0-04 |
 | `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
 | `benchmarks/**` | benchmark smoke run (from M0-05) |
 | shared root files, `docs/**` | all checks whose inputs changed; link check once added |

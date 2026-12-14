@@ -1,4 +1,7 @@
-name: Godot CI/CD
+name: Godot CI
+
+# Pinned toolchain (ADR-015): Godot 4.8-stable .NET editor and export templates, .NET SDK 10.0.405.
+# Versions and checksums live in .github/scripts/setup-toolchain.sh; change them there and in ADR-015.
 
 on:
   push:
@@ -8,31 +11,78 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  export:
-    name: Export ${{ matrix.target }}
-    runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
-    strategy:
-      matrix:
-        target: [Windows, Linux]
+  build:
+    name: Build, import, and export
+    runs-on: ubuntu-24.04
+    env:
+      TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
+      NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Export for ${{ matrix.target }}
-        run: |
-          mkdir -p builds/${{ matrix.target }}
-          if [ "${{ matrix.target }}" == "Windows" ]; then
-            godot --headless --export-release "Windows" builds/Windows/game.exe
-          elif [ "${{ matrix.target }}" == "Linux" ]; then
-            godot --headless --export-release "Linux" builds/Linux/game.x86_64
-          fi
+      - name: Cache toolchain archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TOOLCHAIN_CACHE }}
+          key: toolchain-godot-4.8-stable-mono-templates-4.8-stable-mono-dotnet-10.0.405-${{ hashFiles('.github/scripts/setup-toolchain.sh') }}
 
-      - name: Upload Artifacts (${{ matrix.target }})
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-dotnet-10.0.405-${{ hashFiles('**/*.csproj') }}
+
+      - name: Install pinned toolchain
+        run: .github/scripts/setup-toolchain.sh
+
+      - name: Build C# assembly
+        run: dotnet build RTSFramework.csproj --configuration Debug
+
+      - name: Import project headless
+        run: .github/scripts/godot-import.sh .
+
+      - name: Export Linux
+        run: .github/scripts/godot-export.sh Linux build/linux/game.x86_64 .
+
+      - name: Export Windows
+        run: .github/scripts/godot-export.sh Windows build/windows/game.exe .
+
+      - name: Check export outputs
+        run: |
+          test -s build/linux/game.x86_64
+          test -s build/linux/game.pck
+          test -s build/windows/game.exe
+          test -s build/windows/game.pck
+          test -d build/linux/data_RTSFramework_linuxbsd_x86_64
+          test -d build/windows/data_RTSFramework_windows_x86_64
+          ls -la build/linux build/windows
+
+      - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
-          name: build-${{ matrix.target }}
-          path: builds/${{ matrix.target }}/
+          name: build-Linux
+          path: |
+            build/linux/
+            !build/linux/.gitignore
+          if-no-files-found: error
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-Windows
+          path: |
+            build/windows/
+            !build/windows/.gitignore
+          if-no-files-found: error
