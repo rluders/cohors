@@ -20,7 +20,8 @@ the listed tasks · **External** waiting on something outside the repository (se
   - M0-07: plugin registration table `addons/cohors/plugin_types.gd`, empty until types land.
   - M0-08: spatial adapter C-03, `SpatialAdapter2D`/`SpatialAdapter3D` (see `docs/spatial.md`).
   - M0-05: benchmark harness and `BenchmarkReport` schema v1, C-20 (see `docs/benchmarks.md`).
-- **Ready: M0-09** (2D demo skeleton). The M0 dimension track continues M0-09 → M0-11 → M0-10;
+  - M0-09: 2D sandbox `demo/sandbox/sandbox_2d.tscn` (unit placed through the spatial adapter).
+- **Ready: M0-11** (demo launcher and feature folders), then M0-10 (input and raycast seam).
   M0.5-01 waits for M0-11.
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
@@ -67,8 +68,8 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 6 | **M0-05** Add the benchmark harness skeleton | #56 | M0-03 | Done |
 | 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Done |
 | 8 | **M0-08** Add the spatial adapter contract with 2D and 3D implementations | #59 | M0-04 | Done |
-| 9 | **M0-09** Add the 2D demo skeleton | #60 | M0-08 | Ready |
-| 10 | **M0-11** Reorganize the demo into feature scenes and a launcher | new | M0-04, M0-09 | Blocked |
+| 9 | **M0-09** Add the 2D demo skeleton | #60 | M0-08 | Done |
+| 10 | **M0-11** Reorganize the demo into feature scenes and a launcher | new | M0-04, M0-09 | Ready |
 | 11 | **M0-10** Add the dimension-aware input and raycast seam | #61 | M0-08, M0-11 | Blocked |
 
 ### M0.5
@@ -403,8 +404,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05 done;
-  class M0_09 ready;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09 done;
+  class M0_11 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

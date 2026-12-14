@@ -19,6 +19,8 @@ lançadora lista todas.
 | Economia | coleta, esgotamento, filas de produção | M6 |
 | Combate | esquadrões, ataques, projéteis, habilidades | M6 |
 
-Até o lançador chegar (M0), o projeto abre a cena 3D do protótipo descrita em
+A primeira parte do Sandbox já existe: `godot/demo/sandbox/sandbox_2d.tscn` mostra uma unidade sobre
+uma grade, posicionada pelo adaptador espacial 2D, com uma câmera 2D que se move (setas, bordas da tela)
+e aplica zoom (roda do mouse). Até o lançador chegar (M0), o projeto abre a cena 3D do protótipo descrita em
 [Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
 demonstrações.

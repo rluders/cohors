@@ -1,0 +1,20 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://demo/sandbox/sandbox_2d.gd" id="1_root"]
+[ext_resource type="Script" path="res://demo/sandbox/sandbox_grid_2d.gd" id="2_grid"]
+[ext_resource type="Script" path="res://demo/sandbox/sandbox_unit_2d.gd" id="3_unit"]
+[ext_resource type="Script" path="res://demo/sandbox/sandbox_camera_2d.gd" id="4_camera"]
+
+[node name="Sandbox2D" type="Node2D"]
+script = ExtResource("1_root")
+
+[node name="Ground" type="Node2D" parent="."]
+script = ExtResource("2_grid")
+
+[node name="Unit" type="Node2D" parent="."]
+script = ExtResource("3_unit")
+start_position = Vector2(128, 64)
+start_facing = Vector2(1, 1)
+
+[node name="Camera" type="Camera2D" parent="."]
+script = ExtResource("4_camera")
