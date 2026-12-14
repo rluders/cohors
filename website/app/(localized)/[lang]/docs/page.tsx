@@ -10,20 +10,18 @@ export default async function DocumentationIndex({
   const docsPrefix = `/${lang}/docs`;
   const sections = isPortuguese
     ? [
-        { title: 'Primeiros passos', description: 'Instale o addon, execute a demonstração e conecte os nós principais.', href: '/getting-started', label: 'Comece aqui' },
-        { title: 'Sistemas principais', description: 'Entenda como controlador, raycaster e câmera trabalham juntos.', href: '/core', label: 'Framework' },
-        { title: 'Entidades e componentes', description: 'Crie objetos de jogo com entidades base e recursos reutilizáveis.', href: '/entities', label: 'Composição' },
-        { title: 'Gerenciadores', description: 'Coordene seleção, comandos e fluxos de construção.', href: '/managers', label: 'Jogabilidade' },
-        { title: 'Estados', description: 'Modele comportamentos com estados e transições reutilizáveis.', href: '/states', label: 'Comportamento' },
-        { title: 'Sistema de visão', description: 'Explore a textura de visibilidade experimental e a configuração do minimapa.', href: '/features/vision', label: 'Experimental' },
+        { title: 'Primeiros passos', description: 'Requisitos, estado do projeto e como executar a demonstração.', href: '/getting-started', label: 'Comece aqui' },
+        { title: 'Arquitetura', description: 'Módulos, IDs de entidade, eventos, 2D/3D e camadas de linguagem.', href: '/architecture', label: 'Design' },
+        { title: 'Demonstrações', description: 'Cenas técnicas que mostram cada recurso em 2D e 3D.', href: '/demos', label: 'Demonstrações' },
+        { title: 'Roteiro', description: 'Marcos até a primeira versão e o estado atual.', href: '/roadmap', label: 'Planejamento' },
+        { title: 'Estado do protótipo', description: 'O que existe hoje e qual marco substitui cada parte.', href: '/prototype-status', label: 'Protótipo' },
       ]
     : [
-        { title: 'Get started', description: 'Install the addon, run the demo, and wire the core scene nodes.', href: '/getting-started', label: 'Start here' },
-        { title: 'Core systems', description: 'Learn how the controller, raycaster, and camera fit together.', href: '/core', label: 'Framework' },
-        { title: 'Entities & components', description: 'Build game objects from base entities and reusable capabilities.', href: '/entities', label: 'Composition' },
-        { title: 'Managers', description: 'Coordinate selection, commands, and construction workflows.', href: '/managers', label: 'Gameplay' },
-        { title: 'States', description: 'Represent behavior with reusable states and transitions.', href: '/states', label: 'Behavior' },
-        { title: 'Vision system', description: 'Explore the experimental visibility texture and minimap setup.', href: '/features/vision', label: 'Experimental' },
+        { title: 'Get started', description: 'Requirements, project status, and how to run the demo.', href: '/getting-started', label: 'Start here' },
+        { title: 'Architecture', description: 'Modules, entity IDs, events, 2D/3D, and language tiers.', href: '/architecture', label: 'Design' },
+        { title: 'Demos', description: 'Technical scenes that show each feature in 2D and 3D.', href: '/demos', label: 'Demos' },
+        { title: 'Roadmap', description: 'Milestones to the first release and where we are now.', href: '/roadmap', label: 'Planning' },
+        { title: 'Prototype status', description: 'What exists today and which milestone replaces each part.', href: '/prototype-status', label: 'Prototype' },
       ];
   return (
     <main className="mx-auto max-w-5xl px-6 py-12 md:py-16">
@@ -37,15 +35,15 @@ export default async function DocumentationIndex({
         {isPortuguese
           ? (
             <>
-              Comece pela demonstração e explore os conceitos e componentes do framework.
+              Entenda o design do framework, o estado atual e o que vem a seguir.
               Estes guias são mantidos no site; a pasta <code>docs/</code> do repositório
               é reservada a notas de desenvolvimento.
             </>
           )
-          : 'Start with the demo, then explore the framework concepts and components you want to use. These guides are maintained with the website; the repository’s docs/ directory is reserved for development notes and planning.'}
+          : 'Understand the framework’s design, its current state, and what comes next. These guides are maintained with the website; the repository’s docs/ directory is reserved for development notes and planning.'}
       </p>
       <div className="mt-8 rounded-xl border border-blue-200 bg-blue-50 p-5 text-sm leading-6 text-slate-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-        {isPortuguese ? 'Este projeto está em desenvolvimento. Comece pela demonstração e consulte as' : 'This project is a work in progress. Start with the included demo and check the'}
+        {isPortuguese ? 'O Cohors ainda não foi lançado e o código atual é um protótipo. Consulte as' : 'Cohors is not released yet and the current code is a prototype. Check the'}
         <a
           className="mx-1 font-semibold underline underline-offset-4"
           href="https://github.com/rluders/cohors/issues"

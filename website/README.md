@@ -43,3 +43,6 @@ tree. Relative links between Markdown pages are rewritten to their corresponding
 documentation routes.
 
 Markdown `mermaid` code fences are rendered as diagrams in the documentation.
+
+Page order is set in `content/docs/meta.json`. Every page has a Portuguese twin
+(`<page>.pt-br.md`); update both in the same change.

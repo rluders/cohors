@@ -6,7 +6,7 @@ Decisions from 2026-12-11 come from the project owner. Where the owner delegated
 ## ADR-001 — Three-tier language architecture (Accepted, revised)
 GDScript for low-impact logic and editor glue, C# for medium-cost gameplay logic, C++20 for high-cost systems and mass computation. The classification rules are in 09 §1, and the budgets that govern tier changes are in `10-performance-budgets.md`.
 *Why:* it matches workload cost to the tier rules in ADR-026. C# gives static typing and good performance for gameplay rules without the C++ build chain; C++ is reserved for work expected to dominate the tick.
-*Consequence:* the framework requires the .NET build of Godot. Browser and mobile are out of scope; consoles require the engine's console export path and per-console .NET/GDExtension validation. Known heavy systems (grid/flow-field navigation, A*/Dijkstra, spatial hash, steering/crowd, batch movement) are C++ targets; an interim C# implementation is only for validating the data model and API.
+*Consequence:* the framework requires the .NET build of Godot. Browser and mobile are out of scope; consoles require the engine's console export path and per-console .NET/GDExtension validation. The required C++ kernels are listed in ADR-026; an interim C# implementation is only for validating the data model and API.
 
 ## ADR-002 — GDExtension for native code (Accepted)
 Use GDExtension with godot-cpp. Use a custom engine module only with a concrete requirement that GDExtension can't meet.
@@ -24,7 +24,7 @@ Individual paths (A*) and group navigation (flow fields), with the algorithm cho
 Used when agents share a compatible destination and navigation profile.
 
 ## ADR-007 — Spatial hash for neighbour queries (Provisional)
-Uniform grid hash by default. Compare against a loose quadtree with clustered distributions in the M2 benchmarks.
+Uniform grid hash by default. Compare against a loose quadtree with clustered distributions in the M3 benchmarks (execution M3-03/M3-04).
 
 ## ADR-008 — Fixed simulation tick (Provisional)
 30 Hz by default, configurable, with interpolated rendering. A fixed tick does not imply determinism (see ADR-020).
@@ -33,7 +33,7 @@ Uniform grid hash by default. Compare against a loose quadtree with clustered di
 Cross C++, C#, and GDScript boundaries with packed arrays or buffers, never once per entity per frame.
 
 ## ADR-010 — Multithreading (Provisional)
-Start with a single-threaded, staged tick pipeline. Add a C++ job system only after profiling M4, with data ownership defined per stage. Workers never touch the SceneTree.
+Start with a single-threaded, staged tick pipeline. Add a C++ job system only after the M4-08 measurement, with data ownership defined per stage. Workers never touch the SceneTree.
 *Why:* threading before the data model is fixed causes races and rework.
 
 ## ADR-011 — Simulation and rendering separation (Accepted)
@@ -46,7 +46,7 @@ Each module declares its inputs (commands and events), outputs (signals and even
 Configure through custom nodes, inspector exports, Resource definitions, signals, and `EventChannel` resources. Debug overlays and gizmos are part of the product. A custom graph editor is optional and comes later (09 §2).
 
 ## ADR-014 — 2D and 3D support (Accepted, revised)
-2D and 3D are supported from day 0. The simulation runs on a 2D navigation plane with optional height. Presentation and spatial adapters exist for both `Node2D` and `Node3D` (09 §5). The existing 3D code becomes the 3D adapter; the 2D adapter and demo are built alongside it in M0/M1, not later.
+2D and 3D are supported from day 0. The simulation runs on a 2D navigation plane with optional height. Presentation and spatial adapters exist for both `Node2D` and `Node3D` (09 §5). The 3D and 2D adapters and demos are built together in M0/M1, not later. The existing 3D prototype is a reference for behaviour, not code to preserve (ADR-027).
 
 ## ADR-015 — Godot version policy (Accepted)
 Pin **Godot 4.8-stable .NET (4.8.0)**, released 2026-12-10. The matching MSBuild SDK is
@@ -67,13 +67,13 @@ Sources: [Godot 4.8 stable release](https://github.com/godotengine/godot-builds/
 [Godot.NET.Sdk 4.8.0](https://www.nuget.org/packages/Godot.NET.Sdk/4.8.0), and
 [Godot C# requirements](https://docs.godotengine.org/en/4.8/tutorials/scripting/c_sharp/c_sharp_basics.html).
 
-Upgrade `project.godot` in M0-01. Upgrade the CI image/toolchain in M0-03 after the C# project
-exists in M0-02. Support one Godot minor version at a time and move deliberately, because
+`project.godot` was upgraded in M0-01 (PR #124, done). The CI image/toolchain is upgraded in M0-03
+after the C# project exists in M0-02. Support one Godot minor version at a time and move deliberately, because
 godot-cpp is tied to the minor version.
 
 ## ADR-016 — Entity identity (Accepted)
 Every entity, whether Node-based or data-oriented, has an `EntityId` (index plus generation). Selection, commands, vision, and the minimap use IDs and spatial queries, not group scans or `call_group`.
-*Why:* this is the only way both entity kinds can share gameplay systems (the gap identified in `REVIEW.md`).
+*Why:* this is the only way both entity kinds can share gameplay systems.
 
 ## ADR-017 — Primary navigation representation (Accepted, delegated)
 A **grid** (chunked) is the primary representation for mass and group navigation and for vision. **Godot navmesh** stays as a backend for Node units and small populations. The grid is baked in the editor from collision and navmesh geometry, and updated per chunk when obstacles such as buildings change.
@@ -96,6 +96,7 @@ Targets are desktop (Windows, Linux, macOS) and consoles. Browser and mobile are
 
 ## ADR-023 — Versioning and public API (Accepted, delegated)
 SemVer, with `0.x` until 1.0, where breaking changes are allowed in minor versions but listed in the changelog. Public surface: documented nodes, Resources, signals, `EventChannel`s, and module registry APIs. Everything else is internal.
+The changelog and the public-surface promise start with the first tagged release, `0.1.0` (execution M7-04). Before that release nothing is public; see ADR-027.
 
 ## ADR-024 — Repository layout (Accepted, delegated)
 Extend the existing `addons/rts_framework/features/<module>/` layout rather than adding the parallel `components/` and `systems/` trees. Native code goes in `native/` (core and extension), C# modules in `addons/rts_framework/dotnet/<module>/`, and tests and benchmarks at the top level. Validate the multi-assembly C# build and export path in M0.
@@ -104,9 +105,30 @@ Extend the existing `addons/rts_framework/features/<module>/` layout rather than
 Keep MIT, as in the existing `LICENSE` files. Third-party code must be MIT-compatible.
 
 ## ADR-026 — Performance budgets and tier promotion (Accepted)
-Acceptable metrics are explicit and versioned in `10-performance-budgets.md`. Known heavy systems (grid/navigation, pathfinding, flow fields, spatial hash, steering/crowd, batch movement, grid vision) are required C++ targets. Their C# or GDScript implementation is an interim that validates the data model and API, not a demotion candidate. For other systems, tier assignment is provisional until measured: promotion requires a measured budget miss attributable to the system, and demotion is allowed when a cheaper tier meets the budget.
+Acceptable metrics are explicit and versioned in `10-performance-budgets.md`. The **required C++ kernels** are exactly: grid/navigation queries, A* and Dijkstra, flow fields, the spatial hash, steering/avoidance with batch movement integration, and grid vision. This list is the single source for "known heavy systems" everywhere in the plan. The `SimulationWorld` tick orchestration and entity storage are *not* on the list: they start in C# and move only if M4-08 measures a budget miss. Their C# or GDScript implementation is an interim that validates the data model and API, not a demotion candidate. For other systems, tier assignment is provisional until measured: promotion requires a measured budget miss attributable to the system, and demotion is allowed when a cheaper tier meets the budget.
 *Why:* profiling decides where code lives, and every migration has a before/after benchmark and an equivalence test.
 *Consequence:* M0.5 records the approved values; every later milestone reports against them.
+
+## ADR-027 — Pre-release replacement policy (Accepted, 2026-12-14)
+Cohors has no release and no external users. Until `0.1.0` is tagged (execution M7-04):
+- **Replace, do not shim.** A task that introduces a replacement deletes the code, scenes, docs, and
+  autoloads it replaces in the same PR. No deprecated aliases, compatibility accessors, feature flags
+  that restore legacy behaviour, or deprecation warnings.
+- **Transitional wiring is internal and short-lived.** When one-task-per-PR forces an intermediate
+  state, the intermediate wiring is private, is named in the task's agent notes, and is removed by a
+  named task in the same milestone.
+- **Comparisons use recorded evidence, not live legacy paths.** Before/after comparisons use the M0.5
+  baseline report and committed benchmark reports, not a toggle back to the old code.
+- **Demos and docs move with the code.** The PR that changes a behaviour updates the 2D/3D demos and
+  the published docs (`website/content/docs/`) in the same PR. Legacy documentation is deleted, not
+  bannered.
+- **Legacy prototype fixes are not scheduled.** Bugs in prototype code that a planned task replaces
+  are closed against that task instead of being fixed in place.
+*Why:* compatibility layers for a prototype with no users cost review time, double the test surface,
+and keep obsolete designs alive. ADR-023 applies from `0.1.0` onward.
+*Supersedes:* the former execution rule "Deprecate, do not delete", the compatibility-accessor and
+legacy-flag clauses in M0-10, M1-03, M1-06, M1-08, M1-11, M3-02, M3-08, M3-09, M5-03, M5-05, M6-01,
+M6-02, M6-04, and M6-05, and the M0-06 banner requirement.
 
 ## Open decisions
 None blocking. ADRs marked Provisional are re-checked at the benchmark named in each, and the values in `10-performance-budgets.md` are confirmed at M0.5.

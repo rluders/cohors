@@ -28,7 +28,7 @@ Record evidence, not guesses.
 | Question / area | Finding | Evidence (file, line, run, link) | Confidence |
 |---|---|---|---|
 | Existing implementation | | | High / Medium / Low |
-| Existing public API / compatibility | | | |
+| Prototype code this task replaces (to delete) | | | |
 | Existing tests and gaps | | | |
 | Runtime / engine constraints | | | |
 | Related modules / consumers | | | |
@@ -46,7 +46,7 @@ For every new or changed contract, specify:
 - **State and invariants:** valid/invalid states, transitions, ordering, idempotency and error behavior.
 - **Events / signals:** names, payload, emission point, ordering, batching and exactly-once expectations.
 - **Threading / tick boundary:** main-thread vs worker/native execution; fixed-tick semantics if relevant.
-- **Compatibility:** existing API, shim/deprecation window, serialization/resource compatibility.
+- **Replacement:** prototype code, scenes, autoloads, and docs deleted by this task (ADR-027: no shims before `0.1.0`).
 - **Versioning:** how future extension is handled without breaking callers.
 
 If no public contract changes, state that explicitly.
@@ -65,7 +65,7 @@ failure rates, determinism and reproducibility. Do not invent numbers or tune th
 
 ## 6. Approaches considered
 
-| Approach | Benefits | Costs / risks | Compatibility impact | Evidence |
+| Approach | Benefits | Costs / risks | What it deletes | Evidence |
 |---|---|---|---|---|
 | A. | | | | |
 | B. | | | | |
@@ -95,7 +95,7 @@ Break the work into reviewable steps without changing the one-issue / one-PR rul
 
 1. <small, ordered implementation step>
 2. <integration step>
-3. <tests / docs / compatibility step>
+3. <tests / docs / legacy deletion step>
 
 - **Likely files / workspaces:** <paths; framework, demo, website, docs>
 - **Dependencies verified:** <what must already be merged>
@@ -108,7 +108,7 @@ Break the work into reviewable steps without changing the one-issue / one-PR rul
 - [ ] 2D and 3D parity, where applicable:
 - [ ] Headless import / demo boot / export checks, where applicable:
 - [ ] Performance benchmark and budget comparison, where applicable:
-- [ ] Compatibility / migration tests:
+- [ ] Legacy removal check (no references to deleted code remain):
 - [ ] Documentation / diagrams / examples:
 - [ ] Reproducible evidence attached or linked:
 
@@ -133,7 +133,7 @@ Break the work into reviewable steps without changing the one-issue / one-PR rul
 2. Do not turn an unverified assumption into a requirement; gather evidence or ask for a decision.
 3. Keep one task = one issue = one PR. If refinement discovers multiple independently testable outcomes,
    propose separate issues and dependencies.
-4. Keep compatibility shims and migration windows explicit.
+4. Delete replaced prototype code in the same PR; no shims or migration windows before `0.1.0`.
 5. Use measurements for performance decisions; never infer bottlenecks from code shape alone.
 6. A refinement comment is not approval to change scope. The maintainer approves unresolved product
    or architecture decisions before implementation.

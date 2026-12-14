@@ -1,6 +1,6 @@
 # 09 — Language Tiers, Editor Workflow, and Extensibility
 
-Decisions taken on 2026-12-11 that resolve the open questions in `REVIEW.md`. The ADRs are in `08-architecture-decisions.md`; the budgets that decide tier changes are in `10-performance-budgets.md`.
+Decisions taken on 2026-12-11. The ADRs are in `08-architecture-decisions.md`; the budgets that decide tier changes are in `10-performance-budgets.md`.
 
 ## 1. Three language tiers
 
@@ -82,7 +82,7 @@ These are design references for mechanics only. The framework ships no assets, n
 - Navigation and vision grids are 2D in both modes.
 - Presentation adapters map simulation state to `Node2D` or `Node3D`, with MultiMesh available for both.
 - Godot has no common base class for `Node2D` and `Node3D`, so components must not assume either. They talk to their entity through a small spatial adapter (`get_sim_position()`, `set_sim_position()`, and so on).
-- Both adapters and both demos are part of M0/M1. The existing 3D code becomes the 3D adapter; the 2D adapter is built alongside it. Parity is a requirement, not a later add-on.
+- Both adapters and both demos are part of M0/M1. The 3D and 2D adapters are built together; the existing 3D prototype code is replaced, not wrapped (ADR-027). Parity is a requirement, not a later add-on.
 
 ## 6. Multiplayer: out of scope, kept open
 

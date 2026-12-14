@@ -3,13 +3,13 @@
 Goal: combat, economy, production, squads, and abilities are rebuilt as modules on the shared core,
 with C# gameplay rules and C++ hot paths behind the same public API.
 
-Exit criteria: a base-builder and a squad-skirmish demo are built only from public modules and run in
-2D and 3D; damage, collection, production, and squad orders use events and IDs; the current combat bugs
+Exit criteria: the economy/production and combat/squads feature demos are built only from public
+modules and run in 2D and 3D; damage, collection, production, and squad orders use events and IDs; the current combat bugs
 are gone; each system's tier is recorded.
 
 This milestone replaces the current combat, resource, and construction implementations. They are
-small and partly broken; do not preserve incidental behavior, but do preserve documented signals
-where a shim is cheap.
+small and partly broken; each task deletes the prototype component it replaces and updates the
+demos in the same PR (ADR-027). No facades or compatibility signals.
 
 ## Task map
 
@@ -21,10 +21,11 @@ where a shim is cheap.
 | M6-04 | Add the resource economy and collectable module | C# | M | M1-04, M1-06 |
 | M6-05 | Add construction and production queues as a module | C# | M | M6-04, M1-04, M4-01 |
 | M6-06 | Add minimal squads and abilities | C# | M | M6-02, M6-04, M3-07 |
-| M6-07 | Build the base-builder and squad-skirmish demo in 2D and 3D | mixed | M | M6-01 to M6-06 |
+| M6-07 | Add the economy and production feature demo in 2D and 3D | GDScript | M | M6-04, M6-05 |
+| M6-08 | Add the combat and squads feature demo in 2D and 3D | GDScript | M | M6-02, M6-03, M6-06 |
 
 Ordering: M6-01 → M6-02 → M6-03. M6-05 follows M6-04 and uses the tick from M4-01.
-M6-06 follows M6-02, M6-04, and M3-07. M6-07 is last.
+M6-06 follows M6-02, M6-04, and M3-07. M6-07 and M6-08 close the milestone and can run in parallel.
 
 ---
 
@@ -36,8 +37,8 @@ usable by Node entities and simulation entities.
 **In scope**
 - Add a C# damage model (C-16) with maximum health, current health, damage application, overkill
   reporting, death, and optional repair.
-- Provide a GDScript `DamageableComponent` facade that delegates to the model and preserves the
-  existing `on_damage` and `on_destroyed` signals for one milestone.
+- Replace the prototype `DamageableComponent` with a thin GDScript node that delegates to the model
+  and exposes the new signals; delete the prototype health arithmetic and update the demos.
 - Emit `DamageApplied` and `EntityDestroyed` (E-04) through the event channel.
 - Define how damage reaches a simulation entity versus a Node entity.
 - Add tests: exact damage, overkill clamp, zero and negative damage, repair limits, death once, and
@@ -65,7 +66,6 @@ and the destruction, for both entity kinds.
 - [ ] Repair never exceeds maximum health.
 - [ ] Events fire once per application or death.
 - [ ] The Node and simulation paths share the same model.
-- [ ] The old signals still work during the shim window.
 
 **Depends on:** M1-04, M1-06, M4-01.
 
@@ -89,8 +89,8 @@ damage model.
   the 3D height rule documented.
 - Define `AttackTarget` so multiple projectiles or attackers can share one target reference without
   per-projectile target duplication.
-- Provide GDScript facades for `AttackComponent`, `MeleeAttackComponent`, and ranged attack, preserving
-  public signals for one milestone.
+- Replace the prototype `AttackComponent`, `MeleeAttackComponent`, and `ProjectileAttackComponent`
+  with thin nodes over the C# module; delete the prototype scripts and update the demos.
 - Emit `DamageApplied` through M6-01; add `OrderFailed` reasons for invalid targets.
 - Add tests: in range, out of range, dead target, friendly target, cooldown, and shared target.
 
@@ -115,7 +115,7 @@ target with a reason.
 - [ ] Out-of-range attacks apply nothing and report a reason.
 - [ ] Friendly and dead targets are rejected.
 - [ ] A shared target reference sees the target move or die.
-- [ ] The 3D demo’s attack path still works.
+- [ ] The 2D and 3D demos attack through the new module.
 - [ ] Range is tested at the exact boundary.
 
 **Depends on:** M6-01, M3-03.
@@ -158,7 +158,7 @@ model.
 **Touchpoints:** `addons/rts_framework/features/combat/projectile*.gd`,
 `addons/rts_framework/features/combat/projectile*.tscn`,
 `addons/rts_framework/dotnet/Combat/`, `addons/rts_framework/features/combat/presentation/2d/`,
-`addons/rts_framework/features/combat/presentation/3d/`, `tests/`, `demo/`, `docs/`.
+`addons/rts_framework/features/combat/presentation/3d/`, `tests/`, `demo/combat/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A travelling projectile applies damage only on hit.
@@ -186,7 +186,7 @@ loop.
 
 **In scope**
 - Add an economy module (C-17): resource types, amounts, capacity, collection, deposit, and depletion.
-- Provide a `CollectableComponent` facade or replacement with the same signals for one milestone.
+- Replace the prototype `CollectableComponent` and delete it; update the demos.
 - Define resource nodes as entities with an ID and a resource amount.
 - Emit `ResourceCollected` and `ResourceDepleted` (E-05).
 - Add tests: partial collection, exact depletion, over-collection, negative and zero amounts, multiple
@@ -206,7 +206,7 @@ the node depletes at zero.
 **Contracts / events:** C-17; E-05.
 
 **Touchpoints:** `addons/rts_framework/features/resource/`,
-`addons/rts_framework/dotnet/Economy/`, `tests/`, `demo/`, `docs/`.
+`addons/rts_framework/dotnet/Economy/`, `tests/`, `demo/economy/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A partial collection returns the requested amount.
@@ -214,7 +214,6 @@ the node depletes at zero.
 - [ ] Depletion emits once and further collection returns zero.
 - [ ] Two collectors cannot collect the same unit twice.
 - [ ] Events carry the entity ID and amount.
-- [ ] The old component signals still work during the shim window.
 
 **Depends on:** M1-04, M1-06.
 
@@ -222,7 +221,7 @@ the node depletes at zero.
 
 **Agent notes:** the current `CollectableComponent` asserts a `BaseEntity` owner; decide whether the
 new module keeps that restriction or works through the registry. Do not build a full worker AI here;
-the genre demo in M6-07 exercises a simple loop. Keep resource amounts integer unless the design needs
+the economy feature demo in M6-07 exercises a simple scripted loop. Keep resource amounts integer unless the design needs
 fractions.
 
 ---
@@ -235,8 +234,8 @@ progress, and completed events.
 **In scope**
 - Add a production module (C-18): queue per building, per-item duration, progress, cancellation, and
   completion.
-- Provide facades for the current `QueueComponent` and `ConstructionManager`, preserving their public
-  signals for one milestone.
+- Replace the prototype `QueueComponent` and `ConstructionManager` and delete them; update the
+  demos.
 - Advance progress from the simulation tick, not from `_process` on a Node, when the producer is a
   simulation entity; keep a Node path for buildings.
 - Emit `ProductionQueued`, `ProductionStarted`, `ProductionProgress`, and `ProductionCompleted` (E-06).
@@ -258,7 +257,7 @@ once.
 **Contracts / events:** C-18; E-06; consumes C-17.
 
 **Touchpoints:** `addons/rts_framework/features/construction/`,
-`addons/rts_framework/dotnet/Production/`, `tests/`, `demo/`, `docs/`.
+`addons/rts_framework/dotnet/Production/`, `tests/`, `demo/economy/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Queue order is preserved.
@@ -308,7 +307,7 @@ cooldown.
 **Contracts / events:** C-19; consumes C-11, C-16, C-17.
 
 **Touchpoints:** `addons/rts_framework/dotnet/Gameplay/`,
-`addons/rts_framework/features/`, `tests/`, `demo/`, `docs/`.
+`addons/rts_framework/features/`, `tests/`, `demo/combat/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A squad order reaches every live member exactly once.
@@ -330,47 +329,83 @@ PR and an abilities PR before starting, and keep the demo dependency on both.
 
 ---
 
-## M6-07 — Build the base-builder and squad-skirmish demo in 2D and 3D
+## M6-07 — Add the economy and production feature demo in 2D and 3D
 
-**Goal:** two small genre demos are built only from public modules and run in both dimensions.
+**Goal:** a technical scene shows the economy and production modules working together, built only
+from public modules, in both dimensions.
 
 **In scope**
-- Base builder: place a building, queue a unit, harvest a resource, and produce the unit.
-- Squad skirmish: create squads, order them into formation, attack, take damage, and destroy a target.
-- Use only public modules, contracts, Resources, and events; no internal field access.
-- Run both demos in 2D and 3D with shared gameplay scripts.
-- Add automated smoke tests for the critical loop of each demo.
+- `demo/economy/economy_2d.tscn` and `economy_3d.tscn` sharing one script set, registered in the
+  launcher.
+- Scripted scenario: collectors drain a resource node, a building queues items, progress advances on
+  the tick, completed items spawn through a listener.
+- A debug overlay (not game UI) that shows amounts, queue contents, and progress, plus a key to
+  cancel the head of the queue.
+- A headless smoke test of the scenario in each dimension; `README.md` with what to look at.
 - Record any missing extension point as a follow-up issue, not a private workaround.
-- Document how the demos map to the genre references.
 
 **Out of scope**
-- Final art, audio, menus, and save/load.
-- Multiplayer.
-- A content pipeline.
+- Game UI, build placement, worker AI, tech trees, art, audio (demos are not games).
 
-**Part / tier:** demo and gameplay; mixed.
+**Part / tier:** demo; GDScript light tier.
 
-**Feature slice:** a new developer can run both demos in both dimensions and see the modules cooperate.
+**Feature slice:** a developer opens the scene and sees collection, depletion, and production events
+in 2D and 3D.
 
-**Contracts / events:** consumes C-06, C-11, C-16, C-17, C-18, C-19; E-03 to E-06.
+**Contracts / events:** consumes C-17, C-18; E-05, E-06.
 
-**Touchpoints:** `demo/2d/`, `demo/`, `tests/`, `docs/tutorials/`.
+**Touchpoints:** `demo/economy/`, `demo/launcher` table, `tests/`, `website/content/docs/`.
 
 **Acceptance / tests**
-- [ ] The base-builder loop completes in 2D and 3D.
-- [ ] The squad-skirmish loop completes in 2D and 3D.
+- [ ] The scenario completes in 2D and 3D.
+- [ ] No demo script reaches into a private framework field.
+- [ ] Smoke tests run headless.
+
+**Depends on:** M6-04, M6-05.
+
+**Size:** M.
+
+**Agent notes:** if the demo needs a private accessor, the module contract is wrong; fix the contract
+or file an issue.
+
+---
+
+## M6-08 — Add the combat and squads feature demo in 2D and 3D
+
+**Goal:** a technical scene shows squads, formations, attacks, projectiles, damage, and one ability,
+built only from public modules, in both dimensions.
+
+**In scope**
+- `demo/combat/combat_2d.tscn` and `combat_3d.tscn` sharing one script set, registered in the
+  launcher.
+- Scripted scenario: two squads in formation, an attack order, melee and projectile damage, one
+  ability with a cooldown, and a destroyed target.
+- A debug overlay with health, cooldowns, targets, and ranges.
+- A headless smoke test of the scenario in each dimension; `README.md` with what to look at, including
+  how the mechanics map to the genre references in `plan/09` §4.
+
+**Out of scope**
+- AI opponents, cover, morale, suppression, game UI, art.
+
+**Part / tier:** demo; GDScript light tier.
+
+**Feature slice:** a developer opens the scene and sees squads fight in 2D and 3D.
+
+**Contracts / events:** consumes C-06, C-11, C-16, C-19; E-03, E-04.
+
+**Touchpoints:** `demo/combat/`, `demo/launcher` table, `tests/`, `website/content/docs/`.
+
+**Acceptance / tests**
+- [ ] The scenario completes in 2D and 3D.
 - [ ] No demo script reaches into a private framework field.
 - [ ] Smoke tests run headless.
 - [ ] Missing extension points are filed as issues.
-- [ ] The demos are documented as examples, not framework internals.
 
-**Depends on:** M6-01 to M6-06.
+**Depends on:** M6-02, M6-03, M6-06.
 
-**Size:** M (two small demos; if either loop grows, split it into its own task before starting).
+**Size:** M.
 
-**Agent notes:** this is the extensibility test, so do not add framework code that only the demo needs.
-If a demo needs a private accessor, the module contract is wrong; fix the contract or file an issue.
-Keep the content generic and original.
+**Agent notes:** same rules as M6-07.
 
 ---
 
@@ -380,7 +415,7 @@ Keep the content generic and original.
 - [ ] Resources collect and deplete through the economy module.
 - [ ] Production queues advance on the tick and emit progress.
 - [ ] Squads share orders and abilities respect cooldowns.
-- [ ] Both genre demos run in 2D and 3D from public modules.
+- [ ] Both feature demos (M6-07, M6-08) run in 2D and 3D from public modules.
 - [ ] The old combat bugs and typo lookups are gone.
 - [ ] Every system has a recorded language tier and a benchmark where required.
-- [ ] Existing public shims are documented with removal milestones.
+- [ ] No prototype combat, resource, or construction script remains in the addon.

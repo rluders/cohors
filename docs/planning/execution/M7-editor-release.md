@@ -5,7 +5,7 @@ measured at 5,000 and 10,000 units.
 
 Exit criteria: an external developer installs the addon and builds a prototype without reading its
 internals; a debug dock and validation warnings exist; the public API is documented; a versioned
-desktop release is available; the 5k/10k report and the console gating decision are recorded.
+desktop `0.1.0` release is available; the 5k/10k report and the console gating decision are recorded.
 
 ## Task map
 
@@ -13,7 +13,7 @@ desktop release is available; the 5k/10k report and the console gating decision 
 |---|---|---|---|---|
 | M7-01 | Add editor module registration, inspectors, and validation | GDScript + editor | M | M0-07, M1-05, M2-01, M3-06 |
 | M7-02 | Add the debug dock and profiler overlays | GDScript + editor | M | M2-11, M3-05, M5-05 |
-| M7-03 | Write the API reference, tutorials, and changelog | docs | M | M6-07 |
+| M7-03 | Write the API reference, tutorials, and changelog | docs | M | M6-07, M6-08 |
 | M7-04 | Add the release pipeline and the `0.x` Asset Library package | infra | M | M7-03 |
 | M7-05 | Publish the 5k/10k report and the console validation decision | docs + perf | S | M4-09, M7-04 |
 
@@ -129,8 +129,10 @@ reading the source.
 - Write tutorials for: installing the addon, creating a 2D and a 3D scene, adding a unit, selecting and
   ordering, configuring navigation, configuring vision, and building a small economy or production
   loop.
-- Write the migration notes from the old `components/`, `managers/`, and `states/` paths.
-- Add a changelog with the `0.x` versioning policy and the deprecation windows.
+- Add `CHANGELOG.md` starting at `0.1.0`, with the `0.x` versioning policy (ADR-023). There are no
+  migration notes: nothing was released before `0.1.0` (ADR-027).
+- The per-module pages already exist (rule 9: docs travel with the change); this task fills gaps,
+  unifies style, and adds the cross-module tutorials.
 - Update `docs/STRUCTURE.md` and the root README to the final layout.
 - Link every document from the planning and project indexes.
 
@@ -146,18 +148,17 @@ prototype.
 
 **Contracts / events:** documents C-01 to C-22 and E-01 to E-10.
 
-**Touchpoints:** `docs/`, root `README.md`, `docs/tutorials/`, `CHANGELOG.md`, doc comments in public
-scripts.
+**Touchpoints:** `website/content/docs/`, root `README.md`, `docs/STRUCTURE.md`, `CHANGELOG.md`, doc
+comments in public scripts.
 
 **Acceptance / tests**
 - [ ] Every public class and Resource appears in the reference.
 - [ ] Every tutorial is copy-paste runnable against the current release.
-- [ ] The changelog states the versioning and deprecation policy.
-- [ ] The old path migration is documented.
+- [ ] The changelog states the versioning policy.
 - [ ] No broken links in the touched docs.
 - [ ] The 2D and 3D paths are both covered.
 
-**Depends on:** M6-07.
+**Depends on:** M6-07, M6-08.
 
 **Size:** M.
 
@@ -165,7 +166,7 @@ scripts.
 document private helpers. If a tutorial needs a feature that does not exist, file an issue instead of
 describing a workaround. Keep examples generic and original. This is the largest documentation task:
 if the reference plus tutorials would exceed the size cap, split it before starting into an API
-reference PR, a core-tutorials PR, a systems-tutorials PR, and a migration/changelog PR; the release
+reference PR, a core-tutorials PR, a systems-tutorials PR, and a changelog PR; the release
 task then depends on all four.
 
 ---
@@ -268,7 +269,7 @@ invalidates the comparison.
 
 - [ ] Editor registration, inspectors, and validation are usable.
 - [ ] The debug dock exposes navigation, vision, movement, and tick data.
-- [ ] The public API, tutorials, migration notes, and changelog are published.
+- [ ] The public API, tutorials, and changelog are published.
 - [ ] A versioned desktop release and an installable addon package exist.
 - [ ] The 5k/10k report is public and compared against the budgets.
 - [ ] The console support decision is evidence-based.

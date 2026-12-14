@@ -1,34 +1,39 @@
 # M0 — Foundation and Guardrails — Execution Plan
 
-Goal: a pinned, testable, CI-enforced baseline that still runs the current addon.
+Goal: a pinned, testable, CI-enforced baseline with 2D and 3D demo skeletons.
 
 Exit criteria: the pinned .NET editor opens the project; `dotnet build` succeeds in CI; the project
-imports headless; the test runner executes; Windows and Linux exports are produced; the existing 3D
-demo still boots; a 2D demo boots.
+imports headless; the test runner executes; Windows and Linux exports are produced; the demo launcher opens
+the 2D and 3D sandbox scenes and both boot headless.
 
-This milestone is infrastructure and contracts only. No gameplay is rewritten here.
+This milestone is infrastructure and seams only. No gameplay is rewritten here. Prototype code that
+a seam replaces is deleted in the same task (ADR-027).
 
 ## Task map
 
 | ID | Task (GitHub issue title) | Tier | Size | Depends on |
 |---|---|---|---|---|
-| M0-01 | Pin the engine and align project configuration | config | S | — |
+| M0-01 | Pin the engine and align project configuration | config | S | — (done, PR #124) |
 | M0-02 | Add the C# project and an interop probe | C# | M | M0-01 |
 | M0-03 | Make CI build .NET, import headless, and export desktop | infra | M | M0-02 |
 | M0-04 | Add GdUnit4 for GDScript and C# with smoke tests | infra | M | M0-03 |
 | M0-05 | Add the benchmark harness skeleton | infra | M | M0-03 |
-| M0-06 | Reconcile documentation with the real directory tree | docs | S | — |
-| M0-07 | Restore plugin custom-type registration | GDScript | M | M0-06 |
-| M0-08 | Add the spatial adapter contract with 2D and 3D implementations | GDScript | M | — |
+| M0-06 | Reconcile documentation with the real directory tree | docs | S | — (done by the 2026-12-14 docs consolidation) |
+| M0-07 | Add the plugin type-registration scaffold | GDScript | S | M0-04 |
+| M0-08 | Add the spatial adapter contract with 2D and 3D implementations | GDScript | M | M0-04 |
 | M0-09 | Add the 2D demo skeleton | GDScript | M | M0-08 |
-| M0-10 | Add the dimension-aware input and raycast seam | GDScript | M | M0-08, M0-09 |
+| M0-10 | Add the dimension-aware input and raycast seam | GDScript | M | M0-08, M0-11 |
+| M0-11 | Reorganize the demo into feature scenes and a launcher | demo | M | M0-04, M0-09 |
 
-Ordering: M0-01 → M0-02 → M0-03 → M0-04/M0-05 in parallel. M0-06 → M0-07 can run any time after
-M0-02. M0-08 → M0-09 → M0-10 can run in sequence alongside the CI track.
+Ordering: M0-02 → M0-03 → M0-04. After M0-04: M0-05, M0-07, and the dimension track
+M0-08 → M0-09 → M0-11 → M0-10 run in parallel.
 
 ---
 
 ## M0-01 — Pin the engine and align project configuration
+
+**Status:** done (PR #124: `project.godot` declares `4.8`; ADR-015 records the pin and checksums).
+Runtime acceptance items that need the editor are re-verified by M0-03's headless import.
 
 **Goal:** the project declares one explicit Godot .NET version, and all configuration files agree on it.
 
@@ -257,89 +262,64 @@ the editor UI. Keep the schema additive so M0.5 can add fields without breaking 
 
 ## M0-06 — Reconcile documentation with the real directory tree
 
-**Goal:** documentation and plugin comments no longer point at directories that do not exist.
+**Status:** done by the 2026-12-14 documentation consolidation (branch
+`docs/consolidate-development-path`), which supersedes PRs #127, #128, and #129 and follow-up #126.
 
-**In scope**
-- Rewrite `docs/STRUCTURE.md` from the actual `addons/rts_framework/{core,entities,features}` tree.
-- Fix the root `README.md` and documentation indexes so links resolve.
-- Add a deprecation banner to the stale `docs/components/`, `docs/managers/`, and `docs/states/`
-  areas, pointing to the real `features/<module>` locations. Do not delete them in this task.
-- Record the current runtime warnings and dead signal connections observed in the demo, so later
-  tasks have a baseline.
-- List which documentation pages are canonical and which are historical.
+**Goal:** documentation describes the repository that exists and the plan that will be executed, with
+no contradictory or stale pages.
 
-**Out of scope**
-- Moving code or scenes; renaming features.
-- Rewriting tutorials; API reference and tutorials are M7-03.
-- Fixing the runtime warnings; M1 owns them.
-
-**Part / tier:** documentation; no language tier.
-
-**Feature slice:** a new contributor can follow the structure document without hitting missing paths.
-
-**Contracts / events:** none.
-
-**Touchpoints:** `docs/STRUCTURE.md`, root `README.md`, `docs/components/`, `docs/managers/`,
-`docs/states/`, `docs/core/`, `docs/entities/`, `docs/features/`.
-
-**Acceptance / tests**
-- [ ] Every path named in `STRUCTURE.md` exists in the repository.
-- [ ] No documentation link in the touched files is broken.
-- [ ] Stale areas carry a clear deprecation banner and a replacement link.
-- [ ] The known runtime warnings are listed with the task that will fix each one.
+**Outcome**
+- `docs/STRUCTURE.md`, root `README.md`, `docs/README.md`, and the website docs describe the real
+  tree and the target layout.
+- Legacy prototype documentation (website `components/`, `managers/`, `states/`, `core/`,
+  `entities/`, `features/` pages, and `docs/features/`, `docs/tutorials/`) is deleted, not bannered
+  (ADR-027). One website page, *Prototype status*, maps each prototype piece to the task replacing it.
+- Known prototype runtime defects are listed in that page with the replacing task.
+- `docs/planning/execution/SEQUENCE.md` records the task order, status, and blocked items.
 
 **Depends on:** none.
 
-**Size:** S to M (documentation only; if the diff exceeds about 300 lines, split the banners into a
-second PR and keep the structure rewrite here).
-
-**Agent notes:** do not “fix” code from a docs task. The code layout is `features/<module>`; the old
-`components/`, `managers/`, and `states/` paths are historical. Record the dead
-`units_selected`/`command_issued` connections in `rts_controller.gd`; M1-10 removes them.
-
 ---
 
-## M0-07 — Restore plugin custom-type registration
+## M0-07 — Add the plugin type-registration scaffold
 
-**Goal:** the editor plugin registers the framework's current node types, and unregisters them
-cleanly, with no references to removed directories.
+**Goal:** the editor plugin has one data-driven registration list that later tasks extend, and it
+registers and unregisters cleanly.
 
 **In scope**
-- Replace the commented block in `plugin.gd` with `add_custom_type` calls for the node types that
-  are stable and user-facing: entities, managers, components, state machine, camera, vision, and
-  minimap. Use the real `features/<module>` paths.
-- Mirror every registration in `_exit_tree` with `remove_custom_type`.
-- Do not register abstract or internal helpers that are not meant to be added directly.
-- Update `plugin.cfg` description and version to the `0.x` line if the version is not already there.
-- Add a smoke check that the plugin script and every preloaded script parse.
+- Replace the commented block in `plugin.gd` with a registration table (name, base class, script,
+  icon) and `add_custom_type`/`remove_custom_type` loops that mirror each other.
+- Register no prototype types: entities, managers, and components are replaced in M1–M6, and each
+  replacing task adds its public types to the table (C-21).
+- Update `plugin.cfg` description and version to `0.0.x` (pre-release).
+- Add a test that every script in the table parses and that disabling and re-enabling the plugin
+  produces no duplicate-type errors.
 
 **Out of scope**
-- Icons for every type; inspector plugins; validation warnings; module UI (M7-01).
-- New types or renamed classes.
+- Icons, inspector plugins, validation warnings, module UI (M7-01).
 
 **Part / tier:** editor; GDScript light tier.
 
-**Feature slice:** the Add Node dialog lists the framework types and the editor reloads the plugin
-without errors.
+**Feature slice:** the plugin enables and disables without errors, and adding a row to the table
+makes a type appear in the Add Node dialog.
 
 **Contracts / events:** C-21 (plugin registration portion only).
 
 **Touchpoints:** `addons/rts_framework/plugin.gd`, `addons/rts_framework/plugin.cfg`,
-`tests/gdscript/` (parse smoke test).
+`tests/gdscript/`.
 
 **Acceptance / tests**
 - [ ] `godot --headless --editor --quit` exits 0 with the plugin enabled.
 - [ ] Disabling and re-enabling the plugin produces no duplicate-type errors.
-- [ ] Each registered type can be added in the editor and appears under its base class.
-- [ ] No path in `plugin.gd` points outside the current tree.
+- [ ] The table is the only place that names registered types.
+- [ ] No commented-out registration code remains.
 
-**Depends on:** M0-06.
+**Depends on:** M0-04.
 
-**Size:** M.
+**Size:** S.
 
-**Agent notes:** registration order does not matter, but removal must mirror it. Godot reports a
-duplicate custom type as an error; reload the plugin twice in the manual check. Keep the type list
-small enough to review; editor modules arrive in M7-01.
+**Agent notes:** registering prototype classes now would only create types to delete later. Keep the
+table empty or limited to types introduced by merged M0 tasks (for example the spatial adapters).
 
 ---
 
@@ -357,7 +337,7 @@ assuming `Node2D` or `Node3D`.
 - Document which systems must use the adapter instead of reading `position` or `global_position`.
 
 **Out of scope**
-- Replacing `Raycaster` or input (M0-10), selection (M1-09), movement (M3-02).
+- Replacing `Raycaster` or input (M0-10), selection (M1-08), movement (M3-02).
 - MultiMesh or presentation adapters (M4-04).
 - Height/elevation semantics beyond forwarding the host transform.
 
@@ -377,7 +357,7 @@ identical calling code.
 - [ ] The dimension value is explicit, not inferred from a node cast at each call.
 - [ ] No existing script is forced to adopt the adapter yet.
 
-**Depends on:** none.
+**Depends on:** M0-04.
 
 **Size:** M.
 
@@ -390,45 +370,44 @@ method set verified by a conformance test, and implementations may be GDScript o
 
 ## M0-09 — Add the 2D demo skeleton
 
-**Goal:** a minimal 2D scene boots headless and uses the same core scripts as the 3D demo.
+**Goal:** a minimal 2D sandbox scene boots headless and uses the same core scripts as the 3D scene.
 
 **In scope**
-- Add a 2D demo under `demo/2d/` with a `Node2D` world, a `Camera2D`, one simple unit node, and a
+- Add `demo/sandbox/sandbox_2d.tscn` with a `Node2D` world, a `Camera2D`, one simple unit node, and a
   visible ground or grid.
 - Use the spatial adapter from M0-08 for the unit's position.
 - Reuse the same input actions (`select`, `command`, camera actions) but do not implement selection
   or commands yet.
 - Add a boot check that loads the scene headless and quits after a few frames.
-- Document how to run the 2D demo and how it relates to the existing 3D demo at `demo/`.
+- Add `demo/sandbox/README.md`: what the scene shows and how to run it.
 
 **Out of scope**
 - Selection, commands, vision, navigation, and UI (M1 and later).
-- Moving the existing 3D demo; that rename is deferred to avoid churn.
+- Moving the existing 3D scene or adding the launcher (M0-11).
 - MultiMesh or large unit counts (M4).
 
 **Part / tier:** demo; GDScript light tier.
 
-**Feature slice:** the 2D demo boots and shows one unit with a working 2D camera.
+**Feature slice:** the 2D sandbox boots and shows one unit with a working 2D camera.
 
 **Contracts / events:** C-03.
 
-**Touchpoints:** `demo/2d/`, `project.godot` (main scene stays 3D; add a run command note),
-`tests/gdscript/`, `README.md`.
+**Touchpoints:** `demo/sandbox/`, `tests/gdscript/`.
 
 **Acceptance / tests**
 - [ ] The 2D scene loads headless without errors.
 - [ ] The unit is visible and its position is set through the adapter.
 - [ ] The camera pans and zooms with the shared input actions.
-- [ ] The existing 3D demo is unchanged and still boots.
+- [ ] The existing 3D scene still boots.
 - [ ] No script assumes `Camera3D` or `Node3D`.
 
 **Depends on:** M0-08.
 
 **Size:** M.
 
-**Agent notes:** keep the scene minimal; this is a boot proof, not a gameplay demo. The current
-`demo/` folder is the 3D demo; do not move it in this PR. Set the 2D camera limits so edge scrolling
-is testable without a large map.
+**Agent notes:** demos are technical feature scenes, not a game (see SEQUENCE.md §Demos). Keep the
+scene minimal; this is a boot proof. Set the 2D camera limits so edge scrolling is testable without a
+large map.
 
 ---
 
@@ -441,16 +420,15 @@ is testable without a large map.
 - Introduce an input/spatial service behind C-03 that provides screen-to-world picking and
   world-to-screen projection for the active dimension.
 - Provide a 2D implementation (`Camera2D` + physics point query or a defined picking rule) and a 3D
-  implementation that preserves the current raycast behavior.
-- Keep the `Raycaster` autoload as a deprecated shim that delegates to the 3D implementation, so
-  `SelectionManager` and `CommandManager` keep working.
+  implementation that picks the ground and units.
+- Delete the `Raycaster` autoload and `core/raycaster.gd`; switch the call sites in
+  `SelectionManager` and `CommandManager` to the seam (call-site change only, no behaviour rewrite).
 - Move collision-mask choices into an exported or profile value instead of hardcoded `3`, `5`, `255`.
 - Add tests for projection round-trip with a fixed camera, and an integration check that 3D picking
   still hits the ground and units.
 
 **Out of scope**
-- Rewriting selection or commands to use the seam (M1-07, M1-08, M1-09).
-- Removing the `Raycaster` autoload (M1-10).
+- Rewriting selection or commands beyond the call-site switch (M1-08, M1-09).
 - Input remapping UI.
 
 **Part / tier:** core and input; GDScript light tier.
@@ -461,23 +439,64 @@ is testable without a large map.
 **Contracts / events:** C-03.
 
 **Touchpoints:** `addons/rts_framework/core/raycaster.gd`, `addons/rts_framework/core/input/` or
-`core/spatial/`, `addons/rts_framework/features/selection/selection_manager.gd` (shim use only),
-`addons/rts_framework/features/command/command_manager.gd` (shim use only), `tests/gdscript/`.
+`core/spatial/`, `addons/rts_framework/features/selection/selection_manager.gd` (call sites only),
+`addons/rts_framework/features/command/command_manager.gd` (call sites only), `project.godot`
+(remove the autoload), `tests/gdscript/`.
 
 **Acceptance / tests**
-- [ ] The 3D demo selects units and issues move commands exactly as before.
+- [ ] The 3D demo selects units and issues move commands through the seam.
 - [ ] The 2D demo can convert a screen point to a world point.
 - [ ] No new hardcoded collision masks remain in the input seam.
-- [ ] The `Raycaster` shim emits a deprecation warning once per session.
+- [ ] No `Raycaster` autoload or reference remains.
 - [ ] Tests do not depend on the editor being open.
 
-**Depends on:** M0-08, M0-09.
+**Depends on:** M0-08, M0-11.
 
 **Size:** M.
 
-**Agent notes:** this is a seam, not a rewrite. Keep the existing method names on the shim so the
-current selection and command code compiles unchanged. Screen projection differs between 2D and 3D;
+**Agent notes:** this is a seam, not a rewrite of selection or commands. Screen projection differs between 2D and 3D;
 test with a fixed camera transform rather than the live viewport.
+
+---
+
+## M0-11 — Reorganize the demo into feature scenes and a launcher
+
+**Goal:** `demo/` becomes a set of small technical scenes, one folder per feature, each with a 2D and
+a 3D scene, opened from one launcher. Later tasks add their feature folder to this layout.
+
+**In scope**
+- Move `demo/game.tscn` to `demo/sandbox/sandbox_3d.tscn`.
+- Move shared demo content (`scenes/`, `scripts/`, `materials/`, `assets/`) to `demo/common/`.
+- Add `demo/launcher.tscn` as `run/main_scene`: a list of feature scenes built from a small Resource
+  table (name, description, 2D scene, 3D scene) so later tasks add one row.
+- Add a headless boot check that opens every scene in the table.
+- Update every doc that names the old paths.
+
+**Out of scope**
+- Changing the behaviour of the moved scenes.
+- Gameplay, menus beyond the scene list, or art.
+
+**Part / tier:** demo; GDScript light tier.
+
+**Feature slice:** running the project opens the launcher; picking *Sandbox* opens the 2D or 3D
+sandbox.
+
+**Contracts / events:** none.
+
+**Touchpoints:** `demo/`, `project.godot`, `tests/gdscript/`, `README.md`, `docs/STRUCTURE.md`,
+`website/content/docs/`.
+
+**Acceptance / tests**
+- [ ] `demo/` contains only `launcher.tscn`, `common/`, and feature folders.
+- [ ] No scene or resource has a broken `res://` or `uid://` reference.
+- [ ] The boot check opens every launcher entry headless.
+
+**Depends on:** M0-04, M0-09.
+
+**Size:** M (mostly renames; renames do not count toward the size limit).
+
+**Agent notes:** `.uid` sidecars move with their files; verify with a headless import that no
+dependency is reported missing. Benchmarks are not demos: workload scenes stay in `benchmarks/`.
 
 ---
 
@@ -489,10 +508,10 @@ test with a fixed camera transform rather than the live viewport.
 - [ ] The test runner executes both languages.
 - [ ] Windows and Linux exports are produced.
 - [ ] The benchmark smoke scenario writes JSON and Markdown.
-- [ ] The plugin registers types without stale paths.
-- [ ] The 3D demo and the 2D demo both boot headless.
+- [ ] The plugin registration table works and no commented registration code remains.
+- [ ] The launcher and the 2D and 3D sandbox scenes boot headless.
 - [ ] ADR-015 names the exact engine and SDK versions.
-- [ ] No public API was deleted; new seams are additive.
+- [ ] The `Raycaster` autoload is gone; prototype code replaced by a seam is deleted.
 
 ## Deferred to later milestones
 

@@ -1,0 +1,21 @@
+# Cohors Documentation Map
+
+Each topic has exactly one home. If two pages disagree, fix the one with lower precedence.
+
+| Audience | Question | Home |
+|---|---|---|
+| Users | What is Cohors, how do I run it, what works today? | `website/content/docs/` (published at <https://rluders.github.io/cohors/>) |
+| Users | Which prototype parts exist and what replaces them? | `website/content/docs/prototype-status.md` |
+| Contributors | How is the repository laid out? | [STRUCTURE.md](STRUCTURE.md) |
+| Contributors | What did we decide and why? | [planning/plan/08-architecture-decisions.md](planning/plan/08-architecture-decisions.md) |
+| Contributors | What do we build, in which order, and what is blocked? | [planning/execution/SEQUENCE.md](planning/execution/SEQUENCE.md) |
+| Contributors | What exactly does task X require? | `planning/execution/M*.md` |
+| Contributors and agents | How do I work in this repository? | [`../AGENTS.md`](../AGENTS.md) and `.agents/skills/` |
+
+Rules:
+
+- User documentation is written for the behaviour on `main` and is updated by the PR that changes the
+  behaviour (execution rule 9). Until `0.1.0` there is no versioned documentation.
+- Internal notes, plans, and decisions stay in `docs/`; they are never published as user docs.
+- Prototype behaviour is documented only on the *Prototype status* page, never as API reference
+  (ADR-027).

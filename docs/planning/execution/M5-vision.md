@@ -8,10 +8,10 @@ or shape nodes; the minimap renders from the backend and respects team visibilit
 visibility kernel is measured against the C# interim.
 
 Current baseline: `VisionManager` creates two `DynamicCircle2D` nodes and one `VisibilityShape3D` per
-unit, but it processes the `revealed_units` group. Membership is scene-defined: `demo/game.tscn`
+unit, but it processes the `revealed_units` group. Membership is scene-defined: `demo/sandbox/sandbox_3d.tscn`
 puts `Soldier3` in that group, so that unit exercises the per-unit node path, while the other units
-do not join it. The feature is therefore only partly exercised today. This milestone must record the
-actual behavior before replacing it.
+do not join it. The feature is therefore only partly exercised today. M5-03 deletes this path; the
+M0.5 baseline report is the before measurement.
 
 ## Task map
 
@@ -24,7 +24,7 @@ actual behavior before replacing it.
 | M5-05 | Add 2D/3D vision parity tests and an overlay | GDScript | M | M5-03, M5-04 |
 
 Ordering: M5-01 → M5-02 is the kernel track. M5-01 → M5-03 → M5-04 → M5-05 is the integration
-track. Keep the legacy path behind a flag until M5-05 passes.
+track. The prototype path is deleted in M5-03 (ADR-027); there is no legacy flag.
 
 ---
 
@@ -133,10 +133,10 @@ unit when the new backend is active.
   visibility grid instead of from circle nodes.
 - Feed the backend from `EntityId` viewers, including Node-based units and simulation entities.
 - Remove the dependency on the `revealed_units` group; use the registry and team data.
-- Keep a `legacy_vision` feature flag for one milestone so parity can be compared.
-- Emit E-07 events and preserve the existing public methods used by the demo.
-- Add tests: with the new backend active and `legacy_vision` off, no per-unit vision nodes are
-  created; the fog texture changes when a viewer moves; a hidden unit becomes visible when a viewer
+- Delete `dynamic_circle_2d.gd/.tscn`, `visibility_shape_3d.tscn`, and the `revealed_units` group
+  usage; update the demos.
+- Emit E-07 events.
+- Add tests: no per-unit vision nodes are created; the fog texture changes when a viewer moves; a hidden unit becomes visible when a viewer
   approaches.
 
 **Out of scope**
@@ -152,15 +152,12 @@ unit when the new backend is active.
 
 **Touchpoints:** `addons/rts_framework/features/vision/vision_manager.gd`,
 `addons/rts_framework/features/vision/fog_of_war.gd`,
-`addons/rts_framework/features/vision/*.tscn`, `demo/`, `tests/`, `docs/`.
+`addons/rts_framework/features/vision/*.tscn`, `demo/vision/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
-- [ ] With the new backend active and `legacy_vision` off, no `DynamicCircle2D` or
-      `VisibilityShape3D` is instantiated at runtime.
+- [ ] No `DynamicCircle2D` or `VisibilityShape3D` exists in the addon or demos.
 - [ ] The fog texture matches the backend visibility state.
 - [ ] A unit is hidden and revealed at the correct distance and behind walls.
-- [ ] The legacy flag still shows the old behavior for comparison.
-- [ ] The public API used by the demo is unchanged.
 - [ ] Memory and node count drop measurably at 1,000 units.
 
 **Depends on:** M5-01, M4-06.
@@ -169,8 +166,7 @@ unit when the new backend is active.
 
 **Agent notes:** this is a rendering integration, not a second visibility algorithm. Keep the fog
 texture resolution and the `texture_units_per_world_unit` semantics. The `revealed_units` group is
-scene-defined and incomplete; document how the demo uses it, then remove the group scan. Do not
-delete the old scene assets until the flag is removed in M5-05 or later.
+scene-defined and incomplete; replace it with registry and team data.
 
 ---
 
@@ -201,7 +197,7 @@ without one node per unit.
 **Contracts / events:** C-15; consumes C-01, C-02, E-02.
 
 **Touchpoints:** `addons/rts_framework/features/vision/minimap.gd`,
-`addons/rts_framework/features/vision/minimap.tscn`, `demo/`, `tests/`, `docs/`.
+`addons/rts_framework/features/vision/minimap.tscn`, `demo/vision/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The marker count equals the number of entities visible to the observing team.
@@ -231,9 +227,6 @@ bounds.
 - Add an overlay that shows explored, visible, hidden, and blocked cells, plus viewer radii and facing
   cones.
 - Verify the 3D visual reveal matches the grid result.
-- Remove the `legacy_vision` flag once parity passes, or document a short extension with a removal
-  date. Removing the flag also deletes the legacy `DynamicCircle2D`/`VisibilityShape3D` code path, so
-  the zero-node requirement in M5-03 becomes unconditional.
 - Add a short performance check at 1,000 viewers in both dimensions.
 - Document the visibility rules and the overlay toggles.
 
@@ -249,15 +242,13 @@ bounds.
 
 **Contracts / events:** C-15; E-07.
 
-**Touchpoints:** `addons/rts_framework/debug/`, `addons/rts_framework/features/vision/`, `demo/`,
+**Touchpoints:** `addons/rts_framework/debug/`, `addons/rts_framework/features/vision/`, `demo/vision/`,
 `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] 2D and 3D visibility sets match for the same logical scene.
 - [ ] The 3D visual reveal matches the grid result.
 - [ ] The overlay toggles without leaking nodes.
-- [ ] The legacy flag is removed or has a documented removal issue; when removed, no legacy vision
-      node path remains.
 - [ ] The 1,000-viewer check stays within the budget or reports the miss.
 
 **Depends on:** M5-03, M5-04.

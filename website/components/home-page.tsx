@@ -6,48 +6,48 @@ const features = [
   {
     number: '01',
     title: 'Modular by design',
-    description: 'Compose reusable components instead of growing monolithic game systems.',
+    description: 'Enable only the modules your game needs: navigation, movement, combat, vision, economy.',
   },
   {
     number: '02',
     title: 'Built for Godot',
-    description: 'Work with native Godot 4 nodes, resources, scenes, and signals.',
+    description: 'Godot 4.8 .NET nodes, resources, and signals, in 2D and 3D.',
   },
   {
     number: '03',
     title: 'Loosely connected',
-    description: 'Let focused managers and entities collaborate through clear APIs and events.',
+    description: 'Modules talk through entity IDs and editor-wired event channels.',
   },
   {
     number: '04',
     title: 'Made to extend',
-    description: 'Start with the included RTS foundations and shape them around your game.',
+    description: 'GDScript for glue, C# for rules, C++ for the heavy kernels.',
   },
 ];
 
 const documentationSections = [
   {
     title: 'Get started',
-    description: 'Install the addon, run the demo, and wire the core scene nodes.',
+    description: 'Requirements, project status, and how to run the demo.',
     href: '/docs/getting-started',
     number: '01',
   },
   {
-    title: 'Core systems',
-    description: 'Start with the controller, camera, and raycasting foundations.',
-    href: '/docs/core',
+    title: 'Architecture',
+    description: 'Modules, entity IDs, events, 2D/3D, and language tiers.',
+    href: '/docs/architecture',
     number: '02',
   },
   {
-    title: 'Entities & components',
-    description: 'Explore reusable units, buildings, resources, and capabilities.',
-    href: '/docs/entities',
+    title: 'Demos',
+    description: 'Technical scenes that show each feature in 2D and 3D.',
+    href: '/docs/demos',
     number: '03',
   },
   {
-    title: 'Managers & states',
-    description: 'Coordinate selection, commands, construction, and behavior.',
-    href: '/docs/managers',
+    title: 'Roadmap',
+    description: 'Milestones to the first release and where we are now.',
+    href: '/docs/roadmap',
     number: '04',
   },
 ];
@@ -55,26 +55,26 @@ const documentationSections = [
 const portugueseDocumentationSections = [
   {
     title: 'Primeiros passos',
-    description: 'Instale o addon, execute a demonstração e conecte os nós principais da cena.',
+    description: 'Requisitos, estado do projeto e como executar a demonstração.',
     href: '/docs/getting-started',
     number: '01',
   },
   {
-    title: 'Sistemas principais',
-    description: 'Comece pelo controlador, pela câmera e pelos fundamentos de raycasting.',
-    href: '/docs/core',
+    title: 'Arquitetura',
+    description: 'Módulos, IDs de entidade, eventos, 2D/3D e camadas de linguagem.',
+    href: '/docs/architecture',
     number: '02',
   },
   {
-    title: 'Entidades e componentes',
-    description: 'Explore unidades, construções, recursos e capacidades reutilizáveis.',
-    href: '/docs/entities',
+    title: 'Demonstrações',
+    description: 'Cenas técnicas que mostram cada recurso em 2D e 3D.',
+    href: '/docs/demos',
     number: '03',
   },
   {
-    title: 'Gerenciadores e estados',
-    description: 'Coordene seleção, comandos, construção e comportamentos.',
-    href: '/docs/managers',
+    title: 'Roteiro',
+    description: 'Marcos até a primeira versão e o estado atual.',
+    href: '/docs/roadmap',
     number: '04',
   },
 ];
@@ -86,10 +86,10 @@ export function HomePage({ locale = 'en' }: { locale?: 'en' | 'pt-br' }) {
   const localizedFeatures =
     locale === 'pt-br'
       ? [
-          { number: '01', title: 'Modular por design', description: 'Componha componentes reutilizáveis em vez de ampliar sistemas monolíticos.' },
-          { number: '02', title: 'Feito para Godot', description: 'Use nós, recursos, cenas e sinais nativos do Godot 4.' },
-          { number: '03', title: 'Baixo acoplamento', description: 'Conecte gerenciadores e entidades por APIs claras e eventos.' },
-          { number: '04', title: 'Pronto para expandir', description: 'Comece com fundamentos de estratégia e adapte-os ao seu jogo.' },
+          { number: '01', title: 'Modular por design', description: 'Ative apenas os módulos que o jogo precisa: navegação, movimento, combate, visão, economia.' },
+          { number: '02', title: 'Feito para Godot', description: 'Nós, recursos e sinais do Godot 4.8 .NET, em 2D e 3D.' },
+          { number: '03', title: 'Baixo acoplamento', description: 'Módulos se comunicam por IDs de entidade e canais de eventos do editor.' },
+          { number: '04', title: 'Pronto para expandir', description: 'GDScript para ligação, C# para regras, C++ para os núcleos pesados.' },
         ]
       : features;
   const pages = source.getPages(locale);

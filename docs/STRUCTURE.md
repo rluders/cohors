@@ -1,87 +1,75 @@
 # Cohors Repository Structure
 
-Cohors is a monorepo with three product workspaces: the Godot framework/extension, a runnable demo project, and the documentation website. Root-level planning and contributor material applies across the repository.
+Cohors is a monorepo with three workspaces: the Godot framework addon, the demo scenes, and the
+documentation website. Planning and contributor material lives in `docs/`.
 
-## Top-level layout
+## Current tree
 
 ```text
 cohors/
-├── addons/
-│   └── rts_framework/       # Reusable Godot addon / framework
-├── demo/                    # Runnable example game using the addon
-├── website/                 # Next.js + Fumadocs documentation website
-├── docs/                    # Internal docs, architecture, planning, tutorials
-├── .github/
-│   └── workflows/           # Godot export and website deployment workflows
-├── project.godot            # Root Godot project; includes addon and demo
-├── export_presets.cfg       # Current Windows and Linux export presets
-├── build/                   # Local/export output location (not source)
-├── AGENTS.md                # Repository-wide agent/contributor guidance
-└── README.md                # Monorepo entry point
+├── addons/rts_framework/     # Framework addon (GDScript prototype, being replaced)
+│   ├── core/                 # base component/manager, RTSController, Raycaster and Signals autoloads
+│   ├── entities/             # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
+│   ├── features/             # camera, combat, command, construction, resource,
+│   │                         # selection, state_machine, vision
+│   ├── plugin.cfg
+│   └── plugin.gd             # registration currently commented out (M0-07)
+├── demo/                     # prototype 3D scene (game.tscn) and its units, scripts, materials
+├── website/                  # Next.js + Fumadocs site; published docs in content/docs/
+├── docs/                     # internal docs: this file, README.md (map), planning/
+├── .agents/skills/           # repeatable agent procedures
+├── .github/                  # workflows (godot-ci.yml legacy export, website-pages.yml), instructions
+├── project.godot             # root Godot project: addon + demo, pinned to 4.8
+└── export_presets.cfg        # Windows and Linux presets
 ```
 
-## Workspace responsibilities
+## Target tree
 
-### Framework / extension — addons/rts_framework/
-
-The reusable Godot addon lives in the root Godot project. Its current feature-oriented organization is:
+Directories appear when the task that needs them lands (task in parentheses). Nothing here should be
+created ahead of its task.
 
 ```text
-addons/rts_framework/
-├── core/                    # Base component/manager, controller, raycaster, signals
-├── entities/                # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
-├── features/
-│   ├── camera/
-│   ├── combat/
-│   ├── command/
-│   ├── construction/
-│   ├── resource/
-│   ├── selection/
-│   ├── state_machine/
-│   └── vision/
-├── plugin.cfg
-└── plugin.gd
+cohors/
+├── RTSFramework.csproj                     # (M0-02)
+├── addons/rts_framework/
+│   ├── core/  spatial/ input/ events/ modules/   # (M0-08, M0-10, M1-04, M1-05)
+│   ├── entities/
+│   ├── features/<module>/                  # navigation, movement, formation, combat, vision,
+│   │                                       # resource, construction, simulation, presentation/{2d,3d}
+│   ├── dotnet/<Module>/                    # C# per-module sources (M0-02 onward, ADR-024)
+│   ├── debug/  editor/                     # (M2-11, M5-05, M7-01, M7-02)
+├── native/rts_core/ native/godot_extension/ # C++20 core and GDExtension adapter (M2-08)
+├── tests/{gdscript,csharp,data,fixtures}/  # (M0-04)
+├── benchmarks/                             # harness and workload scenes (M0-05, M0.5-01)
+├── demo/
+│   ├── launcher.tscn                       # lists feature scenes (M0-11)
+│   ├── common/                             # shared rig, units, materials (M0-11)
+│   └── <feature>/                          # <feature>_2d.tscn, <feature>_3d.tscn, README.md
+├── website/
+└── docs/
 ```
 
-Keep reusable framework behavior here. Do not put demo-specific gameplay or website code in the addon. The accepted target architecture extends the feature-oriented layout; see planning/plan/08-architecture-decisions.md (ADR-024) for planned C# and native locations.
+Demos are technical feature scenes, not games; the folder list and owning tasks are in
+[planning/execution/SEQUENCE.md §Demos](planning/execution/SEQUENCE.md).
 
-### Demo project — demo/
+## Workspace rules
 
-The demo is part of the root Godot project and demonstrates how a game consumes the addon. Current content includes game.tscn, scenes/entities for buildings and units, scripts for demo controllers, and demo-owned assets/materials. Keep showcase/game-specific behavior, maps, and sample assets here rather than in the reusable addon. The execution plan adds separate 2D and scale/stress demos as milestone deliverables.
+- **Addon** — reusable behaviour only. No demo content, no website code.
+- **Demo** — one folder per feature, 2D and 3D scenes sharing scripts, a README, and a headless smoke
+  test. Benchmarks are not demos.
+- **Website** — user documentation for the behaviour on `main`; run `npm ci`, `npm run typecheck`,
+  `npm run build` from `website/`.
+- **docs/** — internal plans and decisions; see [README.md](README.md) for which page owns what.
+- Framework, demos, and website version together (one repository version, starting at `0.1.0`).
 
-### Documentation website — website/
+## Validation by path
 
-The customer-facing documentation site is a separate Node workspace:
-
-- Next.js application and routes under app/.
-- Shared UI under components/.
-- Published documentation under content/docs/.
-- Source and i18n helpers under lib/.
-- Static assets under public/.
-- package.json and package-lock.json define the Node workspace.
-
-Run website commands from website/ (npm ci, npm run typecheck, npm run build). GitHub Pages deployment is defined in .github/workflows/website-pages.yml.
-
-### Internal documentation and planning — docs/
-
-Root docs/ is for contributor/developer material: architecture notes, tutorials, repository structure, ADRs, audit checklists, and execution plans. It is not the website's published content source; published docs belong in website/content/docs/.
-
-## Build and validation boundaries
-
-| Change area | Primary validation |
+| Change area | Checks |
 |---|---|
-| website/** | Node install, typecheck, static build, Pages deployment |
-| addons/rts_framework/** | Godot editor import, addon/API tests, framework compatibility checks |
-| demo/** | Godot import, scene boot, integration/regression tests |
-| project.godot, root config, shared docs/workflows | Relevant Godot + website checks based on affected paths |
-| Future dotnet/** / native/** | Pinned Godot .NET build, .NET tests, CMake/godot-cpp build, native tests and equivalence tests |
+| `website/**` | npm ci, typecheck, build |
+| `addons/**`, `demo/**`, `project.godot` | .NET build, headless import, tests, demo boot (from M0-03/M0-04; today only the legacy export runs) |
+| `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
+| `benchmarks/**` | benchmark smoke run (from M0-05) |
+| shared root files, `docs/**` | all checks whose inputs changed; link check once added |
 
-The current repository has website and legacy Godot export workflows. The planned Godot 4.8 .NET, test, native, and demo-boot gates are not yet implemented; see planning/plan/07-audit-checklist.md and M0.
-
-## Monorepo change guidelines
-
-- Keep the framework reusable and demo code illustrative.
-- Keep published documentation in the website workspace and internal engineering plans in root docs/.
-- For cross-workspace behavior changes, update the framework, demo proof, and published docs as appropriate.
-- Prefer path-aware CI, but never skip a required workspace check when a shared root file or public contract changes.
-- Do not commit generated Godot imports, local caches, build outputs, or website build output unless explicitly required.
+Do not commit `.godot/`, build outputs, `bin/`/`obj/`, native binaries, or website build output.

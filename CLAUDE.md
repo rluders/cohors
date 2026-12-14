@@ -4,9 +4,9 @@ Use [AGENTS.md](AGENTS.md) as the canonical repository-wide guidance. These Clau
 
 ## Default behavior
 - Work in the actual Godot architecture: `addons/rts_framework/core`, `addons/rts_framework/entities`, and `addons/rts_framework/features`.
-- Prefer existing managers, components, states, signals, scenes, resources, and docs over parallel implementations.
-- Keep addon code reusable and demo behavior in `demo/`.
-- Before editing, identify public API and scene/resource compatibility impact; preserve or deprecate exports and signals deliberately.
+- Prefer the catalogued contracts (execution README §6–7) over parallel implementations. Prototype managers, components, and states are replaced by their tasks, not extended.
+- Keep addon code reusable; demos are technical feature scenes in `demo/<feature>/`, not a game.
+- Before editing, find the task in `docs/planning/execution/` and confirm it is Ready in `SEQUENCE.md`. Replace prototype code instead of shimming it (ADR-027).
 - After editing, run the smallest relevant Godot validation available and inspect changed files for accidental generated or import artifacts.
 
 ## Trail context
@@ -15,6 +15,7 @@ Use [AGENTS.md](AGENTS.md) as the canonical repository-wide guidance. These Clau
 
 ## Reusable workflows
 - Feature implementation: `.agents/skills/create-feature-slice/SKILL.md`
+- Documentation: `.agents/skills/create-documentation-page/SKILL.md`
 - Tests: `.agents/skills/create-feature-test/SKILL.md`
 - Benchmarks: `.agents/skills/create-benchmark-report/SKILL.md`
 - Reviews: `.agents/skills/review-feature-change/SKILL.md`

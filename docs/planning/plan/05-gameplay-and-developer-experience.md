@@ -96,12 +96,20 @@ Debugging tools are part of the product:
 
 ## Documentation and demos
 
-Progressive demos:
-- Basic RTS;
-- Individual Pathfinding;
-- Flow Field;
-- Formations;
-- Large Army;
-- Massive Simulation.
+Demos are **technical feature scenes, not games**. Each feature gets a folder under `demo/` with a 2D
+and a 3D scene, a short README (what to look at, controls), and a headless smoke test. A launcher
+scene lists them. The full list, with the task that delivers each scene, is in
+`docs/planning/execution/SEQUENCE.md` §Demos:
 
-Each demo should demonstrate a use case and include reproducible instructions. Demos that can run in both dimensions ship a 2D and a 3D variant; parity is part of the acceptance criteria (ADR-014).
+- Sandbox (spatial adapter, camera, input);
+- Selection and commands;
+- Navigation (grid, paths, flow fields, overlays);
+- Movement and formations;
+- Crowd (1k units through a choke point);
+- Simulation (5k units from snapshots, MultiMesh);
+- Vision and minimap;
+- Economy and production;
+- Combat and squads.
+
+Benchmark workload scenes live in `benchmarks/`, not in `demo/`. Published user documentation lives
+in `website/content/docs/` and is updated by the task that changes the behaviour it describes.

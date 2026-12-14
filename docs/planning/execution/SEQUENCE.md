@@ -1,0 +1,463 @@
+# Development Sequence, Status, and Blocked Items
+
+Status snapshot: **2026-12-14**. This file is the single place that answers *what is next, what is
+blocked, and why*. Task scope lives in the per-milestone files; this file only orders them. Update the
+Status column in the same PR that merges a task.
+
+Legend: **Done** merged · **Ready** every dependency merged, can start now · **Blocked** waiting on
+the listed tasks · **External** waiting on something outside the repository (see §Blockers).
+
+## 1. Where we are
+
+- Done: M0-01 (engine pinned to Godot 4.8 .NET, PR #124) and M0-06 (this documentation
+  consolidation).
+- **Next and only Ready task: M0-02** (C# project and interop probe). Everything else is downstream of
+  the M0 CI and test-runner spine (M0-02 → M0-03 → M0-04).
+- The addon and demo are still the GDScript prototype. It is replaced task by task with no
+  compatibility layer (ADR-027).
+
+## 2. Phases
+
+Milestones close in order. Inside a milestone, the rows are listed in a valid execution order; rows
+with the same dependencies can run in parallel.
+
+1. **Toolchain spine** — M0-02 → M0-03 → M0-04. Unblocks every other task.
+2. **M0 parallel tracks** — benchmark harness (M0-05), plugin table (M0-07), and the dimension track
+   M0-08 → M0-09 → M0-11 → M0-10.
+3. **Baseline** — M0.5-01 → M0.5-04. The prototype is measured *before* M1 changes it; M1-01 and
+   M1-04 depend on M0.5-02.
+4. **Contracts** — M1: identity spine (M1-01 → M1-02 → M1-03 → M1-06), events/modules (M1-04 → M1-05),
+   then selection and commands by ID (M1-08 → M1-09 → M1-11, M1-10).
+5. **Navigation** — M2: C# backends and grid in parallel with the native scaffold (M2-08 needs only
+   M0); ports M2-09 → M2-10; overlays M2-11.
+6. **Movement** — M3: C# movement replaces `NavigationAgent` (M3-02, M3-08); spatial hash and steering
+   ports (M3-04, M3-05); formations (M3-06, M3-07); 1k crowd (M3-09).
+7. **Simulation** — M4: `SimulationWorld`, single ID allocator, snapshots, presentation, 5k report;
+   M4-08 is the only remaining measurement-driven tier decision.
+8. **Vision** — M5: grid vision C# → C++, prototype per-unit vision deleted in M5-03.
+9. **Gameplay** — M6: combat, economy, production, squads/abilities replace the prototype components;
+   two feature demos.
+10. **Editor and release** — M7: editor modules, debug dock, docs pass, `0.1.0` release, 5k/10k report.
+
+Critical path (longest dependency chain):
+M0-01 → M0-02 → M0-03 → M0-04 → M0-08 → M0-09 → M0-11 → M0.5-01 → M0.5-02 → M1-01 → M1-02 → M1-03 →
+M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → M5-03 → M5-04 → M5-05 → M7-02.
+
+## 3. Task order and status
+
+### M0
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M0-01** Pin the engine and align project configuration | #52 | — | Done |
+| 2 | **M0-06** Reconcile documentation with the real directory tree | #57 | — | Done |
+| 3 | **M0-02** Add the C# project and an interop probe | #53 | M0-01 | Ready |
+| 4 | **M0-03** Make CI build .NET, import headless, and export desktop | #54 | M0-02 | Blocked |
+| 5 | **M0-04** Add GdUnit4 for GDScript and C# with smoke tests | #55 | M0-03 | Blocked |
+| 6 | **M0-05** Add the benchmark harness skeleton | #56 | M0-03 | Blocked |
+| 7 | **M0-07** Add the plugin type-registration scaffold | #58 | M0-04 | Blocked |
+| 8 | **M0-08** Add the spatial adapter contract with 2D and 3D implementations | #59 | M0-04 | Blocked |
+| 9 | **M0-09** Add the 2D demo skeleton | #60 | M0-08 | Blocked |
+| 10 | **M0-11** Reorganize the demo into feature scenes and a launcher | new | M0-04, M0-09 | Blocked |
+| 11 | **M0-10** Add the dimension-aware input and raycast seam | #61 | M0-08, M0-11 | Blocked |
+
+### M0.5
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M0.5-01** Add the reference workload scenes for 2D and 3D | #62 | M0-05, M0-11 | Blocked |
+| 2 | **M0.5-02** Capture baseline frame, tick, system, memory, and GC metrics | #63 | M0.5-01 | Blocked |
+| 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Blocked |
+| 4 | **M0.5-04** Add a non-blocking performance gate to CI | #65 | M0.5-03 | Blocked |
+
+### M1
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M1-01** Add `EntityId` with GDScript and C# equivalence tests | #66 | M0-04, M0.5-02 | Blocked |
+| 2 | **M1-04** Add `GameEvent`, `EventChannel`, and the first domain events | #69 | M0-04, M0.5-02 | Blocked |
+| 3 | **M1-02** Add the `EntityRegistry` service | #67 | M1-01 | Blocked |
+| 4 | **M1-05** Add `ModuleSpec` and `ModuleRegistry` with validation | #70 | M1-04 | Blocked |
+| 5 | **M1-03** Integrate `EntityId` into `BaseEntity` | #68 | M1-02 | Blocked |
+| 6 | **M1-06** Add typed component access to `BaseEntity` | #71 | M1-03 | Blocked |
+| 7 | **M1-08** Move selection to `EntityId` and emit selection events | #73 | M1-03, M1-04, M1-06, M0-10 | Blocked |
+| 8 | **M1-09** Add the command queue, command resource, and validator seam | #74 | M1-04, M1-08 | Blocked |
+| 9 | **M1-10** Add 2D camera and 2D/3D selection integration | #75 | M1-08 | Blocked |
+| 10 | **M1-11** Remove the `Signals` autoload and dead controller wiring | #76 | M1-09 | Blocked |
+
+### M2
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Blocked |
+| 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Blocked |
+| 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Blocked |
+| 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Blocked |
+| 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Blocked |
+| 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Blocked |
+| 7 | **M2-06** Add A* and Dijkstra over the grid, C# interim | #82 | M2-01, M2-03 | Blocked |
+| 8 | **M2-07** Add the flow field and cache, C# interim | #83 | M2-06 | Blocked |
+| 9 | **M2-09** Port A* and Dijkstra to C++ with equivalence tests | #85 | M2-06, M2-08 | Blocked |
+| 10 | **M2-10** Port the flow field to C++ with batch queries and a benchmark | #86 | M2-07, M2-09 | Blocked |
+| 11 | **M2-11** Add navigation debug overlays for 2D and 3D | #87 | M2-04, M2-07 | Blocked |
+
+### M3
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M3-01** Add the movement backend and steering stages | #88 | M0-04 | Blocked |
+| 2 | **M3-06** Add `FormationLayout` as an authorable Resource | #93 | M0-04 | Blocked |
+| 3 | **M3-03** Add the spatial hash with batch queries, C# interim | #90 | M1-01 | Blocked |
+| 4 | **M3-04** Port the spatial hash to C++ with equivalence tests | #91 | M2-08, M3-03 | Blocked |
+| 5 | **M3-02** Integrate C# movement into `UnitEntity` | #89 | M3-01, M2-02, M1-03 | Blocked |
+| 6 | **M3-05** Add native steering and avoidance kernels | #92 | M3-01, M3-04, M2-10 | Blocked |
+| 7 | **M3-08** Remove the duplicate movement path | #95 | M3-02 | Blocked |
+| 8 | **M3-07** Add group formation slot assignment | #94 | M3-06, M3-02, M1-09 | Blocked |
+| 9 | **M3-09** Add the 1,000-unit crowd stress demo for 2D and 3D | #122 | M3-05, M3-07, M3-08, M0.5-03 | Blocked |
+
+### M4
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M4-01** Add the `SimulationWorld` facade with a fixed tick | #96 | M1-01, M1-09, M3-02, M2-07 | Blocked |
+| 2 | **M4-02** Add SoA entity storage and the ID allocator | #97 | M4-01, M1-02 | Blocked |
+| 3 | **M4-03** Add the double-buffered `SnapshotBuffer` with dirty IDs | #98 | M4-02 | Blocked |
+| 4 | **M4-07** Add determinism-friendly rules and replay tests | #102 | M4-01, M4-02 | Blocked |
+| 5 | **M4-04** Add presentation adapters by `EntityId` | #99 | M4-03, M1-03 | Blocked |
+| 6 | **M4-05** Add the MultiMesh presentation backend for 2D and 3D | #100 | M4-04 | Blocked |
+| 7 | **M4-06** Move selection and commands onto snapshots and the spatial index | #101 | M4-04, M1-08, M1-09, M3-03 | Blocked |
+| 8 | **M4-08** Decide the tick tier from measurement, and record it | #103 | M4-03, M4-05, M0.5-03 | Blocked |
+| 9 | **M4-09** Add the 5,000-unit demo and performance report for 2D and 3D | #104 | M4-05, M4-06, M4-07, M4-08 | Blocked |
+
+### M5
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M5-01** Add the vision backend with grid visibility, C# interim | #105 | M2-03, M1-03 | Blocked |
+| 2 | **M5-02** Port grid visibility to C++ with equivalence tests | #106 | M2-08, M5-01 | Blocked |
+| 3 | **M5-03** Move `VisionManager` onto the backend and remove per-unit nodes | #107 | M5-01, M4-06 | Blocked |
+| 4 | **M5-04** Move the minimap to IDs and the vision backend | #108 | M5-03 | Blocked |
+| 5 | **M5-05** Add 2D/3D vision parity tests and an overlay | #109 | M5-03, M5-04 | Blocked |
+
+### M6
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M6-04** Add the resource economy and collectable module | #113 | M1-04, M1-06 | Blocked |
+| 2 | **M6-01** Add the damage model and damageable component in C# | #110 | M1-04, M1-06, M4-01 | Blocked |
+| 3 | **M6-05** Add construction and production queues as a module | #114 | M6-04, M1-04, M4-01 | Blocked |
+| 4 | **M6-02** Add attack, targeting, and range rules in C# | #111 | M6-01, M3-03 | Blocked |
+| 5 | **M6-07** Add the economy and production feature demo in 2D and 3D | #116 | M6-04, M6-05 | Blocked |
+| 6 | **M6-06** Add minimal squads and abilities | #115 | M6-02, M6-04, M3-07 | Blocked |
+| 7 | **M6-03** Split projectiles into simulation and presentation in 2D and 3D | #112 | M6-02, M4-04 | Blocked |
+| 8 | **M6-08** Add the combat and squads feature demo in 2D and 3D | new | M6-02, M6-03, M6-06 | Blocked |
+
+### M7
+
+| # | Task | Issue | Depends on | Status |
+|---|---|---|---|---|
+| 1 | **M7-01** Add editor module registration, inspectors, and validation | #117 | M0-07, M1-05, M2-01, M3-06 | Blocked |
+| 2 | **M7-03** Write the API reference, tutorials, and changelog | #119 | M6-07, M6-08 | Blocked |
+| 3 | **M7-04** Add the release pipeline and the `0.x` Asset Library package | #120 | M7-03 | Blocked |
+| 4 | **M7-02** Add the debug dock and profiler overlays | #118 | M2-11, M3-05, M5-05 | Blocked |
+| 5 | **M7-05** Publish the 5k/10k report and the console validation decision | #121 | M4-09, M7-04 | Blocked |
+
+Retired: **M1-07** (#72) — prototype combat fixes; superseded by M6-01/M6-02 (ADR-027).
+
+## 4. Dependency graph
+
+```mermaid
+flowchart LR
+  subgraph M0["M0"]
+    M0_01["M0-01"]
+    M0_02["M0-02"]
+    M0_03["M0-03"]
+    M0_04["M0-04"]
+    M0_05["M0-05"]
+    M0_06["M0-06"]
+    M0_07["M0-07"]
+    M0_08["M0-08"]
+    M0_09["M0-09"]
+    M0_10["M0-10"]
+    M0_11["M0-11"]
+  end
+  subgraph M0_5["M0.5"]
+    M0_5_01["M0.5-01"]
+    M0_5_02["M0.5-02"]
+    M0_5_03["M0.5-03"]
+    M0_5_04["M0.5-04"]
+  end
+  subgraph M1["M1"]
+    M1_01["M1-01"]
+    M1_02["M1-02"]
+    M1_03["M1-03"]
+    M1_04["M1-04"]
+    M1_05["M1-05"]
+    M1_06["M1-06"]
+    M1_08["M1-08"]
+    M1_09["M1-09"]
+    M1_10["M1-10"]
+    M1_11["M1-11"]
+  end
+  subgraph M2["M2"]
+    M2_01["M2-01"]
+    M2_02["M2-02"]
+    M2_03["M2-03"]
+    M2_04["M2-04"]
+    M2_05["M2-05"]
+    M2_06["M2-06"]
+    M2_07["M2-07"]
+    M2_08["M2-08"]
+    M2_09["M2-09"]
+    M2_10["M2-10"]
+    M2_11["M2-11"]
+  end
+  subgraph M3["M3"]
+    M3_01["M3-01"]
+    M3_02["M3-02"]
+    M3_03["M3-03"]
+    M3_04["M3-04"]
+    M3_05["M3-05"]
+    M3_06["M3-06"]
+    M3_07["M3-07"]
+    M3_08["M3-08"]
+    M3_09["M3-09"]
+  end
+  subgraph M4["M4"]
+    M4_01["M4-01"]
+    M4_02["M4-02"]
+    M4_03["M4-03"]
+    M4_04["M4-04"]
+    M4_05["M4-05"]
+    M4_06["M4-06"]
+    M4_07["M4-07"]
+    M4_08["M4-08"]
+    M4_09["M4-09"]
+  end
+  subgraph M5["M5"]
+    M5_01["M5-01"]
+    M5_02["M5-02"]
+    M5_03["M5-03"]
+    M5_04["M5-04"]
+    M5_05["M5-05"]
+  end
+  subgraph M6["M6"]
+    M6_01["M6-01"]
+    M6_02["M6-02"]
+    M6_03["M6-03"]
+    M6_04["M6-04"]
+    M6_05["M6-05"]
+    M6_06["M6-06"]
+    M6_07["M6-07"]
+    M6_08["M6-08"]
+  end
+  subgraph M7["M7"]
+    M7_01["M7-01"]
+    M7_02["M7-02"]
+    M7_03["M7-03"]
+    M7_04["M7-04"]
+    M7_05["M7-05"]
+  end
+  M0_01 --> M0_02
+  M0_02 --> M0_03
+  M0_03 --> M0_04
+  M0_03 --> M0_05
+  M0_04 --> M0_07
+  M0_04 --> M0_08
+  M0_08 --> M0_09
+  M0_08 --> M0_10
+  M0_11 --> M0_10
+  M0_04 --> M0_11
+  M0_09 --> M0_11
+  M0_05 --> M0_5_01
+  M0_11 --> M0_5_01
+  M0_5_01 --> M0_5_02
+  M0_5_02 --> M0_5_03
+  M0_5_03 --> M0_5_04
+  M0_04 --> M1_01
+  M0_5_02 --> M1_01
+  M1_01 --> M1_02
+  M1_02 --> M1_03
+  M0_04 --> M1_04
+  M0_5_02 --> M1_04
+  M1_04 --> M1_05
+  M1_03 --> M1_06
+  M1_03 --> M1_08
+  M1_04 --> M1_08
+  M1_06 --> M1_08
+  M0_10 --> M1_08
+  M1_04 --> M1_09
+  M1_08 --> M1_09
+  M1_08 --> M1_10
+  M1_09 --> M1_11
+  M0_04 --> M2_01
+  M2_01 --> M2_02
+  M0_04 --> M2_03
+  M2_03 --> M2_04
+  M2_03 --> M2_05
+  M2_01 --> M2_06
+  M2_03 --> M2_06
+  M2_06 --> M2_07
+  M0_03 --> M2_08
+  M0_04 --> M2_08
+  M2_06 --> M2_09
+  M2_08 --> M2_09
+  M2_07 --> M2_10
+  M2_09 --> M2_10
+  M2_04 --> M2_11
+  M2_07 --> M2_11
+  M0_04 --> M3_01
+  M3_01 --> M3_02
+  M2_02 --> M3_02
+  M1_03 --> M3_02
+  M1_01 --> M3_03
+  M2_08 --> M3_04
+  M3_03 --> M3_04
+  M3_01 --> M3_05
+  M3_04 --> M3_05
+  M2_10 --> M3_05
+  M0_04 --> M3_06
+  M3_06 --> M3_07
+  M3_02 --> M3_07
+  M1_09 --> M3_07
+  M3_02 --> M3_08
+  M3_05 --> M3_09
+  M3_07 --> M3_09
+  M3_08 --> M3_09
+  M0_5_03 --> M3_09
+  M1_01 --> M4_01
+  M1_09 --> M4_01
+  M3_02 --> M4_01
+  M2_07 --> M4_01
+  M4_01 --> M4_02
+  M1_02 --> M4_02
+  M4_02 --> M4_03
+  M4_03 --> M4_04
+  M1_03 --> M4_04
+  M4_04 --> M4_05
+  M4_04 --> M4_06
+  M1_08 --> M4_06
+  M1_09 --> M4_06
+  M3_03 --> M4_06
+  M4_01 --> M4_07
+  M4_02 --> M4_07
+  M4_03 --> M4_08
+  M4_05 --> M4_08
+  M0_5_03 --> M4_08
+  M4_05 --> M4_09
+  M4_06 --> M4_09
+  M4_07 --> M4_09
+  M4_08 --> M4_09
+  M2_03 --> M5_01
+  M1_03 --> M5_01
+  M2_08 --> M5_02
+  M5_01 --> M5_02
+  M5_01 --> M5_03
+  M4_06 --> M5_03
+  M5_03 --> M5_04
+  M5_03 --> M5_05
+  M5_04 --> M5_05
+  M1_04 --> M6_01
+  M1_06 --> M6_01
+  M4_01 --> M6_01
+  M6_01 --> M6_02
+  M3_03 --> M6_02
+  M6_02 --> M6_03
+  M4_04 --> M6_03
+  M1_04 --> M6_04
+  M1_06 --> M6_04
+  M6_04 --> M6_05
+  M1_04 --> M6_05
+  M4_01 --> M6_05
+  M6_02 --> M6_06
+  M6_04 --> M6_06
+  M3_07 --> M6_06
+  M6_04 --> M6_07
+  M6_05 --> M6_07
+  M6_02 --> M6_08
+  M6_03 --> M6_08
+  M6_06 --> M6_08
+  M0_07 --> M7_01
+  M1_05 --> M7_01
+  M2_01 --> M7_01
+  M3_06 --> M7_01
+  M2_11 --> M7_02
+  M3_05 --> M7_02
+  M5_05 --> M7_02
+  M6_07 --> M7_03
+  M6_08 --> M7_03
+  M7_03 --> M7_04
+  M4_09 --> M7_05
+  M7_04 --> M7_05
+  classDef done fill:#d1fadf,stroke:#12b76a;
+  classDef ready fill:#dbeafe,stroke:#2563eb;
+  class M0_01,M0_06 done;
+  class M0_02 ready;
+```
+
+## 5. Blockers, gates, and decisions
+
+External or decision gates that can stop a task even when its dependencies are merged:
+
+| Gate | Affects | Kind | Resolution path |
+|---|---|---|---|
+| No official CI image for Godot 4.8 .NET | M0-03 | Technical | Scripted download of the pinned editor/templates with the ADR-015 checksums |
+| GdUnit4 support for Godot 4.8 and C# | M0-04 | Technical | Verify first; fallback is GdUnit4 for GDScript plus `dotnet test` for pure C# |
+| godot-cpp revision matching Godot 4.8 | M2-08 and every C++ port | Technical | If none exists, stop and amend ADR-015; never mix minor versions |
+| Owner approval of budgets and reference hardware | M0.5-03 → everything that reports against budgets | Decision | Owner signs off the values written into `plan/10` |
+| Tick/storage tier | M4-08 | Decision | Owner accepts the measured recommendation |
+| macOS signing and notarization | M7-04 (macOS artifact) | External | Apple developer account; ship Windows/Linux first if missing |
+| Console dev kits and vendor SDK access | M7-05 (console decision) | External | No console claim without evidence (ADR-022) |
+| Future of the prototype `StateMachine` | #21, M3-08 | Decision | Keep as a light-tier utility or delete when M3-08 reduces `MoveState`; decide before M3-08 |
+
+## 6. Demos
+
+Demos are **technical feature scenes, not games**. Each feature folder holds a 2D scene, a 3D scene,
+a README (what to look at, controls), and a headless smoke test; `demo/launcher.tscn` lists them.
+Benchmark workloads live in `benchmarks/`, not `demo/`.
+
+| Folder | Shows | Delivered by |
+|---|---|---|
+| `demo/sandbox/` | spatial adapter, camera, input seam | M0-09, M0-11, M0-10 |
+| `demo/selection/` | click/box selection, ID-based orders, events | M1-10 (orders after M1-09) |
+| `demo/navigation/` | grid bake, costs, A* paths, flow fields, overlays | M2-11 |
+| `demo/movement/` | steering, arrival, formations | M3-02, M3-07 |
+| `demo/crowd/` | 1,000 units through a choke point, C# vs C++ steering | M3-09 |
+| `demo/simulation/` | 5,000 units from snapshots, MultiMesh | M4-05, M4-09 |
+| `demo/vision/` | grid fog, reveal, minimap, overlay | M5-03 → M5-05 |
+| `demo/economy/` | collection, depletion, production queues | M6-07 |
+| `demo/combat/` | squads, attacks, projectiles, abilities | M6-08 |
+
+The current prototype scene (`demo/game.tscn`) becomes `demo/sandbox/sandbox_3d.tscn` in M0-11 and is
+reduced to the sandbox purpose as later tasks move each feature into its own folder.
+
+## 7. Legacy issues
+
+| Issue | Decision |
+|---|---|
+| #1 About Cohors | Informational; keep pinned. Not a task. |
+| #14 C&C-style build UI | Out of scope: demos are not games and the framework ships no game UI. Close as not planned. |
+| #21 StateMachine transition parameters | Blocked on the `StateMachine` decision in §5; not scheduled before `0.1.0`. |
+| #46 Path3D node-placement map tool | Editor content tool; post-`0.1.0` backlog. |
+| #48 Duplicated unit does not move | Prototype movement bug; covered by M3-02 (regression case), close when M3-02 merges. |
+
+## 8. GitHub sync (pending)
+
+These changes make GitHub match this folder. They are not applied yet.
+
+1. Close #52 (M0-01) as completed by PR #124.
+2. Close #57 (M0-06) and #126 with the consolidation PR; close PRs #127, #128, #129 as superseded.
+3. Close #72 (M1-07) as superseded by M6-01/M6-02.
+4. Create issues for **M0-11** and **M6-08**; retitle #116 to the M6-07 title and #58 to the new M0-07
+   title.
+5. Replace the bodies of every task whose text changed on 2026-12-14 (M0-06, M0-07, M0-08, M0-09,
+   M0-10, M0.5-01, M1-01, M1-03, M1-04, M1-06, M1-08, M1-09, M1-10, M1-11, M2-01, M2-03, M2-08, M3-01,
+   M3-02, M3-03, M3-06, M3-08, M3-09, M4-02, M4-08, M5-03, M5-05, M6-01, M6-02, M6-04, M6-05, M6-07,
+   M7-03) with the canonical text.
+6. Mirror every `Depends on` as a native blocked-by link.
+7. Fix tier labels to match the Tier column of the task maps. 17 issues disagree on 2026-12-14:
+   #59, #61, #67, #68, #69, #70, #71, #74, #78, #81, #93, #99, #100, #103, #107, #113, #114 (and
+   #116 after the M6-07 change).
+8. Rename the `compatibility` label to `legacy-removal`.
+9. Mark the 2026-12-12 bulk refinement comments as superseded (execution README §11).
+10. Apply the §7 legacy-issue decisions.

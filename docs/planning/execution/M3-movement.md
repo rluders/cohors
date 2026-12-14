@@ -14,18 +14,18 @@ movement may not assume `NavigationAgent2D` or `NavigationAgent3D`.
 
 | ID | Task (GitHub issue title) | Tier | Size | Depends on |
 |---|---|---|---|---|
-| M3-01 | Add the movement backend and steering stages | C# | M | — |
+| M3-01 | Add the movement backend and steering stages | C# | M | M0-04 |
 | M3-02 | Integrate C# movement into `UnitEntity` | C# + GDScript | M | M3-01, M2-02, M1-03 |
-| M3-03 | Add the spatial hash with batch queries, C# interim | C# | M | — |
+| M3-03 | Add the spatial hash with batch queries, C# interim | C# | M | M1-01 |
 | M3-04 | Port the spatial hash to C++ with equivalence tests | C++ | M | M2-08, M3-03 |
 | M3-05 | Add native steering and avoidance kernels | C++ | M | M3-01, M3-04, M2-10 |
-| M3-06 | Add `FormationLayout` as an authorable Resource | C# + GDScript | M | — |
+| M3-06 | Add `FormationLayout` as an authorable Resource | C# + GDScript | M | M0-04 |
 | M3-07 | Add group formation slot assignment | C# | M | M3-06, M3-02, M1-09 |
 | M3-08 | Remove the duplicate movement path | GDScript + C# | M | M3-02 |
-| M3-09 | Add the 1,000-unit crowd stress demo for 2D and 3D | mixed | M | M3-05, M3-07, M3-08, M0.5 |
+| M3-09 | Add the 1,000-unit crowd stress demo for 2D and 3D | mixed | M | M3-05, M3-07, M3-08, M0.5-03 |
 
-Ordering: M3-01 → M3-02 feeds the initial M4 simulation. M3-03 provides its C# spatial index.
-After M4-08 and M4-09, M2-08 unlocks M3-04, and M3-05 follows M3-04 and M2-10.
+Ordering: M3-01 → M3-02 → M3-08 replaces prototype movement. M3-03 → M3-04 (needs M2-08), and M3-05
+follows M3-04 and M2-10.
 M3-06 → M3-07 needs M3-02 for movement and M1-09 for orders. M3-08 follows M3-02. M3-09 is last.
 
 ---
@@ -70,7 +70,7 @@ deterministic result.
 - [ ] Stage order is documented and applied deterministically.
 - [ ] The wrapper accepts packed input for many agents.
 
-**Depends on:** none.
+**Depends on:** M0-04.
 
 **Size:** M.
 
@@ -91,15 +91,14 @@ do not rely on hash-map order.
   observable behavior.
 - Preserve the existing signals: `movement_finished`, `passive_movement_started`,
   `passive_movement_finished`.
-- Keep the exported tuning values for one release, mapping them to the new configuration where they
-  still make sense.
-- Add a feature flag to fall back to the legacy agent for one milestone.
+- Replace the exported tuning values with the new movement configuration; drop values that no longer
+  apply. No legacy fallback flag (ADR-027); compare against the M0.5 baseline report instead.
 - Add a 2D unit variant using the same movement code and the 2D adapter.
 - Add regression tests: reach a target, stop within tolerance, do not tunnel through an obstacle, emit
   movement finished once, recover from a stuck state.
 
 **Out of scope**
-- Removing the legacy agent code (follow-up after M3-09 passes).
+- Deleting the `NavigationAgent3D` nodes from unit scenes and the demo `MoveState` duplication (M3-08).
 - Formation offsets (M3-07).
 - Native steering selection (M3-09).
 - Animation.
@@ -113,7 +112,7 @@ the 2D demo unit does the same with the 2D backend.
 
 **Touchpoints:** `addons/rts_framework/entities/unit_entity.gd`,
 `addons/rts_framework/features/movement/`, `addons/rts_framework/features/navigation/`,
-`demo/`, `demo/2d/`, `tests/`, `docs/`.
+`demo/movement/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] A unit reaches a reachable target and stops.
@@ -121,16 +120,15 @@ the 2D demo unit does the same with the 2D backend.
 - [ ] The unit does not cross a blocked obstacle in the test fixture.
 - [ ] `movement_finished` fires exactly once per completed order.
 - [ ] Stuck prevention still frees a unit from a corner.
-- [ ] The legacy flag restores the old behavior for comparison.
 - [ ] 2D and 3D use the same movement logic.
 
 **Depends on:** M3-01, M2-02, M1-03.
 
 **Size:** M.
 
-**Agent notes:** this is the riskiest task in the milestone. Keep the legacy path behind the flag
-until M3-08 and the crowd demo pass. Do not change the demo's movement speed or rotation feel without
-a note. The current `UnitEntity` also lets the demo `MoveState` drive movement; do not fix that here,
+**Agent notes:** this is the riskiest task in the milestone. Delete the agent-driven code path in
+`UnitEntity` in this PR; the agent node in the scenes is removed by M3-08. Fixes #48 (a duplicated
+unit does not move) if it reproduces; add it as a regression case. The current `UnitEntity` also lets the demo `MoveState` drive movement; do not fix that here,
 but ensure this task does not make the duplication worse.
 
 ---
@@ -171,7 +169,7 @@ but ensure this task does not make the duplication worse.
 - [ ] The benchmark reports query time and memory.
 - [ ] Result ordering is deterministic.
 
-**Depends on:** none.
+**Depends on:** M1-01.
 
 **Size:** M.
 
@@ -303,7 +301,7 @@ neighbor-dependent stage calculation.
 - [ ] Invalid parameters produce warnings, not crashes.
 - [ ] The resource saves and loads without loss.
 
-**Depends on:** none.
+**Depends on:** M0-04.
 
 **Size:** M.
 
@@ -343,7 +341,7 @@ wedge around the clicked point.
 
 **Touchpoints:** `addons/rts_framework/features/formation/`,
 `addons/rts_framework/dotnet/Formation/`, `addons/rts_framework/features/command/`, `tests/`,
-`demo/`, `docs/`.
+`demo/movement/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] The number of assigned slots equals the number of live selected entities.
@@ -373,8 +371,7 @@ it.
 - Audit `UnitEntity._physics_process` and the demo `MoveState`; choose the single movement owner
   (the movement backend and entity integration from M3-02).
 - Reduce `MoveState` to state, animation, or order bookkeeping; it must not set position or velocity.
-- Deprecate the legacy `NavigationAgent` flag in this task, but keep its fallback path until M3-09's
-  crowd check passes; remove the flag only after that check succeeds.
+- Delete the `NavigationAgent3D` nodes from the unit scenes and any remaining agent-related exports.
 - Add a regression test that a unit ordered twice does not accumulate double speed.
 - Add a test that the state machine still transitions on movement start and finish.
 - Update the demo documentation and any tutorial that describes the old behavior.
@@ -382,8 +379,6 @@ it.
 **Out of scope**
 - Rewriting the state machine.
 - Changing animation content.
-- Removing the `NavigationAgent3D` node from the unit scene if a component still needs it for map
-  queries; remove it only when unused.
 
 **Part / tier:** movement and demo; GDScript and C#.
 
@@ -393,15 +388,14 @@ double its velocity.
 **Contracts / events:** C-09; E-08 remains local.
 
 **Touchpoints:** `addons/rts_framework/entities/unit_entity.gd`,
-`demo/scenes/entities/units/states/move.gd`, `demo/scenes/entities/units/soldier.gd`,
-`demo/scenes/entities/units/base_unit.tscn`, `tests/`, `docs/`.
+`demo/common/entities/units/states/move.gd`, `demo/common/entities/units/soldier.gd`,
+`demo/common/entities/units/base_unit.tscn`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] No demo state writes `position` or `global_position` for movement.
 - [ ] Two commands in a row do not double the speed.
 - [ ] The state machine still transitions to move and back to idle.
-- [ ] The legacy flag is marked deprecated with M3-09 as the removal gate; it is not removed until
-      M3-09 passes.
+- [ ] No `NavigationAgent2D`/`NavigationAgent3D` remains in the addon or demos.
 - [ ] The 3D and 2D demos both pass the movement regression suite.
 
 **Depends on:** M3-02.
@@ -410,8 +404,7 @@ double its velocity.
 
 **Agent notes:** this is a cleanup with behavioral risk; land it only after M3-02 is stable. Keep the
 change mechanical: remove one owner, not both. If a state needs to interrupt movement, it should issue
-a stop through the movement API. Do not remove the legacy fallback in M3-08; M3-09 compares the native
-and C# steering paths and is the removal gate.
+a stop through the movement API.
 
 ---
 
@@ -427,8 +420,6 @@ native steering and formation paths.
 - Record frame and tick p50/p95/p99, crowd update cost, and memory; compare against the baseline and
   the approved budgets.
 - Keep a fallback switch to the C# steering path for comparison.
-- Remove the deprecated legacy `NavigationAgent` fallback only after the native and C# paths pass the
-  crowd comparison.
 - Document the result and any budget miss with the follow-up task that addresses it.
 - Add a short CI smoke variant at a small unit count.
 
@@ -443,18 +434,17 @@ native steering and formation paths.
 
 **Contracts / events:** C-20; consumes C-09, C-10, C-11.
 
-**Touchpoints:** `benchmarks/scenarios/`, `demo/2d/`, `demo/`, `docs/performance/`, `tests/`.
+**Touchpoints:** `benchmarks/scenarios/`, `demo/crowd/`, `docs/performance/`, `tests/`.
 
 **Acceptance / tests**
 - [ ] 1,000 units complete the choke-point route without deadlock in both dimensions.
 - [ ] p95 frame and tick are reported against the budget.
 - [ ] The native and C# steering paths are both measured.
-- [ ] The legacy `NavigationAgent` fallback is removed after the crowd check passes.
 - [ ] The result is reproducible with the recorded seed and commit.
 - [ ] A missed budget is documented, not hidden.
 - [ ] The CI smoke variant stays within its time limit.
 
-**Depends on:** M3-05, M3-07, M3-08, M0.5.
+**Depends on:** M3-05, M3-07, M3-08, M0.5-03.
 
 **Size:** M.
 

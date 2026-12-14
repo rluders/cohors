@@ -1,41 +1,42 @@
 # Cohors — Planning and Engineering Documentation
 
-This directory contains internal architecture, audit, and execution material for the Cohors monorepo.
+Internal architecture, decisions, and execution plan for the Cohors monorepo. Published user
+documentation lives in `website/content/docs/`; see [`../README.md`](../README.md) for the full
+documentation map.
 
-## Repository workspaces
+## Read in this order
 
-Cohors is a monorepo with three product workspaces:
-
-- addons/rts_framework/: reusable Godot framework/extension, organized by core, entities, and feature modules.
-- demo/: runnable Godot consumer/demo project, scenes, scripts, assets, and materials.
-- website/: Next.js/Fumadocs customer-facing documentation website and localized content.
-
-The root project.godot currently hosts the addon and demo. The website is an independent Node workspace. Internal plans and contributor docs live under root docs/; published product documentation lives under website/content/docs/.
+1. [plan/01-product-vision.md](plan/01-product-vision.md) — what Cohors is and is not.
+2. [plan/08-architecture-decisions.md](plan/08-architecture-decisions.md) — ADR-001 to ADR-027. The
+   ADRs win over every other planning page.
+3. [plan/06-roadmap-and-milestones.md](plan/06-roadmap-and-milestones.md) — milestone deliverables.
+4. [execution/SEQUENCE.md](execution/SEQUENCE.md) — **what to work on next, what is blocked, and why.**
+5. [execution/README.md](execution/README.md) — task rules, issue template, labels, contract and
+   event catalogs.
 
 ## Contents
 
-- PROMPT_CLAUDE.md: historical filename; agent-agnostic instructions for the audit/planning workflow.
-- plan/01-product-vision.md through plan/06-roadmap-and-milestones.md: product, architecture, and roadmap.
-- plan/07-audit-checklist.md: evidence-based repository audit checklist.
-- plan/08-architecture-decisions.md: ADR-001 to ADR-026.
-- plan/09-language-tiers-and-extensibility.md: GDScript/C#/C++ tiers, editor workflow, modules, and 2D/3D support.
-- plan/10-performance-budgets.md: workloads, metrics, and budgets for tier decisions.
-- plan/11-execution-plan.md: execution-plan index and current implementation gates.
-- execution/: per-milestone task definitions; each task maps to one GitHub issue and one pull request.
-- REVIEW.md: historical initial review of the planning package. Its recommendations were resolved in the ADRs; it is not the current repository audit.
-- ../STRUCTURE.md: current monorepo structure.
-- reports/: dated audit evidence and follow-up findings.
+| Path | Role |
+|---|---|
+| `plan/01`–`05` | Vision, target architecture, navigation/movement, native core/simulation, gameplay and developer experience |
+| `plan/06` | Roadmap, same milestone numbering as the execution plan |
+| `plan/07` | Repository audit checklist (current state vs. target) |
+| `plan/08` | Architecture decisions |
+| `plan/09` | Language tiers, editor workflow, modules, 2D/3D |
+| `plan/10` | Performance budgets and tier promotion rules |
+| `plan/11` | Execution index |
+| `execution/` | One file per milestone; one task = one issue = one PR |
+| `templates/issue-refinement.md` | Refinement template, used when an issue becomes Ready |
+| `reports/` | Dated audit evidence; a report is a snapshot and is not updated afterwards |
 
-## Audit and execution status
+## Precedence when pages disagree
 
-The 2026-12-12 source-level audit snapshot is recorded in plan/07-audit-checklist.md. It distinguishes source inspection and GitHub configuration checks from runtime, performance, and platform checks that remain unverified. Do not mark a runtime/performance item complete without executable evidence.
+ADRs (`plan/08`) → task text in `execution/M*.md` → `execution/SEQUENCE.md` → other `plan/` pages →
+dated reports. Fix the lower-precedence page in the same PR that finds the conflict.
 
-The execution backlog contains 71 tasks across M0, M0.5, and M1–M7. GitHub milestones and issues are published. Issue-body/source reconciliation and native GitHub dependency links remain governance follow-ups before autonomous task execution.
+## Product direction (summary)
 
-## Product direction
-
-The target is a generic RTS framework for Godot using a three-tier architecture: GDScript for light/editor-facing logic, C# for medium-tier gameplay logic, and C++20/GDExtension for known high-cost kernels. The target engine is Godot 4.8 .NET, subject to the M0 toolchain validation gate.
-
-The framework targets desktop (Windows, Linux, macOS) and consoles; browser and mobile are out of scope. Both 2D and 3D are day-one requirements. Experimental simulations with thousands of units are a scale target, not a performance guarantee; 5k–10k behavior must be demonstrated through representative benchmarks.
-
-Milestones are deliverable-based, not calendar-based. Heavy kernels listed in ADR-026 remain required C++ targets. For other systems, tier changes require measured attribution against the approved budgets in plan/10.
+A generic RTS framework for Godot 4.8 .NET with three language tiers (GDScript glue, C# gameplay
+rules, C++20/GDExtension for the ADR-026 kernels), 2D and 3D from day 0, desktop and consoles only.
+5k–10k units is a scale target to be demonstrated by benchmarks, not a guarantee. The current
+GDScript addon is a prototype that is replaced, not preserved, until `0.1.0` (ADR-027).

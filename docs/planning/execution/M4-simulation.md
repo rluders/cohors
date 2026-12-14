@@ -8,9 +8,10 @@ approved budgets; selection and commands use IDs; the simulation never reads the
 tick tier decision is measured and recorded. The approved budgets remain the target for the
 post-port run of the same demo.
 
-This milestone is where the Node-based demo and the data-oriented world coexist. The Node entities
-remain for special units and buildings; large homogeneous populations live in the simulation.
-Measure the C# world in M4-08 and M4-09 before the native scaffold and ports start.
+This milestone is where Node entities and the data-oriented world coexist. The Node entities remain
+for special units and buildings; large homogeneous populations live in the simulation. Both kinds
+share one `EntityId` space. By the time M4 starts, the M2/M3 native kernels exist; M4-08 decides only
+the tier of the tick orchestration and storage.
 
 ## Task map
 
@@ -23,7 +24,7 @@ Measure the C# world in M4-08 and M4-09 before the native scaffold and ports sta
 | M4-05 | Add the MultiMesh presentation backend for 2D and 3D | GDScript + C# | M | M4-04 |
 | M4-06 | Move selection and commands onto snapshots and the spatial index | mixed | M | M4-04, M1-08, M1-09, M3-03 |
 | M4-07 | Add determinism-friendly rules and replay tests | C# | M | M4-01, M4-02 |
-| M4-08 | Decide the tick tier from measurement, and record it | C# / docs | S | M4-03, M4-05, M0.5 |
+| M4-08 | Decide the tick tier from measurement, and record it | C# / docs | S | M4-03, M4-05, M0.5-03 |
 | M4-09 | Add the 5,000-unit demo and performance report for 2D and 3D | mixed | M | M4-05, M4-06, M4-07, M4-08 |
 
 Ordering: M4-01 → M4-02 → M4-03 → M4-04 → M4-05. M4-06 follows M4-04. M4-07 can run after M4-02.
@@ -92,7 +93,9 @@ safe reuse.
 - Add structure-of-arrays storage for the components the simulation needs first: transform, velocity,
   team, radius, speed, path state, and a generic component mask.
 - Implement an allocator that matches C-01: stable index, generation bump on free, invalid sentinel,
-  and a free list.
+  and a free list. It becomes the single ID authority: `EntityRegistry` (M1-02) allocates Node entity
+  IDs from it, so Node and simulation entities never share an index. Delete the registry's own
+  allocator in this PR.
 - Add typed accessors and batch iteration that avoid per-entity object allocation.
 - Add tests for allocation, reuse, generation mismatch, removal during iteration, and capacity growth.
 - Publish the storage capacity and memory estimate to the benchmark report.
@@ -116,6 +119,7 @@ safe reuse.
 - [ ] A stale ID cannot access the new occupant.
 - [ ] Iteration does not allocate per entity.
 - [ ] Capacity growth preserves indices.
+- [ ] A Node entity and a simulation entity spawned in the same world never receive the same index.
 - [ ] The memory estimate is within the approved budget at 10,000 units.
 
 **Depends on:** M4-01, M1-02.
@@ -201,7 +205,7 @@ layout documented for the native port.
 **Contracts / events:** C-14; consumes C-13.
 
 **Touchpoints:** `addons/rts_framework/features/presentation/2d/`,
-`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/`, `docs/`.
+`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/simulation/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Binding twice for the same ID is rejected or returns the existing binding.
@@ -245,7 +249,7 @@ units, the entity ID remains the join key.
 **Contracts / events:** C-14; consumes C-13.
 
 **Touchpoints:** `addons/rts_framework/features/presentation/2d/`,
-`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/`, `benchmarks/`, `docs/`.
+`addons/rts_framework/features/presentation/3d/`, `tests/`, `demo/simulation/`, `benchmarks/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Instance count equals live entity count.
@@ -296,7 +300,7 @@ order is submitted as one command with all recipient IDs rather than one command
 
 **Touchpoints:** `addons/rts_framework/features/selection/`,
 `addons/rts_framework/features/command/`, `addons/rts_framework/dotnet/Simulation/`, `tests/`,
-`demo/`, `docs/`.
+`demo/simulation/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Box selection returns the correct IDs at 5,000 units.
@@ -397,7 +401,7 @@ recorded.
 - [ ] A follow-up issue exists when the decision requires code.
 - [ ] The fallback path is documented.
 
-**Depends on:** M4-03, M4-05, M0.5.
+**Depends on:** M4-03, M4-05, M0.5-03.
 
 **Size:** S (docs and benchmark run; no feature code).
 
@@ -433,7 +437,7 @@ reference baseline.
 
 **Contracts / events:** C-12, C-13, C-14; E-09.
 
-**Touchpoints:** `demo/2d/`, `demo/`, `benchmarks/scenarios/`, `docs/performance/`, `tests/`.
+**Touchpoints:** `demo/simulation/`, `benchmarks/scenarios/`, `docs/performance/`, `tests/`.
 
 **Acceptance / tests**
 - [ ] 5,000 units spawn, move, and remain selectable in 2D and 3D.

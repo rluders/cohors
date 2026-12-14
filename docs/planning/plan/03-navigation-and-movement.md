@@ -1,6 +1,6 @@
 # 03 — Navigation, Movement, and Crowd
 
-The known heavy navigation systems are C++ targets: grid and flow-field queries, A*/Dijkstra, spatial hash, steering/crowd, and batched updates (09 §1, ADR-026). C# and GDScript provide orchestration, configuration, and editor/backend adapters.
+The required C++ kernels for navigation and movement (ADR-026) are grid and flow-field queries, A*/Dijkstra, the spatial hash, and steering/avoidance with batched movement integration. C# and GDScript provide orchestration, configuration, and editor/backend adapters.
 
 ## Navigation is a set of strategies
 
@@ -133,7 +133,7 @@ Naive pairwise searches grow quadratically. Evaluate the index with dense, spars
 
 RVO/ORCA can be useful, but should not automatically be applied to every unit. Evaluate cost, visual quality, and congestion scenarios.
 
-Godot `NavigationAgent2D`/`NavigationAgent3D` may remain a backend for special units or smaller populations. Do not assume it is suitable for thousands of agents without benchmarking against the budgets in `10-performance-budgets.md`.
+Godot navmesh stays available as a navigation backend (M2-02) that queries `NavigationServer2D`/`NavigationServer3D` directly. Per-unit `NavigationAgent2D`/`NavigationAgent3D` nodes are not part of the target: M3-02 replaces the prototype's agent-driven movement and M3-08 deletes the remaining agent nodes.
 
 ## Formations
 

@@ -18,7 +18,7 @@ Plan progressive tests at 100, 500, 1,000, 2,000, 5,000, and 10,000 units.
 
 - Generic framework for the Godot community.
 - Three language tiers: GDScript for low-impact logic and editor glue, C# for medium-cost gameplay logic, C++20 for high-cost systems and mass computation. Outside the required C++ kernels, tier assignment is provisional and governed by profiling against the budgets in `10-performance-budgets.md` (ADR-001, ADR-026).
-- Known heavy systems (grid/flow-field navigation, A*/Dijkstra, spatial hash, steering/crowd, batch simulation) are C++ targets (09 §1).
+- The required C++ kernels are listed once, in ADR-026: grid queries, A*/Dijkstra, flow fields, spatial hash, steering/avoidance with batch movement integration, and grid vision. The simulation tick and storage start in C# and move only on a measured miss.
 - Editor-first, visual workflow: nodes, Resources, signals, and event channels (ADR-013).
 - Modules with reactive in/outs, broad enough for styles from Company of Heroes to MOBAs (ADR-012).
 - Multiplayer out of scope for now, kept open (ADR-020).
@@ -27,7 +27,7 @@ Plan progressive tests at 100, 500, 1,000, 2,000, 5,000, and 10,000 units.
 - Both individual and group navigation.
 - Hybrid architecture: Nodes for integration and special entities; data-oriented simulation for large populations.
 - Explicit extensibility through interfaces, profiles, backends, and systems.
-- Incremental evolution that preserves existing working code.
+- The current GDScript code is a prototype. It is replaced task by task, not preserved; no compatibility layers before `0.1.0` (ADR-027).
 
 ## Principles
 

@@ -219,4 +219,7 @@ xcuserdata/
 # Trail local Claude settings
 /.claude/settings.local.json
 
+# Agents
+AGENTS.local.md
+
 # End of https://www.toptal.com/developers/gitignore/api/vim,emacs,linux,macos,xcode,windows,visualstudiocode,godot

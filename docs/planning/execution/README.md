@@ -1,10 +1,10 @@
 # Execution Plans — Index and Task Schema
 
-Status: **published backlog; implementation not yet started** (audit snapshot 2026-12-12). This folder is the canonical detailed backlog;
+Status: **published backlog; M0 in progress** (reconciled 2026-12-14). This folder is the canonical detailed backlog;
 `../plan/11-execution-plan.md` is the short index and points here. It is planning material only; it
 contains no code.
 
-The plans describe the migration, refactor, and reimplementation work that turns the current framework addon into the architecture described in `plan/01` to `plan/10`, under ADR-001 to ADR-026. Cohors is a monorepo: the reusable Godot framework is in `addons/rts_framework/`, the runnable consumer/demo project is in `demo/`, and the customer-facing documentation site is in `website/`. Tasks may touch one or more workspaces; every issue must name its relevant touchpoints.
+The plans describe the reimplementation work that replaces the current prototype addon with the architecture described in `plan/01` to `plan/10`, under ADR-001 to ADR-027. Task order, status, and blocked items are tracked in [SEQUENCE.md](SEQUENCE.md). Cohors is a monorepo: the reusable Godot framework is in `addons/rts_framework/`, the runnable consumer/demo project is in `demo/`, and the customer-facing documentation site is in `website/`. Tasks may touch one or more workspaces; every issue must name its relevant touchpoints.
 
 Every task is written as a standalone GitHub issue. The shape is deliberate: an autonomous workflow
 such as **Amaru Light** can claim one issue, run one coding-agent session (Claude Code, Codex,
@@ -18,16 +18,19 @@ review and CI until a human merges it. Amaru Light is an agentic workflow, not a
    lines, excluding generated files. If a task grows past that, it is split before work starts.
 3. **One behavior.** A PR adds or changes exactly one observable behavior, plus its tests.
 4. **Green after every merge.** Once the test runner exists (M0-04), the pinned editor imports the
-   project, `dotnet build` succeeds, tests pass, and the existing 3D demo boots headless. Require the
-   2D demo to boot headless once M0-09 creates it, starting with that change. Before M0-04, the
-   equivalent build and headless-import checks must pass.
+   project, `dotnet build` succeeds, tests pass, and the 3D demo boots headless. Require the 2D demo
+   to boot headless once M0-09 creates it. Before M0-04, the equivalent build and headless-import
+   checks must pass. "Boots" means the demo as updated by the same PR, not the prototype behaviour.
 5. **Tests travel with the change.** Bug fixes ship a regression test. Tier migrations ship an
    equivalence test and a before/after benchmark.
-6. **Deprecate, do not delete.** Public APIs get a shim until the replacement passes tests, so the
-   addon stays usable between milestones.
+6. **Replace, do not shim (ADR-027).** Nothing is public before `0.1.0`. A replacement deletes the
+   code, scenes, autoloads, and docs it replaces in the same PR; no deprecated aliases, legacy flags,
+   or deprecation warnings. Deleted legacy files do not count toward the size limit.
 7. **Batch at boundaries.** Never call across GDScript/C#/C++ once per entity per frame (ADR-009).
 8. **Depend only on declared tasks.** If a task needs something not listed in `Depends on`, the split
-   is wrong.
+   is wrong. `Depends on` lists task IDs only, never a whole milestone.
+9. **Docs travel with the change.** A PR that adds or changes public behaviour updates the matching
+   page in `website/content/docs/` and the affected demo in the same PR.
 
 ## 2. Issue template
 
@@ -47,8 +50,8 @@ Every task issue must preserve the canonical task definition and use this shape.
 
 ## 3. Refinement pre-work
 
-Before implementation, add a **Refinement** comment to each open issue using
-[the refinement template](../templates/issue-refinement.md). Refinement is a pre-work stage:
+When an issue becomes Ready in [SEQUENCE.md](SEQUENCE.md) and before implementation starts, add a
+**Refinement** comment to it using [the refinement template](../templates/issue-refinement.md). Refinement is a pre-work stage:
 research the current implementation, measure where needed, define contracts and invariants, draw
 data-flow/state diagrams where useful, compare approaches, and turn remaining questions into explicit
 maintainer decisions. Keep evidence and hypotheses separate.
@@ -68,7 +71,7 @@ one-PR rule.
 - Events added and consumed.
 - Tests, and a benchmark when the task is performance-relevant.
 - Demo proof in 2D and 3D when the feature is dimension-agnostic.
-- Compatibility and rollback note.
+- Legacy code, scenes, and docs removed by this PR (ADR-027), and published docs updated.
 
 ## 5. GitHub label taxonomy
 
@@ -90,7 +93,7 @@ Current area labels: `area:ci`, `area:core`, `area:ecs`, `area:editor`, `area:ga
 Choose the narrowest accurate area. Add new area labels only for durable subsystems and with repository-owner approval.
 
 ### Supporting labels
-Current supporting labels include `compatibility`, `documentation`, `performance`, `release`, `testing`, and `tooling`. Standard issue labels (`bug`, `duplicate`, `enhancement`, `good first issue`, `help wanted`, `invalid`, `question`, `suggestion`, `wontfix`) remain available. Apply priority/status labels only when explicitly triaged; do not infer them from milestone order.
+Current supporting labels include `compatibility` (meaning: the task deletes prototype code it replaces; to be renamed `legacy-removal`), `documentation`, `performance`, `release`, `testing`, and `tooling`. Standard issue labels (`bug`, `duplicate`, `enhancement`, `good first issue`, `help wanted`, `invalid`, `question`, `suggestion`, `wontfix`) remain available. Apply priority/status labels only when explicitly triaged; do not infer them from milestone order.
 
 Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-project`.
 
@@ -140,52 +143,49 @@ Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-pro
 
 | Milestone | Plan | Tasks | Goal | Exit criteria |
 |---|---|---|---|---|
-| M0 | [M0-foundation.md](M0-foundation.md) | 10 | Foundation and guardrails | Pinned .NET editor opens; CI builds .NET, imports, tests, exports; 2D demo boots |
+| M0 | [M0-foundation.md](M0-foundation.md) | 11 | Foundation and guardrails | Pinned .NET editor opens; CI builds .NET, imports, tests, exports; 2D and 3D demos boot |
 | M0.5 | [M0.5-baseline.md](M0.5-baseline.md) | 4 | Baseline and budgets | Reproducible baseline and approved metric values recorded |
-| M1 | [M1-contracts.md](M1-contracts.md) | 11 | Identity, events, modules | Entities have IDs; typed components; modules register; selection and commands use IDs |
+| M1 | [M1-contracts.md](M1-contracts.md) | 10 | Identity, events, modules | Entities have IDs; typed components; modules register; selection and commands use IDs |
 | M2 | [M2-navigation.md](M2-navigation.md) | 11 | Navigation | Grid and navmesh backends, A*, Dijkstra, flow fields, native kernels, overlays |
 | M3 | [M3-movement.md](M3-movement.md) | 9 | Movement, steering, crowd, formations | One movement source; native spatial index and steering; 1k crowd in budget |
 | M4 | [M4-simulation.md](M4-simulation.md) | 9 | Simulation world and presentation | Fixed tick, snapshots, 2D/3D plus MultiMesh; 5k demo |
-| M5 | [M5-vision.md](M5-vision.md) | 5 | Vision and minimap | Grid visibility backend; no per-unit vision nodes on the new backend; 2D/3D parity |
-| M6 | [M6-gameplay.md](M6-gameplay.md) | 7 | Gameplay modules | Combat, economy, production, squads, abilities; genre demo |
-| M7 | [M7-editor-release.md](M7-editor-release.md) | 5 | Editor, docs, release | Documented API, debug dock, `0.x` release, 5k/10k report |
+| M5 | [M5-vision.md](M5-vision.md) | 5 | Vision and minimap | Grid visibility backend; no per-unit vision nodes; 2D/3D parity |
+| M6 | [M6-gameplay.md](M6-gameplay.md) | 8 | Gameplay modules | Combat, economy, production, squads, abilities; two feature demos |
+| M7 | [M7-editor-release.md](M7-editor-release.md) | 5 | Editor, docs, release | Documented API, debug dock, `0.1.0` release, 5k/10k report |
 
-Total: **71 tasks**, each one pull request. The per-milestone file is the single source of truth for
-its task IDs, scope, dependencies, and acceptance criteria.
+Total: **72 tasks**, each one pull request. The per-milestone file is the single source of truth for
+its task IDs, scope, dependencies, and acceptance criteria. Changes on 2026-12-14: M0-11 added (reorganize `demo/`
+into feature scenes with a launcher), M1-07 retired (prototype combat fixes; superseded by M6-01/M6-02), M6-07
+split into M6-07 (economy/production feature demo) and M6-08 (combat/squads feature demo).
+Demos are technical feature scenes, not games (SEQUENCE.md §Demos).
 
 ## 9. Global sequencing
 
-1. Complete M0, the M0.5 baseline, and the M1 contracts.
-2. Build the C# navigation and movement backends (M2 and M3), then the C# simulation (M4).
-   M4-08 and M4-09 record the simulation measurements before native work begins.
-3. Start the native scaffold (M2-08), then the scheduled ports (M2-09, M2-10, M3-04, M3-05)
-   and the native crowd check (M3-09). M5 and M6 reuse the earlier contracts and simulation;
-   M7 completes the editor and release work. Task IDs retain their feature grouping.
+The ordered task path, the dependency graph, current status, and blocked items are in
+[SEQUENCE.md](SEQUENCE.md). Rules that shape it:
 
-M5 and M6 reuse the contracts and simulation from M1 to M4; they do not restart the core work.
-
-- Critical path: M0-01, M0-02, M0-03, M1-01, M1-02, M1-03, M2-01, M2-03, M2-08, then the native
-  ports (M2-09, M2-10, M3-04, M3-05, M5-02).
-- Parallel tracks: docs, demos, and editor work can run alongside the core track once prerequisites
-  exist.
-- Known heavy kernels migrate to C++ regardless of whether the C# interim meets the budget
-  (ADR-026). The C# version is an API and data-model validation step, not the final tier.
+- Milestones close in order: M0 → M0.5 → M1 → M2 → M3 → M4 → M5 → M6 → M7. Work from a later
+  milestone may start early only when every declared dependency is merged.
+- Each required C++ kernel (ADR-026) is ported inside the milestone that introduces it: the native
+  scaffold (M2-08) needs only the CI and test runner, so M2, M3, and M5 each close with their ports.
 - Never start a native port before its C# interim exists. Equivalence tests may be added in the same
   PR as the port, but they must pass before that PR merges.
+- The only measurement-driven tier decision left is the `SimulationWorld` tick and storage (M4-08).
+- Docs, demos, and editor work run alongside the core track once their prerequisites exist.
 
 ## 10. Repository and CI context
 
-Cohors is a monorepo: `addons/rts_framework/` contains the reusable Godot addon, `demo/` contains the consumer/demo project, `website/` contains the Next.js/Fumadocs documentation site, and `docs/` contains internal engineering material. The website has a dedicated GitHub Pages workflow that runs Node install, typecheck, and build. The current Godot workflow is a legacy Windows/Linux export job using Godot 4.3 while the root project declares Godot 4.4; the target plan pins Godot 4.8 .NET. M0 must reconcile this and add .NET build, headless import, tests, and demo boot checks.
+Cohors is a monorepo: `addons/rts_framework/` contains the reusable Godot addon, `demo/` contains the demo scenes, `website/` contains the Next.js/Fumadocs documentation site, and `docs/` contains internal engineering material. `project.godot` declares Godot 4.8 (M0-01, done). The Godot workflow is still the legacy Windows/Linux export job on `barichello/godot-ci:4.3`; M0-03 replaces it with the pinned .NET toolchain, and M0-04 adds tests and demo boots. The website workflow runs Node install, typecheck, and build.
 
 ## 11. GitHub publication status
 
-The nine milestones and all 71 execution issues have been published. Task issues are assigned to milestones and labeled with the current taxonomy. The GitHub dependency graph and exact issue-body/source reconciliation remain governance follow-ups. A textual `Depends on` list is not a native blocked-by relationship; verify the graph before autonomous execution.
+Milestones and task issues are published. GitHub must be kept in sync with this folder: issue
+bodies match the task text, `Depends on` is mirrored as native blocked-by links, and issue state
+matches the Status column in [SEQUENCE.md](SEQUENCE.md). The pending sync actions are listed in
+SEQUENCE.md §GitHub sync.
 
-## 12. Verification notes for M0-01
-
-- `Godot.NET.Sdk` **4.8.0** is available on NuGet as of 2026-12-11, so the ADR-015 pin is viable for
-  the C# project.
-- The development host has .NET 8, but Godot and CMake are not on `PATH`; CI must install the pinned
-  .NET editor, export templates, and CMake explicitly.
-- If the Godot 4.8 .NET editor is not available when M0-01 is executed, stop and amend ADR-015 to the
-  latest available 4.x .NET release before changing toolchain files. Do not silently downgrade.
+The generic "Refinement pre-work" and "Full refinement" comments posted on 2026-12-12 are
+boilerplate: several cite the wrong research focus (for example M0-06 describes CI toolchain work)
+and all of them recommend compatibility shims, which ADR-027 rejects. Treat them as superseded.
+Refine an issue with [the template](../templates/issue-refinement.md) when it becomes the next
+Ready task, not in bulk.

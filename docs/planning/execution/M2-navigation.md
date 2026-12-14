@@ -8,30 +8,29 @@ Exit criteria: individual units and groups cross obstacles and terrain costs in 
 editor can show the grid, costs, flow, and paths.
 
 Tier rule for this milestone (ADR-001, ADR-026): the C# implementations exist to validate the data
-model and public API and measure the first simulation. A*, Dijkstra, flow fields, and grid queries
-are required C++ targets under ADR-026. For other systems, profiling against the approved budgets
-decides the final tier.
+model and public API and to serve as the equivalence reference. A*, Dijkstra, flow fields, and grid
+queries are required C++ kernels and are ported inside this milestone. The native scaffold (M2-08)
+needs only the CI and test runner; it does not wait for the simulation measurements.
 
 ## Task map
 
 | ID | Task (GitHub issue title) | Tier | Size | Depends on |
 |---|---|---|---|---|
-| M2-01 | Add the navigation backend contract and `NavigationProfile` | C# + GDScript | M | — |
+| M2-01 | Add the navigation backend contract and `NavigationProfile` | C# + GDScript | M | M0-04 |
 | M2-02 | Add the Godot navmesh backends for 2D and 3D | C# | M | M2-01 |
-| M2-03 | Add the chunked `NavigationWorld` grid data model | C# | M | — |
+| M2-03 | Add the chunked `NavigationWorld` grid data model | C# | M | M0-04 |
 | M2-04 | Add the editor grid bake from collision and navmesh | GDScript + editor | M | M2-03 |
 | M2-05 | Add runtime per-chunk obstacle updates | C# + GDScript | M | M2-03 |
 | M2-06 | Add A* and Dijkstra over the grid, C# interim | C# | M | M2-01, M2-03 |
 | M2-07 | Add the flow field and cache, C# interim | C# | M | M2-06 |
-| M2-08 | Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | C++ | M | M0-03, M2-03, M4-08, M4-09 |
+| M2-08 | Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | C++ | M | M0-03, M0-04 |
 | M2-09 | Port A* and Dijkstra to C++ with equivalence tests | C++ | M | M2-06, M2-08 |
 | M2-10 | Port the flow field to C++ with batch queries and a benchmark | C++ | M | M2-07, M2-09 |
 | M2-11 | Add navigation debug overlays for 2D and 3D | GDScript + editor | M | M2-04, M2-07 |
 
 Ordering: M2-01 → M2-02 is the backend track. M2-03 → M2-04 → M2-05 is the grid track. M2-06 depends
-on M2-01 and M2-03; M2-07 follows M2-06. Use those C# backends to measure the simulation in M4-08
-and M4-09 before starting M2-08. Then run M2-09 followed by the M2-10 flow-field port. M2-11 can
-start after M2-04 and M2-07.
+on M2-01 and M2-03; M2-07 follows M2-06. M2-08 can start as soon as M0 is done and runs in parallel
+with the C# tracks; M2-09 then M2-10 port the kernels. M2-11 can start after M2-04 and M2-07.
 
 ---
 
@@ -73,7 +72,7 @@ its map assumptions.
 - [ ] Backend methods never return null where an empty result is defined.
 - [ ] The contract has no per-entity-per-frame requirement.
 
-**Depends on:** none.
+**Depends on:** M0-04.
 
 **Size:** M.
 
@@ -166,7 +165,7 @@ chunk.
 - [ ] Out-of-bounds reads return a defined blocked value, not an exception.
 - [ ] Two identical grids produce the same hash.
 
-**Depends on:** none.
+**Depends on:** M0-04.
 
 **Size:** M.
 
@@ -396,7 +395,7 @@ value; Catch2 and the Godot load check are green.
 - [ ] No generated binaries or object files are committed.
 - [ ] The godot-cpp revision and engine version are pinned and documented.
 
-**Depends on:** M0-03, M2-03, M4-08, M4-09.
+**Depends on:** M0-03, M0-04.
 
 **Size:** M (scaffold, but several build files).
 
@@ -523,7 +522,7 @@ direction in both dimensions.
 **Contracts / events:** C-08.
 
 **Touchpoints:** `addons/rts_framework/debug/`, `addons/rts_framework/features/navigation/editor/`,
-`demo/`, `tests/`, `docs/`.
+`demo/navigation/`, `tests/`, `docs/`.
 
 **Acceptance / tests**
 - [ ] Overlays toggle on and off without leaking nodes.

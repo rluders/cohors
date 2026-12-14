@@ -25,14 +25,13 @@ The core should avoid dependencies on Node, SceneTree, Resource, and Object. It 
 
 ## Migration candidates
 
-Definite C++ targets (09 §1). These are heavy computations and are expected to dominate the tick:
-- NavigationGrid;
-- Dijkstra;
-- A*;
+Required C++ kernels (ADR-026 is the single list):
+- NavigationGrid queries;
+- Dijkstra and A*;
 - Flow Field;
 - Spatial Hash;
-- Steering/Crowd;
-- mass unit updates and batched movement.
+- Steering/avoidance and batched movement integration;
+- Grid vision.
 
 Medium tier, in C#:
 - AI, ability and damage resolution, targeting, production queues, squad logic, command validation, and the first `SimulationWorld` facade and gameplay orchestration.
@@ -45,7 +44,7 @@ Light tier, kept in GDScript:
 - high-level API;
 - scene/editor integration.
 
-The `SimulationWorld` tick loop and storage move to C++ if the budgets in `10-performance-budgets.md` require it. For systems outside the required C++ list, profiling against the approved budgets determines the final tier (ADR-026).
+The `SimulationWorld` tick loop and storage start in C# and move to C++ only if M4-08 measures a budget miss against `10-performance-budgets.md`. For systems outside the required C++ list, profiling against the approved budgets determines the final tier (ADR-026).
 
 ## Data-oriented simulation
 

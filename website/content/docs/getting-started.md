@@ -1,50 +1,41 @@
 ---
 title: Getting started
+description: What Cohors is today, what you need, and how to run it.
 ---
 
-Cohors is a Real-Time Strategy Framework addon for Godot 4. This guide helps
-you run the included demo or add the framework to an existing project.
+Cohors is an open-source framework for building real-time strategy games in Godot. It targets
+Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 
-> **Work in progress:** Treat the demo and source code as the
-> executable reference, and review the [open issues](https://github.com/rluders/cohors/issues)
-> before relying on a feature.
+> **Pre-release.** Cohors has no release yet. The code on `main` is a GDScript prototype that is being
+> replaced module by module, without backward compatibility, until the first release (`0.1.0`).
+> Read [Prototype status](./prototype-status) before relying on anything, and follow the
+> [Roadmap](./roadmap) for what lands next.
 
-## Try the demo
+## Requirements
 
-1. Clone or download the [repository](https://github.com/rluders/cohors).
-2. Open the root `project.godot` file in Godot 4.4 or newer.
-3. Run the project. Its main scene is the playable demo at `demo/game.tscn`.
+- **Godot 4.8 .NET** (the .NET build, not the standard build). The C# tier makes the .NET build
+  mandatory.
+- **.NET 10 SDK** or newer.
+- From milestone M2 on, a C++20 toolchain and CMake to build the native extension yourself (prebuilt
+  binaries arrive with the first release).
+- Desktop: Windows, Linux, or macOS. Browser and mobile are not supported.
 
-The demo is the fastest way to explore selection, movement commands, camera
-controls, vision, and the sample unit setup. Start with the
-[demo scene source](https://github.com/rluders/cohors/blob/main/demo/game.tscn).
+## Run the demo
 
-## Add the addon to a project
+1. Clone the [repository](https://github.com/rluders/cohors).
+2. Open the root `project.godot` in Godot 4.8 .NET.
+3. Run the project. Today it opens the prototype 3D scene (`demo/game.tscn`); once the demo launcher
+   lands, it opens a list of [feature demos](./demos).
 
-1. Copy `addons/rts_framework/` into the root of your Godot project.
-2. Open the project and let Godot scan the addon scripts so their global
-   `class_name` types become available.
-3. The addon plugin can be enabled from **Project > Project Settings > Plugins**.
-   The plugin currently does not register extra editor node types; the addon
-   scripts provide the framework classes.
-4. Add the `Raycaster` script as an autoload named `Raycaster` if you use the
-   selection or command managers. Those managers call it as a global singleton.
-   The demo project shows this setup in its
-   [`project.godot`](https://github.com/rluders/cohors/blob/main/project.godot).
+## Use it in your own project
 
-## Connect the core scene nodes
+Not yet. Until `0.1.0` every public type may change or disappear between commits, and the editor
+plugin registers no node types. The first release ships an installable addon package and a
+step-by-step install guide on this site.
 
-The demo scene is a working starting point. Its `RTSController` owns the
-`SelectionManager` and `CommandManager`; the controller's exported manager
-properties should reference those nodes. The selection manager also needs a
-`ColorRect` selection box, and the `Raycaster` must receive the active 3D camera.
+## Where to go next
 
-For selection and commands to work, configure the corresponding input actions
-(`select` and `command`), give selectable units the `units` group, and add a
-`SelectableComponent` under the unit's `Components` node. Assign the component's
-`root_entity` property to the unit entity. Put click targets in the `surface` or
-`entities` group. The demo's scene tree and project input map show these
-requirements in context.
-
-Continue with the [core systems](./core/index.md), [entities](./entities/index.md),
-[components](./components/index.md), and [managers](./managers/index.md) references.
+- [Architecture](./architecture) — how the framework is designed.
+- [Demos](./demos) — the technical feature scenes and what each shows.
+- [Roadmap](./roadmap) — milestones and current status.
+- [Prototype status](./prototype-status) — what exists today and what replaces it.

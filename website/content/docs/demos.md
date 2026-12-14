@@ -1,0 +1,23 @@
+---
+title: Demos
+description: Technical feature scenes that show each module in 2D and 3D.
+---
+
+The demos are **technical feature scenes, not a game**. Each one isolates a feature, ships as a 2D
+and a 3D scene sharing the same scripts, and has a README describing what to look at and the
+controls. A launcher scene lists them.
+
+| Demo | Shows | Milestone |
+|---|---|---|
+| Sandbox | camera, input, 2D/3D spatial adapter | M0 |
+| Selection | click and box selection, ID-based orders | M1 |
+| Navigation | grid bake, costs, A* paths, flow fields, debug overlays | M2 |
+| Movement | steering, arrival, formations | M3 |
+| Crowd | 1,000 units through a choke point | M3 |
+| Simulation | 5,000 units drawn from snapshots | M4 |
+| Vision | grid fog of war, reveal, minimap | M5 |
+| Economy | collection, depletion, production queues | M6 |
+| Combat | squads, attacks, projectiles, abilities | M6 |
+
+Until the launcher lands (M0), the project opens the prototype 3D scene described in
+[Prototype status](./prototype-status). Performance workloads live in `benchmarks/`, not in the demos.

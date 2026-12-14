@@ -28,16 +28,18 @@ Domain systems:
 Modules should be independent wherever practical and selectable according to each game's needs.
 
 ### 3. Native Core — C++20
-Performance-critical paths and batch processing. Known heavy kernels are C++ targets (09 §1). A* and
-Dijkstra start as the C# interim in M2-06 and port to C++ in M2-09; flow fields follow the same
-pattern (M2-07 → M2-10). The remaining kernels start in C++ once the native scaffold exists (M2-08):
+Performance-critical paths and batch processing. The required C++ kernels (ADR-026) each start as a
+C# interim that validates the API and data model, then port to C++ in the same milestone once the
+native scaffold (M2-08) exists:
 - grid and navigation queries;
 - A* and Dijkstra (C# interim M2-06 → C++ M2-09);
 - flow fields (C# interim M2-07 → C++ M2-10);
-- spatial index;
-- steering/crowd;
-- batch unit updates;
-- scheduler/jobs, where justified.
+- spatial hash (C# interim M3-03 → C++ M3-04);
+- steering/avoidance and batch movement integration (C# M3-01 → C++ M3-05);
+- grid vision (C# interim M5-01 → C++ M5-02).
+
+Not on the required list: the `SimulationWorld` tick and storage (C#, re-decided by M4-08) and a
+scheduler/job system (ADR-010, only after measurement).
 
 The core should be a C++ library independent of Godot wherever feasible. GDExtension is an adapter, not the entire domain layer.
 
@@ -126,9 +128,10 @@ cohors/
 ├── tests/
 ├── benchmarks/
 ├── demo/
-│   ├── 2d/
-│   └── 3d/
+│   ├── launcher.tscn
+│   ├── common/
+│   └── <feature>/        # <feature>_2d.tscn, <feature>_3d.tscn, README.md
 └── docs/
 ```
 
-The audit maps this reference onto the existing `features/<module>/` tree; it does not create the directories.
+Directories are created by the task that first needs them (see `docs/STRUCTURE.md` for the current tree). Demos are technical feature scenes, not games: `demo/launcher.tscn`, `demo/common/`, and one `demo/<feature>/` folder per feature with a 2D and a 3D scene (see `docs/planning/execution/SEQUENCE.md` §Demos).
