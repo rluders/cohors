@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_channel")
 domain = &"selection"
+warn_without_listeners = false

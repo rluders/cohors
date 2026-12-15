@@ -4,8 +4,10 @@ class_name SelectableComponent
 signal selected
 signal deselected
 
-@export var root_entity : BaseEntity
-@export var selection_sprite: Sprite3D
+## The entity this component belongs to (BaseEntity in 3D, any entity node in 2D).
+@export var root_entity : Node
+## Shown while selected: a Sprite3D, Sprite2D, or any node with `visible` and `modulate`.
+@export var selection_sprite: Node
 @export var highlight_color: Color = Color(1, 1, 0, 1)
 
 var is_selected : bool = false

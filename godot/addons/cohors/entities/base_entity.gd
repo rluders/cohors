@@ -68,15 +68,7 @@ func _ready() -> void:
 ## `type` is a component class (e.g. SelectableComponent) and also matches its subclasses, so
 ## MeleeAttackComponent satisfies AttackComponent. Node names are never used (C-22).
 func get_component(type: Script) -> Node:
-	if type == null:
-		return null
-	var container := get_node_or_null(^"Components")
-	if container == null:
-		return null
-	for child in container.get_children():
-		if is_instance_of(child, type):
-			return child
-	return null
+	return BaseComponent.find_on(self, type)
 
 ## True exactly when get_component(type) finds a component.
 func has_component(type: Script) -> bool:

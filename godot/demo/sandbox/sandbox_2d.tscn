@@ -1,10 +1,17 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_2d.gd" id="1_root"]
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_grid_2d.gd" id="2_grid"]
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_unit_2d.gd" id="3_unit"]
 [ext_resource type="Script" uid="uid://dxowqcrji4xd8" path="res://addons/cohors/core/entity_registry.gd" id="5_registry"]
-[ext_resource type="Script" path="res://demo/sandbox/sandbox_camera_2d.gd" id="4_camera"]
+[ext_resource type="Script" path="res://addons/cohors/features/camera/camera_controller_2d.gd" id="4_camera"]
+[ext_resource type="Script" path="res://addons/cohors/features/selection/selectable_component.gd" id="6_selectable"]
+[ext_resource type="Script" path="res://addons/cohors/features/selection/selection_manager.gd" id="7_selection"]
+[ext_resource type="PackedScene" path="res://addons/cohors/features/selection/selection_box.tscn" id="8_box"]
+[ext_resource type="Resource" path="res://demo/common/events/selection_events.tres" id="9_selev"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_unit"]
+radius = 24.0
 
 [node name="Sandbox2D" type="Node2D"]
 script = ExtResource("1_root")
@@ -20,5 +27,27 @@ script = ExtResource("3_unit")
 start_position = Vector2(128, 64)
 start_facing = Vector2(1, 1)
 
+[node name="Body" type="StaticBody2D" parent="Unit"]
+collision_layer = 2
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Unit/Body"]
+shape = SubResource("CircleShape2D_unit")
+
+[node name="Components" type="Node" parent="Unit"]
+
+[node name="SelectableComponent" type="Node" parent="Unit/Components" node_paths=PackedStringArray("root_entity")]
+script = ExtResource("6_selectable")
+root_entity = NodePath("../..")
+
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("4_camera")
+
+[node name="SelectionManager" type="Node" parent="." node_paths=PackedStringArray("selection_box")]
+script = ExtResource("7_selection")
+selection_box = NodePath("../HUD/SelectionBox")
+selection_events = ExtResource("9_selev")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="SelectionBox" parent="HUD" instance=ExtResource("8_box")]

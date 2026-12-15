@@ -89,8 +89,7 @@ func select_ids(ids: Array[int]) -> void:
 	for id in next:
 		_selected[id] = watchers[id] if watchers.has(id) else _watch(id)
 	for id in added:
-		var entity := _get_registry().resolve(id) as BaseEntity
-		(entity.get_component(SelectableComponent) as SelectableComponent).select()
+		(_selectable(id) as SelectableComponent).select()
 		_emit(GameEvents.ENTITY_SELECTED, id)
 	_emit_changed()
 
@@ -149,10 +148,10 @@ func _ids_in_rect(rect: Rect2) -> Array[int]:
 		return ids
 	var picking: RefCounted = Picking.for_viewport(get_viewport())
 	for id in registry.live_ids():
-		var entity := registry.resolve(id) as BaseEntity
-		if entity == null or entity.team != team or not entity.has_component(SelectableComponent):
+		var entity := registry.resolve(id) as Node
+		if _selectable(id) == null:
 			continue
-		var screen_position: Vector2 = picking.world_to_screen(entity.global_position)
+		var screen_position: Vector2 = picking.world_to_screen(entity.get("global_position"))
 		if rect.has_point(screen_position):
 			ids.append(id)
 	return ids
@@ -163,10 +162,10 @@ func _selectable(id: int) -> Node:
 	var registry := _get_registry()
 	if registry == null:
 		return null
-	var entity := registry.resolve(id) as BaseEntity
-	if entity == null or entity.team != team:
+	var entity := registry.resolve(id) as Node
+	if entity == null or not "team" in entity or entity.get("team") != team:
 		return null
-	return entity.get_component(SelectableComponent)
+	return BaseComponent.find_on(entity, SelectableComponent)
 
 
 func _watch(id: int) -> Callable:
@@ -181,11 +180,11 @@ func _drop(id: int) -> void:
 	var watcher: Callable = _selected.get(id, Callable())
 	_selected.erase(id)
 	var registry := _get_registry()
-	var entity: BaseEntity = registry.resolve(id) as BaseEntity if registry != null else null
+	var entity: Node = registry.resolve(id) as Node if registry != null else null
 	if entity != null:
 		if entity.tree_exiting.is_connected(watcher):
 			entity.tree_exiting.disconnect(watcher)
-		var selectable := entity.get_component(SelectableComponent) as SelectableComponent
+		var selectable := BaseComponent.find_on(entity, SelectableComponent) as SelectableComponent
 		if selectable != null:
 			selectable.deselect()
 	_emit(GameEvents.ENTITY_DESELECTED, id)

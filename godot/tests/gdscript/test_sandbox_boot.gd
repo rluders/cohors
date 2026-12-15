@@ -8,7 +8,7 @@ const SANDBOX_SCRIPTS := [
 	"res://demo/sandbox/sandbox_2d.gd",
 	"res://demo/sandbox/sandbox_grid_2d.gd",
 	"res://demo/sandbox/sandbox_unit_2d.gd",
-	"res://demo/sandbox/sandbox_camera_2d.gd",
+	"res://addons/cohors/features/camera/camera_controller_2d.gd",
 ]
 const EPSILON := Vector2(0.001, 0.001)
 
