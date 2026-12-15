@@ -26,6 +26,7 @@ Only one Godot minor version is supported at a time, because godot-cpp is tied t
     { label: 'dotnet build', tone: 'csharp' },
     { label: 'Headless import', note: 'fails on any ERROR line', tone: 'godot' },
     { label: 'Tests', note: 'GdUnit4 + GdUnit4Net', tone: 'gdscript' },
+    { label: 'Validate modules', note: 'fails on any ModuleSpec error', tone: 'gdscript' },
     { label: 'Export', note: 'Windows + Linux', tone: 'godot' },
     { label: 'Artifacts', note: 'builds + test reports', tone: 'neutral' },
   ]}
@@ -34,23 +35,22 @@ Only one Godot minor version is supported at a time, because godot-cpp is tied t
 
 ```mermaid
 flowchart LR
-  pr([Pull request]) --> godot["godot-ci.yml<br/>build · import · test · export"]
+  pr([Pull request]) --> godot["godot-ci.yml<br/>build · import · test · validate modules · export"]
   pr --> site["website build<br/>typecheck · build"]
   main([Push to main]) --> godot
   main --> pages["website-pages.yml<br/>deploy to GitHub Pages"]
   godot -.->|"planned: M2-08"| native["native job<br/>CMake · Catch2 · load extension"]
-  godot -.->|"planned: M0-05, M0.5-04"| bench["benchmark smoke<br/>performance gate"]
 ```
 
 ## Test layers
 
 <LayerStack
   layers={[
-    { title: 'Demo smoke tests', tone: 'game', subtitle: 'every feature scene boots headless in 2D and 3D', items: ['demo/<feature>/'], planned: true },
+    { title: 'Demo smoke tests', tone: 'game', subtitle: 'every catalog scene boots headless', items: ['demo/<feature>/'] },
     { title: 'Integration tests', tone: 'gdscript', subtitle: 'GdUnit4 — scenes, nodes, editor plugin', items: ['tests/gdscript/test_*.gd'] },
     { title: 'Managed tests', tone: 'csharp', subtitle: 'GdUnit4Net — pure logic runs without the engine', items: ['tests/csharp/*Test.cs'] },
     { title: 'Native tests', tone: 'cpp', subtitle: 'Catch2 on the Godot-free core', items: ['native/rts_core/tests/'], planned: true },
-    { title: 'Equivalence + benchmarks', tone: 'data', subtitle: 'every tier port proves same results and reports before/after', items: ['shared JSON vectors', 'benchmarks/'], planned: true },
+    { title: 'Equivalence + benchmarks', tone: 'data', subtitle: 'GDScript and C# share JSON vectors (EntityId); benchmarks run locally, never on CI', items: ['tests/data/*.json', 'benchmarks/'] },
   ]}
 />
 

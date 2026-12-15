@@ -12,7 +12,7 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Editor plugin | `plugin.gd` | registers no types | M0-07 |
 | `Signals` autoload | `core/signals.gd` | empty | M1-11 |
 | `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | connects `units_selected`/`command_issued`, which are never emitted; the demo subclass skips `super._ready()` | M1-11 |
-| Entities | `entities/*.gd` | no stable identity; components found by node name | M1-03, M1-06 |
+| Entities | `entities/*.gd` | identity (M1-03) and typed component lookup (M1-06) are replaced; behaviour is still prototype | M3, M6 |
 | Selection | `features/selection/` | scans the `units` group and projects every unit each time | M1-08, M4-06 |
 | Commands | `features/command/` | raycasts every frame; dispatches through `team_N_selected` groups | M1-09 |
 | Movement | `entities/unit_entity.gd`, demo `MoveState` | one `NavigationAgent3D` per unit; two movement owners; duplicated units may not move ([#48](https://github.com/rluders/cohors/issues/48)) | M3-02, M3-08 |

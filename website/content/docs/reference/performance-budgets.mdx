@@ -1,11 +1,12 @@
 ---
 title: Performance budgets
-description: The provisional frame, tick, and memory budgets, how they are split per system, and how benchmarks are run.
+description: The approved frame, tick, and memory budgets, the M0.5 baseline against them, how they are split per system, and how benchmarks are run.
 ---
 
 Cohors defines "fast enough" up front, in numbers, and decides where code lives by measuring against
-them (ADR-026). The values below are **provisional** until the M0.5 baseline records them on reference
-hardware; after that, changes need owner approval.
+them (ADR-026). <Status state="done" milestone="M0.5" /> The budgets below were **approved and frozen**
+on 2026-12-14 against the M0.5 baseline on the [reference hardware](#reference-hardware); changes need
+owner approval, an ADR-026 amendment, and a new benchmark.
 
 ## Aggregate budgets
 
@@ -16,9 +17,35 @@ hardware; after that, changes need owner approval.
 | 5k units | 33.3 ms (30 FPS) | 33.3 ms | 2 GB | scale target |
 | 10k units | 50 ms (20 FPS) | 33.3 ms | 2 GB | experimental, report only |
 
-- Stability: p95 ≤ 1.5 × p50 and p99 ≤ 2 × p50, for frame and tick.
-- No Gen2 GC collections during a steady-state run.
+- Stability: p95 ≤ 1.5 × p50 and p99 ≤ 2 × p50, for frame and tick. The frame ratio applies once the
+  fixed-tick pipeline lands (M4-01); until then frames are uncapped and decoupled from physics steps.
+- The target simulation runs at a fixed **30 Hz** (33.3 ms tick).
+- No Gen2 GC collections during a steady-state run. Applies from the first C# tier.
+- Budgets are for the framework's reference scenes, not a promise about every game.
 - **Simulation and rendering are always reported separately.**
+
+## Baseline against the budgets
+
+The M0.5 baseline measures the **GDScript prototype** on the reference workloads — `reference_2d` and
+`reference_3d` at 100 to 2,000 units — before any optimization. The budgets target the new architecture,
+so they were approved unchanged and the misses are recorded, not hidden by lowering them.
+
+| Scale | Metric | Budget | 2D | 3D | Result | Fixed by |
+|---|---|---|---|---|---|---|
+| 1k | frame p95 | 16.6 ms | 7.21 ms | 9.54 ms | pass | — |
+| 1k | tick p95 | 8 ms | 8.18 ms | 10.54 ms | **miss** | M3-05, M4-01 |
+| 1k | memory high-water | 512 MB | 305 MiB | 360 MiB | pass | — |
+| 2k | frame p95 | 16.6 ms | 148.04 ms | 355.73 ms | **miss** | M4-01, M3-05, M2-09/M2-10 |
+| 2k | tick p95 | 16.6 ms | 20.76 ms | 44.01 ms | **miss** | M3-05, M2-09/M2-10 |
+| 2k | memory high-water | 1 GB | 337 MiB | 427 MiB | pass | — |
+| 5k, 10k | all | — | not measured | not measured | — | M4-09 |
+
+<Callout title="What the baseline shows">
+  **Navigation and physics take 85–89 % of the tick** at every scale, mostly from one `NavigationAgent`
+  with RVO avoidance per unit. Movement scripts stay within their 20 % share; rendering is minor (at most
+  1.4 ms CPU and 1.0 ms GPU at 2,000 units). In 3D at 2,000 units the step exceeds the 60 Hz period and
+  the engine falls into the physics catch-up spiral (about 4 FPS).
+</Callout>
 
 ## Per-system shares
 
@@ -49,21 +76,60 @@ aggregate passes.
   </Tab>
 </Tabs>
 
-Memory is attributed by owner: simulation storage, snapshot buffers, presentation, navigation and
-vision grids, engine and resources.
+Until the tick pipeline (M4) separates them, the baseline's combined navigation-and-physics series is
+compared against navigation + other tick work (**45 %**).
+
+Memory is attributed by owner, each with a frozen share of the memory high-water budget at the same
+scale. An owner over its allowance is a miss even when aggregate memory passes.
+
+| Owner | Allowance |
+|---|---|
+| simulation storage | 25 % |
+| snapshot buffers | 10 % |
+| presentation | 25 % |
+| navigation and vision grids | 15 % |
+| engine and resources | 25 % |
 
 ## Benchmark method
 
 <Steps>
-  <Step>Fixed camera, fixed seed, fixed unit workload.</Step>
-  <Step>One warm-up run, then three measured runs.</Step>
+  <Step>Fixed camera, fixed seed, fixed unit workload, 1280×720 window, vsync off.</Step>
+  <Step>One discarded warm-up run, then three measured runs, each a fresh process of at least 10 s.</Step>
   <Step>Report median, p95, and p99, plus hardware and the exact engine build.</Step>
   <Step>Never mix rendering cost with simulation cost.</Step>
   <Step>Publish the report with the milestone; later milestones compare against the same scene.</Step>
 </Steps>
 
-Scales measured: 100, 500, 1,000, 2,000, 5,000, and 10,000 units. The reference unit moves, separates,
-and does simple targeting, with no skeletal animation.
+Scales: 100, 500, 1,000, and 2,000 units in the baseline; 5,000 and 10,000 from M4. The reference unit
+moves, separates, and does simple targeting, with no skeletal animation.
+
+Benchmarks run **locally on the reference hardware only**; CI runs no benchmarks. To reproduce the
+baseline from the repository root:
+
+```sh
+FRESH=1 tools/benchmarks/run-baseline.sh
+```
+
+Results land in `docs/performance/baseline/`. A single run:
+
+```sh
+godot --path godot --resolution 1280x720 --windowed \
+  --script res://benchmarks/benchmark_runner.gd -- \
+  --scenario reference_3d --units 1000 --seed 1 --out /tmp/reference_3d_1000
+```
+
+## Reference hardware
+
+| Item | Value |
+|---|---|
+| CPU | AMD Ryzen 9 5900X, 12 cores / 24 threads |
+| GPU | AMD Radeon RX 7900 XTX, Mesa RADV, Vulkan 1.4 |
+| RAM | 64 GB |
+| OS | Fedora Linux 43, Wayland (Godot on XWayland) |
+| Engine | Godot 4.8-stable .NET, official build |
+
+Numbers from other machines, CI runners included, are not compared against the budgets in absolute
+terms.
 
 ## How budgets move code between tiers
 
@@ -85,11 +151,11 @@ beyond run-to-run variation. Isolated percentiles are never added together.
 
 | Task | Delivers | Status |
 |---|---|---|
-| M0-05 | Benchmark harness skeleton, `IBenchmarkScenario` and JSON `BenchmarkReport` (C-20) | <Status state="ready" /> |
-| M0.5-01 | Reference workload scenes, 2D and 3D | <Status state="planned" /> |
-| M0.5-02 | Baseline: frame, tick, per-system, memory, GC | <Status state="planned" /> |
-| M0.5-03 | Freeze budgets and record reference hardware | <Status state="planned" /> |
-| M0.5-04 | Non-blocking performance gate in CI | <Status state="planned" /> |
+| M0-05 | Benchmark harness skeleton, `IBenchmarkScenario` and JSON `BenchmarkReport` (C-20) | <Status state="done" /> |
+| M0.5-01 | Reference workload scenes, 2D and 3D | <Status state="done" /> |
+| M0.5-02 | Baseline: frame, tick, per-system, memory, GC | <Status state="done" /> |
+| M0.5-03 | Freeze budgets and record reference hardware | <Status state="done" /> |
+| M0.5-04 | ~~Non-blocking performance gate in CI~~ — cancelled; CI runs no benchmarks | — |
 | M3-09 / M4-09 / M7-05 | 1k crowd, 5k demo, 5k/10k report | <Status state="planned" /> |
 
 Console budgets are set per platform during console validation (M7-05).

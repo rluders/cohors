@@ -12,7 +12,7 @@ O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, n
 | Plugin do editor | `plugin.gd` | não registra tipos | M0-07 |
 | Autoload `Signals` | `core/signals.gd` | vazio | M1-11 |
 | `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | conecta `units_selected`/`command_issued`, que nunca são emitidos; a subclasse da demo não chama `super._ready()` | M1-11 |
-| Entidades | `entities/*.gd` | sem identidade estável; componentes buscados pelo nome do nó | M1-03, M1-06 |
+| Entidades | `entities/*.gd` | identidade (M1-03) e busca tipada de componentes (M1-06) já substituídas; o comportamento ainda é protótipo | M3, M6 |
 | Seleção | `features/selection/` | varre o grupo `units` e projeta cada unidade | M1-08, M4-06 |
 | Comandos | `features/command/` | raycast a cada quadro; envio por grupos `team_N_selected` | M1-09 |
 | Movimento | `entities/unit_entity.gd`, `MoveState` da demo | um `NavigationAgent3D` por unidade; dois donos do movimento; unidades duplicadas podem não se mover ([#48](https://github.com/rluders/cohors/issues/48)) | M3-02, M3-08 |

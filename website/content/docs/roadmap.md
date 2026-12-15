@@ -10,9 +10,9 @@ and on the [GitHub milestones](https://github.com/rluders/cohors/milestones).
 
 | Milestone | Delivers | Status |
 |---|---|---|
-| M0 Foundation | Godot 4.8 .NET pin, C# project, CI, tests, benchmark harness, 2D/3D sandbox, demo launcher | In progress |
-| M0.5 Baseline | Reference workloads, baseline measurements, frozen performance budgets | Planned |
-| M1 Contracts | Entity IDs, typed components, event channels, module registry, ID-based selection and commands | Planned |
+| M0 Foundation | Godot 4.8 .NET pin, C# project, CI, tests, benchmark harness, 2D/3D sandbox, demo launcher | Done |
+| M0.5 Baseline | Reference workloads, baseline measurements, frozen performance budgets | Done |
+| M1 Contracts | Entity IDs, typed components, event channels, module registry, ID-based selection and commands | In progress |
 | M2 Navigation | Grid and navmesh backends, A*, Dijkstra, flow fields, native kernels, overlays | Planned |
 | M3 Movement | Steering, avoidance, spatial hash, formations, 1k crowd | Planned |
 | M4 Simulation | Fixed-tick simulation, snapshots, MultiMesh presentation, 5k demo | Planned |

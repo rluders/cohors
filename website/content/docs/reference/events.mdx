@@ -6,8 +6,8 @@ description: The catalog of framework events (E-01 to E-10), who emits them, and
 Events are how modules talk without referencing each other. They travel on
 [`EventChannel` resources](../architecture/modules-and-events) you wire in the inspector.
 
-<Status state="planned" milestone="M1-04" /> The first domain events (E-01 to E-03) land with
-`EventChannel`; the rest arrive with their modules.
+<Status state="done" milestone="M1-04, M1-05" /> E-01 to E-03 and E-10 are implemented as
+`GameEvents` constants; the rest arrive with their modules.
 
 ## Catalog
 
@@ -23,6 +23,27 @@ Events are how modules talk without referencing each other. They travel on
 | E-08 | `StateChanged` | state machines | node-local signal only | — |
 | E-09 | `SimulationTicked`, `SnapshotReady` | simulation | **batched**, once per tick | M4 |
 | E-10 | `ModuleRegistered`, `ModuleWarning` | module registry | framework | M1 |
+
+## Implemented events
+
+Use the constants on `GameEvents`; their values are snake_case `StringName`s. An event that misses a
+requirement is rejected by the channel.
+
+| Constant | Value | Requires |
+|---|---|---|
+| `ENTITY_SPAWNED`, `ENTITY_DESPAWNED` | `entity_spawned`, `entity_despawned` | valid `subject` |
+| `ENTITY_SELECTED`, `ENTITY_DESELECTED` | `entity_selected`, `entity_deselected` | valid `subject` |
+| `SELECTION_CHANGED` | `selection_changed` | `payload.selected`: Array of `EntityId` (may be empty) |
+| `ORDER_ISSUED`, `ORDER_COMPLETED` | `order_issued`, `order_completed` | valid `subject` (the recipient) |
+| `ORDER_FAILED` | `order_failed` | valid `subject` and `payload.reason`: String |
+| `MODULE_REGISTERED` | `module_registered` | `payload.module`: String |
+| `MODULE_WARNING` | `module_warning` | `payload.module` and `payload.message`: String |
+
+`GameEvents.DOMAINS` groups them by channel domain (`entity`, `selection`, `orders`, `framework`), and
+`GameEvents.all()` lists every name.
+
+Emitters today: `EntityRegistry` sends E-01 and `ModuleRegistry` sends E-10 when their `events` export is
+set. Selection events (E-02) are emitted from M1-08; order events (E-03) from M1-09.
 
 ## Who listens to what
 
