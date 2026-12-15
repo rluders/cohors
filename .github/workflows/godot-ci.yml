@@ -180,5 +180,5 @@ jobs:
       - name: Import project headless with the extension
         run: tools/ci/godot-import.sh godot
 
-      - name: Call the extension from GDScript
-        run: '"$GODOT" --headless --path godot -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdscript/test_native_extension.gd --ignoreHeadlessMode -c'
+      - name: Call the extension from GDScript and check native equivalence
+        run: '"$GODOT" --headless --path godot -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdscript/test_native_extension.gd -a res://tests/gdscript/test_native_pathfinding.gd --ignoreHeadlessMode -c'

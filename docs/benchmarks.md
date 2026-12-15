@@ -65,6 +65,7 @@ Micro-benchmarks:
 | Scenario | Workload | Reports |
 |---|---|---|
 | `grid_pathfinding` (M2-06) | seeded 128×128 grid with walls and costed patches; 8 random queries per tick through `GridNavigationBackend`, A* then Dijkstra | `astar_query`, `dijkstra_query` (ms per query); `astar_expanded`, `dijkstra_expanded` (expanded cells ÷ 1000) |
+| `grid_pathfinding_backends` (M2-09) | the `grid_pathfinding` map and queries through the C# and the C++ search on the same backend (needs the extension) | `managed_astar`, `native_astar`, `managed_dijkstra`, `native_dijkstra` (ms per query) |
 | `flow_field_vs_astar` (M2-07) | same map; per tick one goal and, for N in 1–64, N A* queries against one cold flow-field build plus one batched sample of N positions | `astar_nNNN`, `flow_nNNN` (ms per group); the crossover is the smallest N where flow is cheaper |
 
 The synthetic 2D workload estimates 2D cost; it is not production 2D movement (that is M3) and it

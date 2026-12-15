@@ -10,6 +10,9 @@ const SIZE := 128
 const QUERIES_PER_TICK := 8
 const ASTAR := 0
 const DIJKSTRA := 1
+## GridNavigationBackend.Implementation: this scenario measures the C# reference (M2-06).
+const MANAGED := 1
+const NATIVE := 2
 
 var _rng := RandomNumberGenerator.new()
 var _backend: Node
@@ -70,6 +73,7 @@ func setup(root: Node, seed: int) -> String:
 	profile.max_path_points = cells
 	_backend = load(GRID_BACKEND).new()
 	_backend.set("Grid", grid)
+	_backend.set("Implementation", MANAGED)
 	root.add_child(_backend)
 	if not _backend.prepare(profile, RID()):
 		return "grid backend rejected the profile"

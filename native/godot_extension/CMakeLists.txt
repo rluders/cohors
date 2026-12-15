@@ -2,7 +2,7 @@
 # project (ignored by git) so the editor and headless runs discover it.
 set(COHORS_EXTENSION_DIR "${COHORS_GODOT_PROJECT}/addons/cohors/native")
 
-add_library(cohors_native SHARED src/register_types.cpp src/cohors_native.cpp)
+add_library(cohors_native SHARED src/register_types.cpp src/cohors_native.cpp src/cohors_grid_pathfinder.cpp)
 target_link_libraries(cohors_native PRIVATE godot-cpp cohors::rts_core)
 get_target_property(GODOTCPP_SUFFIX godot-cpp GODOTCPP_SUFFIX)
 

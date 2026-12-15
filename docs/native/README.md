@@ -50,6 +50,13 @@ ones listed in `godot/.godot/extension_list.cfg`.
 - Exports exclude `addons/cohors/native/*` until the release packaging work (M7-04) ships prebuilt
   libraries.
 
+## What the core has
+
+| Core (`rts_core`) | Adapter class | Used by |
+|---|---|---|
+| `version()`, `checksum()` | `CohorsNative` (static) | the scaffold probe (M2-08) |
+| `GridMap`, `Pathfinder` (A*, Dijkstra) | `CohorsGridPathfinder` (RefCounted): `set_grid(width, height, cost, blocked)`, `find_paths(queries, algorithm, diagonal_policy, max_expansions)` | `GridNavigationBackend` with `Implementation` Native or Auto (M2-09); see [navigation](../navigation.md#native-grid-search-m2-09) |
+
 ## Calling it
 
 `CohorsNative` exposes static, batch-oriented methods; GDScript reaches them through `ClassDB`, so

@@ -4,6 +4,7 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 
+#include "cohors_grid_pathfinder.hpp"
 #include "cohors_native.hpp"
 
 using namespace godot;
@@ -15,6 +16,7 @@ void initialize_cohors_native(ModuleInitializationLevel level) {
         return;
     }
     GDREGISTER_CLASS(cohors::CohorsNative);
+    GDREGISTER_CLASS(cohors::CohorsGridPathfinder);
 }
 
 void uninitialize_cohors_native(ModuleInitializationLevel level) {

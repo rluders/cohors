@@ -1,6 +1,6 @@
 # rts_core: the engine-independent C++20 core. It must never include Godot headers; the extension
 # is the only place that converts types (M2-08).
-add_library(rts_core STATIC src/version.cpp)
+add_library(rts_core STATIC src/version.cpp src/grid.cpp src/pathfinding.cpp)
 add_library(cohors::rts_core ALIAS rts_core)
 target_include_directories(rts_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_features(rts_core PUBLIC cxx_std_20)

@@ -19,6 +19,7 @@ public partial class GridNavigationBackend : NavigationBackend
 {
 	private readonly GridPathfinder _pathfinder = new();
 	private FlowFieldCache? _flowCache;
+	private NativeGridPathfinder? _native;
 
 	/// <summary>The live grid; takes precedence over <see cref="Grid"/>.</summary>
 	[Export]
@@ -27,6 +28,10 @@ public partial class GridNavigationBackend : NavigationBackend
 	/// <summary>A baked grid, used as is when there is no runtime.</summary>
 	[Export]
 	public NavigationGridResource? Grid { get; set; }
+
+	/// <summary>Managed (C#), native (C++), or auto (native when the extension is loaded). M2-09.</summary>
+	[Export]
+	public GridPathfinderImplementation Implementation { get; set; } = GridPathfinderImplementation.Auto;
 
 	[Export]
 	public GridSearchAlgorithm Algorithm { get; set; } = GridSearchAlgorithm.AStar;
@@ -48,6 +53,65 @@ public partial class GridNavigationBackend : NavigationBackend
 	public GridPathResult? LastResult { get; private set; }
 
 	public NavigationWorld? World => Runtime?.World ?? Grid?.World;
+
+	/// <summary>True when queries run natively: Native, or Auto with the extension loaded.</summary>
+	public bool UsesNative => Implementation switch
+	{
+		GridPathfinderImplementation.Native => true,
+		GridPathfinderImplementation.Managed => false,
+		_ => NativeGridPathfinder.Available,
+	};
+
+	/// <summary>"native" or "managed": what the next query uses.</summary>
+	public string get_implementation() => UsesNative ? "native" : "managed";
+
+	/// <summary>
+	/// Batch form (C-07). With the native implementation the whole batch crosses the boundary in one
+	/// call; with the managed one it runs the queries in order. Results keep the query order.
+	/// </summary>
+	public override Godot.Collections.Array find_paths(Godot.Collections.Array queries)
+	{
+		if (!UsesNative || World is not { } world || !IsPrepared)
+		{
+			return base.find_paths(queries);
+		}
+		var dimension = get_dimension();
+		var pairs = new (CellCoord, CellCoord)[queries.Count];
+		var ends = new (Variant From, Variant To)[queries.Count];
+		var valid = new bool[queries.Count];
+		for (var i = 0; i < queries.Count; i++)
+		{
+			var pair = queries[i].VariantType == Variant.Type.Array ? queries[i].AsGodotArray() : new Godot.Collections.Array();
+			if (pair.Count == 2 && PlanePoint(pair[0], dimension) is { } from && PlanePoint(pair[1], dimension) is { } to)
+			{
+				pairs[i] = (world.WorldToCell(from.X, from.Y), world.WorldToCell(to.X, to.Y));
+				ends[i] = (pair[0], pair[1]);
+				valid[i] = true;
+			}
+			else
+			{
+				pairs[i] = (new CellCoord(-1, -1), new CellCoord(-1, -1));
+			}
+		}
+		var results = NativeFinder().FindMany(world, pairs, Algorithm, Policy, MaxExpansions);
+		var limit = Math.Max(0, (int)Profile!.Get("max_path_points"));
+		var output = new Godot.Collections.Array();
+		for (var i = 0; i < results.Length; i++)
+		{
+			LastResult = results[i];
+			if (dimension == 2)
+			{
+				var path = valid[i] && results[i].Found ? Path2D(world, results[i].Cells, ends[i].From.AsVector2(), ends[i].To.AsVector2()) : Array.Empty<Vector2>();
+				output.Add(path.Length > limit ? path[..limit] : path);
+			}
+			else
+			{
+				var path = valid[i] && results[i].Found ? Path3D(world, results[i].Cells, ends[i].From.AsVector3(), ends[i].To.AsVector3()) : Array.Empty<Vector3>();
+				output.Add(path.Length > limit ? path[..limit] : path);
+			}
+		}
+		return output;
+	}
 
 	public override Variant get_revision() => (long)(World?.Revision ?? 0UL);
 
@@ -166,14 +230,24 @@ public partial class GridNavigationBackend : NavigationBackend
 		return new Vector3(dx, 0, dz).Normalized();
 	}
 
+	private NativeGridPathfinder NativeFinder() =>
+		_native ??= NativeGridPathfinder.Create()
+			?? throw new InvalidOperationException("GridNavigationBackend: Implementation is Native but the cohors_native extension is not loaded");
+
+	private static Vector2? PlanePoint(Variant point, int dimension) => dimension == 2
+		? (point.VariantType == Variant.Type.Vector2 ? point.AsVector2() : null)
+		: (point.VariantType == Variant.Type.Vector3 ? new Vector2(point.AsVector3().X, point.AsVector3().Z) : null);
+
 	private DiagonalPolicy Policy => Profile != null ? (DiagonalPolicy)(int)Profile.Get("diagonal_policy") : DiagonalPolicy.NoCornerCutting;
 
-	protected override Vector2[] FindPath2D(Vector2 from, Vector2 to)
+	protected override Vector2[] FindPath2D(Vector2 from, Vector2 to) =>
+		Search(from, to) is { } cells && World is { } world ? Path2D(world, cells, from, to) : Array.Empty<Vector2>();
+
+	protected override Vector3[] FindPath3D(Vector3 from, Vector3 to) =>
+		Search(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z)) is { } cells && World is { } world ? Path3D(world, cells, from, to) : Array.Empty<Vector3>();
+
+	private static Vector2[] Path2D(NavigationWorld world, CellCoord[] cells, Vector2 from, Vector2 to)
 	{
-		if (Search(from, to) is not { } cells || World is not { } world)
-		{
-			return Array.Empty<Vector2>();
-		}
 		var path = new Vector2[Math.Max(2, cells.Length)];
 		path[0] = from;
 		for (var i = 1; i < cells.Length - 1; i++)
@@ -185,12 +259,8 @@ public partial class GridNavigationBackend : NavigationBackend
 		return path;
 	}
 
-	protected override Vector3[] FindPath3D(Vector3 from, Vector3 to)
+	private static Vector3[] Path3D(NavigationWorld world, CellCoord[] cells, Vector3 from, Vector3 to)
 	{
-		if (Search(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z)) is not { } cells || World is not { } world)
-		{
-			return Array.Empty<Vector3>();
-		}
 		var path = new Vector3[Math.Max(2, cells.Length)];
 		path[0] = from;
 		for (var i = 1; i < cells.Length - 1; i++)
@@ -209,7 +279,11 @@ public partial class GridNavigationBackend : NavigationBackend
 			LastResult = null;
 			return null;
 		}
-		LastResult = _pathfinder.Find(world, world.WorldToCell(from.X, from.Y), world.WorldToCell(to.X, to.Y), Algorithm, Policy, MaxExpansions);
+		var start = world.WorldToCell(from.X, from.Y);
+		var goal = world.WorldToCell(to.X, to.Y);
+		LastResult = UsesNative
+			? NativeFinder().FindMany(world, new[] { (start, goal) }, Algorithm, Policy, MaxExpansions)[0]
+			: _pathfinder.Find(world, start, goal, Algorithm, Policy, MaxExpansions);
 		return LastResult.Found ? LastResult.Cells : null;
 	}
 }

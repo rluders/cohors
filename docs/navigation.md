@@ -288,3 +288,45 @@ cost entirely. The field covers the whole reachable region (a full 128×128 buil
 is M2-10.
 
 Tests: `tests/csharp/FlowFieldTest.cs`, `tests/gdscript/test_grid_flow_field.gd`.
+
+## Native grid search (M2-09)
+
+The C++ core (`native/rts_core`: `GridMap`, `Pathfinder`) is a port of `GridPathfinder`. It uses the
+same integer costs, neighbour order, and tie keys (f, then h, then cell index). The adapter class
+`CohorsGridPathfinder` exposes it.
+
+**Backend switch:** `GridNavigationBackend.Implementation`. It is configuration only, set in the
+inspector or with `set("Implementation", …)`; no code changes.
+
+| Value | Uses |
+|---|---|
+| `Auto` (default) | native when the `cohors_native` extension is loaded, otherwise managed |
+| `Managed` | the C# `GridPathfinder`: the reference and the fallback; always available |
+| `Native` | the C++ pathfinder; queries fail with an error when the extension is not loaded |
+
+`get_implementation()` returns `"native"` or `"managed"`.
+
+**Boundary:** the grid crosses the boundary as packed arrays (cost, blocked) **only when the world or
+its revision changes**. Queries cross in batches: `find_paths` sends the whole batch in one call
+(`[sx, sy, gx, gy]` per query), and the results return as packed status, cost, expanded, offset, and
+cell arrays. No per-cell call crosses the boundary.
+
+**Equivalence:** `tests/gdscript/test_native_pathfinding.gd` runs 600 queries over 120 generated grids
+(8–48 cells per side, random walls, costs from 0.5 to 8, every diagonal policy, A* and Dijkstra).
+Status, cost, and endpoints must match. In practice the **paths are identical**, so there are no
+tie-breaking differences to list; if a future change makes them diverge, record the rule here rather
+than forcing one implementation to copy the other. The CI native job runs this suite with
+`COHORS_REQUIRE_NATIVE=1`. Catch2 covers the core cases in `native/rts_core/tests/test_pathfinding.cpp`.
+
+**Before and after:** scenario `grid_pathfinding_backends` (local only). Reference machine (Ryzen 9
+5900X), 128×128 grid, seed 1, ms per query:
+
+| | p50 | p95 | p99 |
+|---|---|---|---|
+| A*, managed (C#) | 2.77 | 17.01 | 21.45 |
+| A*, native (C++) | 0.24 | 1.23 | 1.55 |
+| Dijkstra, managed | 10.33 | 19.96 | 20.72 |
+| Dijkstra, native | 0.55 | 1.04 | 1.13 |
+
+The `grid_pathfinding` and `flow_field_vs_astar` scenarios pin `Managed`, so their numbers keep
+measuring the C# tier.
