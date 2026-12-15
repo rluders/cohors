@@ -1,6 +1,6 @@
+using System.Collections.Generic;
 using Godot;
 using RTSFramework.Navigation;
-using GArray = Godot.Collections.Array;
 
 namespace RTSFramework.Tests.Fixtures;
 
@@ -11,7 +11,7 @@ namespace RTSFramework.Tests.Fixtures;
 [GlobalClass]
 public partial class FakeNavigationBackendCs : NavigationBackend
 {
-	private readonly System.Collections.Generic.List<Rect2> _blocked = new();
+	private readonly List<Rect2> _blocked = new();
 	private int _revision;
 
 	public void block(Rect2 area)
@@ -22,13 +22,24 @@ public partial class FakeNavigationBackendCs : NavigationBackend
 
 	public override Variant get_revision() => _revision;
 
-	protected override GArray FindPathCore(Variant from, Variant to)
+	protected override Vector3[] FindPath3D(Vector3 from, Vector3 to)
 	{
-		var start = Plane(from);
-		var goal = Plane(to);
+		var plane = Line(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z));
+		var path = new Vector3[plane.Count];
+		for (var i = 0; i < plane.Count; i++)
+		{
+			path[i] = new Vector3(plane[i].X, i == 0 ? from.Y : to.Y, plane[i].Y);
+		}
+		return path;
+	}
+
+	protected override Vector2[] FindPath2D(Vector2 from, Vector2 to) => Line(from, to).ToArray();
+
+	private List<Vector2> Line(Vector2 start, Vector2 goal)
+	{
 		var cell = (float)Profile!.Get("cell_size");
 		var steps = System.Math.Max(1, (int)Mathf.Ceil(start.DistanceTo(goal) / cell));
-		var path = new GArray();
+		var points = new List<Vector2> { start };
 		for (var i = 1; i <= steps; i++)
 		{
 			var point = start.Lerp(goal, (float)i / steps);
@@ -36,16 +47,11 @@ public partial class FakeNavigationBackendCs : NavigationBackend
 			{
 				if (area.HasPoint(point))
 				{
-					return new GArray();
+					return new List<Vector2>();
 				}
 			}
-			path.Add(to.VariantType == Variant.Type.Vector3 ? Variant.From(new Vector3(point.X, to.AsVector3().Y, point.Y)) : Variant.From(point));
+			points.Add(point);
 		}
-		return path;
+		return points;
 	}
-
-	private static Vector2 Plane(Variant position) =>
-		position.VariantType == Variant.Type.Vector3
-			? new Vector2(position.AsVector3().X, position.AsVector3().Z)
-			: position.AsVector2();
 }

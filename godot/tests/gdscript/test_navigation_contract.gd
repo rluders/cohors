@@ -33,8 +33,9 @@ func test_backends_implement_the_contract() -> void:
 func test_unprepared_backend_returns_empty_results_not_null() -> void:
 	for backend in _backends():
 		var name: String = (backend.get_script() as Script).resource_path.get_file()
-		assert_object(backend.find_path(Vector3.ZERO, Vector3(3, 0, 0))).override_failure_message(name).is_not_null()
-		assert_array(backend.find_path(Vector3.ZERO, Vector3(3, 0, 0))).override_failure_message(name).is_empty()
+		var empty: Variant = backend.find_path(Vector3.ZERO, Vector3(3, 0, 0))
+		assert_int(typeof(empty)).override_failure_message(name).is_equal(TYPE_PACKED_VECTOR3_ARRAY)
+		assert_array(empty).override_failure_message(name).is_empty()
 		assert_array(backend.find_paths([[Vector3.ZERO, Vector3.ONE]])).override_failure_message(name).has_size(1)
 		assert_vector(backend.next_path_position(Vector3(1, 0, 1), Vector3(3, 0, 0))).is_equal(Vector3(1, 0, 1))
 		assert_bool(backend.is_reachable(Vector3.ZERO, Vector3.ONE)).is_false()
@@ -54,8 +55,8 @@ func test_prepare_rejects_invalid_profiles() -> void:
 func test_paths_reachability_and_next_position_agree() -> void:
 	for backend in _backends():
 		backend.prepare(_profile(), RID())
-		var path: Array = backend.find_path(Vector3.ZERO, Vector3(3, 0, 0))
-		assert_array(path).contains_exactly([Vector3(1, 0, 0), Vector3(2, 0, 0), Vector3(3, 0, 0)])
+		var path: PackedVector3Array = backend.find_path(Vector3.ZERO, Vector3(3, 0, 0))
+		assert_array(path).contains_exactly([Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0), Vector3(3, 0, 0)])
 		assert_bool(backend.is_reachable(Vector3.ZERO, Vector3(3, 0, 0))).is_true()
 		assert_vector(backend.next_path_position(Vector3.ZERO, Vector3(3, 0, 0))).is_equal(Vector3(1, 0, 0))
 
@@ -76,19 +77,23 @@ func test_batch_keeps_query_order_and_paths_are_capped() -> void:
 		backend.prepare(_profile(), RID())
 		var results: Array = backend.find_paths([[Vector3.ZERO, Vector3(2, 0, 0)], [Vector3.ZERO, Vector3(0, 0, 1)], "bad"])
 		assert_int(results.size()).is_equal(3)
-		assert_array(results[0]).contains_exactly([Vector3(1, 0, 0), Vector3(2, 0, 0)])
-		assert_array(results[1]).contains_exactly([Vector3(0, 0, 1)])
+		assert_array(results[0]).contains_exactly([Vector3.ZERO, Vector3(1, 0, 0), Vector3(2, 0, 0)])
+		assert_array(results[1]).contains_exactly([Vector3.ZERO, Vector3(0, 0, 1)])
 		assert_array(results[2]).is_empty()
-		var long: Array = backend.find_path(Vector3.ZERO, Vector3(20, 0, 0))
+		var long: PackedVector3Array = backend.find_path(Vector3.ZERO, Vector3(20, 0, 0))
 		assert_int(long.size()).is_equal(8)
-		assert_vector(long[0]).is_equal(Vector3(1, 0, 0))
+		assert_vector(long[0]).is_equal(Vector3.ZERO)
+		assert_vector(long[1]).is_equal(Vector3(1, 0, 0))
 
 
 func test_2d_positions_stay_2d() -> void:
 	for backend in _backends():
 		backend.prepare(_profile(SpatialDimension.DIM_2D), RID())
 		assert_int(backend.get_dimension()).is_equal(SpatialDimension.DIM_2D)
-		assert_array(backend.find_path(Vector2.ZERO, Vector2(0, 2))).contains_exactly([Vector2(0, 1), Vector2(0, 2)])
+		var path_2d: Variant = backend.find_path(Vector2.ZERO, Vector2(0, 2))
+		assert_int(typeof(path_2d)).is_equal(TYPE_PACKED_VECTOR2_ARRAY)
+		assert_array(path_2d).contains_exactly([Vector2.ZERO, Vector2(0, 1), Vector2(0, 2)])
+		assert_array(backend.find_path(Vector3.ZERO, Vector3.ONE)).is_empty()
 
 
 func test_profile_round_trips_through_save_and_load() -> void:

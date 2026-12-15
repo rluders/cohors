@@ -10,14 +10,16 @@ extends RefCounted
 ##   get_dimension() -> int                       SpatialDimension.DIM_2D or DIM_3D
 ##   prepare(profile, map: RID) -> bool           bind a map (an invalid RID for grid backends) and a
 ##                                                NavigationProfile; false when either is unusable
-##   find_path(from, to) -> Array                 waypoints after `from`, ending at the goal; [] when
-##                                                unprepared or unreachable; a path longer than
-##                                                profile.max_path_points keeps its first points
-##                                                (re-query to continue); never null
+##   find_path(from, to) -> Packed*Array          the path in the dimension's native packed type
+##                                                (PackedVector2Array / PackedVector3Array): the start
+##                                                (snapped onto the map) first, the goal last; empty
+##                                                when unprepared, mismatched, or unreachable; a path
+##                                                longer than profile.max_path_points keeps its first
+##                                                points (re-query to continue); never null
 ##   find_paths(queries: Array) -> Array          batch form: queries are [from, to] pairs, results
 ##                                                are paths in the same order; never null
-##   next_path_position(from, to) -> Variant      first waypoint toward `to`, or `from` when there is
-##                                                no path; never null
+##   next_path_position(from, to) -> Variant      first path point away from `from`, or `from` when
+##                                                there is no path; never null
 ##   is_reachable(from, to) -> bool
 ##   get_revision() -> Variant                    opaque map/grid revision; compare with == only
 ##
