@@ -104,7 +104,7 @@ Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-pro
 | C-01 | `EntityId`: index plus generation, packed as a 64-bit value ([docs/identity.md](../../identity.md)) | M1 |
 | C-02 | `EntityRegistry`: spawn, despawn, lookup, iterate | M1 |
 | C-03 | `ISpatialAdapter`: get/set simulation position, forward, dimension; Node2D and Node3D adapters | M0 |
-| C-04 | `EventChannel` and `GameEvent`: typed, editor-wired gameplay events | M1 |
+| C-04 | `EventChannel` and `GameEvent`: typed, editor-wired gameplay events ([docs/events.md](../../events.md)) | M1 |
 | C-05 | `ModuleSpec` and `ModuleRegistry`: inputs, outputs, dependencies, backends, enable/disable | M1 |
 | C-06 | `Command` (type, team, recipient IDs, target), `CommandQueue`, and `ICommandValidator` | M1 |
 | C-07 | `INavigationBackend` and `NavigationProfile` | M2 |

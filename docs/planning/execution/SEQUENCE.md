@@ -38,7 +38,9 @@ the listed tasks · **External** waiting on something outside the repository (se
   **M0.5 is complete.**
 - M1-01: `EntityId` (C-01) in GDScript (`int` + helpers) and C# (struct), shared JSON vectors; see
   `docs/identity.md`.
-- **Ready: M1-02** (`EntityRegistry`) and **M1-04** (`GameEvent`/`EventChannel`).
+- M1-04: `GameEvent`, `GameEvents` (E-01..E-03 names), and the `EventChannel` Resource; see
+  `docs/events.md`.
+- **Ready: M1-02** (`EntityRegistry`) and **M1-05** (`ModuleSpec`/`ModuleRegistry`).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -102,9 +104,9 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
 | 1 | **M1-01** Add `EntityId` with GDScript and C# equivalence tests | #66 | M0-04, M0.5-02 | Done |
-| 2 | **M1-04** Add `GameEvent`, `EventChannel`, and the first domain events | #69 | M0-04, M0.5-02 | Ready |
+| 2 | **M1-04** Add `GameEvent`, `EventChannel`, and the first domain events | #69 | M0-04, M0.5-02 | Done |
 | 3 | **M1-02** Add the `EntityRegistry` service | #67 | M1-01 | Ready |
-| 4 | **M1-05** Add `ModuleSpec` and `ModuleRegistry` with validation | #70 | M1-04 | Blocked |
+| 4 | **M1-05** Add `ModuleSpec` and `ModuleRegistry` with validation | #70 | M1-04 | Ready |
 | 5 | **M1-03** Integrate `EntityId` into `BaseEntity` | #68 | M1-02 | Blocked |
 | 6 | **M1-06** Add typed component access to `BaseEntity` | #71 | M1-03 | Blocked |
 | 7 | **M1-08** Move selection to `EntityId` and emit selection events | #73 | M1-03, M1-04, M1-06, M0-10 | Blocked |
@@ -421,9 +423,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04 done;
   class M0_5_04 cancelled;
-  class M1_02,M1_04 ready;
+  class M1_02,M1_05 ready;
 ```
 
 ## 5. Blockers, gates, and decisions
