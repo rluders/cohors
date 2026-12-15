@@ -107,12 +107,25 @@ jobs:
             exit 1
           fi
           cat "$out/smoke_empty_ticks/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # Reference workloads boot and run at 100 units (M0.5-01); timings are not gated here.
+          for scenario in reference_2d reference_3d; do
+            "$GODOT" --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
+              --scenario "$scenario" --units 100 --warmup 60 --frames 120 --out "$out/$scenario" 2>&1 | tee "$out/$scenario.log"
+            test "${PIPESTATUS[0]}" -eq 0
+            if grep -E '^(ERROR|SCRIPT ERROR|USER ERROR)' "$out/$scenario.log"; then
+              echo "::error::$scenario logged errors"
+              exit 1
+            fi
+          done
 
       - name: Upload benchmark smoke report
         uses: actions/upload-artifact@v4
         with:
           name: benchmark-smoke
-          path: ${{ runner.temp }}/benchmarks/smoke_empty_ticks/
+          path: |
+            ${{ runner.temp }}/benchmarks/smoke_empty_ticks/
+            ${{ runner.temp }}/benchmarks/reference_2d/
+            ${{ runner.temp }}/benchmarks/reference_3d/
           if-no-files-found: error
 
       - name: Export Linux

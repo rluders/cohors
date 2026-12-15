@@ -1,0 +1,29 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://benchmarks/scenarios/2d/reference_actor_2d.gd" id="1_actor"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_actor"]
+radius = 8.28
+
+[node name="ReferenceActor2D" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1_actor")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_actor")
+
+[node name="Body" type="Polygon2D" parent="."]
+color = Color(0, 0.607, 0.92, 1)
+polygon = PackedVector2Array(10, 0, -6, 7, -6, -7)
+
+[node name="NavigationAgent2D" type="NavigationAgent2D" parent="."]
+path_desired_distance = 32.0
+target_desired_distance = 32.0
+path_max_distance = 1600.32
+avoidance_enabled = true
+radius = 4.8
+neighbor_distance = 3200.0
+max_neighbors = 100
+time_horizon_agents = 2.0
+time_horizon_obstacles = 2.0
+max_speed = 320.0

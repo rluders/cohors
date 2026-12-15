@@ -72,7 +72,7 @@ func _build_report(scenario: Object, error: String, frame_samples: Array, tick_s
 	for system: String in system_samples:
 		systems[system] = BenchmarkReport.summarize(system_samples[system])
 	var version := Engine.get_version_info()
-	return {
+	var report := {
 		"schema": BenchmarkReport.SCHEMA_ID,
 		"schema_version": BenchmarkReport.SCHEMA_VERSION,
 		"status": "ok" if error.is_empty() else "failed",
@@ -101,6 +101,10 @@ func _build_report(scenario: Object, error: String, frame_samples: Array, tick_s
 		},
 		"notes": Array(notes),
 	}
+	# Optional, additive (schema_version unchanged): the workload manifest (M0.5-01).
+	if scenario != null and scenario.has_method("get_manifest"):
+		report["manifest"] = scenario.get_manifest()
+	return report
 
 
 ## The commit under test: $GITHUB_SHA in CI, otherwise `git rev-parse HEAD`, otherwise "unknown".

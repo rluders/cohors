@@ -27,6 +27,21 @@ func _main() -> void:
 		quit(2)
 		return
 	var scenario: Object = load(path).new()
+	var options := {}
+	if args.has("units"):
+		options["unit_count"] = int(args["units"])
+	if args.has("run-index"):
+		options["run_index"] = int(args["run-index"])
+	if not options.is_empty():
+		if not scenario.has_method("configure"):
+			push_error("benchmark_runner: scenario does not accept --units or --run-index")
+			quit(2)
+			return
+		var configure_error: String = scenario.configure(options)
+		if not configure_error.is_empty():
+			push_error("benchmark_runner: " + configure_error)
+			quit(2)
+			return
 
 	var harness := BenchmarkHarness.new()
 	harness.seed = int(args.get("seed", 0))
@@ -65,8 +80,8 @@ func _write_report(report: Dictionary, out_dir: String) -> String:
 
 
 static func _parse_args(user_args: PackedStringArray) -> Dictionary:
-	var known := ["scenario", "scenario-path", "out", "seed", "warmup", "frames", "runs"]
-	var numeric := ["seed", "warmup", "frames", "runs"]
+	var known := ["scenario", "scenario-path", "out", "seed", "warmup", "frames", "runs", "units", "run-index"]
+	var numeric := ["seed", "warmup", "frames", "runs", "units", "run-index"]
 	var result := {}
 	var index := 0
 	while index < user_args.size():

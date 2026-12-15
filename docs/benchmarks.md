@@ -8,11 +8,14 @@ writes a machine-readable report plus a Markdown rendering. Reference workloads 
 
 ```sh
 godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
-  --scenario smoke_empty_ticks [--out DIR] [--seed N] [--warmup N] [--frames N] [--runs N]
+  --scenario smoke_empty_ticks [--out DIR] [--seed N] [--warmup N] [--frames N] [--runs N] \
+  [--units N] [--run-index N]
 ```
 
 - `--scenario <id>` loads `res://benchmarks/scenarios/<id>.gd`; `--scenario-path <res://…>` loads any
   script (tests use it for fixtures).
+- `--units` and `--run-index` are passed to the scenario's optional `configure(options) -> String`
+  (`unit_count`, `run_index`); a scenario without `configure` rejects them (exit 2).
 - `--warmup` (default 30) frames per run are discarded; `--frames` (default 300) are measured;
   `--runs` (default 1) repeats setup → measure → teardown and pools the samples.
 - Output: `DIR/report.json` and `DIR/report.md`. Default `DIR` is `user://benchmarks/<id>/`
@@ -38,10 +41,43 @@ native-backed scenarios can conform:
 | `tick() -> String` | advance the simulation one fixed step; `""` or the error |
 | `get_system_timings() -> Dictionary` | `{system: usec in the last tick}`; may be empty |
 | `teardown()` | free what `setup` created |
+| *optional* `configure(options: Dictionary) -> String` | apply runner options before `setup` |
+| *optional* `get_manifest() -> Dictionary` | workload manifest; copied into the report as `manifest` |
 
 Each frame the harness awaits the next process frame, records the interval since the previous frame
 (**frame time**), then times `tick()` (**simulation tick time**). Both use `Time.get_ticks_usec()`
 (monotonic). Frame and tick are separate fields and are never summed. Percentiles are nearest-rank.
+
+## Reference workloads (M0.5-01)
+
+| Scenario | Workload | Units | Navigation |
+|---|---|---|---|
+| `reference_3d` | **legacy 3D**: the demo `Soldier` scene, current `UnitEntity` movement code | `--units` (100–2,000 measured; max 5,000) | `NavigationAgent3D` per unit, avoidance on |
+| `reference_2d` | **synthetic 2D**: benchmark-only `ReferenceActor2D` mirroring the `UnitEntity` + `Soldier` movement math | same | `NavigationAgent2D` per unit, avoidance on |
+
+The synthetic 2D workload estimates 2D cost; it is not production 2D movement (that is M3) and it
+lives only under `benchmarks/`. Both share `ReferenceWorkload`
+(`benchmarks/scenarios/common/reference_workload.gd`):
+
+- **Map:** 100 m square, navigation grid of 4 m cells with holes for four box obstacles (a centre
+  column with three gaps and one block on the right). 2D scales metres by 32 px.
+- **Spawn:** row-major grid over the left area (`SPAWN_AREA`), each point jittered by up to 25 % of a
+  cell from a generator seeded with `--seed`. The legacy unit code's `randf()` calls use the global
+  generator, which the scenario also seeds.
+- **Destinations:** every unit walks to its spawn point mirrored across x = 0 and back, forever
+  (`mirror_x_ping_pong`); no input at run time.
+- **Camera:** fixed. No HUD, fog, minimap, or selection in the scene; a test enforces an allowlist of
+  node classes.
+- **Start-up:** units spawn on the first tick after the navigation map serves the map's polygons; the
+  warm-up frames absorb the spawn.
+
+Each report carries a `manifest` (`cohors.reference_workload_manifest` v1): scenario, workload kind,
+dimension, scene, unit scene, unit count, seed, run index, Godot build, map, spawn, and destination
+pattern. The same manifest reproduces the same spawn pattern. Changing the map or patterns invalidates
+comparisons with the baseline: bump `MANIFEST_VERSION` and re-baseline.
+
+Note for readers of the 3D numbers: the legacy states print on every state change (`Idle`/`Move`), so
+the 3D workload includes that logging cost; the 2D actor does not log.
 
 ## Report — `BenchmarkReport` (C-20), `schema_version` 1
 
