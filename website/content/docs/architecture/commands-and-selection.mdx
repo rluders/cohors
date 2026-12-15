@@ -3,7 +3,7 @@ title: Commands and selection
 description: How a click becomes a selection of IDs, then a command in an ordered queue, then a validated dispatch by EntityId.
 ---
 
-<Status state="done" milestone="M0-10, M1-08, M1-09" /> Picking, ID-based selection, and the command
+<Status state="done" milestone="M0-10, M1-08 to M1-11" /> Picking, ID-based selection, and the command
 pipeline are implemented in GDScript. <Status state="planned" milestone="M4-06" /> Selection and
 commands move onto snapshots and the spatial index with the simulation.
 
@@ -86,6 +86,24 @@ func _ready() -> void:
             show_portraits(event.payload["selected"]))
 ```
 
+### 2D and 3D
+
+Selection is **dimension-agnostic**. An entity is any registered node with a `team` and a
+`SelectableComponent` under `Components`, so the 2D sandbox unit selects exactly like a 3D
+`BaseEntity`. The picking seam does the projection: the canvas transform in 2D, the camera ray in 3D.
+
+Both RTS cameras share the same input actions — `ui_left/right/up/down` to pan, screen edges to scroll,
+`zoom_in`/`zoom_out` (wheel) to zoom, and `camera_rotate` in 3D only.
+
+| | 2D `CameraController2D` | 3D `CameraController` |
+|---|---|---|
+| Node | `Camera2D` subclass | `camera_controller.tscn` rig around a `Camera3D` |
+| Pan | `pan_speed` px/s, divided by zoom so it feels the same on screen | world units per second |
+| Zoom | `zoom` between `min_zoom` and `max_zoom` in `zoom_step` steps | distance to the target |
+| Bounds | `map_bounds` (`Rect2`) clamps the centre and sets `limit_*`; empty = unbounded | — |
+| Edge scroll | `edge_scroll_margin` px, capped at a quarter of the smaller viewport side | yes |
+| Rotation | none | yes |
+
 From M4, selection queries the simulation's spatial index and snapshots, so a box over 5,000 units
 stays cheap.
 
@@ -151,6 +169,12 @@ produces `order_failed` with the reason, never a silent no-op.
 - Exports: `team`, `picking_profile`, `selection_events`, `order_events`, `map_bounds`,
   `queue_capacity`.
 
+## RTSController
+
+`RTSController` is a player's controller: it owns the `team` and points at its `SelectionManager` and
+`CommandManager`. It follows the `selection_events` and `order_events` channels — never manager
+signals — and exposes `selected_ids` and `last_order`. It keeps no global state.
+
 The 3D sandbox wires both managers to `demo/common/events/selection_events.tres` and
 `order_events.tres`.
 
@@ -166,6 +190,7 @@ The contract is shaped for the C# executor from the start, so the move is intern
 
 ## What this replaced
 
-The prototype raycast every frame, scanned the `units` group for selection, and dispatched through
-`call_group("team_N_selected", …)`. M1-08 and M1-09 deleted all three, with no compatibility path
-(ADR-027).
+The prototype raycast every frame, scanned the `units` group for selection, dispatched through
+`call_group("team_N_selected", …)`, and wired controllers through a global `Signals` autoload. M1-08,
+M1-09, and M1-11 deleted all of it, with no compatibility path (ADR-027). CI now fails on any
+`call_group` dispatch or `Signals.` reference (`tools/ci/check-legacy-patterns.sh`).

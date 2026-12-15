@@ -17,13 +17,13 @@ your game never receives it.
         <Box title="features/<module>/" tone="gdscript">One folder per module, 2D and 3D presentation inside</Box>
         <Box title="dotnet/<Module>/" tone="csharp">C# sources, one assembly per module</Box>
         <Box title="editor/ · debug/" tone="gdscript" planned milestone="M2–M7">Editor modules, overlays, debug dock</Box>
-        <Box title="bin/" tone="cpp" planned milestone="M2">Native binaries, built, never committed</Box>
+        <Box title="native/" tone="cpp">Built extension and `.gdextension`, never committed</Box>
       </Boundary>
       <Box title="demo/" tone="game">Feature scenes, 2D and 3D, plus a launcher</Box>
       <Box title="tests/" tone="neutral">GdUnit4 suites for GDScript and C#</Box>
       <Box title="benchmarks/" tone="neutral" planned milestone="M0">Harness and workload scenes</Box>
     </Boundary>
-    <Box title="native/" tone="cpp" planned milestone="M2">`rts_core/` (C++20, no Godot types) and `godot_extension/` (adapter)</Box>
+    <Box title="native/" tone="cpp">`rts_core/` (C++20, no Godot types) and `godot_extension/` (adapter)</Box>
     <Box title="website/" tone="neutral">This documentation site (Next.js + Fumadocs)</Box>
     <Box title="docs/ · tools/ · .github/" tone="neutral">Internal plans and ADRs, CI scripts, workflows</Box>
   </Boundary>
@@ -68,7 +68,7 @@ your game never receives it.
 | A module's GDScript nodes or resources | `addons/cohors/features/<module>/` | Extend the feature folder; no parallel `components/` or `systems/` trees |
 | A module's C# rules | `addons/cohors/dotnet/<Module>/` | Separate assembly per module so games pull only what they use |
 | Cross-cutting contracts | `addons/cohors/core/` | Identity, events, modules, spatial, input |
-| A native kernel | `native/rts_core/` (+ adapter in `native/godot_extension/`) | Core has no Godot types; binaries land in `addons/cohors/bin/` |
+| A native kernel | `native/rts_core/` (+ adapter in `native/godot_extension/`) | Core has no Godot types; binaries land in `addons/cohors/native/` |
 | A node type visible in *Add Node* | one row in `plugin_types.gd` | Nothing else names registered types |
 | A demo | `demo/<feature>/` with `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos are technical scenes, not a game |
 | A performance workload | `benchmarks/` | Benchmarks are not demos |

@@ -12,8 +12,8 @@ e nos [marcos do GitHub](https://github.com/rluders/cohors/milestones).
 |---|---|---|
 | M0 Fundação | Godot 4.8 .NET fixado, projeto C#, CI, testes, harness de benchmark, sandbox 2D/3D, lançador de demonstrações | Concluído |
 | M0.5 Linha de base | Cargas de referência, medições de base, orçamentos de desempenho congelados | Concluído |
-| M1 Contratos | IDs de entidade, componentes tipados, canais de eventos, registro de módulos, seleção e comandos por ID | Em andamento |
-| M2 Navegação | Backends de grade e navmesh, A*, Dijkstra, campos de fluxo, núcleos nativos, sobreposições | Planejado |
+| M1 Contratos | IDs de entidade, componentes tipados, canais de eventos, registro de módulos, seleção e comandos por ID | Concluído |
+| M2 Navegação | Backends de grade e navmesh, A*, Dijkstra, campos de fluxo, núcleos nativos, sobreposições | Em andamento |
 | M3 Movimento | Steering, desvio, hash espacial, formações, multidão de 1k | Planejado |
 | M4 Simulação | Simulação com tick fixo, snapshots, apresentação MultiMesh, demonstração de 5k | Planejado |
 | M5 Visão | Névoa de guerra em grade e minimapa sem nós por unidade | Planejado |

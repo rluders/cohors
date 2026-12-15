@@ -10,8 +10,7 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Prototype part | Location | Known issues | Replaced by |
 |---|---|---|---|
 | Editor plugin | `plugin.gd` | registers no types | M0-07 |
-| `Signals` autoload | `core/signals.gd` | empty | M1-11 |
-| `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | connects `units_selected`/`command_issued`, which are never emitted; the demo subclass skips `super._ready()` | M1-11 |
+| `RTSController` | `core/rts_controller.gd` | rewired in M1-11: follows the selection and order channels, keeps no global state; the `Signals` autoload and the demo controller are deleted, and CI rejects `call_group` and `Signals.` | — |
 | Entities | `entities/*.gd` | identity (M1-03) and typed component lookup (M1-06) are replaced; behaviour is still prototype | M3, M6 |
 | Selection | `features/selection/` | replaced by ID-based selection (M1-08); spatial queries still per entity | M4-06 |
 | Commands | `features/command/` | replaced by the command queue and validator (M1-09); execution still per Node | M4-01, M4-06 |
@@ -21,6 +20,6 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Construction queue | `features/construction/` | no per-item duration | M6-05 |
 | Vision and minimap | `features/vision/` | two 2D nodes and one 3D shape per revealing unit; minimap circle per unit | M5-03, M5-04 |
 | State machine | `features/state_machine/` | no transition parameters ([#21](https://github.com/rluders/cohors/issues/21)) | decision pending before M3-08 |
-| Camera | `features/camera/` | 3D only | M1-10 (2D camera) |
+| Camera | `features/camera/` | 2D `CameraController2D` added (M1-10); the 3D rig is still prototype | — |
 
 Prototype bugs are not fixed in place; they are closed by the replacing task.

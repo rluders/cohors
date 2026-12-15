@@ -20,7 +20,9 @@ lançadora lista todas.
 | Combate | esquadrões, ataques, projéteis, habilidades | M6 |
 
 A primeira parte do Sandbox já existe: `godot/demo/sandbox/sandbox_2d.tscn` mostra uma unidade sobre
-uma grade, posicionada pelo adaptador espacial 2D, com uma câmera 2D que se move (setas, bordas da tela)
-e aplica zoom (roda do mouse). O projeto abre o lançador (`demo/launcher.tscn`), que lista todas as demonstrações; a cena 3D do Sandbox
+uma grade, posicionada pelo adaptador espacial 2D, com um `CameraController2D` que se move (setas,
+bordas da tela) e aplica zoom (roda do mouse), parando nas bordas do mapa. Clique ou arraste uma caixa
+para selecionar, nos dois sandboxes, pelo `SelectionManager` compartilhado; o clique direito emite um
+comando em 3D. O projeto abre o lançador (`demo/launcher.tscn`), que lista todas as demonstrações; a cena 3D do Sandbox
 ainda é a cena do protótipo descrita em [Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
 demonstrações.

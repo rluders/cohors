@@ -17,13 +17,13 @@ e seu jogo nunca o receba.
         <Box title="features/<module>/" tone="gdscript">Uma pasta por módulo, com apresentação 2D e 3D dentro</Box>
         <Box title="dotnet/<Module>/" tone="csharp">Fontes C#, um assembly por módulo</Box>
         <Box title="editor/ · debug/" tone="gdscript" planned milestone="M2–M7">Módulos de editor, overlays, painel de depuração</Box>
-        <Box title="bin/" tone="cpp" planned milestone="M2">Binários nativos, gerados, nunca versionados</Box>
+        <Box title="native/" tone="cpp">Extensão compilada e `.gdextension`, nunca versionados</Box>
       </Boundary>
       <Box title="demo/" tone="game">Cenas por recurso, 2D e 3D, mais um lançador</Box>
       <Box title="tests/" tone="neutral">Suítes GdUnit4 para GDScript e C#</Box>
       <Box title="benchmarks/" tone="neutral" planned milestone="M0">Harness e cenas de carga</Box>
     </Boundary>
-    <Box title="native/" tone="cpp" planned milestone="M2">`rts_core/` (C++20, sem tipos Godot) e `godot_extension/` (adaptador)</Box>
+    <Box title="native/" tone="cpp">`rts_core/` (C++20, sem tipos Godot) e `godot_extension/` (adaptador)</Box>
     <Box title="website/" tone="neutral">Este site de documentação (Next.js + Fumadocs)</Box>
     <Box title="docs/ · tools/ · .github/" tone="neutral">Planos internos e ADRs, scripts de CI, workflows</Box>
   </Boundary>
@@ -68,7 +68,7 @@ e seu jogo nunca o receba.
 | Nodes ou recursos GDScript de um módulo | `addons/cohors/features/<module>/` | Estenda a pasta do recurso; sem árvores paralelas `components/` ou `systems/` |
 | Regras C# de um módulo | `addons/cohors/dotnet/<Module>/` | Um assembly por módulo, para que jogos levem só o que usam |
 | Contratos transversais | `addons/cohors/core/` | Identidade, eventos, módulos, espacial, entrada |
-| Um kernel nativo | `native/rts_core/` (+ adaptador em `native/godot_extension/`) | O núcleo não tem tipos Godot; os binários vão para `addons/cohors/bin/` |
+| Um kernel nativo | `native/rts_core/` (+ adaptador em `native/godot_extension/`) | O núcleo não tem tipos Godot; os binários vão para `addons/cohors/native/` |
 | Um tipo de node visível em *Adicionar Node* | uma linha em `plugin_types.gd` | Nada mais nomeia tipos registrados |
 | Uma demo | `demo/<feature>/` com `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos são cenas técnicas, não um jogo |
 | Uma carga de desempenho | `benchmarks/` | Benchmarks não são demos |

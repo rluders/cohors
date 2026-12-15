@@ -3,7 +3,10 @@ title: Navigation
 description: Where to go — backends, the chunked NavigationWorld grid, A*, Dijkstra, flow fields, and their cache.
 ---
 
-<Status state="planned" milestone="M2" />
+<Status state="done" milestone="M2-01 to M2-04, M2-08" /> The backend contract, navmesh backends,
+the grid model, the editor bake, and the native scaffold are implemented.
+<Status state="planned" milestone="M2-05 to M2-11" /> Runtime obstacles, grid pathfinding, flow fields,
+native kernels, and overlays follow.
 
 Navigation answers **where to go**. It does not move anything; [movement](./movement) does. There is no
 single algorithm that fits every case, so Cohors treats navigation as a set of strategies behind one
@@ -16,7 +19,7 @@ backend contract (ADR-005).
 | **A\*** | one unit, one destination, one-off queries | M2-06 (C#) → M2-09 (C++) |
 | **Dijkstra** | integration fields, propagation from a destination | M2-06 → M2-09 |
 | **Flow field** | many units sharing a destination and profile | M2-07 → M2-10 |
-| **Godot navmesh** | Node units and small populations | M2-02 |
+| **Godot navmesh** | Node units and small populations | M2-02 <Status state="done" /> |
 | HPA\*, Theta\*, JPS | large maps, any-angle paths, uniform grids | candidates, not scheduled |
 
 ```mermaid
@@ -42,13 +45,61 @@ flowchart TD
 
 ## Backend contract (C-07)
 
-Every implementation — grid, navmesh, native — exposes the same small method set, so a unit does not
-care which one answers. C# implementations derive from a `NavigationBackend : Node` base; GDScript ones
-match the documented method set. Conformance tests run against a fake backend.
+Callers ask a backend for paths and never ask the engine directly. Swapping a backend — a fake, the
+navmesh, the grid (M2-06), native code (M2-09) — needs no caller change.
 
-A **`NavigationProfile`** Resource describes the agent: dimension, radius, height, max slope, cell size,
-and terrain costs. Profiles such as *Infantry*, *WheeledVehicle*, *Aircraft*, or *Worker* are data, not
-code. Impossible profiles (a radius larger than the cell) raise editor warnings.
+`INavigationBackend` is a **method set, not a base script**, so GDScript and C# can both implement it.
+Names are snake_case in both languages, because GDScript calls C# methods by their declared names.
+
+| Method | Returns |
+|---|---|
+| `get_dimension()` | `SpatialDimension.DIM_2D` or `DIM_3D` |
+| `prepare(profile, map: RID)` | binds a profile and a map (an invalid `RID` for grid backends); `false` for a null or invalid profile |
+| `find_path(from, to)` | `PackedVector2Array` / `PackedVector3Array`: the snapped start first, the goal last; empty when unprepared, mismatched, or unreachable |
+| `find_paths(queries)` | batch form: `[from, to]` pairs in, paths out in the same order |
+| `next_path_position(from, to)` | first path point away from `from`, or `from` when there is no path |
+| `is_reachable(from, to)` | `bool` |
+| `get_revision()` | opaque map or grid revision; compare with `==` only |
+
+- **No nulls:** an empty result is returned where one is defined.
+- **Long paths** keep their first `max_path_points` points; re-query to continue.
+- **Synchronous.** `find_paths` is the batching seam: collect queries and submit them once per tick,
+  within `query_budget`. Nothing is called per entity per frame.
+- **C#:** extend `RTSFramework.Navigation.NavigationBackend` and override `FindPath3D` and/or
+  `FindPath2D`; the base binds the profile, applies the point cap, and provides the batch and
+  next-position forms. **GDScript:** a `Node` with the same seven methods.
+- `NavigationBackendContract.missing_methods(node)` / `implements(node)` check a backend. GDScript
+  cannot use C# class names as static types, so load a C# backend by path and type it as `Node`.
+- A conformance suite runs every case against a GDScript fake and a C# fake.
+
+### Godot navmesh backends
+
+`NavmeshBackend3D` and `NavmeshBackend2D` (C#) answer the contract over a `NavigationServer3D` /
+`NavigationServer2D` map, with **no `NavigationAgent` and no node per unit**.
+
+- `prepare(profile, map_rid)` needs a valid map and a profile of the backend's dimension.
+- Paths come from `map_get_path` (optimized), filtered by navigation layers.
+- Godot returns a path to the closest reachable point; the backends return an **empty path** when it
+  ends farther than `max(agent_radius, cell_size)` from the goal.
+- Before the map's first sync they return empty paths. The revision is `"map_id:iteration_id"`.
+
+### NavigationProfile
+
+A **`NavigationProfile`** Resource describes the agent. Profiles such as *Infantry*, *WheeledVehicle*,
+*Aircraft*, or *Worker* are data, not code.
+
+| Field | Meaning |
+|---|---|
+| `dimension` | 2 or 3 |
+| `agent_radius`, `agent_height` | world units (metres in 3D, pixels in 2D) |
+| `max_slope_degrees` | 0..90, 3D only |
+| `cell_size`, `chunk_size` | grid cell edge, and chunk edge in cells |
+| `cost_multipliers` | terrain → multiplier (> 0) |
+| `diagonal_policy` | `NEVER`, `NO_CORNER_CUTTING`, `ALWAYS` |
+| `max_path_points`, `query_budget`, `cache_ttl_seconds` | path cap, queries per tick, cache lifetime (0 = no cache) |
+
+`get_warnings()` lists impossible settings instead of crashing — a radius larger than the cell, zero
+sizes, non-positive costs, a cap below 2, a negative TTL — and `prepare` refuses such a profile.
 
 ## NavigationWorld (C-08)
 
@@ -70,12 +121,52 @@ The **chunked grid** is the primary representation for group navigation and for 
   </Boundary>
 </Diagram>
 
-- **Deterministic and serialisable**: versioned header, dimensions, cell size, packed arrays.
-- **Editor bake** (M2-04): a `@tool` action rasterises collision shapes and navmesh triangles into the
-  grid. Baking twice produces the same hash.
-- **Runtime updates** (M2-05): `set_area_blocked` and friends update the overlapped cells and bump
+`RTSFramework.Navigation.Grid.NavigationWorld` is **plain C# with no Godot types**, so the native port
+can share the model. In 3D the grid plane is (x, z).
+
+- **Frozen conventions** (changing them breaks baked maps): world → cell floors, so negative
+  coordinates work; **cost** is a `ushort` in 1/100 units (`100` = normal); **elevation** is a `float`
+  height in world units; **blocked** cells are never walkable.
+- **Reads:** `GetCell`, `IsWalkable`, `WorldToCell`, `CellToWorld` (cell centre), `ChunkOf`, `InBounds`.
+  Reads outside the grid return `GridCell.OutOfBounds` (blocked, maximum cost), never an exception.
+- **Neighbours** come in a fixed order (E, W, S, N, then diagonals); `NoCornerCutting` drops a diagonal
+  next to a blocked orthogonal neighbour.
+- **Revisions:** setters bump only the edited chunk's revision, and only when a value actually changes.
+- **Serialisable and deterministic:** `Serialize()` writes a versioned little-endian binary (magic
+  `CNWG`, version 1); `Deserialize` rejects bad data with a `NavigationWorldFormatException` that says
+  what is wrong. `ContentHash()` is FNV-1a over those bytes.
+- **Runtime updates** <Status state="planned" milestone="M2-05" />: `set_area_blocked` and friends update the overlapped cells and bump
   **only the affected chunks' revisions**, then emit a signal with the changed chunks. A batch form
   applies many updates in one call. Updates run on the main thread for now.
+
+## Editor grid bake
+
+<Status state="done" milestone="M2-04" /> `NavigationGridBaker` is a `@tool` node that turns a level into
+a `NavigationGridResource`, which stores the `NavigationWorld` binary and answers `is_blocked`,
+`cost_at`, `world_to_cell`, `blocked_count`, and `content_hash` from GDScript.
+
+<Steps>
+  <Step>Add `NavigationGridBaker` to the level scene.</Step>
+  <Step>Set `source_root` (a `Node2D` or `Node3D` — this picks the 2D or 3D bake) and `output_path`.</Step>
+  <Step>Press **Bake navigation grid** in the inspector, or call `bake()`. The bake only reads the scene.</Step>
+  <Step>Read the summary: dimensions, blocked/walkable counts, islands removed, memory, time, hash, warnings.</Step>
+</Steps>
+
+- **Settings:** `cell_size`, `chunk_size`, `agent_radius`, `agent_height` (a `profile` overrides all
+  four), `collision_mask`, 3D `ground_level` and `max_step`, `map_bounds` (empty = extent of all
+  geometry), `block_border`, `block_islands`, `max_cells`.
+- **Blocked cells:** a cell is blocked when its centre lies within `agent_radius` of an obstacle's
+  footprint. In 3D a shape is an obstacle when it overlaps the band between `ground_level + max_step`
+  and `ground_level + agent_height`, so a floor is not an obstacle.
+- **Navigation geometry:** when a `NavigationRegion2D/3D` is present, only cells on its polygons are
+  walkable, with cost `round(travel_cost * 100)`.
+- **Islands and border:** `block_islands` keeps only the largest connected walkable area;
+  `block_border` walls off the outer ring.
+- **Size limit:** a grid over `max_cells` is refused with a memory estimate (7 bytes per cell).
+- **Deterministic:** baking the same scene twice gives the same hash.
+- Box, sphere, cylinder, capsule, convex and concave shapes, collision polygons, and navigation
+  regions are supported in both dimensions. Anything else (e.g. `HeightMapShape3D`) is skipped **with a
+  warning**, never as a silent hole. Rendered meshes are never read.
 
 ## Flow fields
 
@@ -115,13 +206,14 @@ and a sample path, usable in the editor on a baked grid and at runtime, with a d
 
 ## Delivery
 
-| Task | Delivers | Tier |
-|---|---|---|
-| M2-01 | `INavigationBackend`, `NavigationProfile` | <Tier tone="csharp" /> |
-| M2-02 | Godot navmesh backends, 2D and 3D | <Tier tone="gdscript" /> |
-| M2-03 | `NavigationWorld` grid model | <Tier tone="csharp" /> |
-| M2-04 / M2-05 | Editor bake, runtime per-chunk obstacles | <Tier tone="gdscript" /> |
-| M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> |
-| M2-08 | Native scaffold: CMake, godot-cpp, GDExtension, Catch2 | <Tier tone="cpp" /> |
-| M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> |
-| M2-11 | Debug overlays | <Tier tone="gdscript" /> |
+| Task | Delivers | Tier | Status |
+|---|---|---|---|
+| M2-01 | `INavigationBackend`, `NavigationProfile`, conformance suite | <Tier tone="csharp" /> | <Status state="done" /> |
+| M2-02 | Godot navmesh backends, 2D and 3D | <Tier tone="csharp" /> | <Status state="done" /> |
+| M2-03 | `NavigationWorld` grid model | <Tier tone="csharp" /> | <Status state="done" /> |
+| M2-04 | Editor grid bake | <Tier tone="gdscript" /> | <Status state="done" /> |
+| M2-05 | Runtime per-chunk obstacles | <Tier tone="gdscript" /> | <Status state="ready" /> |
+| M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> | M2-06 <Status state="ready" /> |
+| M2-08 | Native scaffold: CMake, godot-cpp, GDExtension, Catch2 | <Tier tone="cpp" /> | <Status state="done" /> |
+| M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> | <Status state="planned" /> |
+| M2-11 | Debug overlays | <Tier tone="gdscript" /> | <Status state="planned" /> |

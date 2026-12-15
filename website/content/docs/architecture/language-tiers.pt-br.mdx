@@ -113,5 +113,6 @@ O código acima é ilustrativo, não uma API final.
 | Um assembly por módulo C# | O jogo leva apenas os módulos que usa |
 
 Hoje: o projeto C# (`RTSFramework.csproj`, `net10.0`) e uma sonda de interoperabilidade existem{' '}
-<Status state="done" milestone="M0-02">Implementado</Status>; o esqueleto nativo chega no{' '}
-<Status state="planned" milestone="M2-08">Planejado</Status>.
+<Status state="done" milestone="M0-02">Implementado</Status>; o esqueleto nativo — `native/rts_core` (C++20, Catch2) e a GDExtension `cohors_native` — existe{' '}
+<Status state="done" milestone="M2-08">Implementado</Status>. O GDScript o acessa via `ClassDB`, então os
+scripts continuam válidos quando a extensão não foi compilada.
