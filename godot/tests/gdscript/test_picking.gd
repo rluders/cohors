@@ -133,7 +133,7 @@ func test_3d_sandbox_picks_through_the_managers_profiles() -> void:
 		func(unit: Node) -> bool: return unit.team == selection.team)
 	assert_array(own_units).is_not_empty()
 	var everything := Rect2(Vector2(-1.0e6, -1.0e6), Vector2(2.0e6, 2.0e6))
-	assert_int(selection._get_units_in_rect(everything).size()).is_equal(own_units.size())
+	assert_int(selection._ids_in_rect(everything).size()).is_equal(own_units.size())
 	# A move command targets the surface: picking the ground at a unit's feet with the command mask.
 	var unit: Node3D = own_units[0]
 	var feet: Vector2 = service.world_to_screen(unit.global_position + Vector3(1.5, 0.0, 1.5))
