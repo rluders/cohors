@@ -8,6 +8,8 @@ extends RefCounted
 ##                                                                            EntityId (may be empty)
 ## E-03 orders              ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED       subject (recipient) required;
 ##                          ORDER_FAILED also needs payload.reason: String
+## E-10 framework           MODULE_REGISTERED                                 payload.module: String
+##                          MODULE_WARNING                                    payload.module, payload.message
 ## Custom events: any other non-empty name is accepted; subclass GameEvent and override validate()
 ## to add requirements.
 
@@ -19,11 +21,14 @@ const SELECTION_CHANGED := &"selection_changed"
 const ORDER_ISSUED := &"order_issued"
 const ORDER_COMPLETED := &"order_completed"
 const ORDER_FAILED := &"order_failed"
+const MODULE_REGISTERED := &"module_registered"
+const MODULE_WARNING := &"module_warning"
 
 const DOMAINS := {
 	&"entity": [ENTITY_SPAWNED, ENTITY_DESPAWNED],
 	&"selection": [ENTITY_SELECTED, ENTITY_DESELECTED, SELECTION_CHANGED],
 	&"orders": [ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED],
+	&"framework": [MODULE_REGISTERED, MODULE_WARNING],
 }
 
 const _NEEDS_SUBJECT: Array[StringName] = [
@@ -48,4 +53,8 @@ static func check_requirements(event: GameEvent) -> String:
 		return "%s needs payload.selected (Array of EntityId)" % event.name
 	if event.name == ORDER_FAILED and not event.payload.get("reason") is String:
 		return "%s needs payload.reason (String)" % event.name
+	if event.name in [MODULE_REGISTERED, MODULE_WARNING] and not event.payload.get("module") is String:
+		return "%s needs payload.module (String)" % event.name
+	if event.name == MODULE_WARNING and not event.payload.get("message") is String:
+		return "%s needs payload.message (String)" % event.name
 	return ""

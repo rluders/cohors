@@ -11,6 +11,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How do I run and write tests? | [testing.md](testing.md) |
 | Contributors | How is an entity identified (`EntityId`)? | [identity.md](identity.md) |
 | Contributors | How do modules exchange gameplay events? | [events.md](events.md) |
+| Contributors | How does a module declare its inputs, outputs, and dependencies? | [modules.md](modules.md) |
 | Contributors | How does framework code read positions in 2D and 3D? | [spatial.md](spatial.md) |
 | Contributors | How do I run a benchmark and read its report? | [benchmarks.md](benchmarks.md) |
 | Contributors | Which runtime warnings and signal wiring does the prototype have today? | [runtime-baseline.md](runtime-baseline.md) |

@@ -56,9 +56,11 @@ Use the constants; never write the names as raw strings.
 | E-02 | `SELECTION_CHANGED` | `payload.selected`: `Array` of `EntityId` (may be empty) |
 | E-03 | `ORDER_ISSUED`, `ORDER_COMPLETED` | valid `subject` (the recipient) |
 | E-03 | `ORDER_FAILED` | valid `subject`, `payload.reason`: `String` |
+| E-10 | `MODULE_REGISTERED` | `payload.module`: `String` (sent by `ModuleRegistry`, see [modules.md](modules.md)) |
+| E-10 | `MODULE_WARNING` | `payload.module`, `payload.message`: `String`; `payload.other` names the second module |
 
-`GameEvents.DOMAINS` groups the events into the `entity`, `selection`, and `orders` domains, one
-channel each. Any other non-empty name is a custom event with no extra requirements. Selection (M1-08)
+`GameEvents.DOMAINS` groups the events into the `entity`, `selection`, `orders`, and `framework`
+domains, one channel each. Any other non-empty name is a custom event with no extra requirements. Selection (M1-08)
 and commands (M1-09) start emitting these events in their tasks.
 
 Tests: `tests/gdscript/test_event_channel.gd`.
