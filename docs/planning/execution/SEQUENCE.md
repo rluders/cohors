@@ -62,7 +62,10 @@ the listed tasks · **External** waiting on something outside the repository (se
   `docs/navigation.md`.
 - M2-02: `NavmeshBackend3D`/`NavmeshBackend2D` (C#) over NavigationServer maps, no agent nodes; the
   contract now returns native packed paths that start at the (snapped) start point.
-- **Ready: M2-03** (`NavigationWorld` grid) and **M2-08** (native scaffold).
+- M2-03: `NavigationWorld` (pure C#): chunked grid with cost, elevation, blocked flag, and per-chunk
+  revision; versioned binary format and content hash.
+- **Ready: M2-04** (grid bake), **M2-05** (runtime obstacle updates), **M2-06** (A*/Dijkstra, C#),
+  and **M2-08** (native scaffold).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -141,12 +144,12 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
 | 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Done |
-| 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Ready |
+| 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Done |
 | 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Ready |
 | 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Done |
-| 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Blocked |
-| 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Blocked |
-| 7 | **M2-06** Add A* and Dijkstra over the grid, C# interim | #82 | M2-01, M2-03 | Blocked |
+| 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Ready |
+| 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Ready |
+| 7 | **M2-06** Add A* and Dijkstra over the grid, C# interim | #82 | M2-01, M2-03 | Ready |
 | 8 | **M2-07** Add the flow field and cache, C# interim | #83 | M2-06 | Blocked |
 | 9 | **M2-09** Port A* and Dijkstra to C++ with equivalence tests | #85 | M2-06, M2-08 | Blocked |
 | 10 | **M2-10** Port the flow field to C++ with batch queries and a benchmark | #86 | M2-07, M2-09 | Blocked |
@@ -445,9 +448,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02,M2_03 done;
   class M0_5_04 cancelled;
-  class M2_03,M2_08 ready;
+  class M2_04,M2_05,M2_06,M2_08 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

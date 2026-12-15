@@ -75,3 +75,34 @@ and an island: paths go around the wall, the island is unreachable, and the revi
 `tests/gdscript/test_navigation_contract.gd`: Each case runs against a GDScript fake and a C#
 fake (`tests/fixtures/navigation/`), covering empty results, unreachable targets, batching, the cap,
 2D, and the profile round trip.
+
+## Grid world (C-08)
+
+`RTSFramework.Navigation.Grid.NavigationWorld` (`addons/cohors/dotnet/Navigation/Grid/`) is the grid
+that the grid backends (M2-06, M2-07) and the bake (M2-04) work on. It is plain C# with no Godot
+types, so the native port can share the model.
+
+- **Always 2D.** In 3D the grid plane is (x, z), and height is a per-cell attribute.
+- **Layout:** `widthCells` × `heightCells` cells of `cellSize`, from (`originX`, `originY`), grouped in
+  `chunkSize` × `chunkSize` chunks; edge chunks may be partial.
+- **Conventions.** These are frozen; changing them breaks baked maps.
+  - World to cell floors: `cell = floor((world - origin) / cellSize)`, so negative coordinates work.
+  - **Cost** is a `ushort` multiplier in 1/100 units (`100` = normal).
+  - **Elevation** is a `float` height above the plane in world units, not an integer level.
+  - **Blocked** cells are never walkable.
+- **Reads:** `GetCell`, `IsWalkable`, `WorldToCell`, `CellToWorld` (the cell centre), `ChunkOf`,
+  `InBounds`. Reads outside the grid return `GridCell.OutOfBounds` (blocked, maximum cost), never an
+  exception.
+- **Neighbours:** `Neighbors(cell, policy)` returns in-bounds neighbours in a fixed order (E, W, S, N,
+  then the diagonals). `NoCornerCutting` drops a diagonal next to a blocked orthogonal neighbour.
+- **Revisions:** setters (`SetCell`, `SetCost`, `SetElevation`, `SetBlocked`) bump only the edited
+  chunk's revision, and only when a value actually changes. `Revision` counts every change in the
+  world.
+- **Storage:** `Serialize()` writes a versioned little-endian binary (magic `CNWG`, version 1, sizes,
+  layout, revisions, packed per-chunk arrays). `Deserialize` rejects a wrong magic, a wrong version,
+  a bad header, truncated data, or trailing bytes with a `NavigationWorldFormatException` that says
+  what is wrong.
+- **`ContentHash()`:** a deterministic FNV-1a over the serialized bytes; identical grids hash
+  equally.
+
+Tests: `tests/csharp/NavigationWorldTest.cs`.
