@@ -373,3 +373,45 @@ machine (Ryzen 9 5900X), 128×128 grid, seed 1, p50 ms:
 The build is about 18× faster; sampling 2,000 units is about 3× faster and well under a millisecond
 either way. The C# field stays selectable for tests and as the fallback until M3 proves the native
 path in the demo.
+
+## Debug overlays (M2-11)
+
+`NavigationGridOverlay2D` (`Node2D`) and `NavigationGridOverlay3D` (`Node3D`), in
+`addons/cohors/debug/`, draw a grid for developers. `NavigationGridOverlayModel` holds the shared
+logic. The overlays only read: the baked `grid` resource, an optional `runtime_path` (live state and
+chunk revisions), and an optional `backend_path` (flow arrows and the path, which therefore follow the
+backend's `Implementation`).
+
+**Exported toggles:**
+
+| Export | Default | Meaning |
+|---|---|---|
+| `enabled_in_editor` | on | draw the baked grid in the editor |
+| `enabled_at_runtime` | **off** | draw during gameplay; editor overlays never run in play unless this is on |
+| `max_cells` | 4096 | draw budget; a larger grid shows a square window around the hovered cell (`stats.truncated`) |
+| `show_cell_bounds`, `show_blocked`, `show_costs`, `show_chunks`, `show_flow`, `show_path`, `show_hover` | all on except flow and path | layers |
+| `flow_goal`, `path_from`, `path_to` | — | inputs on the grid plane ((x, y) in 2D, (x, z) in 3D) |
+| `track_mouse`, `hover_point` | on | at runtime hover follows the mouse (3D: a ray onto the plane at `height`); otherwise `hover_point` |
+| `height` (3D) | 0.05 | drawing height above the ground |
+
+**Layers:**
+- **Cost shading:** blue below normal, amber to red above, up to cost 5.
+- **Blocked cells:** red.
+- **Chunk boundaries:** yellow.
+- **Flow arrows:** green, sampled in one batched call.
+- **Path:** cyan.
+- **Hover panel:** the cell, walkable or blocked, cost, chunk and its live revision, flow direction,
+  and the profile values in use (cell size, chunk size, radius, diagonal policy, implementation).
+
+**Implementation:** no node per cell.
+- 2D draws immediate-mode in `_draw`.
+- 3D uses one `ImmediateMesh` and one `Label3D`. Both are internal, unowned children created only
+  while the overlay is active and freed when it is not, so toggling leaks nothing and nothing is saved
+  into the scene.
+- Setting the toggles does not edit the scene, so the scene is never marked dirty. `stats` reports
+  `drawn_cells`, `truncated`, `flow_arrows`, and `path_points`.
+
+**Demo:** `demo/navigation/navigation_overlay_2d.tscn` and `_3d.tscn` (launcher entry "Navigation
+overlay"). Left click sets the flow goal and the path end, and right click toggles a wall cell.
+
+Tests: `tests/gdscript/test_navigation_overlays.gd`.

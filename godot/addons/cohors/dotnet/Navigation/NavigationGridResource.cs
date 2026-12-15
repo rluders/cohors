@@ -65,6 +65,22 @@ public partial class NavigationGridResource : Resource
 
 	public float cell_size() => World?.CellSize ?? 0f;
 
+	public int chunk_size() => World?.ChunkSize ?? 0;
+
+	/// <summary>The chunk containing a cell (floored), or (-1, -1) without a grid.</summary>
+	public Vector2I chunk_of(Vector2I cell)
+	{
+		if (World is not { } w)
+		{
+			return new Vector2I(-1, -1);
+		}
+		var chunk = w.ChunkOf(new CellCoord(cell.X, cell.Y));
+		return new Vector2I(chunk.X, chunk.Y);
+	}
+
+	/// <summary>The baked revision of a chunk (0 outside the grid).</summary>
+	public long chunk_revision(Vector2I chunk) => World?.ChunkRevision(new ChunkCoord(chunk.X, chunk.Y)) ?? 0;
+
 	public Vector2 origin() => World is { } w ? new Vector2(w.OriginX, w.OriginY) : Vector2.Zero;
 
 	/// <summary>True for blocked cells and for every cell outside the grid.</summary>

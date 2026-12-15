@@ -82,7 +82,10 @@ the listed tasks · **External** waiting on something outside the repository (se
   generated grids; about 12× faster A*.
 - M2-10: native flow fields (`rts_core::build_flow_field`, `CohorsFlowField` with packed batch
   sampling), the generic `FlowFieldCache<T>` shared by both implementations; build about 18× faster.
-- **Ready: M2-11** (navigation debug overlays).
+- M2-11: `NavigationGridOverlay2D`/`3D` debug overlays (cells, blocked, costs, chunks, flow, path,
+  hover with revision and profile) with layer toggles and a draw budget; `demo/navigation/`.
+- **M2 complete.** **Ready: M3-01** (movement backend and steering), **M3-06** (`FormationLayout`),
+  and **M3-03** (spatial hash, C#).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -170,15 +173,15 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 8 | **M2-07** Add the flow field and cache, C# interim | #83 | M2-06 | Done |
 | 9 | **M2-09** Port A* and Dijkstra to C++ with equivalence tests | #85 | M2-06, M2-08 | Done |
 | 10 | **M2-10** Port the flow field to C++ with batch queries and a benchmark | #86 | M2-07, M2-09 | Done |
-| 11 | **M2-11** Add navigation debug overlays for 2D and 3D | #87 | M2-04, M2-07 | Ready |
+| 11 | **M2-11** Add navigation debug overlays for 2D and 3D | #87 | M2-04, M2-07 | Done |
 
 ### M3
 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
-| 1 | **M3-01** Add the movement backend and steering stages | #88 | M0-04 | Blocked |
-| 2 | **M3-06** Add `FormationLayout` as an authorable Resource | #93 | M0-04 | Blocked |
-| 3 | **M3-03** Add the spatial hash with batch queries, C# interim | #90 | M1-01 | Blocked |
+| 1 | **M3-01** Add the movement backend and steering stages | #88 | M0-04 | Ready |
+| 2 | **M3-06** Add `FormationLayout` as an authorable Resource | #93 | M0-04 | Ready |
+| 3 | **M3-03** Add the spatial hash with batch queries, C# interim | #90 | M1-01 | Ready |
 | 4 | **M3-04** Port the spatial hash to C++ with equivalence tests | #91 | M2-08, M3-03 | Blocked |
 | 5 | **M3-02** Integrate C# movement into `UnitEntity` | #89 | M3-01, M2-02, M1-03 | Blocked |
 | 6 | **M3-05** Add native steering and avoidance kernels | #92 | M3-01, M3-04, M2-10 | Blocked |
@@ -465,9 +468,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02,M2_03,M2_04,M2_05,M2_06,M2_07,M2_08,M2_09,M2_10 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02,M2_03,M2_04,M2_05,M2_06,M2_07,M2_08,M2_09,M2_10,M2_11 done;
   class M0_5_04 cancelled;
-  class M2_11 ready;
+  class M3_01,M3_06,M3_03 ready;
 ```
 
 ## 5. Blockers, gates, and decisions
