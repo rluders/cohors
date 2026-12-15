@@ -498,7 +498,7 @@ one `DemoEntry` to `demo/common/launcher/demo_catalog.tres`; the catalog boot te
 These changes make GitHub match this folder. They are not applied yet.
 
 1. ~~Close #57 (M0-06) and #126~~ (done: #57 closed, #126 closed as superseded on 2026-12-14); close PRs #127, #128, #129 as superseded.
-2. Close #72 (M1-07) as superseded by M6-01/M6-02.
+2. ~~Close #72 (M1-07) as superseded by M6-01/M6-02~~ (done 2026-12-14).
 3. Create the issue for **M6-08** (M0-11 is #139); retitle #116 to the M6-07 title and #58 to the new M0-07
    title.
 4. Replace the bodies of every task whose text changed on 2026-12-14 (M0-06, M0-07, M0-08, M0-09,
