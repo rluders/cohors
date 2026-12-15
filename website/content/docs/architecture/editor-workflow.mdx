@@ -25,7 +25,7 @@ connecting it. Debug overlays and gizmos are part of the product, not an afterth
     <Box title="Module registry and inspectors" tone="gdscript" planned milestone="M7-01">
       Enable modules, pick backends, and see configuration warnings in one place.
     </Box>
-    <Box title="Debug dock and overlays" tone="gdscript" planned milestone="M2-11, M5-05, M7-02">
+    <Box title="Debug dock and overlays" tone="gdscript" planned milestone="M5-05, M7-02">
       Grid, costs, flow arrows, paths, neighbours, formation slots, vision, per-system timings.
     </Box>
   </Boundary>
@@ -81,9 +81,9 @@ The same validation runs headless in CI.
 Debug tools are part of the product and should work on desktop and, where the platform allows, on
 consoles.
 
-| Area | Planned overlays | Milestone |
+| Area | Overlays | Milestone |
 |---|---|---|
-| Navigation | grid, chunks, costs, obstacles, integration and direction fields, A* paths, cache hit ratio | M2-11 |
+| Navigation | cells, blocked cells, costs, chunks and live revisions, flow arrows, A* path, hover panel — [`NavigationGridOverlay2D/3D`](../systems/navigation#debug-overlays) | M2-11 <Status state="done" /> |
 | Movement | desired vs current velocity, neighbours, avoidance, formation slots, stuck units | M3, M7-02 |
 | Vision | visibility grid, fog, reveal radii, 2D/3D parity | M5-05 |
 | Simulation | per-system timings, tick budget, active and visible units, memory | M7-02 |

@@ -26,3 +26,8 @@ para selecionar, nos dois sandboxes, pelo `SelectionManager` compartilhado; o cl
 comando em 3D. O projeto abre o lançador (`demo/launcher.tscn`), que lista todas as demonstrações; a cena 3D do Sandbox
 ainda é a cena do protótipo descrita em [Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
 demonstrações.
+
+A demonstração de Navegação (`demo/navigation/`, entrada "Navigation overlay" no lançador) mostra uma
+grade 2D e uma 3D com paredes, uma área com custo, o backend de grade, obstáculos em tempo de execução e
+as sobreposições de depuração. O clique esquerdo define o destino do fluxo e o fim do caminho; o clique
+direito alterna uma parede, e a sobreposição mostra a mudança de revisão do chunk.

@@ -3,9 +3,9 @@ title: Navigation
 description: Where to go — backends, the chunked NavigationWorld grid, A*, Dijkstra, flow fields, and their cache.
 ---
 
-<Status state="done" milestone="M2-01 to M2-10" /> The backend contract, navmesh and grid backends, the
-grid model, the editor bake, runtime obstacles, A*, Dijkstra, and flow fields — in C# and native C++ —
-are implemented. <Status state="ready" milestone="M2-11" /> Debug overlays are next.
+<Status state="done" milestone="M2" /> The backend contract, navmesh and grid backends, the grid model,
+the editor bake, runtime obstacles, A*, Dijkstra, and flow fields — in C# and native C++ — and the debug
+overlays are implemented.
 
 Navigation answers **where to go**. It does not move anything; [movement](./movement) does. There is no
 single algorithm that fits every case, so Cohors treats navigation as a set of strategies behind one
@@ -283,8 +283,39 @@ All navigation benchmarks run locally, never on CI.
 
 ## Debug overlays
 
-M2-11 adds 2D and 3D overlays for cell bounds, blocked cells, cost shading, chunk revisions, flow arrows,
-and a sample path, usable in the editor on a baked grid and at runtime, with a draw budget.
+<Status state="done" milestone="M2-11" /> `NavigationGridOverlay2D` (`Node2D`) and
+`NavigationGridOverlay3D` (`Node3D`) draw a grid for developers, in the editor on the baked grid and,
+when enabled, at runtime. They only read: the baked `grid`, an optional `runtime_path` (live state and
+chunk revisions), and an optional `backend_path` (flow arrows and the path, following the backend's
+`Implementation`).
+
+| Export | Default | Meaning |
+|---|---|---|
+| `enabled_in_editor` | on | draw the baked grid in the editor |
+| `enabled_at_runtime` | **off** | draw during gameplay |
+| `max_cells` | 4096 | draw budget; a larger grid shows a square window around the hovered cell |
+| `show_cell_bounds`, `show_blocked`, `show_costs`, `show_chunks`, `show_flow`, `show_path`, `show_hover` | all on except flow and path | layers |
+| `flow_goal`, `path_from`, `path_to` | — | inputs on the grid plane ((x, y) in 2D, (x, z) in 3D) |
+| `track_mouse`, `hover_point` | on | hover follows the mouse at runtime, otherwise `hover_point` |
+| `height` (3D) | 0.05 | drawing height above the ground |
+
+<LayerStack
+  layers={[
+    { title: 'Hover panel', tone: 'neutral', subtitle: 'show_hover', items: ['cell and state', 'cost', 'chunk + live revision', 'flow direction', 'profile in use'] },
+    { title: 'Path', tone: 'csharp', subtitle: 'show_path — cyan, from the backend', items: ['path_from', 'path_to'] },
+    { title: 'Flow arrows', tone: 'cpp', subtitle: 'show_flow — green, one batched sample', items: ['flow_goal'] },
+    { title: 'Chunk boundaries', tone: 'data', subtitle: 'show_chunks — yellow', items: ['chunk revisions'] },
+    { title: 'Cells', tone: 'data', subtitle: 'show_cell_bounds, show_blocked, show_costs', items: ['blocked: red', 'cost: blue below normal, amber to red above'] },
+  ]}
+  caption="Overlay layers, top to bottom."
+/>
+
+- **No node per cell.** 2D draws immediate-mode; 3D uses one `ImmediateMesh` and one `Label3D`, created
+  only while active and never saved into the scene, so toggling leaks nothing and never marks the scene
+  dirty.
+- `stats` reports `drawn_cells`, `truncated`, `flow_arrows`, and `path_points`.
+- **Demo:** `demo/navigation/navigation_overlay_2d.tscn` and `_3d.tscn` (launcher entry "Navigation
+  overlay"): left click sets the flow goal and path end, right click toggles a wall cell.
 
 ## Delivery
 
@@ -298,4 +329,4 @@ and a sample path, usable in the editor on a baked grid and at runtime, with a d
 | M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> | <Status state="done" /> |
 | M2-08 | Native scaffold: CMake, godot-cpp, GDExtension, Catch2 | <Tier tone="cpp" /> | <Status state="done" /> |
 | M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> | <Status state="done" /> |
-| M2-11 | Debug overlays | <Tier tone="gdscript" /> | <Status state="ready" /> |
+| M2-11 | Debug overlays | <Tier tone="gdscript" /> | <Status state="done" /> |
