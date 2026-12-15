@@ -60,6 +60,12 @@ Each frame the harness awaits the next process frame, records the interval since
 | `reference_3d` | **legacy 3D**: the demo `Soldier` scene, current `UnitEntity` movement code | `--units` (100–2,000 measured; max 5,000) | `NavigationAgent3D` per unit, avoidance on |
 | `reference_2d` | **synthetic 2D**: benchmark-only `ReferenceActor2D` mirroring the `UnitEntity` + `Soldier` movement math | same | `NavigationAgent2D` per unit, avoidance on |
 
+Micro-benchmarks:
+
+| Scenario | Workload | Reports |
+|---|---|---|
+| `grid_pathfinding` (M2-06) | seeded 128×128 grid with walls and costed patches; 8 random queries per tick through `GridNavigationBackend`, A* then Dijkstra | `astar_query`, `dijkstra_query` (ms per query); `astar_expanded`, `dijkstra_expanded` (expanded cells ÷ 1000) |
+
 The synthetic 2D workload estimates 2D cost; it is not production 2D movement (that is M3) and it
 lives only under `benchmarks/`. Both share `ReferenceWorkload`
 (`benchmarks/scenarios/common/reference_workload.gd`):

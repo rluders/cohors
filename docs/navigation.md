@@ -193,3 +193,51 @@ baked cells even where another runtime obstacle overlaps, so re-apply the obstac
 out of scope.
 
 Tests: `tests/csharp/NavigationObstacleMapTest.cs`, `tests/gdscript/test_navigation_grid_runtime.gd`.
+
+## Grid pathfinding (M2-06, C# interim)
+
+`GridNavigationBackend` (C# `NavigationBackend`, `[GlobalClass]`) answers C-07 over a grid. It reads
+`Runtime` (a `NavigationGridRuntime`, live with obstacles) or, without one, `Grid` (a baked
+`NavigationGridResource`). The profile supplies the dimension and `diagonal_policy`, and the map RID is
+ignored.
+
+**Exports:** `Algorithm` (`AStar`, `Dijkstra`) and `MaxExpansions` (default 100,000).
+
+**Paths:** a path starts at the query start, passes through the centres of the intermediate cells
+(3D: plane (x, z), y = cell elevation), and ends at the query goal. `get_revision()` is the grid
+revision, so caches invalidate on runtime obstacles. `get_last_query()` returns
+`{status, expanded, cost, cells}` for diagnostics.
+
+The search is `GridPathfinder` (pure C#):
+
+- **Costs are integers.** Entering a cell costs its cell cost (1/100 multiplier) × 1000 straight, or
+  × 1414 diagonally. The grid's cell cost *is* the terrain multiplier; the profile's
+  `cost_multipliers` by terrain name apply when a bake writes them.
+- **Diagonals** follow the profile: `NEVER` (4-neighbour), `NO_CORNER_CUTTING` (a diagonal needs both
+  orthogonal neighbours walkable), `ALWAYS`.
+- **Heuristic:** octile distance (Manhattan with `NEVER`) × the lowest walkable cell cost in the grid.
+  Scaling by the lowest cost keeps A* admissible and consistent **even when terrain costs are below 1**
+  (cell cost < 100). Without the scaling, A* could overestimate and return a costlier path than
+  Dijkstra. The lowest cost is recomputed only when the grid revision changes.
+- **Deterministic ties:** lower f, then lower h, then lower row-major cell index. Neighbours are
+  visited in a fixed order. Repeated queries return identical paths.
+- **Endpoints:** the goal must be in bounds and walkable, and the start in bounds; anything else is
+  `InvalidEndpoint`. A blocked start is allowed, so a unit can step out of it.
+- **Results:** `Found`, `Unreachable` (open set exhausted), `BudgetExceeded` (stopped at
+  `MaxExpansions`), or `InvalidEndpoint`. Each result carries the cells, the cost, and the expanded
+  count.
+- **Allocation:** search buffers are reused between queries on grids of the same size (generation
+  stamps, no clearing). It is not thread-safe.
+
+**Micro-benchmark:** scenario `grid_pathfinding` (local only). On the reference machine (Ryzen 9
+5900X), 128×128 grid, seed 1:
+
+| Algorithm | p50 | p95 | p50 expanded cells |
+|---|---|---|---|
+| A* | 2.7 ms | 16.7 ms | ~1.8k |
+| Dijkstra | 10.1 ms | 19.6 ms | ~7.1k |
+
+This is the interim tier; the C++ port is M2-09.
+
+Tests: `tests/csharp/GridPathfinderTest.cs`, `tests/gdscript/test_grid_navigation_backend.gd` (including
+validity against `NavmeshBackend3D` on the same map), and `tests/gdscript/test_grid_pathfinding_scenario.gd`.
