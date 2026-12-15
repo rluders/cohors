@@ -32,4 +32,8 @@ func _ready() -> void:
             print(event.payload["selected"]))
 ```
 
-Tests: `tests/gdscript/test_selection_by_id.gd`.
+Selection is dimension-agnostic. An entity is any registered node with a `team` and a
+`SelectableComponent` under `Components`, so the 2D sandbox unit works the same way as a 3D
+`BaseEntity`. The picking seam does the projection: the canvas transform in 2D, the camera ray in 3D.
+
+Tests: `tests/gdscript/test_selection_by_id.gd` (3D) and `tests/gdscript/test_selection_2d.gd` (2D).
