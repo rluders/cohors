@@ -16,7 +16,7 @@ cohors/
 │   ├── RTSFramework.csproj/.sln  # C# assembly RTSFramework (net10.0)
 │   ├── export_presets.cfg        # Windows and Linux presets; exports go to godot/build/
 │   ├── addons/cohors/            # framework addon (GDScript prototype, being replaced) — ships
-│   │   ├── core/                 # base component/manager, RTSController, Signals autoload
+│   │   ├── core/                 # identity, events, modules, base component/manager, RTSController
 │   │   │   └── spatial/          # spatial adapters (M0-08) and picking seam (M0-10), C-03
 │   │   ├── entities/             # BaseEntity, UnitEntity, BuildingEntity, ResourceEntity
 │   │   ├── features/             # camera, combat, command, construction, resource,

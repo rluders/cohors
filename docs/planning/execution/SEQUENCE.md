@@ -54,7 +54,11 @@ the listed tasks · **External** waiting on something outside the repository (se
   dispatch are gone; see `docs/commands.md`.
 - M1-10: `CameraController2D` (pan, zoom, edge scroll, map bounds) and the 2D sandbox selecting
   through the shared `SelectionManager`; see `docs/camera.md`.
-- **Ready: M1-11** (remove `Signals` and dead wiring).
+- M1-11: the `Signals` autoload, the dead `RTSController` connections, and the unused demo controller
+  and camera scripts are deleted; `RTSController` follows the selection and order channels; CI rejects
+  `call_group` dispatch and `Signals.` references. **M1 is complete.**
+- **Ready: M2-01** (navigation backend contract), **M2-03** (`NavigationWorld` grid), and **M2-08**
+  (native scaffold).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -126,15 +130,15 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 7 | **M1-08** Move selection to `EntityId` and emit selection events | #73 | M1-03, M1-04, M1-06, M0-10 | Done |
 | 8 | **M1-09** Add the command queue, command resource, and validator seam | #74 | M1-04, M1-08 | Done |
 | 9 | **M1-10** Add 2D camera and 2D/3D selection integration | #75 | M1-08 | Done |
-| 10 | **M1-11** Remove the `Signals` autoload and dead controller wiring | #76 | M1-09 | Ready |
+| 10 | **M1-11** Remove the `Signals` autoload and dead controller wiring | #76 | M1-09 | Done |
 
 ### M2
 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
-| 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Blocked |
-| 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Blocked |
-| 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Blocked |
+| 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Ready |
+| 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Ready |
+| 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Ready |
 | 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Blocked |
 | 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Blocked |
 | 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Blocked |
@@ -437,9 +441,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11 done;
   class M0_5_04 cancelled;
-  class M1_11 ready;
+  class M2_01,M2_03,M2_08 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

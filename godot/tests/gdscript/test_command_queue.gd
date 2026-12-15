@@ -223,3 +223,38 @@ func test_3d_sandbox_moves_a_selected_unit_through_the_queue() -> void:
 	assert_float(Vector2(target.x, target.z).distance_to(Vector2(goal.x, goal.z))).is_less(1.0)
 	remove_child(scene)
 	scene.free()
+
+
+func test_a_move_order_reaches_exactly_its_recipient_ids() -> void:
+	var a := _unit(Vector3(-2, 0, 0))
+	var b := _unit(Vector3(0, 0, 0))
+	var bystander := _unit(Vector3(2, 0, 0))
+	_select([a.entity_id, b.entity_id, bystander.entity_id] as Array[int])
+	manager.enqueue(Command.create(Command.MOVE, 0, [a.entity_id, b.entity_id], EntityId.INVALID, Vector3(4, 0, 4)))
+	manager.dispatch()
+	assert_int(a.received.size()).is_equal(1)
+	assert_int(b.received.size()).is_equal(1)
+	assert_int(bystander.received.size()).is_equal(0)
+	assert_array(order_log[0].payload["recipients"]).contains_exactly([a.entity_id, b.entity_id])
+
+
+func test_rts_controller_follows_selection_and_order_channels() -> void:
+	var controller := RTSController.new()
+	controller.selection_events = selection
+	controller.order_events = orders
+	viewport.add_child(controller)
+	var unit := _unit(Vector3.ZERO)
+	_select([unit.entity_id] as Array[int])
+	assert_array(controller.selected_ids).contains_exactly([unit.entity_id])
+	manager.enqueue(Command.create(Command.MOVE, 0, [unit.entity_id], EntityId.INVALID, Vector3.ZERO))
+	manager.dispatch()
+	assert_str(controller.last_order.name).is_equal(GameEvents.ORDER_ISSUED)
+	# No connection to a manager signal that nobody emits.
+	for connection in controller.get_incoming_connections():
+		assert_bool(connection["signal"].get_object() is SelectionManager or connection["signal"].get_object() is CommandManager).is_false()
+
+
+func test_no_signals_autoload_remains() -> void:
+	assert_bool(ProjectSettings.has_setting("autoload/Signals")).is_false()
+	assert_bool(FileAccess.file_exists("res://addons/cohors/core/signals.gd")).is_false()
+	assert_bool(get_tree().root.has_node("Signals")).is_false()

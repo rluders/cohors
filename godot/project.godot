@@ -15,10 +15,6 @@ run/main_scene="res://demo/launcher.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
-[autoload]
-
-Signals="*res://addons/cohors/core/signals.gd"
-
 [display]
 
 window/size/viewport_width=1920

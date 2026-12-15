@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://demo/common/events/selection_events.tres" id="20_selev"]
 [ext_resource type="Resource" path="res://demo/common/events/order_events.tres" id="21_ordev"]
 [ext_resource type="Script" uid="uid://dxowqcrji4xd8" path="res://addons/cohors/core/entity_registry.gd" id="1_reg01"]
-[ext_resource type="Script" uid="uid://cuyhslhlbyrr2" path="res://demo/common/scripts/rts_controller.gd" id="2_yunhj"]
+[ext_resource type="Script" uid="uid://j3kkaqnpwlm0" path="res://addons/cohors/core/rts_controller.gd" id="2_yunhj"]
 [ext_resource type="Material" uid="uid://xbrk8vvyu0xj" path="res://demo/common/materials/team_0.tres" id="3_1d533"]
 [ext_resource type="Script" uid="uid://br1ku01xq7e3f" path="res://addons/cohors/features/selection/selection_manager.gd" id="3_psg5c"]
 [ext_resource type="Material" uid="uid://beikxwyxmudot" path="res://demo/common/materials/team_1.tres" id="4_6ku06"]
@@ -97,8 +97,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5574, 0.211501, 6.07202)
 visible = true
 material = ExtResource("3_1d533")
 
-[node name="RTSController" type="Node" parent="."]
+[node name="RTSController" type="Node" parent="." node_paths=PackedStringArray("selection_manager", "command_manager")]
 script = ExtResource("2_yunhj")
+selection_manager = NodePath("SelectionManager")
+command_manager = NodePath("CommandManager")
+selection_events = ExtResource("20_selev")
+order_events = ExtResource("21_ordev")
 
 [node name="SelectionManager" type="Node" parent="RTSController" node_paths=PackedStringArray("selection_box")]
 script = ExtResource("3_psg5c")

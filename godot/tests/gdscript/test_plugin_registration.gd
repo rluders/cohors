@@ -7,7 +7,7 @@ const PLUGIN_SCRIPT := "res://addons/cohors/plugin.gd"
 const SAMPLE_ROW := {
 	"name": "CohorsTestType",
 	"base": "Node",
-	"script": "res://addons/cohors/core/signals.gd",
+	"script": "res://addons/cohors/core/base_manager.gd",
 	"icon": "",
 }
 

@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 const PROBE_SCRIPT := "res://addons/cohors/dotnet/Core/FrameworkInteropProbe.cs"
 const FRAMEWORK_SCRIPTS := [
-	"res://addons/cohors/core/signals.gd",
+	"res://addons/cohors/core/entity_id.gd",
 	"res://addons/cohors/entities/base_entity.gd",
 	"res://addons/cohors/entities/unit_entity.gd",
 ]

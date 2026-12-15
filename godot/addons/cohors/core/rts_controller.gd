@@ -2,6 +2,9 @@
 @icon("res://addons/cohors/core/rts_controller_icon.svg")
 extends Node
 class_name RTSController
+## A player's controller: owns the team and points at its selection and command managers. It reacts
+## to selection (E-02) and order (E-03) events from channels, never to manager signals, and keeps no
+## global state (M1-11).
 
 @export var team: int = 0:
 	set(value):
@@ -20,29 +23,49 @@ class_name RTSController
 		command_manager = value
 		update_configuration_warnings()
 
+## Selection events to follow (usually the SelectionManager's channel).
+@export var selection_events: EventChannel
+## Order events to follow (usually the CommandManager's channel).
+@export var order_events: EventChannel
+
+## The current selection, from the last SELECTION_CHANGED.
+var selected_ids: Array[int] = []
+## The last ORDER_ISSUED or ORDER_FAILED event, or null.
+var last_order: GameEvent
+
+
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings = []
+	var warnings := PackedStringArray()
 	if not selection_manager:
 		warnings.append("The node 'SelectionManager' is missing. Add it to the scene and link it to the RTSController.")
 	if not command_manager:
 		warnings.append("The node 'CommandManager' is missing. Add it to the scene and link it to the RTSController.")
 	return warnings
 
+
 func _ready() -> void:
-	if selection_manager:
-		if not selection_manager.units_selected.is_connected(_on_units_selected):
-			selection_manager.units_selected.connect(_on_units_selected)
-		else:
-			push_warning("units_selected signal already connected")
+	if Engine.is_editor_hint():
+		return
+	if selection_events != null:
+		selection_events.subscribe(_on_selection_event)
+	if order_events != null:
+		order_events.subscribe(_on_order_event)
 
-	if command_manager:
-		if not command_manager.command_issued.is_connected(_on_command_issued):
-			command_manager.command_issued.connect(_on_command_issued)
-		else:
-			push_warning("command_issued signal already connected")
 
-func _on_units_selected(units: Array) -> void:
-	print_debug("Units selected: ", units)
+func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
+	if selection_events != null:
+		selection_events.unsubscribe(_on_selection_event)
+	if order_events != null:
+		order_events.unsubscribe(_on_order_event)
 
-func _on_command_issued(command: String, target: Variant, context: Dictionary) -> void:
-	print_debug("Command issued: %s targeting: %s with context: %s" % [command, target, context])
+
+func _on_selection_event(event: GameEvent) -> void:
+	if event.name == GameEvents.SELECTION_CHANGED:
+		selected_ids.assign(event.payload["selected"])
+
+
+func _on_order_event(event: GameEvent) -> void:
+	if event.name == GameEvents.ORDER_ISSUED or event.name == GameEvents.ORDER_FAILED:
+		last_order = event
