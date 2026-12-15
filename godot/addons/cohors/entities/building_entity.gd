@@ -5,6 +5,7 @@ class_name BuildingEntity
 @export var production_time: float = 5.0
 
 func _ready() -> void:
+	super()
 	add_to_group("buildings")
 
 # Adds an item to the building's queue; QueueComponent does not run production.

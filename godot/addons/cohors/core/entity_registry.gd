@@ -14,6 +14,10 @@ extends Node
 
 const GROUP := &"cohors_entity_registry"
 
+## Optional channel for E-01: ENTITY_SPAWNED on each new registration, ENTITY_DESPAWNED on each
+## unregistration, with the ID as the subject.
+@export var events: EventChannel
+
 ## Current generation per index; 0 means never issued.
 var _generations: PackedInt64Array = []
 ## Entity per index; null when free (or freed).
@@ -77,6 +81,7 @@ func register(entity: Object) -> int:
 	var id := EntityId.pack(index, _generations[index])
 	_ids_by_instance[entity.get_instance_id()] = id
 	_live += 1
+	_emit(GameEvents.ENTITY_SPAWNED, id)
 	return id
 
 
@@ -91,6 +96,7 @@ func unregister(id: int) -> bool:
 	_live -= 1
 	if _generations[index] < EntityId.MAX_GENERATION:
 		_free.append(index)
+	_emit(GameEvents.ENTITY_DESPAWNED, id)
 	return true
 
 
@@ -148,3 +154,8 @@ func _scene_root() -> Node:
 	while node.get_parent() != null and not node.get_parent() is Window:
 		node = node.get_parent()
 	return node
+
+
+func _emit(event_name: StringName, id: int) -> void:
+	if events != null:
+		events.emit(GameEvent.create(event_name, id))

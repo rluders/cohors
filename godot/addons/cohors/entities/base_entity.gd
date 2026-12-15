@@ -10,6 +10,52 @@ const COMPONENT_NAME_ENDING : String = "Component"
 
 var components : Array[Node] = []
 
+## This entity's EntityId (C-01) while it is in a world with an EntityRegistry; EntityId.INVALID
+## before it is ready, after it leaves the tree, or when the world has no registry.
+var entity_id: int = EntityId.INVALID:
+	set(_value):
+		push_error("BaseEntity.entity_id is assigned by the EntityRegistry")
+	get:
+		return _entity_id
+
+var _entity_id: int = EntityId.INVALID
+## The registry resolved once per tree entry and cached.
+var _registry: EntityRegistry
+
+
+## True while the entity holds a live ID.
+func has_entity_id() -> bool:
+	return EntityId.is_valid(_entity_id)
+
+
+# Registration runs from notifications, which reach every script in the inheritance chain, so a
+# subclass that overrides _ready without calling super() still registers. READY covers the first
+# entry; ENTER_TREE covers re-entry after a reparent; EXIT_TREE always unregisters.
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_READY:
+			_register_identity()
+		NOTIFICATION_ENTER_TREE:
+			if is_node_ready():
+				_register_identity()
+		NOTIFICATION_EXIT_TREE:
+			_unregister_identity()
+
+
+func _register_identity() -> void:
+	if Engine.is_editor_hint() or has_entity_id():
+		return
+	_registry = EntityRegistry.find_for(self)
+	if _registry != null:
+		_entity_id = _registry.register(self)
+
+
+func _unregister_identity() -> void:
+	if _registry != null and has_entity_id():
+		_registry.unregister(_entity_id)
+	_entity_id = EntityId.INVALID
+	_registry = null
+
 func _ready() -> void:
 	print_debug("Calling framework BaseEntity::_ready")
 	add_to_group("entities")

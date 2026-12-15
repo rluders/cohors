@@ -60,5 +60,17 @@ add one `EntityRegistry` node to each world scene. It is not an autoload and not
 
 A freed index is reused with the next generation, so a stale ID never resolves to the new occupant.
 A slot that reaches generation `0xFFFFFFFF` is retired instead of wrapping. A scene with more than
-one registry shows a configuration warning. The 3D sandbox has one; entities register in M1-03.
+one registry shows a configuration warning. Both sandboxes have one.
+
+Set `events` to an `EventChannel` to receive E-01: `ENTITY_SPAWNED` on each new registration and
+`ENTITY_DESPAWNED` on each unregistration, with the ID as `subject`.
+
+## Entities
+
+`BaseEntity` registers itself when it is ready and unregisters when it leaves the tree; no scene
+assigns IDs by hand. Read `entity_id` (read-only) or `has_entity_id()`. After removal, or in a world
+without a registry, the ID is `EntityId.INVALID`. Registration runs from `_notification`, which every
+script in the inheritance chain receives, so a subclass whose `_ready` skips `super()` still
+registers. Re-entering the tree after a reparent registers again with a new ID. The 2D sandbox unit
+(`demo/sandbox/sandbox_unit_2d.gd`) does the same. Tests: `tests/gdscript/test_entity_identity.gd`.
 Tests: `tests/gdscript/test_entity_registry.gd`.

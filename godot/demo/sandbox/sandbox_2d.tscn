@@ -1,12 +1,16 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_2d.gd" id="1_root"]
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_grid_2d.gd" id="2_grid"]
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_unit_2d.gd" id="3_unit"]
+[ext_resource type="Script" uid="uid://dxowqcrji4xd8" path="res://addons/cohors/core/entity_registry.gd" id="5_registry"]
 [ext_resource type="Script" path="res://demo/sandbox/sandbox_camera_2d.gd" id="4_camera"]
 
 [node name="Sandbox2D" type="Node2D"]
 script = ExtResource("1_root")
+
+[node name="EntityRegistry" type="Node" parent="."]
+script = ExtResource("5_registry")
 
 [node name="Ground" type="Node2D" parent="."]
 script = ExtResource("2_grid")

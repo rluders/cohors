@@ -6,6 +6,7 @@ class_name ResourceEntity
 @export var is_collectable: bool = true
 
 func _ready() -> void:
+	super()
 	add_to_group("resources")
 
 func get_remaining_resources() -> int:
