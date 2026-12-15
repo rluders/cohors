@@ -1,0 +1,45 @@
+# Entity identity (C-01)
+
+Every entity has an `EntityId` (ADR-016), whether Node-based or data-oriented: an **index** plus a
+**generation**, packed into 64 bits. This page is the single definition of the layout. The GDScript
+helpers, the C# struct, and the future native core all follow it.
+
+| Field | Bits | Notes |
+|---|---|---|
+| index | 0–31 | unsigned; `0xFFFFFFFF` is the invalid sentinel, so the largest index is `0xFFFFFFFE` |
+| generation | 32–63 | unsigned; `0` is invalid, the first live generation is `1` |
+
+`packed = (generation << 32) | index`. The invalid ID, `EntityId.INVALID` / `EntityId.Invalid`, has
+index `0xFFFFFFFF` and generation `0`; its packed value is `0x00000000FFFFFFFF`.
+
+## GDScript
+
+`addons/cohors/core/entity_id.gd` (`EntityId`): an ID is a plain `int`, with static helpers
+`pack`, `index_of`, `generation_of`, `is_valid`, `next_generation`, `format` (`"index:generation"` or
+`"invalid"`), and `to_hex`.
+
+**Signed caveat.** GDScript ints are signed 64-bit, so any ID with a generation of `0x80000000` or more
+is negative. Read the halves only through `index_of`/`generation_of`, which mask them. Never order IDs
+with `<` or `>`. Equality and hashing are those of `int`, so IDs are safe `Dictionary` keys and set
+members. Do not use `Node.get_instance_id()` or `ObjectID` as identity; they are not stable across
+frames or worlds.
+
+## C#
+
+`addons/cohors/dotnet/Core/EntityId.cs` (`RTSFramework.Core.EntityId`): a `readonly struct` with
+`Index`, `Generation`, `Packed` (`ulong`), `IsValid`, `NextGeneration`, `ToString`, `ToHex`, and value
+equality and hashing. `ToGodot()` and `FromGodot(long)` convert to and from the GDScript `int`; the
+bits are the same. `default(EntityId)` (index 0, generation 0) is invalid.
+
+## Generation wrap
+
+`next_generation(0xFFFFFFFF)` returns `1`, skipping `0`. A wrapped ID must not alias a live entity:
+the registry (C-02, M1-02) never reissues an index while a holder of the same generation could still
+be live.
+
+## Tests
+
+`tests/data/entity_id_vectors.json` holds the shared vectors. Numbers in it are strings, because JSON
+numbers lose precision above 2^53. `tests/gdscript/test_entity_id.gd` and
+`tests/csharp/EntityIdTest.cs` both run them, so the two languages agree on every vector, on the
+sentinel, and on the wrap.

@@ -9,6 +9,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How is the repository laid out? | [STRUCTURE.md](STRUCTURE.md) |
 | Contributors | How does CI work and how do I reproduce it? | [ci.md](ci.md) |
 | Contributors | How do I run and write tests? | [testing.md](testing.md) |
+| Contributors | How is an entity identified (`EntityId`)? | [identity.md](identity.md) |
 | Contributors | How does framework code read positions in 2D and 3D? | [spatial.md](spatial.md) |
 | Contributors | How do I run a benchmark and read its report? | [benchmarks.md](benchmarks.md) |
 | Contributors | Which runtime warnings and signal wiring does the prototype have today? | [runtime-baseline.md](runtime-baseline.md) |

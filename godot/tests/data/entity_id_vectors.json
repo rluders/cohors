@@ -1,0 +1,112 @@
+{
+  "schema": "cohors.entity_id_vectors",
+  "schema_version": 1,
+  "layout": "packed = (generation << 32) | index; index and generation are unsigned 32-bit. Numbers are strings because JSON numbers lose precision above 2^53.",
+  "invalid_packed_hex": "00000000ffffffff",
+  "vectors": [
+    {
+      "note": "first live slot",
+      "index": "0",
+      "generation": "1",
+      "packed_hex": "0000000100000000",
+      "packed_signed": "4294967296",
+      "valid": true,
+      "format": "0:1"
+    },
+    {
+      "note": "index 1",
+      "index": "1",
+      "generation": "1",
+      "packed_hex": "0000000100000001",
+      "packed_signed": "4294967297",
+      "valid": true,
+      "format": "1:1"
+    },
+    {
+      "note": "max index",
+      "index": "4294967294",
+      "generation": "1",
+      "packed_hex": "00000001fffffffe",
+      "packed_signed": "8589934590",
+      "valid": true,
+      "format": "4294967294:1"
+    },
+    {
+      "note": "max generation (packed is negative as a signed int)",
+      "index": "5",
+      "generation": "4294967295",
+      "packed_hex": "ffffffff00000005",
+      "packed_signed": "-4294967291",
+      "valid": true,
+      "format": "5:4294967295"
+    },
+    {
+      "note": "max index and max generation",
+      "index": "4294967294",
+      "generation": "4294967295",
+      "packed_hex": "fffffffffffffffe",
+      "packed_signed": "-2",
+      "valid": true,
+      "format": "4294967294:4294967295"
+    },
+    {
+      "note": "high bits in both halves",
+      "index": "2147483648",
+      "generation": "2147483648",
+      "packed_hex": "8000000080000000",
+      "packed_signed": "-9223372034707292160",
+      "valid": true,
+      "format": "2147483648:2147483648"
+    },
+    {
+      "note": "generation 0 is invalid",
+      "index": "3",
+      "generation": "0",
+      "packed_hex": "0000000000000003",
+      "packed_signed": "3",
+      "valid": false,
+      "format": "invalid"
+    },
+    {
+      "note": "the invalid sentinel",
+      "index": "4294967295",
+      "generation": "0",
+      "packed_hex": "00000000ffffffff",
+      "packed_signed": "4294967295",
+      "valid": false,
+      "format": "invalid"
+    },
+    {
+      "note": "index 0xFFFFFFFF is invalid at any generation",
+      "index": "4294967295",
+      "generation": "7",
+      "packed_hex": "00000007ffffffff",
+      "packed_signed": "34359738367",
+      "valid": false,
+      "format": "invalid"
+    },
+    {
+      "note": "typical",
+      "index": "123456",
+      "generation": "42",
+      "packed_hex": "0000002a0001e240",
+      "packed_signed": "180388749888",
+      "valid": true,
+      "format": "123456:42"
+    }
+  ],
+  "next_generation": [
+    {
+      "from": "1",
+      "to": "2"
+    },
+    {
+      "from": "4294967294",
+      "to": "4294967295"
+    },
+    {
+      "from": "4294967295",
+      "to": "1"
+    }
+  ]
+}
