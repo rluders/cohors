@@ -236,3 +236,7 @@ obj/
 reports/
 TestResults/
 gdunit4_testadapter_v5/
+
+# Native build outputs (M2-08): CMake build tree and the extension installed into the Godot project.
+native/build/
+godot/addons/cohors/native/

@@ -68,8 +68,15 @@ Sources: [Godot 4.8 stable release](https://github.com/godotengine/godot-builds/
 [Godot C# requirements](https://docs.godotengine.org/en/4.8/tutorials/scripting/c_sharp/c_sharp_basics.html).
 
 `project.godot` was upgraded in M0-01 (PR #124, done). The CI image/toolchain is upgraded in M0-03
-after the C# project exists in M0-02. Support one Godot minor version at a time and move deliberately, because
-godot-cpp is tied to the minor version.
+after the C# project exists in M0-02. Support one Godot minor version at a time and move deliberately.
+
+*Amended 2026-12-14 (M2-08):* from v10, godot-cpp is versioned independently of Godot, and one
+release targets any Godot from 4.3 through its `api_version` option. There is no `godot-4.8-stable`
+tag. The native code pins **godot-cpp `10.0.1-stable`** (tarball SHA-256
+`c9add3f7bc69b3f893071a30179553e59b3f150c5c589a925830ee36c2daa239`) built with
+**`api_version` 4.8**, its bundled `extension_api-4-8.json`, and `compatibility_minimum = "4.8"` in
+the `.gdextension`. That targets exactly the pinned engine, so no minor versions are mixed. Moving the
+engine means moving `api_version` and the minimum together, in `native/CMakeLists.txt` and here.
 
 ## ADR-016 — Entity identity (Accepted)
 Every entity, whether Node-based or data-oriented, has an `EntityId` (index plus generation). Selection, commands, vision, and the minimap use IDs and spatial queries, not group scans or `call_group`.

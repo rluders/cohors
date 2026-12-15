@@ -134,3 +134,51 @@ jobs:
             godot/build/windows/
             !godot/build/windows/.gitignore
           if-no-files-found: error
+
+  native:
+    name: Native core and extension
+    runs-on: ubuntu-24.04
+    env:
+      TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
+      NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      COHORS_REQUIRE_NATIVE: '1'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache native build (godot-cpp bindings)
+        uses: actions/cache@v4
+        with:
+          path: native/build
+          key: native-build-${{ runner.os }}-${{ hashFiles('native/**') }}
+          restore-keys: native-build-${{ runner.os }}-
+
+      - name: Build core, Catch2 tests, and extension
+        run: tools/ci/build-native.sh
+
+      - name: Cache toolchain archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TOOLCHAIN_CACHE }}
+          key: toolchain-godot-4.8-stable-mono-templates-4.8-stable-mono-dotnet-10.0.405-${{ hashFiles('tools/ci/setup-toolchain.sh') }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-dotnet-10.0.405-${{ hashFiles('godot/**/*.csproj') }}
+
+      - name: Install pinned toolchain
+        run: tools/ci/setup-toolchain.sh
+
+      - name: Build C# assembly
+        run: dotnet build godot/RTSFramework.csproj --configuration Debug
+
+      - name: Import project headless with the extension
+        run: tools/ci/godot-import.sh godot
+
+      - name: Call the extension from GDScript
+        run: '"$GODOT" --headless --path godot -s res://addons/gdUnit4/bin/GdUnitCmdTool.gd -a res://tests/gdscript/test_native_extension.gd --ignoreHeadlessMode -c'

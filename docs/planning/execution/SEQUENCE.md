@@ -64,8 +64,10 @@ the listed tasks · **External** waiting on something outside the repository (se
   contract now returns native packed paths that start at the (snapped) start point.
 - M2-03: `NavigationWorld` (pure C#): chunked grid with cost, elevation, blocked flag, and per-chunk
   revision; versioned binary format and content hash.
-- **Ready: M2-04** (grid bake), **M2-05** (runtime obstacle updates), **M2-06** (A*/Dijkstra, C#),
-  and **M2-08** (native scaffold).
+- M2-08: native scaffold. `native/rts_core` (C++20, Catch2), the `cohors_native` GDExtension
+  (godot-cpp 10.0.1, `api_version` 4.8; ADR-015 amended), a CI "Native core and extension" job; see
+  `docs/native/README.md`.
+- **Ready: M2-04** (grid bake), **M2-05** (runtime obstacle updates), and **M2-06** (A*/Dijkstra, C#).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -145,7 +147,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 |---|---|---|---|---|
 | 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Done |
 | 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Done |
-| 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Ready |
+| 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Done |
 | 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Done |
 | 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Ready |
 | 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Ready |
@@ -448,9 +450,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02,M2_03 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01,M2_02,M2_03,M2_08 done;
   class M0_5_04 cancelled;
-  class M2_04,M2_05,M2_06,M2_08 ready;
+  class M2_04,M2_05,M2_06 ready;
 ```
 
 ## 5. Blockers, gates, and decisions
@@ -461,7 +463,7 @@ External or decision gates that can stop a task even when its dependencies are m
 |---|---|---|---|
 | No official CI image for Godot 4.8 .NET | M0-03 | Technical | Scripted download of the pinned editor/templates with the ADR-015 checksums |
 | GdUnit4 support for Godot 4.8 and C# | M0-04 | Technical | Verify first; fallback is GdUnit4 for GDScript plus `dotnet test` for pure C# |
-| godot-cpp revision matching Godot 4.8 | M2-08 and every C++ port | Technical | If none exists, stop and amend ADR-015; never mix minor versions |
+| godot-cpp revision matching Godot 4.8 | M2-08 and every C++ port | Technical | Resolved in M2-08: godot-cpp 10.0.1 with `api_version` 4.8 (ADR-015 amended) |
 | Owner approval of budgets and reference hardware | M0.5-03 → everything that reports against budgets | Decision | Owner signs off the values written into `plan/10` |
 | Tick/storage tier | M4-08 | Decision | Owner accepts the measured recommendation |
 | macOS signing and notarization | M7-04 (macOS artifact) | External | Apple developer account; ship Windows/Linux first if missing |
