@@ -163,6 +163,33 @@ public sealed class NavigationWorld
 		}
 	}
 
+	/// <summary>
+	/// Builds a world from row-major cell arrays (index = y * widthCells + x), as a bake does. All
+	/// revisions start at 0, so the same input always serializes and hashes the same.
+	/// </summary>
+	public static NavigationWorld FromCells(int widthCells, int heightCells, float cellSize, int chunkSize, float originX, float originY,
+		ReadOnlySpan<ushort> cost, ReadOnlySpan<float> elevation, ReadOnlySpan<byte> blocked)
+	{
+		var world = new NavigationWorld(widthCells, heightCells, cellSize, chunkSize, originX, originY);
+		var cells = widthCells * heightCells;
+		if (cost.Length != cells || elevation.Length != cells || blocked.Length != cells)
+		{
+			throw new ArgumentException($"cell arrays must hold {cells} entries (cost {cost.Length}, elevation {elevation.Length}, blocked {blocked.Length})");
+		}
+		for (var y = 0; y < heightCells; y++)
+		{
+			for (var x = 0; x < widthCells; x++)
+			{
+				var i = y * widthCells + x;
+				var (chunk, index) = world.Locate(new CellCoord(x, y));
+				chunk.Cost[index] = cost[i];
+				chunk.Elevation[index] = elevation[i];
+				chunk.Blocked[index] = blocked[i] != 0 ? (byte)1 : (byte)0;
+			}
+		}
+		return world;
+	}
+
 	// --- Serialization -------------------------------------------------------------------------
 
 	/// <summary>

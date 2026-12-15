@@ -1,0 +1,101 @@
+#pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
+using System;
+using Godot;
+using RTSFramework.Navigation.Grid;
+
+namespace RTSFramework.Navigation;
+
+/// <summary>
+/// A baked <see cref="NavigationWorld"/> saved as a resource (M2-04). <see cref="Data"/> holds the
+/// versioned binary format (magic CNWG); the world is decoded on first use. GDScript fills it with
+/// <see cref="set_cells"/> (the grid bake) and reads it through the query methods.
+/// </summary>
+[GlobalClass]
+public partial class NavigationGridResource : Resource
+{
+	private byte[] _data = Array.Empty<byte>();
+	private NavigationWorld? _world;
+
+	/// <summary>The serialized grid. Setting it drops the decoded world.</summary>
+	[Export]
+	public byte[] Data
+	{
+		get => _data;
+		set
+		{
+			_data = value ?? Array.Empty<byte>();
+			_world = null;
+		}
+	}
+
+	/// <summary>The decoded grid, or null when there is no data. Throws on malformed data.</summary>
+	public NavigationWorld? World => _world ??= _data.Length == 0 ? null : NavigationWorld.Deserialize(_data);
+
+	/// <summary>
+	/// Replaces the grid from row-major arrays (index = y * width + x). Costs are 1/100 multipliers
+	/// (100 = normal); blocked is 0 or 1. Returns an empty string, or the error.
+	/// </summary>
+	public string set_cells(int width, int height, float cellSize, int chunkSize, Vector2 origin,
+		int[] cost, float[] elevation, byte[] blocked)
+	{
+		try
+		{
+			var costs = new ushort[cost.Length];
+			for (var i = 0; i < cost.Length; i++)
+			{
+				costs[i] = (ushort)Math.Clamp(cost[i], 1, ushort.MaxValue);
+			}
+			var world = NavigationWorld.FromCells(width, height, cellSize, chunkSize, origin.X, origin.Y, costs, elevation, blocked);
+			_data = world.Serialize();
+			_world = world;
+			EmitChanged();
+			return string.Empty;
+		}
+		catch (ArgumentException error)
+		{
+			return error.Message;
+		}
+	}
+
+	public bool has_grid() => _data.Length > 0;
+
+	public int width_cells() => World?.WidthCells ?? 0;
+
+	public int height_cells() => World?.HeightCells ?? 0;
+
+	public float cell_size() => World?.CellSize ?? 0f;
+
+	public Vector2 origin() => World is { } w ? new Vector2(w.OriginX, w.OriginY) : Vector2.Zero;
+
+	/// <summary>True for blocked cells and for every cell outside the grid.</summary>
+	public bool is_blocked(int x, int y) => World?.GetCell(new CellCoord(x, y)).Blocked ?? true;
+
+	public int cost_at(int x, int y) => World?.GetCell(new CellCoord(x, y)).Cost ?? GridCell.OutOfBounds.Cost;
+
+	/// <summary>The cell containing a point on the grid plane (x, y in 2D; x, z in 3D).</summary>
+	public Vector2I world_to_cell(Vector2 point) =>
+		World is { } w ? new Vector2I(w.WorldToCell(point.X, point.Y).X, w.WorldToCell(point.X, point.Y).Y) : new Vector2I(-1, -1);
+
+	public int blocked_count()
+	{
+		if (World is not { } w)
+		{
+			return 0;
+		}
+		var count = 0;
+		for (var y = 0; y < w.HeightCells; y++)
+		{
+			for (var x = 0; x < w.WidthCells; x++)
+			{
+				if (w.GetCell(new CellCoord(x, y)).Blocked)
+				{
+					count++;
+				}
+			}
+		}
+		return count;
+	}
+
+	/// <summary>NavigationWorld.ContentHash as 16 hex digits; empty without a grid.</summary>
+	public string content_hash() => World is { } w ? w.ContentHash().ToString("x16") : string.Empty;
+}

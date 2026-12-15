@@ -150,4 +150,24 @@ public class NavigationWorldTest
 		AssertThrown(() => NavigationWorld.Deserialize(bytes[..^3])).IsInstanceOf<NavigationWorldFormatException>();
 		AssertThrown(() => NavigationWorld.Deserialize(bytes[..10])).IsInstanceOf<NavigationWorldFormatException>();
 	}
+
+	[TestCase]
+	public void FromCellsLoadsRowMajorArraysWithZeroRevisions()
+	{
+		const int width = 10, height = 3;
+		var cost = Enumerable.Repeat(GridCell.NormalCost, width * height).ToArray();
+		var elevation = new float[width * height];
+		var blocked = new byte[width * height];
+		cost[2 * width + 9] = 400;
+		blocked[1 * width + 8] = 1;
+		var world = NavigationWorld.FromCells(width, height, 1f, 4, 0f, 0f, cost, elevation, blocked);
+		AssertThat(world.GetCell(new CellCoord(9, 2)).Cost).IsEqual((ushort)400);
+		AssertThat(world.IsWalkable(new CellCoord(8, 1))).IsFalse();
+		AssertThat(world.Revision).IsEqual(0UL);
+		AssertThat(world.ChunkRevision(new ChunkCoord(2, 0))).IsEqual(0u);
+		var again = NavigationWorld.FromCells(width, height, 1f, 4, 0f, 0f, cost, elevation, blocked);
+		AssertThat(again.ContentHash()).IsEqual(world.ContentHash());
+		AssertThrown(() => NavigationWorld.FromCells(width, height, 1f, 4, 0f, 0f, cost[..5], elevation, blocked))
+			.IsInstanceOf<ArgumentException>();
+	}
 }

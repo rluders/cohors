@@ -106,3 +106,54 @@ types, so the native port can share the model.
   equally.
 
 Tests: `tests/csharp/NavigationWorldTest.cs`.
+
+## Grid bake (M2-04)
+
+`NavigationGridBaker` (`addons/cohors/features/navigation/editor/navigation_grid_baker.gd`) is a
+`@tool` node that turns a level into a `NavigationGridResource` (C#, `[GlobalClass]`). The resource
+holds the `NavigationWorld` binary format and answers `is_blocked`, `cost_at`, `world_to_cell`,
+`blocked_count` and `content_hash` from GDScript; C# reads it through `World`.
+
+**Workflow:** add the node to the level scene and set `source_root` (a `Node2D` or `Node3D`: that
+picks the 2D or 3D bake) and `output_path`. Then press **Bake navigation grid** in the inspector, or
+call `bake()`. The bake is always an explicit action and only reads the scene. It returns, and prints,
+a summary: dimensions, cells, blocked/walkable counts, islands removed, memory estimate, bake time,
+hash, and warnings.
+
+**Settings:**
+- `cell_size`, `chunk_size`, `agent_radius`, `agent_height`; a `profile` (`NavigationProfile`)
+  overrides all four.
+- `collision_mask`: the layers of the parent body that count as obstacles.
+- 3D only: `ground_level` and `max_step`.
+- `map_bounds`: empty means the extent of all collision and navigation geometry.
+- `block_border`, `block_islands`, `max_cells`.
+
+**Rules:**
+- **Grid plane:** (x, y) in 2D, (x, z) in 3D. Elevation is left at 0; the height work comes later.
+- **3D obstacles:** a shape is an obstacle when its vertical extent overlaps
+  (`ground_level + max_step`, `ground_level + agent_height`). A floor at ground level is not an
+  obstacle, but it still sets the bounds.
+- **Blocked cells:** a cell is blocked when its centre lies within `agent_radius` of an obstacle's
+  footprint (its projected convex hull, polygon, circle, or segment).
+- **Navigation geometry:** when any `NavigationRegion2D/3D` is present, only cells whose centre lies
+  on one of its polygons are walkable. Their cost is `round(travel_cost * 100)`.
+- **Border and islands:** `block_border` walls off the outer ring of cells. `block_islands` keeps
+  only the largest 4-connected walkable area (the first in row-major order on a tie).
+- **Size limit:** a grid over `max_cells` is refused, and the error gives the memory estimate
+  (7 bytes per cell).
+- **Determinism:** baking the same scene twice gives the same hash. A bake writes no revisions.
+
+**Supported geometry:**
+
+| 3D | 2D |
+|---|---|
+| `BoxShape3D`, `SphereShape3D`, `CylinderShape3D`, `CapsuleShape3D` (as a cylinder) | `RectangleShape2D`, `CircleShape2D`, `CapsuleShape2D` |
+| `ConvexPolygonShape3D`, `ConcavePolygonShape3D` (per triangle) | `ConvexPolygonShape2D`, `ConcavePolygonShape2D` and `SegmentShape2D` (as segments) |
+| `CollisionPolygon3D` (convex parts, extruded by depth) | `CollisionPolygon2D` (solids as a polygon, segments as segments) |
+| `NavigationRegion3D` polygons | `NavigationRegion2D` polygons |
+
+Anything else (for example `HeightMapShape3D`, `WorldBoundaryShape*`, `SeparationRayShape*`) is skipped
+with a warning in the summary and the output, never left as a silent hole. Rendered meshes are never
+read.
+
+Tests: `tests/gdscript/test_navigation_grid_bake.gd` over `tests/fixtures/navigation/grid_bake_level_{2d,3d}.tscn`.
