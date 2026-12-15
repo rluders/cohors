@@ -39,8 +39,9 @@ func _physics_process(delta: float) -> void:
 func _collide() -> void:
 	# Apply damage to the target if it's a unit
 	if target.get_target_unit() != null:
-		if target.get_target_unit().has_component("damageable_comonent") :
-			target.get_target_unit().get_component("damageable_component").apply_damage(collision_damage) # Replace with actual damage value
+		var damageable := target.get_target_unit().get_component(DamageableComponent) as DamageableComponent
+		if damageable != null:
+			damageable.apply_damage(collision_damage)
 	collided.emit(target)
 	self.queue_free()
 

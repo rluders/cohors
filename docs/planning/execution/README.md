@@ -122,7 +122,7 @@ Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-pro
 | C-19 | `IAbility` and `ISquad` | M6 |
 | C-20 | `IBenchmarkScenario` and `BenchmarkReport` (JSON) | M0 (workloads in M0.5); declared in M0-05, see `docs/benchmarks.md` |
 | C-21 | `IEditorModule` and plugin registration | M7 |
-| C-22 | `IComponent` and typed capability access | M1 |
+| C-22 | `IComponent` and typed capability access ([docs/components.md](../../components.md)) | M1 |
 
 ## 7. Event catalog
 

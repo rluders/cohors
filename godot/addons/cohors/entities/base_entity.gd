@@ -1,8 +1,6 @@
 extends Node3D
 class_name BaseEntity
 
-const COMPONENT_NAME_ENDING : String = "Component"
-
 @export var team: int = 0
 @export var is_active: bool = true
 
@@ -66,14 +64,23 @@ func _ready() -> void:
 		$Components.connect("child_entered_tree", _on_new_component_added)
 		$Components.connect("child_exiting_tree", _on_new_component_removed)
 
-func get_component(component_class: String) -> Node:
-	for component in components:
-		if component.name == component_class + COMPONENT_NAME_ENDING:
-			return component
+## The first component under `Components` that is an instance of `type`, in scene order, or null.
+## `type` is a component class (e.g. SelectableComponent) and also matches its subclasses, so
+## MeleeAttackComponent satisfies AttackComponent. Node names are never used (C-22).
+func get_component(type: Script) -> Node:
+	if type == null:
+		return null
+	var container := get_node_or_null(^"Components")
+	if container == null:
+		return null
+	for child in container.get_children():
+		if is_instance_of(child, type):
+			return child
 	return null
 
-func has_component(component_class: String) -> bool:
-	return true if get_component(component_class) else false
+## True exactly when get_component(type) finds a component.
+func has_component(type: Script) -> bool:
+	return get_component(type) != null
 
 func is_revealing() -> bool:
 	return true;

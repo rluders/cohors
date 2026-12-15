@@ -61,11 +61,11 @@ func _apply_selection() -> void:
 	
 	for unit in old_selected_units:
 		unit.remove_from_group(team_group_name)
-		unit.get_component("Selectable").deselect()
+		unit.get_component(SelectableComponent).deselect()
 	
 	for unit in selected_units:
 		unit.add_to_group(team_group_name)
-		unit.get_component("Selectable").select()
+		unit.get_component(SelectableComponent).select()
 
 func _update_selection_box(current_pos: Vector2) -> void:
 	if is_dragging:
@@ -81,7 +81,7 @@ func _update_selected_group() -> void:
 
 	for unit in selected_units:
 		# It will only select units that has the selectable component
-		if unit.has_component("Selectable"):
+		if unit.has_component(SelectableComponent):
 			unit.add_to_group(group_name)
 
 func _get_mouse_position() -> Vector2:
