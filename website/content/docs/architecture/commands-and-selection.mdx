@@ -1,9 +1,11 @@
 ---
 title: Commands and selection
-description: How a click becomes a selection of IDs, then a validated command in an ordered queue, then execution.
+description: How a click becomes a selection of IDs, then a command in an ordered queue, then a validated dispatch by EntityId.
 ---
 
-<Status state="planned" milestone="M0-10, M1-08, M1-09, M4-06" />
+<Status state="done" milestone="M0-10, M1-08, M1-09" /> Picking, ID-based selection, and the command
+pipeline are implemented in GDScript. <Status state="planned" milestone="M4-06" /> Selection and
+commands move onto snapshots and the spatial index with the simulation.
 
 Every change to the game state goes through a **serialisable command**. Input, AI, replays, and tests
 all produce the same `Command` values, and nothing reaches a unit any other way. This is also what keeps
@@ -13,12 +15,12 @@ multiplayer possible later without building it now (ADR-020).
 
 <Flow
   steps={[
-    { label: 'Input seam', note: '2D/3D raycast and picking', tone: 'gdscript', planned: true },
-    { label: 'Selection', note: 'ordered set of EntityId', tone: 'gdscript', planned: true },
-    { label: 'Command', note: 'type, team, recipients, target', tone: 'csharp', planned: true },
-    { label: 'Validator', note: 'pure, read-only', tone: 'csharp', planned: true },
-    { label: 'CommandQueue', note: 'per team, ordered', tone: 'csharp', planned: true },
-    { label: 'Dispatch / tick', note: 'recipients by ID', tone: 'csharp', planned: true },
+    { label: 'Picking seam', note: '2D/3D, on input only', tone: 'gdscript' },
+    { label: 'SelectionManager', note: 'ordered set of EntityId', tone: 'gdscript' },
+    { label: 'Command', note: 'type, team, recipients, target', tone: 'gdscript' },
+    { label: 'CommandQueue', note: 'per team, ordered', tone: 'gdscript' },
+    { label: 'CommandValidator', note: 'pure, read-only', tone: 'gdscript' },
+    { label: 'Dispatch', note: 'recipients by ID', tone: 'gdscript' },
   ]}
 />
 
@@ -26,82 +28,144 @@ multiplayer possible later without building it now (ADR-020).
 sequenceDiagram
   autonumber
   actor P as Player
-  participant I as Input seam
+  participant I as Picking seam
   participant S as SelectionManager
   participant ch as selection channel
   participant M as CommandManager
-  participant V as ICommandValidator
   participant Q as CommandQueue
+  participant V as CommandValidator
   participant o as orders channel
   P->>I: drag box
   I->>S: entities in box (via registry)
   S->>S: diff old/new set
-  S-->>ch: SelectionChanged (only on change)
+  S-->>ch: EntityDeselected / EntitySelected / SelectionChanged (only on change)
+  ch-->>M: SelectionChanged → current recipients
   P->>I: right-click ground
-  I->>M: target position
-  M->>M: build Command{Move, team, ids, target}
-  M->>V: validate(command, read-only world)
+  I->>M: hit (issue_at)
+  M->>M: build Command{MOVE, team, ids, position}
+  M->>Q: enqueue (full → OrderFailed: queue_full)
+  Q->>V: drain_valid(validator, read-only view)
   alt accepted
-    V-->>M: ok
-    M->>Q: enqueue
+    V-->>M: ""
     M-->>o: OrderIssued
+    M->>M: _on_command_issued on each live, owned recipient
   else rejected
     V-->>M: reason
     M-->>o: OrderFailed(reason)
   end
-  Q->>Q: drain valid in order → resolve IDs → execute
 ```
 
 ## Selection
 
-- The selection is an **insertion-ordered set of `EntityId`**, not a node array. Order matters for
-  command targeting.
-- Clicks and boxes resolve through the input seam and the registry — not a scan of the `units` group.
-- Team filtering uses entity data, not group membership.
-- Events fire **once per actual change**: `EntitySelected`, `EntityDeselected`, `SelectionChanged`.
-- Stale IDs (a unit died while selected) are dropped safely.
-- From M4, selection queries the simulation's spatial index and snapshots, so a box over 5,000 units
-  stays cheap.
+`SelectionManager` keeps the selection as an **insertion-ordered set of `EntityId`**, never a node list.
+Order matters for command targeting.
+
+| API | Does |
+|---|---|
+| `get_selected_ids()`, `is_selected(id)` | read the selection |
+| `select_at(screen_position)` | click: picks through the picking seam, resolves the collider to its entity via the registry |
+| `select_in_rect(rect)` | box: selects the registry's live entities whose screen position is inside |
+| `select_ids(ids)`, `clear_selection()` | set it from code |
+
+- **Filtering:** an ID is kept only when it resolves to a live entity whose own `team` equals the
+  manager's `team` and which has a `SelectableComponent`. Stale or unknown IDs are dropped.
+- **Despawn:** when a selected entity leaves the tree, its ID is removed at once, with events.
+- **Events (E-02)**, on each actual change and only then, to the `selection_events` channel:
+  `entity_deselected` per removed ID, `entity_selected` per added ID, then one `selection_changed` with
+  `payload.selected` holding the full ordered list. The `selection_changed(ids)` signal carries the
+  same news.
+
+A HUD listens without a reference to the manager:
+
+```gdscript
+@export var selection_events: EventChannel
+
+func _ready() -> void:
+    selection_events.subscribe(func(event: GameEvent) -> void:
+        if event.name == GameEvents.SELECTION_CHANGED:
+            show_portraits(event.payload["selected"]))
+```
+
+From M4, selection queries the simulation's spatial index and snapshots, so a box over 5,000 units
+stays cheap.
 
 ## Command (C-06)
 
+`Command` is a Resource:
+
 | Field | Meaning |
 |---|---|
-| type | `Move`, `Attack`, `Gather`, `Build`, `Patrol`, `Hold`, `Follow`… — only the types demos use are built first |
-| team | issuing team |
-| recipients | captured `EntityId` list; a command with no recipients is invalid |
-| target | an `EntityId` or a world position |
-| payload | command-specific data |
-| issuer | metadata (player, AI, replay) |
+| `type` | `Command.MOVE`, `Command.ATTACK`, or `Command.FOLLOW`; more types arrive with the demos that use them |
+| `team` | issuing team |
+| `recipients` | `EntityId` list in selection order, captured when the command is built |
+| `target_id` | target entity (ATTACK, FOLLOW), or `EntityId.INVALID` |
+| `target_position` | world point (MOVE): `Vector3` in 3D, `Vector2` in 2D |
+| `payload`, `issuer` | command data and who issued it (player, AI, replay) |
+| `sequence` | enqueue order, stamped by the queue |
 
-A selection-wide order captures the IDs **at issue time**: if the selection changes before dispatch,
+```gdscript
+var order := Command.create(Command.MOVE, team, selection.get_selected_ids(), EntityId.INVALID, point)
+```
+
+A selection-wide order captures the IDs **at build time**: if the selection changes before dispatch,
 the order still reaches the units it was given to.
 
-### Built-in validation
+## CommandQueue
 
-The validator is **pure**: it reads a view of the world and never mutates it.
+One queue per team. `enqueue`, `peek`, `size`, `is_empty`, `clear`, and
+`drain_valid(validator, view, on_rejected)`. Commands leave in enqueue order. A full queue
+(`capacity`, default 64) refuses the command, and the manager reports `order_failed` with reason
+`queue_full` — nothing is dropped silently.
 
-<Steps>
-  <Step>**Ownership** — the issuing team owns every recipient.</Step>
-  <Step>**Liveness** — every recipient and the target entity exist and are alive.</Step>
-  <Step>**Target kind** — the target is valid for the command (you cannot `Gather` from an enemy tank).</Step>
-  <Step>**Bounds** — a target position is inside the map.</Step>
-</Steps>
+## CommandValidator
 
-Games add their own rules by implementing `ICommandValidator`. A rejected command produces
-`OrderFailed` with a reason, never a silent no-op. A full queue is reported, not dropped.
+`validate(command, view)` returns `""` or a reason code. It reads the world only through an
+`EntityRegistryView` (`EntityRegistry.view()`): lookups (`contains`, `resolve`, `id_of`, `live_ids`)
+with no `register` or `unregister`.
+
+| Reason | When |
+|---|---|
+| `unknown_type` | the type is not one of the built-in types; also a click on nothing |
+| `no_recipients` | the order has no recipients |
+| `recipient_missing` | a recipient is dead or stale |
+| `recipient_not_owned` | a recipient belongs to another team |
+| `target_missing` | the ATTACK/FOLLOW target is dead or stale |
+| `invalid_target_kind` | MOVE without a position; ATTACK on a friend; FOLLOW on an enemy |
+| `out_of_bounds` | the MOVE point is outside `map_bounds` (ground plane; empty means unbounded) |
+
+Games add their own rules by subclassing it and calling `super.validate()` first. A rejected command
+produces `order_failed` with the reason, never a silent no-op.
+
+## CommandManager
+
+- **Picking on input only:** it picks once when the `command` action is pressed (`issue_at`); it never
+  raycasts while the mouse is still.
+- **Building:** a ground hit gives MOVE, another team's entity gives ATTACK, an own entity gives
+  FOLLOW. Recipients are the current selection, learned from `selection_changed` on
+  `selection_events`.
+- **Dispatch**, each frame while the queue is not empty: accepted commands emit `order_issued` on
+  `order_events` (payload: `command`, `recipients`, `sequence`); each recorded recipient that is still
+  alive and owned receives `_on_command_issued(type, target, context)`. Rejected commands emit
+  `order_failed` with `payload.reason` and are never dispatched.
+- **Clearing:** the queue clears when the selection becomes empty or the team changes.
+- Exports: `team`, `picking_profile`, `selection_events`, `order_events`, `map_bounds`,
+  `queue_capacity`.
+
+The 3D sandbox wires both managers to `demo/common/events/selection_events.tres` and
+`order_events.tres`.
 
 ## Where commands execute
 
-| Phase | Executor |
-|---|---|
-| M1-09 | GDScript `CommandManager` dispatches to Node entities by ID |
-| M4-01 | `SimulationWorld.submit_commands()` consumes the queue at the start of each tick |
-| M4-06 | Selection and commands run against snapshots and the spatial index |
+| Phase | Executor | Status |
+|---|---|---|
+| M1-09 | GDScript `CommandManager` dispatches to Node entities by ID | <Status state="done" /> |
+| M4-01 | `SimulationWorld.submit_commands()` consumes the queue at the start of each tick | <Status state="planned" /> |
+| M4-06 | Selection and commands run against snapshots and the spatial index | <Status state="planned" /> |
 
 The contract is shaped for the C# executor from the start, so the move is internal.
 
-## What this replaces
+## What this replaced
 
-The prototype raycasts every frame and dispatches through `call_group("team_N_selected", …)`. Both
-are deleted by M1-09, with no compatibility path (ADR-027). See [Prototype status](../prototype-status).
+The prototype raycast every frame, scanned the `units` group for selection, and dispatched through
+`call_group("team_N_selected", …)`. M1-08 and M1-09 deleted all three, with no compatibility path
+(ADR-027).

@@ -103,7 +103,7 @@ sequenceDiagram
   participant V as Apresentação (Nodes / MultiMesh)
   P->>C: clique "mover para cá"
   C->>Q: envia Command{Move, time, ids[], alvo}
-  Note over Q: ICommandValidator aceita ou rejeita
+  Note over Q: CommandValidator aceita ou rejeita
   loop a cada tick fixo (1/30 s)
     S->>Q: consome comandos aceitos
     S->>K: lote: caminhos, campos de fluxo, vizinhos, steering

@@ -102,7 +102,7 @@ sequenceDiagram
   participant V as Presentation (Nodes / MultiMesh)
   P->>C: click "move here"
   C->>Q: submit Command{Move, team, ids[], target}
-  Note over Q: ICommandValidator accepts or rejects
+  Note over Q: CommandValidator accepts or rejects
   loop every fixed tick (1/30 s)
     S->>Q: drain accepted commands
     S->>K: batch: paths, flow fields, neighbours, steering

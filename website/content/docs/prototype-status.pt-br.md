@@ -13,8 +13,8 @@ O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, n
 | Autoload `Signals` | `core/signals.gd` | vazio | M1-11 |
 | `RTSController` | `core/rts_controller.gd`, `demo/common/scripts/rts_controller.gd` | conecta `units_selected`/`command_issued`, que nunca são emitidos; a subclasse da demo não chama `super._ready()` | M1-11 |
 | Entidades | `entities/*.gd` | identidade (M1-03) e busca tipada de componentes (M1-06) já substituídas; o comportamento ainda é protótipo | M3, M6 |
-| Seleção | `features/selection/` | varre o grupo `units` e projeta cada unidade | M1-08, M4-06 |
-| Comandos | `features/command/` | raycast a cada quadro; envio por grupos `team_N_selected` | M1-09 |
+| Seleção | `features/selection/` | substituída pela seleção por ID (M1-08); consultas espaciais ainda por entidade | M4-06 |
+| Comandos | `features/command/` | substituídos pela fila de comandos e pelo validador (M1-09); execução ainda por Node | M4-01, M4-06 |
 | Movimento | `entities/unit_entity.gd`, `MoveState` da demo | um `NavigationAgent3D` por unidade; dois donos do movimento; unidades duplicadas podem não se mover ([#48](https://github.com/rluders/cohors/issues/48)) | M3-02, M3-08 |
 | Combate | `features/combat/` | verificação de alcance inválida, erro de digitação `damageable_comonent` faz projéteis não causarem dano, destruição pode ser emitida duas vezes | M6-01, M6-02, M6-03 |
 | Recursos | `features/resource/` | — | M6-04 |
