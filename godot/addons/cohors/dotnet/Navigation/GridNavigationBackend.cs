@@ -18,6 +18,7 @@ namespace RTSFramework.Navigation;
 public partial class GridNavigationBackend : NavigationBackend
 {
 	private readonly GridPathfinder _pathfinder = new();
+	private FlowFieldCache? _flowCache;
 
 	/// <summary>The live grid; takes precedence over <see cref="Grid"/>.</summary>
 	[Export]
@@ -33,6 +34,15 @@ public partial class GridNavigationBackend : NavigationBackend
 	/// <summary>Expanded cells after which a query gives up (status BudgetExceeded).</summary>
 	[Export]
 	public int MaxExpansions { get; set; } = 100_000;
+
+	/// <summary>Flow-field cache limits (M2-07); changing them takes effect when the cache is next created.</summary>
+	[Export]
+	public int FlowCacheMaxEntries { get; set; } = FlowFieldCache.DefaultMaxEntries;
+
+	[Export]
+	public long FlowCacheMaxBytes { get; set; } = FlowFieldCache.DefaultMaxBytes;
+
+	public FlowFieldCache FlowCache => _flowCache ??= new FlowFieldCache(FlowCacheMaxEntries, FlowCacheMaxBytes);
 
 	/// <summary>The result of the last query, for diagnostics; null before the first.</summary>
 	public GridPathResult? LastResult { get; private set; }
@@ -59,6 +69,104 @@ public partial class GridNavigationBackend : NavigationBackend
 			["cells"] = result.Cells.Length,
 		};
 	}
+
+	/// <summary>
+	/// The flow direction at <paramref name="position"/> towards <paramref name="goal"/>: a unit vector
+	/// on the grid plane (Vector2, or Vector3 with y = 0 in 3D), or zero in the goal cell, in a cell that
+	/// cannot reach the goal, or without a grid. Uses the cached field for the goal.
+	/// </summary>
+	public Variant get_flow_direction(Variant goal, Variant position)
+	{
+		var field = Field(goal);
+		var dimension = get_dimension();
+		if (dimension == 2)
+		{
+			return field != null && position.VariantType == Variant.Type.Vector2 ? Direction2D(field, position.AsVector2()) : Vector2.Zero;
+		}
+		return field != null && position.VariantType == Variant.Type.Vector3 ? Direction3D(field, position.AsVector3()) : Vector3.Zero;
+	}
+
+	/// <summary>
+	/// Batch form for many entities sharing a goal: one field lookup, one direction per position, in
+	/// order. Takes and returns PackedVector2Array in 2D and PackedVector3Array in 3D.
+	/// </summary>
+	public Variant get_flow_directions(Variant goal, Variant positions)
+	{
+		var field = Field(goal);
+		if (get_dimension() == 2)
+		{
+			var points = positions.VariantType == Variant.Type.PackedVector2Array ? positions.AsVector2Array() : Array.Empty<Vector2>();
+			var result = new Vector2[points.Length];
+			for (var i = 0; field != null && i < points.Length; i++)
+			{
+				result[i] = Direction2D(field, points[i]);
+			}
+			return result;
+		}
+		var points3 = positions.VariantType == Variant.Type.PackedVector3Array ? positions.AsVector3Array() : Array.Empty<Vector3>();
+		var result3 = new Vector3[points3.Length];
+		for (var i = 0; field != null && i < points3.Length; i++)
+		{
+			result3[i] = Direction3D(field, points3[i]);
+		}
+		return result3;
+	}
+
+	/// <summary>{"entries", "bytes", "max_entries", "max_bytes", "hits", "misses", "invalidations", "evictions"}.</summary>
+	public Godot.Collections.Dictionary get_flow_cache_stats()
+	{
+		var cache = FlowCache;
+		return new Godot.Collections.Dictionary
+		{
+			["entries"] = cache.Count,
+			["bytes"] = cache.Bytes,
+			["max_entries"] = cache.MaxEntries,
+			["max_bytes"] = cache.MaxBytes,
+			["hits"] = cache.Hits,
+			["misses"] = cache.Misses,
+			["invalidations"] = cache.Invalidations,
+			["evictions"] = cache.Evictions,
+		};
+	}
+
+	/// <summary>Drops every cached flow field (keeps the statistics).</summary>
+	public void clear_flow_cache() => _flowCache?.Clear();
+
+	private FlowField? Field(Variant goal)
+	{
+		if (World is not { } world || !IsPrepared)
+		{
+			return null;
+		}
+		Vector2 plane;
+		if (goal.VariantType == Variant.Type.Vector2)
+		{
+			plane = goal.AsVector2();
+		}
+		else if (goal.VariantType == Variant.Type.Vector3)
+		{
+			plane = new Vector2(goal.AsVector3().X, goal.AsVector3().Z);
+		}
+		else
+		{
+			return null;
+		}
+		return FlowCache.Get(world, world.WorldToCell(plane.X, plane.Y), Policy);
+	}
+
+	private Vector2 Direction2D(FlowField field, Vector2 position)
+	{
+		var (dx, dy) = field.DirectionAt(World!.WorldToCell(position.X, position.Y));
+		return new Vector2(dx, dy).Normalized();
+	}
+
+	private Vector3 Direction3D(FlowField field, Vector3 position)
+	{
+		var (dx, dz) = field.DirectionAt(World!.WorldToCell(position.X, position.Z));
+		return new Vector3(dx, 0, dz).Normalized();
+	}
+
+	private DiagonalPolicy Policy => Profile != null ? (DiagonalPolicy)(int)Profile.Get("diagonal_policy") : DiagonalPolicy.NoCornerCutting;
 
 	protected override Vector2[] FindPath2D(Vector2 from, Vector2 to)
 	{
@@ -101,8 +209,7 @@ public partial class GridNavigationBackend : NavigationBackend
 			LastResult = null;
 			return null;
 		}
-		var policy = Profile != null ? (DiagonalPolicy)(int)Profile.Get("diagonal_policy") : DiagonalPolicy.NoCornerCutting;
-		LastResult = _pathfinder.Find(world, world.WorldToCell(from.X, from.Y), world.WorldToCell(to.X, to.Y), Algorithm, policy, MaxExpansions);
+		LastResult = _pathfinder.Find(world, world.WorldToCell(from.X, from.Y), world.WorldToCell(to.X, to.Y), Algorithm, Policy, MaxExpansions);
 		return LastResult.Found ? LastResult.Cells : null;
 	}
 }

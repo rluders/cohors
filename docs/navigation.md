@@ -241,3 +241,50 @@ This is the interim tier; the C++ port is M2-09.
 
 Tests: `tests/csharp/GridPathfinderTest.cs`, `tests/gdscript/test_grid_navigation_backend.gd` (including
 validity against `NavmeshBackend3D` on the same map), and `tests/gdscript/test_grid_pathfinding_scenario.gd`.
+
+## Flow fields (M2-07, C# interim)
+
+Units sharing a destination share **one** field per goal; nothing is built per entity.
+
+**`GridNavigationBackend` API:**
+- `get_flow_direction(goal, position)` returns a unit vector on the grid plane (`Vector2`, or
+  `Vector3` with y = 0). It is zero in the goal cell, in a cell that cannot reach the goal (including
+  blocked cells), and without a grid.
+- `get_flow_directions(goal, positions)` is the batch form. It takes a `PackedVector2Array` or
+  `PackedVector3Array`, does one field lookup, and returns the directions in order, identical to the
+  single calls.
+- `get_flow_cache_stats()` returns `entries`, `bytes`, the two limits, `hits`, `misses`,
+  `invalidations`, and `evictions`. `clear_flow_cache()` drops every field.
+
+**`FlowField`** (pure C#) is a reverse Dijkstra from the goal cell, with the same integer costs and
+diagonal rules as `GridPathfinder`:
+- A cell's cost-to-goal equals the A* path cost from it.
+- Its direction points to the first cell of that path. Ties keep the first neighbour in the fixed
+  order, so builds are deterministic.
+- `Dependencies` lists **every chunk the build read**, with its revision: the reachable region plus
+  the blocked cells bordering it, not just the goal chunk.
+
+**`FlowFieldCache`:**
+- **Key:** goal cell plus diagonal policy.
+- **Validity:** an entry is used only while every dependency chunk keeps its revision. A runtime
+  obstacle in a contributing chunk invalidates it; a change in a chunk the field never read does not.
+- **Memory limit:** LRU eviction. **At most 32 fields and 16 MiB** by default
+  (`FlowCacheMaxEntries`, `FlowCacheMaxBytes` on the backend). A field costs 9 bytes per grid cell
+  (8-byte cost, 1-byte direction) plus 12 per dependency, so a 256×256 field is about 576 KiB. A
+  field larger than the whole budget is returned but not cached.
+- One cache serves one grid; it is main-thread only.
+
+**Crossover:** scenario `flow_field_vs_astar` (local only). It compares one cold field build plus a
+batched sample against N individual A* queries. Reference machine (Ryzen 9 5900X), 128×128 grid,
+seed 1, p50 ms per group:
+
+| N | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|---|
+| A* | 3.0 | 6.7 | 14.0 | 30.5 | 58.8 | 119.9 | 244.7 |
+| Flow field | 31.4 | 31.4 | 31.5 | 31.4 | 31.5 | 31.4 | 31.4 |
+
+The flow field breaks even at about **8 units** and wins from there. A cache hit removes the build
+cost entirely. The field covers the whole reachable region (a full 128×128 build here); the C++ port
+is M2-10.
+
+Tests: `tests/csharp/FlowFieldTest.cs`, `tests/gdscript/test_grid_flow_field.gd`.
