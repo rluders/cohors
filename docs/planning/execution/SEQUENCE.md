@@ -30,8 +30,10 @@ the listed tasks · **External** waiting on something outside the repository (se
     manifest in every report.
   - M0.5-02: baseline report `docs/performance/baseline/` (2D and 3D, 100–2,000 units, 3 runs each);
     navigation and physics dominate; 3D hits the physics catch-up spiral at 2,000 units.
-- **Ready: M0.5-03** (freeze budgets and record the reference hardware; needs owner approval of the
-  values), then M0.5-04.
+  - M0.5-03: budgets approved unchanged and frozen with per-system shares and memory allowances;
+    reference hardware recorded (`docs/performance/reference-hardware.md`); baseline misses at 1k/2k tick
+    and 2k frame attributed to M2/M3/M4.
+- **Ready: M0.5-04** (non-blocking performance gate in CI), the last M0.5 task.
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -87,8 +89,8 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 |---|---|---|---|---|
 | 1 | **M0.5-01** Add the reference workload scenes for 2D and 3D | #62 | M0-05, M0-11 | Done |
 | 2 | **M0.5-02** Capture baseline frame, tick, system, memory, and GC metrics | #63 | M0.5-01 | Done |
-| 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Ready |
-| 4 | **M0.5-04** Add a non-blocking performance gate to CI | #65 | M0.5-03 | Blocked |
+| 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Done |
+| 4 | **M0.5-04** Add a non-blocking performance gate to CI | #65 | M0.5-03 | Ready |
 
 ### M1
 
@@ -413,8 +415,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02 done;
-  class M0_5_03 ready;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03 done;
+  class M0_5_04 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

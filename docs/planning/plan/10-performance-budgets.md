@@ -1,6 +1,6 @@
 # 10 — Performance Budgets and Metrics
 
-Acceptable performance is defined here, not inferred. The values are provisional until M0.5 records the baseline on the reference hardware; after that, changes require owner approval. ADR-026 governs promotion and demotion between language tiers.
+Acceptable performance is defined here, not inferred. The budgets below were approved in M0.5-03 (2026-12-14) against the [M0.5 baseline](../../performance/baseline/README.md) on the [reference hardware](../../performance/reference-hardware.md); changes require owner approval. ADR-026 governs promotion and demotion between language tiers.
 
 ## Reference workload
 
@@ -11,7 +11,8 @@ Acceptable performance is defined here, not inferred. The values are provisional
   [docs/benchmarks.md](../../benchmarks.md#reference-workloads-m05-01).
 - Baseline (M0.5-02): [docs/performance/baseline/](../../performance/baseline/README.md).
 - Scales: 100, 500, 1,000, 2,000, 5,000, and 10,000 units.
-- Engine build: Godot 4.8-stable .NET (4.8.0); reference hardware, OS, driver, and exact engine build string are recorded at M0.5.
+- Engine build: Godot 4.8-stable .NET, official build `6b1d9928d`. Reference hardware, OS, driver,
+  power profile, and the exact measurement commands: [reference-hardware.md](../../performance/reference-hardware.md).
 - Targets: desktop (Windows, Linux, macOS) and consoles. No browser or mobile.
 
 ## Metrics to record
@@ -26,9 +27,10 @@ Reports use the `BenchmarkReport` schema (C-20, `schema_version` 1): see `docs/b
 - Load time and steady-state memory.
 - Simulation and rendering are always reported separately.
 
-## Provisional budgets
+## Approved budgets (M0.5-03)
 
-These are initial planning targets. M0.5 confirms or revises them and records the approved values.
+Approved on 2026-12-14 for the desktop reference workloads on the reference hardware. Budgets apply
+per milestone to the framework's reference scenes; they are not a promise about every game.
 
 | Scale | Frame p95 | Simulation tick p95 | Memory high-water | Notes |
 |---|---|---|---|---|
@@ -37,11 +39,42 @@ These are initial planning targets. M0.5 confirms or revises them and records th
 | 5k | 33.3 ms (30 FPS) | 33.3 ms | 2 GB | scale target |
 | 10k | 50 ms (20 FPS) | 33.3 ms | 2 GB | experimental; report only |
 
-- The target simulation runs at a fixed 30 Hz, so the tick interval is 33.3 ms. The baseline in M0.5 measures the current frame-driven addon in 3D and a benchmark-only 2D equivalent; the fixed tick is introduced in M4.
+- **Ratios:** for both frame and tick times, p95 must be at most 1.5× p50 and p99 at most 2× p50.
+  The frame ratio applies to the fixed-tick pipeline (M4). Until then, frames are uncapped and
+  decoupled from physics steps, so frame p50 mostly shows render-only frames; see the baseline
+  interpretation.
+- The target simulation runs at a fixed 30 Hz, so the tick interval is 33.3 ms. The baseline
+  measures the current frame-driven addon, which steps physics at 60 Hz, in 3D, plus a
+  benchmark-only 2D equivalent. The fixed tick arrives in M4-01.
 - Frame budgets are for the reference scene, not an empty scene.
-- p95 should be no more than 1.5× p50, and p99 no more than 2× p50, for frame and tick times.
-- No Gen2 GC collections during a steady-state benchmark run. Gen0 collections should not dominate the p95 spike.
-- Console budgets are set per platform during the console validation in M7-05 and should meet or beat the desktop 5k target where the hardware allows. M0.5 measures desktop only.
+- No Gen2 GC collections during a steady-state benchmark run, and Gen0 collections must not dominate
+  the p95 spike. This applies from the first C# tier; the baseline has no managed heap.
+- Console budgets are set per platform during console validation (M7-05) and should meet or beat
+  the desktop 5k target where the hardware allows. M0.5 measures desktop only.
+- The provisional values were approved unchanged. They target the new architecture, not the
+  prototype, so the baseline misses are recorded below and are not hidden by lowering the budgets.
+
+### Baseline against the budgets
+
+The worse of 2D and 3D, from the [M0.5 baseline](../../performance/baseline/README.md). Margin is
+budget − measured; a negative margin is a miss. Memory budgets are read as MiB/GiB.
+
+| Scale | Metric | Budget | 2D baseline | 3D baseline | Margin (worse) | Owner of the fix |
+|---|---|---|---|---|---|---|
+| 1k | frame p95 | 16.6 ms | 7.21 ms | 9.54 ms | +7.1 ms | — |
+| 1k | tick p95 | 8 ms | 8.18 ms | 10.54 ms | **−2.5 ms** | M3-05 (native avoidance), M4-01 (fixed tick) |
+| 1k | memory high-water (RSS peak) | 512 MB | 305 MiB | 360 MiB | +152 MiB | — |
+| 1k | tick p95 / p50 | ≤ 1.5 | 1.28 | 1.20 | pass | — |
+| 2k | frame p95 | 16.6 ms | 148.04 ms | 355.73 ms | **−339 ms** | M4-01 (fixed tick ends the physics catch-up spiral), M3-05, M2-09/M2-10 |
+| 2k | tick p95 | 16.6 ms | 20.76 ms | 44.01 ms | **−27.4 ms** | M3-05 (steering/avoidance kernels), M2-09/M2-10 (C++ navigation) |
+| 2k | memory high-water (RSS peak) | 1 GB | 337 MiB | 427 MiB | +597 MiB | — |
+| 2k | tick p95 / p50, p99 / p50 | ≤ 1.5, ≤ 2 | 1.32, 1.40 | 1.49, 1.60 | pass | — |
+| any | frame p95 / p50 | ≤ 1.5 | 1.5–9.3 | 1.4–13.6 | **miss** | M4-01 (fixed tick with interpolated rendering) |
+| 5k, 10k | all | — | not measured | not measured | — | M4-09 (5,000-unit report) |
+
+Navigation and physics take 85–89 % of the baseline tick (budget share: 45 % for the combined legacy
+series, below), so the tick misses are attributed to navigation and avoidance. Movement scripts stay
+within their 20 % share at every scale (10–16 %).
 
 ## Per-system budgets and attribution
 
@@ -68,8 +101,27 @@ below; a stage's per-system budget is its frozen share of the same aggregate p95
 - Memory is attributed by owner category: simulation storage, snapshot buffers, presentation,
   navigation/vision grids, and engine/resources. M0.5-03 records an allowance per category; an owner
   over its allowance is a per-system miss even if aggregate memory is within budget.
-- M0.5-02 records the measured split, and M0.5-03 freezes these shares with the aggregate values.
-  Changing a share later requires an ADR-026 amendment and a new benchmark.
+- **Frozen in M0.5-03 (2026-12-14).** Changing a share or an allowance requires an ADR-026
+  amendment and a new benchmark.
+- **Legacy series:** until the tick pipeline (M4) separates them, the baseline's combined
+  `navigation_and_physics` series is compared against navigation + other tick work (**45 %**),
+  `movement` against movement (**20 %**), and `render_cpu` + `render_gpu` against render submission and
+  GPU (**60 %** of frame p95).
+- **Memory allowances** (share of the memory high-water budget at the same scale):
+
+  | Owner | Allowance |
+  |---|---|
+  | simulation storage | 25 % |
+  | snapshot buffers | 10 % |
+  | presentation | 25 % |
+  | navigation/vision grids | 15 % |
+  | engine/resources | 25 % |
+
+## Known heavy systems (C++ regardless of the baseline)
+
+ADR-026 makes these required C++ kernels whatever the baseline shows: grid/navigation queries, A* and
+Dijkstra, flow fields, the spatial hash, steering/avoidance with batch movement integration, and grid
+vision. The baseline agrees: navigation and avoidance dominate the tick at every measured scale.
 
 ## Benchmark method
 
