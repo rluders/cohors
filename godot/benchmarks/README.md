@@ -5,7 +5,7 @@ Harness, scenarios, and baseline tooling. Full documentation: [docs/benchmarks.m
 | Path | What |
 |---|---|
 | `benchmark_runner.gd`, `benchmark_harness.gd`, `benchmark_report.gd` | headless/windowed runner, harness, report schema (C-20, M0-05) |
-| `scenarios/` | `smoke_empty_ticks`, `reference_2d`, `reference_3d` (M0.5-01), `grid_pathfinding` (M2-06), `flow_field_vs_astar` (M2-07), `grid_pathfinding_backends` (M2-09) |
+| `scenarios/` | `smoke_empty_ticks`, `reference_2d`, `reference_3d` (M0.5-01), `grid_pathfinding` (M2-06), `flow_field_vs_astar` (M2-07), `grid_pathfinding_backends` (M2-09), `flow_field_backends` (M2-10) |
 | `baseline/` | baseline aggregation (M0.5-02) |
 
 Benchmarks run locally on the [reference hardware](../../docs/performance/reference-hardware.md), never

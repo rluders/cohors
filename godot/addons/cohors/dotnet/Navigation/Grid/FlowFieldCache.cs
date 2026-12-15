@@ -3,21 +3,33 @@ using System.Collections.Generic;
 
 namespace RTSFramework.Navigation.Grid;
 
+/// <summary>What <see cref="FlowFieldCache{TField}"/> needs from a field: managed or native (M2-10).</summary>
+public interface ICachedFlowField
+{
+	CellCoord Goal { get; }
+	DiagonalPolicy Diagonals { get; }
+	long Bytes { get; }
+
+	/// <summary>True while every chunk the field depends on keeps the revision it had at build time.</summary>
+	bool IsCurrent(NavigationWorld world);
+}
+
 /// <summary>
-/// A bounded cache of <see cref="FlowField"/>s (M2-07). The key is the goal cell plus the diagonal
-/// policy, and an entry is valid only while every chunk it depends on keeps its revision
-/// (<see cref="FlowField.IsCurrent"/>); a stale entry is dropped and rebuilt. Eviction is least
-/// recently used, keeping at most <see cref="MaxEntries"/> fields and <see cref="MaxBytes"/> bytes.
-/// A single field larger than <see cref="MaxBytes"/> is returned but not cached. One cache serves
-/// one grid; giving it another grid clears it. Main thread only.
+/// A bounded cache of flow fields (M2-07, generic since M2-10 so managed and native fields share
+/// the rules). The key is the goal cell plus the diagonal policy, and an entry is valid only while
+/// every chunk it depends on keeps its revision (<see cref="ICachedFlowField.IsCurrent"/>); a stale
+/// entry is dropped and rebuilt. Eviction is least recently used, keeping at most
+/// <see cref="MaxEntries"/> fields and <see cref="MaxBytes"/> bytes. A single field larger than
+/// <see cref="MaxBytes"/> is returned but not cached. One cache serves one grid; giving it another
+/// grid clears it. Main thread only.
 /// </summary>
-public sealed class FlowFieldCache
+public class FlowFieldCache<TField> where TField : class, ICachedFlowField
 {
 	public const int DefaultMaxEntries = 32;
 	public const long DefaultMaxBytes = 16L * 1024 * 1024;
 
-	private readonly Dictionary<(CellCoord Goal, DiagonalPolicy Policy), LinkedListNode<FlowField>> _entries = new();
-	private readonly LinkedList<FlowField> _lru = new();
+	private readonly Dictionary<(CellCoord Goal, DiagonalPolicy Policy), LinkedListNode<TField>> _entries = new();
+	private readonly LinkedList<TField> _lru = new();
 	private NavigationWorld? _world;
 
 	public FlowFieldCache(int maxEntries = DefaultMaxEntries, long maxBytes = DefaultMaxBytes)
@@ -39,10 +51,11 @@ public sealed class FlowFieldCache
 	public long Invalidations { get; private set; }
 	public long Evictions { get; private set; }
 
-	/// <summary>The current field for the goal: cached when still valid, else built (and cached). Null for an invalid goal.</summary>
-	public FlowField? Get(NavigationWorld world, CellCoord goal, DiagonalPolicy diagonals)
+	/// <summary>The current field for the goal: cached when still valid, else built by <paramref name="build"/> (and cached).</summary>
+	public TField? Get(NavigationWorld world, CellCoord goal, DiagonalPolicy diagonals, Func<NavigationWorld, CellCoord, DiagonalPolicy, TField?> build)
 	{
 		ArgumentNullException.ThrowIfNull(world);
+		ArgumentNullException.ThrowIfNull(build);
 		if (!ReferenceEquals(world, _world))
 		{
 			Clear();
@@ -62,7 +75,7 @@ public sealed class FlowFieldCache
 			Remove(key, node);
 		}
 		Misses++;
-		var field = FlowField.Build(world, goal, diagonals);
+		var field = build(world, goal, diagonals);
 		if (field == null || field.Bytes > MaxBytes)
 		{
 			return field;
@@ -86,10 +99,21 @@ public sealed class FlowFieldCache
 		_world = null;
 	}
 
-	private void Remove((CellCoord, DiagonalPolicy) key, LinkedListNode<FlowField> node)
+	private void Remove((CellCoord, DiagonalPolicy) key, LinkedListNode<TField> node)
 	{
 		_entries.Remove(key);
 		_lru.Remove(node);
 		Bytes -= node.Value.Bytes;
 	}
+}
+
+/// <summary>The managed flow-field cache: <see cref="FlowField.Build"/> on a miss.</summary>
+public sealed class FlowFieldCache : FlowFieldCache<FlowField>
+{
+	public FlowFieldCache(int maxEntries = DefaultMaxEntries, long maxBytes = DefaultMaxBytes)
+		: base(maxEntries, maxBytes)
+	{
+	}
+
+	public FlowField? Get(NavigationWorld world, CellCoord goal, DiagonalPolicy diagonals) => Get(world, goal, diagonals, FlowField.Build);
 }

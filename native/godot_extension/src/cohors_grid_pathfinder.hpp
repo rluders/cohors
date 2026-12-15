@@ -1,9 +1,13 @@
 #pragma once
 
+#include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/vector2.hpp>
+
+#include "cohors_flow_field.hpp"
 
 #include "rts_core/grid.hpp"
 #include "rts_core/pathfinding.hpp"
@@ -32,10 +36,19 @@ public:
     godot::Dictionary find_paths(const godot::PackedInt32Array &queries, int32_t algorithm, int32_t diagonal_policy,
             int32_t max_expansions);
 
+    /// The world layout (M2-10): cell size, origin, and chunk size, used by flow fields.
+    void set_layout(float cell_size, const godot::Vector2 &origin, int32_t chunk_size);
+
+    /// A flow field towards the goal cell, or null when the goal is outside the grid or blocked.
+    godot::Ref<CohorsFlowField> build_flow_field(int32_t goal_x, int32_t goal_y, int32_t diagonal_policy) const;
+
 protected:
     static void _bind_methods();
 
 private:
+    float cell_size_ = 1.0f;
+    godot::Vector2 origin_;
+    int32_t chunk_size_ = 32;
     rts_core::GridMap grid_;
     rts_core::Pathfinder pathfinder_;
 };

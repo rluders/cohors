@@ -1,6 +1,7 @@
 #include "cohors_grid_pathfinder.hpp"
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 #include <godot_cpp/core/class_db.hpp>
@@ -60,7 +61,27 @@ godot::Dictionary CohorsGridPathfinder::find_paths(const godot::PackedInt32Array
     return out;
 }
 
+void CohorsGridPathfinder::set_layout(float cell_size, const godot::Vector2 &origin, int32_t chunk_size) {
+    cell_size_ = cell_size > 0.0f ? cell_size : 1.0f;
+    origin_ = origin;
+    chunk_size_ = chunk_size > 0 ? chunk_size : 1;
+}
+
+godot::Ref<CohorsFlowField> CohorsGridPathfinder::build_flow_field(int32_t goal_x, int32_t goal_y, int32_t diagonal_policy) const {
+    auto field = rts_core::build_flow_field(grid_, {goal_x, goal_y}, static_cast<rts_core::DiagonalPolicy>(diagonal_policy), chunk_size_);
+    if (!field) {
+        return {};
+    }
+    godot::Ref<CohorsFlowField> out;
+    out.instantiate();
+    out->init(std::move(*field), cell_size_, origin_.x, origin_.y);
+    return out;
+}
+
 void CohorsGridPathfinder::_bind_methods() {
+    godot::ClassDB::bind_method(godot::D_METHOD("set_layout", "cell_size", "origin", "chunk_size"), &CohorsGridPathfinder::set_layout);
+    godot::ClassDB::bind_method(godot::D_METHOD("build_flow_field", "goal_x", "goal_y", "diagonal_policy"),
+            &CohorsGridPathfinder::build_flow_field);
     godot::ClassDB::bind_method(godot::D_METHOD("set_grid", "width", "height", "cost", "blocked"), &CohorsGridPathfinder::set_grid);
     godot::ClassDB::bind_method(godot::D_METHOD("get_width"), &CohorsGridPathfinder::get_width);
     godot::ClassDB::bind_method(godot::D_METHOD("get_height"), &CohorsGridPathfinder::get_height);

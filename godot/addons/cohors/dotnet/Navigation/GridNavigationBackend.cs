@@ -19,6 +19,7 @@ public partial class GridNavigationBackend : NavigationBackend
 {
 	private readonly GridPathfinder _pathfinder = new();
 	private FlowFieldCache? _flowCache;
+	private FlowFieldCache<NativeFlowField>? _nativeFlowCache;
 	private NativeGridPathfinder? _native;
 
 	/// <summary>The live grid; takes precedence over <see cref="Grid"/>.</summary>
@@ -48,6 +49,10 @@ public partial class GridNavigationBackend : NavigationBackend
 	public long FlowCacheMaxBytes { get; set; } = FlowFieldCache.DefaultMaxBytes;
 
 	public FlowFieldCache FlowCache => _flowCache ??= new FlowFieldCache(FlowCacheMaxEntries, FlowCacheMaxBytes);
+
+	/// <summary>The native flow-field cache (M2-10): same key, validity, and limits as <see cref="FlowCache"/>.</summary>
+	public FlowFieldCache<NativeFlowField> NativeFlowCache =>
+		_nativeFlowCache ??= new FlowFieldCache<NativeFlowField>(FlowCacheMaxEntries, FlowCacheMaxBytes);
 
 	/// <summary>The result of the last query, for diagnostics; null before the first.</summary>
 	public GridPathResult? LastResult { get; private set; }
@@ -141,46 +146,76 @@ public partial class GridNavigationBackend : NavigationBackend
 	/// </summary>
 	public Variant get_flow_direction(Variant goal, Variant position)
 	{
-		var field = Field(goal);
-		var dimension = get_dimension();
-		if (dimension == 2)
+		if (get_dimension() == 2)
 		{
-			return field != null && position.VariantType == Variant.Type.Vector2 ? Direction2D(field, position.AsVector2()) : Vector2.Zero;
+			var point = position.VariantType == Variant.Type.Vector2 ? position.AsVector2() : (Vector2?)null;
+			var result = point is { } p ? SampleFlow2D(goal, new[] { p }) : null;
+			return result is { Length: 1 } ? result[0] : Vector2.Zero;
 		}
-		return field != null && position.VariantType == Variant.Type.Vector3 ? Direction3D(field, position.AsVector3()) : Vector3.Zero;
+		var point3 = position.VariantType == Variant.Type.Vector3 ? position.AsVector3() : (Vector3?)null;
+		var result3 = point3 is { } p3 ? SampleFlow3D(goal, new[] { p3 }) : null;
+		return result3 is { Length: 1 } ? result3[0] : Vector3.Zero;
 	}
 
 	/// <summary>
-	/// Batch form for many entities sharing a goal: one field lookup, one direction per position, in
-	/// order. Takes and returns PackedVector2Array in 2D and PackedVector3Array in 3D.
+	/// Batch form for many entities sharing a goal: one field lookup and, with the native
+	/// implementation, one boundary call for every position. Takes and returns PackedVector2Array in
+	/// 2D and PackedVector3Array in 3D, one direction per position, in order.
 	/// </summary>
 	public Variant get_flow_directions(Variant goal, Variant positions)
 	{
-		var field = Field(goal);
 		if (get_dimension() == 2)
 		{
 			var points = positions.VariantType == Variant.Type.PackedVector2Array ? positions.AsVector2Array() : Array.Empty<Vector2>();
-			var result = new Vector2[points.Length];
-			for (var i = 0; field != null && i < points.Length; i++)
-			{
-				result[i] = Direction2D(field, points[i]);
-			}
-			return result;
+			return SampleFlow2D(goal, points) ?? new Vector2[points.Length];
 		}
 		var points3 = positions.VariantType == Variant.Type.PackedVector3Array ? positions.AsVector3Array() : Array.Empty<Vector3>();
-		var result3 = new Vector3[points3.Length];
-		for (var i = 0; field != null && i < points3.Length; i++)
+		return SampleFlow3D(goal, points3) ?? new Vector3[points3.Length];
+	}
+
+	private Vector2[]? SampleFlow2D(Variant goal, Vector2[] points)
+	{
+		if (UsesNative)
 		{
-			result3[i] = Direction3D(field, points3[i]);
+			return NativeField(goal)?.Sample2D(points);
 		}
-		return result3;
+		if (Field(goal) is not { } field)
+		{
+			return null;
+		}
+		var result = new Vector2[points.Length];
+		for (var i = 0; i < points.Length; i++)
+		{
+			result[i] = Direction2D(field, points[i]);
+		}
+		return result;
+	}
+
+	private Vector3[]? SampleFlow3D(Variant goal, Vector3[] points)
+	{
+		if (UsesNative)
+		{
+			return NativeField(goal)?.Sample3D(points);
+		}
+		if (Field(goal) is not { } field)
+		{
+			return null;
+		}
+		var result = new Vector3[points.Length];
+		for (var i = 0; i < points.Length; i++)
+		{
+			result[i] = Direction3D(field, points[i]);
+		}
+		return result;
 	}
 
 	/// <summary>{"entries", "bytes", "max_entries", "max_bytes", "hits", "misses", "invalidations", "evictions"}.</summary>
-	public Godot.Collections.Dictionary get_flow_cache_stats()
-	{
-		var cache = FlowCache;
-		return new Godot.Collections.Dictionary
+	/// <summary>The stats of the cache the current implementation uses.</summary>
+	public Godot.Collections.Dictionary get_flow_cache_stats() =>
+		UsesNative ? Stats(NativeFlowCache) : Stats(FlowCache);
+
+	private static Godot.Collections.Dictionary Stats<TField>(FlowFieldCache<TField> cache) where TField : class, ICachedFlowField =>
+		new()
 		{
 			["entries"] = cache.Count,
 			["bytes"] = cache.Bytes,
@@ -191,31 +226,33 @@ public partial class GridNavigationBackend : NavigationBackend
 			["invalidations"] = cache.Invalidations,
 			["evictions"] = cache.Evictions,
 		};
-	}
 
 	/// <summary>Drops every cached flow field (keeps the statistics).</summary>
-	public void clear_flow_cache() => _flowCache?.Clear();
+	public void clear_flow_cache()
+	{
+		_flowCache?.Clear();
+		_nativeFlowCache?.Clear();
+	}
 
-	private FlowField? Field(Variant goal)
+	private FlowField? Field(Variant goal) =>
+		GoalCell(goal) is { } goalCell ? FlowCache.Get(World!, goalCell, Policy) : null;
+
+	private NativeFlowField? NativeField(Variant goal) =>
+		GoalCell(goal) is { } goalCell ? NativeFlowCache.Get(World!, goalCell, Policy, NativeFinder().BuildFlowField) : null;
+
+	private CellCoord? GoalCell(Variant goal)
 	{
 		if (World is not { } world || !IsPrepared)
 		{
 			return null;
 		}
-		Vector2 plane;
-		if (goal.VariantType == Variant.Type.Vector2)
+		var plane = goal.VariantType switch
 		{
-			plane = goal.AsVector2();
-		}
-		else if (goal.VariantType == Variant.Type.Vector3)
-		{
-			plane = new Vector2(goal.AsVector3().X, goal.AsVector3().Z);
-		}
-		else
-		{
-			return null;
-		}
-		return FlowCache.Get(world, world.WorldToCell(plane.X, plane.Y), Policy);
+			Variant.Type.Vector2 => goal.AsVector2(),
+			Variant.Type.Vector3 => new Vector2(goal.AsVector3().X, goal.AsVector3().Z),
+			_ => (Vector2?)null,
+		};
+		return plane is { } p ? world.WorldToCell(p.X, p.Y) : null;
 	}
 
 	private Vector2 Direction2D(FlowField field, Vector2 position)

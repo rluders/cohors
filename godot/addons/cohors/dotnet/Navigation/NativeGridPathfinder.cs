@@ -72,6 +72,14 @@ public sealed class NativeGridPathfinder
 		return results;
 	}
 
+	/// <summary>A native flow field towards the goal (M2-10), or null when the goal is outside the grid or blocked.</summary>
+	public NativeFlowField? BuildFlowField(NavigationWorld world, CellCoord goal, DiagonalPolicy diagonals)
+	{
+		Sync(world);
+		var native = _native.Call("build_flow_field", goal.X, goal.Y, (int)diagonals).AsGodotObject();
+		return native == null ? null : new NativeFlowField(native, world, goal, diagonals);
+	}
+
 	private void Sync(NavigationWorld world)
 	{
 		if (ReferenceEquals(world, _world) && world.Revision == _revision)
@@ -95,6 +103,7 @@ public sealed class NativeGridPathfinder
 		{
 			throw new InvalidOperationException($"native pathfinder rejected a {width}x{height} grid");
 		}
+		_native.Call("set_layout", world.CellSize, new Vector2(world.OriginX, world.OriginY), world.ChunkSize);
 		_world = world;
 		_revision = world.Revision;
 	}

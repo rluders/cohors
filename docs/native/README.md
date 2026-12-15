@@ -56,6 +56,7 @@ ones listed in `godot/.godot/extension_list.cfg`.
 |---|---|---|
 | `version()`, `checksum()` | `CohorsNative` (static) | the scaffold probe (M2-08) |
 | `GridMap`, `Pathfinder` (A*, Dijkstra) | `CohorsGridPathfinder` (RefCounted): `set_grid(width, height, cost, blocked)`, `find_paths(queries, algorithm, diagonal_policy, max_expansions)` | `GridNavigationBackend` with `Implementation` Native or Auto (M2-09); see [navigation](../navigation.md#native-grid-search-m2-09) |
+| `build_flow_field` (`FlowField`) | `CohorsGridPathfinder.set_layout` / `build_flow_field`; `CohorsFlowField` (RefCounted): `sample_2d`, `sample_3d`, `get_dependencies`, `get_bytes` | the backend's flow sampling (M2-10); see [navigation](../navigation.md#native-flow-fields-m2-10) |
 
 ## Calling it
 

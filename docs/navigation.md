@@ -330,3 +330,46 @@ than forcing one implementation to copy the other. The CI native job runs this s
 
 The `grid_pathfinding` and `flow_field_vs_astar` scenarios pin `Managed`, so their numbers keep
 measuring the C# tier.
+
+## Native flow fields (M2-10)
+
+`rts_core::build_flow_field` is a port of `FlowField`: the same reverse Dijkstra, integer costs,
+neighbour order, and ties. It also returns the indices of the chunks the build read. The
+`CohorsFlowField` adapter class samples in batches: `sample_2d(PackedVector2Array)` and
+`sample_3d(PackedVector3Array)` each return **one packed direction per input** from one boundary call,
+never a Dictionary per entity.
+
+**Switch:** `GridNavigationBackend.Implementation`, the same as for paths. `get_flow_direction(s)`
+uses the native field when it is native (or `Auto` with the extension loaded), and the C# field
+otherwise. `get_flow_cache_stats()` reports the cache in use, and `clear_flow_cache()` clears both.
+
+**Cache key and invalidation** are unchanged from M2-07. Both implementations use the generic
+`FlowFieldCache<T>`:
+
+| Rule | Value |
+|---|---|
+| Key | goal cell plus diagonal policy |
+| Dependencies | every chunk the build read (reachable region and the blocked cells around it), each with the chunk revision captured in C# at build time |
+| Valid while | the grid has the same size and every dependency chunk keeps its revision; any change in such a chunk, including a newly blocked cell, invalidates it; a change elsewhere does not |
+| Eviction | LRU, at most `FlowCacheMaxEntries` (32) fields and `FlowCacheMaxBytes` (16 MiB) |
+
+**Memory:** a native field costs 9 bytes per cell plus 12 per dependency, like a managed one, so the
+same limits hold. The 16 MiB default is well inside the "navigation/vision grids" allowance in
+plan/10 (15 % of the high-water budget, about 77 MB at 1k units).
+
+**Equivalence:** `test_native_pathfinding.gd` compares the sampled direction of **every cell** of 60
+generated grids (all policies). The tolerance is `Vector2.is_equal_approx`: both normalise the same
+integer step in single precision. It also checks the cache hit, the invalidation by a blocked
+contributing chunk, and a 1,000-position batch in one call.
+
+**Build and sampling,** reported separately: scenario `flow_field_backends` (local only). Reference
+machine (Ryzen 9 5900X), 128×128 grid, seed 1, p50 ms:
+
+| | Build | Sample 100 | 250 | 500 | 1,000 | 2,000 |
+|---|---|---|---|---|---|---|
+| Managed (C#) | 31.08 | 0.021 | 0.032 | 0.058 | 0.111 | 0.217 |
+| Native (C++) | 1.70 | 0.010 | 0.013 | 0.020 | 0.035 | 0.067 |
+
+The build is about 18× faster; sampling 2,000 units is about 3× faster and well under a millisecond
+either way. The C# field stays selectable for tests and as the fallback until M3 proves the native
+path in the demo.

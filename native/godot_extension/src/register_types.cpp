@@ -16,6 +16,7 @@ void initialize_cohors_native(ModuleInitializationLevel level) {
         return;
     }
     GDREGISTER_CLASS(cohors::CohorsNative);
+    GDREGISTER_CLASS(cohors::CohorsFlowField);
     GDREGISTER_CLASS(cohors::CohorsGridPathfinder);
 }
 

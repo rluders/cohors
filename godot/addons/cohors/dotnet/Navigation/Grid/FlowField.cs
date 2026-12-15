@@ -14,7 +14,7 @@ namespace RTSFramework.Navigation.Grid;
 /// the whole reachable region plus the blocked cells around it. A change anywhere else cannot change
 /// the field.
 /// </summary>
-public sealed class FlowField
+public sealed class FlowField : ICachedFlowField
 {
 	/// <summary>Cost-to-goal of a cell that cannot reach the goal.</summary>
 	public const long Unreachable = long.MaxValue;
@@ -73,13 +73,16 @@ public sealed class FlowField
 	}
 
 	/// <summary>True while every dependency chunk still has the revision it had at build time.</summary>
-	public bool IsCurrent(NavigationWorld world)
+	public bool IsCurrent(NavigationWorld world) => DependenciesCurrent(world, Width, Height, Dependencies);
+
+	/// <summary>The shared validity rule (M2-07, M2-10): same size and every dependency revision unchanged.</summary>
+	public static bool DependenciesCurrent(NavigationWorld world, int width, int height, IReadOnlyList<(ChunkCoord Chunk, uint Revision)> dependencies)
 	{
-		if (world.WidthCells != Width || world.HeightCells != Height)
+		if (world.WidthCells != width || world.HeightCells != height)
 		{
 			return false;
 		}
-		foreach (var (chunk, revision) in Dependencies)
+		foreach (var (chunk, revision) in dependencies)
 		{
 			if (world.ChunkRevision(chunk) != revision)
 			{
