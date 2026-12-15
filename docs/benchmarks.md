@@ -79,6 +79,44 @@ comparisons with the baseline: bump `MANIFEST_VERSION` and re-baseline.
 Note for readers of the 3D numbers: the legacy states print on every state change (`Idle`/`Move`), so
 the 3D workload includes that logging cost; the 2D actor does not log.
 
+## Baseline (M0.5-02)
+
+```sh
+GODOT=/path/to/Godot_v4.8-stable_mono tools/benchmarks/run-baseline.sh [OUT_DIR]
+```
+
+Runs `reference_2d` and `reference_3d` at 100, 500, 1,000, and 2,000 units, **with a 1280×720
+window, vsync off, uncapped frame rate**. Each scale gets one warm-up run, which is discarded, and three
+measured runs, each in a fresh process. Each run uses at least 5 s or 120 frames of warm-up and at
+least 10 s or 300 measured frames. `BaselineReport` (`benchmarks/baseline/`) aggregates them into
+`report.json` and `report.md`, using the median of the per-run percentiles.
+Default `OUT_DIR` is `docs/performance/baseline/`; per-run reports go to `runs/`.
+
+Before running: close the editor and other load, and **keep the benchmark window visible**. Wayland
+and X11 compositors throttle hidden windows to about one presented frame per second. The harness fails
+a windowed run when a measured frame takes 900 ms or more, rather than record that stall.
+
+**Attribution.** The legacy simulation runs in engine physics steps, and the engine's time monitors
+only report a per-second maximum. The reference scenarios therefore time each step explicitly:
+
+| Series | Measured as | Per |
+|---|---|---|
+| tick | `physics_frame` signal → next physics step or `process_frame` | physics step |
+| `movement` | first → last probe node (`process_physics_priority` min/max): every unit's `_physics_process`, including the state machines | physics step |
+| `navigation_and_physics` | last probe → end of step: navigation map sync, path queries, avoidance and its `velocity_computed` callbacks (rotation, `move_and_slide`), physics step | physics step |
+| `render_cpu` / `render_gpu` | `RenderingServer` measured viewport render time (+ CPU frame setup) | frame; windowed only |
+| `monitors_max_ms.*` | worst per-second value of `TIME_PROCESS`, `TIME_PHYSICS_PROCESS`, `TIME_NAVIGATION_PROCESS` | run |
+
+The dominant system at a scale is the largest p50 cost within one 60 Hz target frame (one step plus
+one rendered frame). Runs agree when the spread of their p50 frame and p50 tick is within 10 %.
+Vision, selection, animation, and GC are not exercised by the workload; the report states why. Memory
+is sampled at the end of measurement: static, RSS and its peak (Linux), video memory, nodes, objects.
+
+Optional scenario methods added for this (additive to C-20): `drain_tick_samples() -> Array` (usec
+per engine step; replaces timing `tick()`), Array values in `get_system_timings()`, and
+`get_load_ms()`. Summaries also carry `max`. Reports also carry `environment` (CPU, GPU, API, OS,
+display, vsync, physics rate), `monitors_max_ms`, and `load_ms`.
+
 ## Report — `BenchmarkReport` (C-20), `schema_version` 1
 
 Schema: [`godot/benchmarks/benchmark_report.schema.json`](../godot/benchmarks/benchmark_report.schema.json)

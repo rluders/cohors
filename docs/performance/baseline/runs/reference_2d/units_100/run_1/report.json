@@ -1,0 +1,160 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2026-12-15T00:56:40Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "03be695a33c7f4042070e81791922d6d69e4e693",
+  "scenario": {
+    "id": "reference_2d",
+    "dimension": "2d",
+    "unit_count": 100
+  },
+  "seed": 1,
+  "warmup_frames": 120,
+  "measured_frames": 300,
+  "runs": 1,
+  "frame_ms": {
+    "p50": 0.44,
+    "p95": 0.645,
+    "p99": 1.209,
+    "max": 2.373,
+    "samples": 21178
+  },
+  "tick_ms": {
+    "p50": 0.665,
+    "p95": 0.869,
+    "p99": 0.946,
+    "max": 1.139,
+    "samples": 600
+  },
+  "systems": {
+    "movement": {
+      "p50": 0.09,
+      "p95": 0.138,
+      "p99": 0.168,
+      "max": 0.229,
+      "samples": 600
+    },
+    "navigation_and_physics": {
+      "p50": 0.569,
+      "p95": 0.741,
+      "p99": 0.826,
+      "max": 1.03,
+      "samples": 600
+    },
+    "render_cpu": {
+      "p50": 0.0489999983906746,
+      "p95": 0.0640000006854534,
+      "p99": 0.0819999982118607,
+      "max": 0.139000007390976,
+      "samples": 21178
+    },
+    "render_gpu": {
+      "p50": 0.0350000001490116,
+      "p95": 0.0359999984502792,
+      "p99": 0.0359999984502792,
+      "max": 0.0419999994337559,
+      "samples": 21178
+    }
+  },
+  "memory": {
+    "static_bytes": 107987263,
+    "static_peak_bytes": 107993815,
+    "video_bytes": 19542000.0,
+    "node_count": 422.0,
+    "object_count": 2186.0,
+    "rss_peak_bytes": 292007936,
+    "rss_bytes": 292007936
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "cpu_threads": 24,
+    "ram_bytes": 67307167744,
+    "os": "Fedora Linux 43 (Workstation Edition)",
+    "gpu": "AMD Radeon RX 7900 XTX (RADV NAVI31)",
+    "gpu_vendor": "AMD",
+    "graphics_api": "vulkan 1.4.328",
+    "driver": "",
+    "display_server": "X11",
+    "headless": false,
+    "window": [
+      1280,
+      720
+    ],
+    "window_mode": 0,
+    "vsync_mode": 0,
+    "screen_refresh_hz": 59.9700012207031,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "schema": "cohors.reference_workload_manifest",
+    "schema_version": 1,
+    "scenario": "reference_2d",
+    "dimension": "2d",
+    "workload": "synthetic_2d",
+    "scene": "res://benchmarks/scenarios/2d/reference_map_2d.tscn",
+    "unit_scene": "res://benchmarks/scenarios/2d/reference_actor_2d.tscn",
+    "unit_count": 100,
+    "seed": 1,
+    "run_index": 1,
+    "godot": {
+      "version": "4.8-stable (official).mono",
+      "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+    },
+    "map": {
+      "size_m": 100.0,
+      "nav_cell_m": 4.0,
+      "obstacles": [
+        [
+          -4.0,
+          -40.0,
+          8.0,
+          20.0
+        ],
+        [
+          -4.0,
+          -8.0,
+          8.0,
+          16.0
+        ],
+        [
+          -4.0,
+          24.0,
+          8.0,
+          16.0
+        ],
+        [
+          20.0,
+          -4.0,
+          8.0,
+          8.0
+        ]
+      ]
+    },
+    "spawn": {
+      "area": [
+        -46.0,
+        -46.0,
+        30.0,
+        92.0
+      ],
+      "pattern": "grid_jitter",
+      "jitter": 0.25
+    },
+    "destinations": "mirror_x_ping_pong",
+    "pixels_per_meter": 32.0
+  },
+  "monitors_max_ms": {
+    "process": 1.332,
+    "physics_process": 1.14,
+    "navigation_process": 0.736
+  },
+  "load_ms": 47.305
+}

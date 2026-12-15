@@ -39,9 +39,10 @@ production, squads, and abilities — for Godot 4.8 .NET:
 
 ## Status
 
-Milestone **M0 (foundation)** is in progress: the engine is pinned to Godot 4.8 .NET, the C# project
+Milestone **M0 (foundation)** is complete and **M0.5 (baseline)** is in progress: the engine is pinned to Godot 4.8 .NET, the C# project
 builds, and CI runs GDScript and C# tests and exports desktop builds. The ordered task list, current status, and blocked items are in
-[`docs/planning/execution/SEQUENCE.md`](docs/planning/execution/SEQUENCE.md). Milestones are on
+[`docs/planning/execution/SEQUENCE.md`](docs/planning/execution/SEQUENCE.md). The performance baseline of the
+prototype is in [`docs/performance/baseline/`](docs/performance/baseline/README.md). Milestones are on
 [GitHub](https://github.com/rluders/cohors/milestones).
 
 ## Try it

@@ -28,7 +28,10 @@ the listed tasks · **External** waiting on something outside the repository (se
   - M0.5-01: reference workloads `reference_3d` (legacy Soldier units) and `reference_2d` (synthetic,
     benchmark-only `ReferenceActor2D`), parameterized by `--units`/`--seed`/`--run-index`, with a
     manifest in every report.
-- **Ready: M0.5-02** (baseline metrics); then M0.5-03 → M0.5-04.
+  - M0.5-02: baseline report `docs/performance/baseline/` (2D and 3D, 100–2,000 units, 3 runs each);
+    navigation and physics dominate; 3D hits the physics catch-up spiral at 2,000 units.
+- **Ready: M0.5-03** (freeze budgets and record the reference hardware; needs owner approval of the
+  values), then M0.5-04.
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -83,8 +86,8 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
 | 1 | **M0.5-01** Add the reference workload scenes for 2D and 3D | #62 | M0-05, M0-11 | Done |
-| 2 | **M0.5-02** Capture baseline frame, tick, system, memory, and GC metrics | #63 | M0.5-01 | Ready |
-| 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Blocked |
+| 2 | **M0.5-02** Capture baseline frame, tick, system, memory, and GC metrics | #63 | M0.5-01 | Done |
+| 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Ready |
 | 4 | **M0.5-04** Add a non-blocking performance gate to CI | #65 | M0.5-03 | Blocked |
 
 ### M1
@@ -410,8 +413,8 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01 done;
-  class M0_5_02 ready;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02 done;
+  class M0_5_03 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

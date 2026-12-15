@@ -1,0 +1,774 @@
+{
+  "schema": "cohors.baseline_report",
+  "schema_version": 1,
+  "created_utc": "2026-12-15T01:13:42Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "03be695a33c7f4042070e81791922d6d69e4e693, 8da8e349a882462c1c9524738c3e0b0e33e75b59",
+  "environment": {
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "cpu_threads": 24.0,
+    "ram_bytes": 67307167744.0,
+    "os": "Fedora Linux 43 (Workstation Edition)",
+    "gpu": "AMD Radeon RX 7900 XTX (RADV NAVI31)",
+    "gpu_vendor": "AMD",
+    "graphics_api": "vulkan 1.4.328",
+    "driver": "",
+    "display_server": "X11",
+    "headless": false,
+    "window": [
+      1280.0,
+      720.0
+    ],
+    "window_mode": 0.0,
+    "vsync_mode": 0.0,
+    "screen_refresh_hz": 59.9700012207031,
+    "physics_ticks_per_second": 60.0,
+    "max_fps": 0.0
+  },
+  "method": {
+    "summary": "windowed 1280x720, vsync off, uncapped; per scale 1 warm-up run (discarded) + 3 measured runs in fresh processes; per run ≥ 5000 ms / 120 frames warm-up, ≥ 10000 ms / 300 frames measured; seed 1"
+  },
+  "agreement_tolerance": 0.1,
+  "results": [
+    {
+      "scenario": "reference_2d",
+      "dimension": "2d",
+      "workload": "synthetic_2d",
+      "units": 100,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.44,
+        "p95": 0.645,
+        "p99": 1.191,
+        "max": 1.911,
+        "samples_per_run": 21178.0
+      },
+      "tick_ms": {
+        "p50": 0.66,
+        "p95": 0.849,
+        "p99": 0.942,
+        "max": 1.029,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 0.089,
+          "p95": 0.131,
+          "p99": 0.161,
+          "max": 0.207,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 0.561,
+          "p95": 0.737,
+          "p99": 0.826,
+          "max": 0.893,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.0489999983906746,
+          "p95": 0.063999998986721,
+          "p99": 0.0799999995827675,
+          "max": 0.160000005245209,
+          "samples_per_run": 21178.0
+        },
+        "render_gpu": {
+          "p50": 0.0350000001490116,
+          "p95": 0.0359999984502792,
+          "p99": 0.0359999984502792,
+          "max": 0.0419999994337559,
+          "samples_per_run": 21178.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 0.823,
+        "physics_process": 1.14,
+        "navigation_process": 0.736
+      },
+      "memory": {
+        "static_bytes": 107982155.0,
+        "static_peak_bytes": 107988851.0,
+        "rss_bytes": 292102144.0,
+        "rss_peak_bytes": 292102144.0,
+        "video_bytes": 19542000.0,
+        "node_count": 422.0,
+        "object_count": 2185.0
+      },
+      "load_ms": 48.585,
+      "fps": {
+        "p50": 2272.72727272727,
+        "low_5pct": 1550.38759689922,
+        "low_1pct": 839.630562552477
+      },
+      "high_water": {
+        "frame_ms": 2.373,
+        "tick_ms": 1.139,
+        "render_cpu_ms": 0.160000005245209,
+        "render_gpu_ms": 0.0419999994337559,
+        "rss_peak_bytes": 294158336.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.0295454545454546,
+        "tick_p50_spread": 0.0742424242424243,
+        "within_tolerance": true
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 0.089,
+        "navigation_and_physics": 0.561,
+        "render_cpu": 0.0489999983906746,
+        "render_gpu": 0.0350000001490116
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_2d",
+      "dimension": "2d",
+      "workload": "synthetic_2d",
+      "units": 500,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.59,
+        "p95": 0.926,
+        "p99": 3.529,
+        "max": 4.744,
+        "samples_per_run": 13807.0
+      },
+      "tick_ms": {
+        "p50": 2.615,
+        "p95": 3.297,
+        "p99": 3.586,
+        "max": 4.016,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 0.373,
+          "p95": 0.506,
+          "p99": 0.603,
+          "max": 0.694,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 2.235,
+          "p95": 2.847,
+          "p99": 3.098,
+          "max": 3.41,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.160999994397163,
+          "p95": 0.209000002264977,
+          "p99": 0.253999987125397,
+          "max": 0.436000011205673,
+          "samples_per_run": 13807.0
+        },
+        "render_gpu": {
+          "p50": 0.120999999344349,
+          "p95": 0.120999999344349,
+          "p99": 0.122000001370907,
+          "max": 0.128000006079674,
+          "samples_per_run": 13807.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 1.113,
+        "physics_process": 3.963,
+        "navigation_process": 2.962
+      },
+      "memory": {
+        "static_bytes": 117352052.0,
+        "static_peak_bytes": 117377820.0,
+        "rss_bytes": 306024448.0,
+        "rss_peak_bytes": 306024448.0,
+        "video_bytes": 19567600.0,
+        "node_count": 2022.0,
+        "object_count": 4585.0
+      },
+      "load_ms": 60.325,
+      "fps": {
+        "p50": 1694.91525423729,
+        "low_5pct": 1079.91360691145,
+        "low_1pct": 283.36639274582
+      },
+      "high_water": {
+        "frame_ms": 4.795,
+        "tick_ms": 4.027,
+        "render_cpu_ms": 0.436000011205673,
+        "render_gpu_ms": 0.128000006079674,
+        "rss_peak_bytes": 306581504.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.0559322033898306,
+        "tick_p50_spread": 0.134608030592734,
+        "within_tolerance": false
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 0.373,
+        "navigation_and_physics": 2.235,
+        "render_cpu": 0.160999994397163,
+        "render_gpu": 0.120999999344349
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_2d",
+      "dimension": "2d",
+      "workload": "synthetic_2d",
+      "units": 1000,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.926,
+        "p95": 7.208,
+        "p99": 8.712,
+        "max": 10.299,
+        "samples_per_run": 6499.0
+      },
+      "tick_ms": {
+        "p50": 6.397,
+        "p95": 8.175,
+        "p99": 8.797,
+        "max": 9.157,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 0.78,
+          "p95": 1.045,
+          "p99": 1.185,
+          "max": 1.298,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 5.571,
+          "p95": 7.343,
+          "p99": 7.775,
+          "max": 8.238,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.307000007152557,
+          "p95": 0.412000009298325,
+          "p99": 0.581000009059906,
+          "max": 0.766999998569489,
+          "samples_per_run": 6499.0
+        },
+        "render_gpu": {
+          "p50": 0.225999996066093,
+          "p95": 0.226999998092651,
+          "p99": 0.226999998092651,
+          "max": 0.232999995350838,
+          "samples_per_run": 6499.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 1.868,
+        "physics_process": 9.158,
+        "navigation_process": 7.407
+      },
+      "memory": {
+        "static_bytes": 129490839.0,
+        "static_peak_bytes": 129547031.0,
+        "rss_bytes": 319610880.0,
+        "rss_peak_bytes": 319610880.0,
+        "video_bytes": 19599600.0,
+        "node_count": 4022.0,
+        "object_count": 7585.0
+      },
+      "load_ms": 71.962,
+      "fps": {
+        "p50": 1079.91360691145,
+        "low_5pct": 138.73473917869,
+        "low_1pct": 114.784205693297
+      },
+      "high_water": {
+        "frame_ms": 11.411,
+        "tick_ms": 10.451,
+        "render_cpu_ms": 0.766999998569489,
+        "render_gpu_ms": 0.232999995350838,
+        "rss_peak_bytes": 321433600.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.029157667386609,
+        "tick_p50_spread": 0.00656557761450677,
+        "within_tolerance": true
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 0.78,
+        "navigation_and_physics": 5.571,
+        "render_cpu": 0.307000007152557,
+        "render_gpu": 0.225999996066093
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_2d",
+      "dimension": "2d",
+      "workload": "synthetic_2d",
+      "units": 2000,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 15.93,
+        "p95": 148.044,
+        "p99": 165.435,
+        "max": 172.459,
+        "samples_per_run": 379.0
+      },
+      "tick_ms": {
+        "p50": 15.771,
+        "p95": 20.756,
+        "p99": 22.149,
+        "max": 23.427,
+        "samples_per_run": 567.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 1.61,
+          "p95": 2.089,
+          "p99": 2.331,
+          "max": 2.517,
+          "samples_per_run": 567.0
+        },
+        "navigation_and_physics": {
+          "p50": 14.049,
+          "p95": 18.979,
+          "p99": 20.317,
+          "max": 21.33,
+          "samples_per_run": 567.0
+        },
+        "render_cpu": {
+          "p50": 1.05600004577637,
+          "p95": 1.3379999961853,
+          "p99": 1.47800002861023,
+          "max": 1.63499997425079,
+          "samples_per_run": 379.0
+        },
+        "render_gpu": {
+          "p50": 0.453999996185303,
+          "p95": 0.455000013113022,
+          "p99": 0.456000000238419,
+          "max": 0.456000000238419,
+          "samples_per_run": 379.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 3.313,
+        "physics_process": 23.434,
+        "navigation_process": 19.348
+      },
+      "memory": {
+        "static_bytes": 155966076.0,
+        "static_peak_bytes": 156074684.0,
+        "rss_bytes": 353173504.0,
+        "rss_peak_bytes": 353173504.0,
+        "video_bytes": 19663600.0,
+        "node_count": 8022.0,
+        "object_count": 13590.0
+      },
+      "load_ms": 100.656,
+      "fps": {
+        "p50": 62.7746390458255,
+        "low_5pct": 6.75474858825754,
+        "low_1pct": 6.04467011212863
+      },
+      "high_water": {
+        "frame_ms": 197.675,
+        "tick_ms": 26.683,
+        "render_cpu_ms": 1.63499997425079,
+        "render_gpu_ms": 0.456000000238419,
+        "rss_peak_bytes": 353738752.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.188072818581293,
+        "tick_p50_spread": 0.0986621013252171,
+        "within_tolerance": false
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 1.61,
+        "navigation_and_physics": 14.049,
+        "render_cpu": 1.05600004577637,
+        "render_gpu": 0.453999996185303
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_3d",
+      "dimension": "3d",
+      "workload": "legacy_3d",
+      "units": 100,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.45,
+        "p95": 0.647,
+        "p99": 1.626,
+        "max": 3.501,
+        "samples_per_run": 20482.0
+      },
+      "tick_ms": {
+        "p50": 1.062,
+        "p95": 1.319,
+        "p99": 1.453,
+        "max": 1.686,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 0.141,
+          "p95": 0.213,
+          "p99": 0.248,
+          "max": 0.309,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 0.912,
+          "p95": 1.123,
+          "p99": 1.267,
+          "max": 1.495,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.052000000089407,
+          "p95": 0.0739999982714653,
+          "p99": 0.0910000008940697,
+          "max": 0.167000003218651,
+          "samples_per_run": 20482.0
+        },
+        "render_gpu": {
+          "p50": 0.0949999988079071,
+          "p95": 0.0979999974370003,
+          "p99": 0.0989999994635582,
+          "max": 0.104000002145767,
+          "samples_per_run": 20482.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 1.634,
+        "physics_process": 2.174,
+        "navigation_process": 1.282
+      },
+      "memory": {
+        "static_bytes": 127397104.0,
+        "static_peak_bytes": 127404824.0,
+        "rss_bytes": 325734400.0,
+        "rss_peak_bytes": 325734400.0,
+        "video_bytes": 38651528.0,
+        "node_count": 1023.0,
+        "object_count": 2913.0
+      },
+      "load_ms": 71.097,
+      "fps": {
+        "p50": 2222.22222222222,
+        "low_5pct": 1545.59505409583,
+        "low_1pct": 615.006150061501
+      },
+      "high_water": {
+        "frame_ms": 3.646,
+        "tick_ms": 2.811,
+        "render_cpu_ms": 0.167000003218651,
+        "render_gpu_ms": 0.104000002145767,
+        "rss_peak_bytes": 327380992.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.02,
+        "tick_p50_spread": 0.0188323917137477,
+        "within_tolerance": true
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 0.141,
+        "navigation_and_physics": 0.912,
+        "render_cpu": 0.052000000089407,
+        "render_gpu": 0.0949999988079071
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_3d",
+      "dimension": "3d",
+      "workload": "legacy_3d",
+      "units": 500,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.441,
+        "p95": 0.816,
+        "p99": 4.43,
+        "max": 5.964,
+        "samples_per_run": 16522.0
+      },
+      "tick_ms": {
+        "p50": 3.697,
+        "p95": 4.485,
+        "p99": 4.892,
+        "max": 5.494,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 0.568,
+          "p95": 0.794,
+          "p99": 0.908,
+          "max": 1.078,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 3.105,
+          "p95": 3.737,
+          "p99": 4.155,
+          "max": 4.604,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.0749999982714653,
+          "p95": 0.11400000077486,
+          "p99": 0.196000001609325,
+          "max": 0.327000006556511,
+          "samples_per_run": 16522.0
+        },
+        "render_gpu": {
+          "p50": 0.28600001335144,
+          "p95": 0.287000000476837,
+          "p99": 0.289000004529953,
+          "max": 0.300999999046326,
+          "samples_per_run": 16522.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 1.25,
+        "physics_process": 5.673,
+        "navigation_process": 4.039
+      },
+      "memory": {
+        "static_bytes": 144030344.0,
+        "static_peak_bytes": 144110208.0,
+        "rss_bytes": 349163520.0,
+        "rss_peak_bytes": 349163520.0,
+        "video_bytes": 38760328.0,
+        "node_count": 5023.0,
+        "object_count": 8111.0
+      },
+      "load_ms": 114.07,
+      "fps": {
+        "p50": 2267.57369614512,
+        "low_5pct": 1225.49019607843,
+        "low_1pct": 225.733634311512
+      },
+      "high_water": {
+        "frame_ms": 6.49,
+        "tick_ms": 6.038,
+        "render_cpu_ms": 0.327000006556511,
+        "render_gpu_ms": 0.300999999046326,
+        "rss_peak_bytes": 350158848.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.0385487528344672,
+        "tick_p50_spread": 0.123613740870976,
+        "within_tolerance": false
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 0.568,
+        "navigation_and_physics": 3.105,
+        "render_cpu": 0.0749999982714653,
+        "render_gpu": 0.28600001335144
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_3d",
+      "dimension": "3d",
+      "workload": "legacy_3d",
+      "units": 1000,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 0.702,
+        "p95": 9.537,
+        "p99": 10.861,
+        "max": 13.059,
+        "samples_per_run": 6010.0
+      },
+      "tick_ms": {
+        "p50": 8.813,
+        "p95": 10.544,
+        "p99": 11.056,
+        "max": 12.251,
+        "samples_per_run": 600.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 1.438,
+          "p95": 1.834,
+          "p99": 2.008,
+          "max": 2.28,
+          "samples_per_run": 600.0
+        },
+        "navigation_and_physics": {
+          "p50": 7.339,
+          "p95": 8.947,
+          "p99": 9.479,
+          "max": 10.883,
+          "samples_per_run": 600.0
+        },
+        "render_cpu": {
+          "p50": 0.188000005125999,
+          "p95": 0.443000005841255,
+          "p99": 0.521000005960464,
+          "max": 1.027000020504,
+          "samples_per_run": 6010.0
+        },
+        "render_gpu": {
+          "p50": 0.521000027656555,
+          "p95": 0.522000014781952,
+          "p99": 0.523999989032745,
+          "max": 0.529999971389771,
+          "samples_per_run": 6010.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 2.981,
+        "physics_process": 12.248,
+        "navigation_process": 10.079
+      },
+      "memory": {
+        "static_bytes": 168174240.0,
+        "static_peak_bytes": 168286728.0,
+        "rss_bytes": 378007552.0,
+        "rss_peak_bytes": 378007552.0,
+        "video_bytes": 39158472.0,
+        "node_count": 10023.0,
+        "object_count": 14611.0
+      },
+      "load_ms": 171.837,
+      "fps": {
+        "p50": 1424.50142450142,
+        "low_5pct": 104.854776135053,
+        "low_1pct": 92.0725531718995
+      },
+      "high_water": {
+        "frame_ms": 174.041,
+        "tick_ms": 13.826,
+        "render_cpu_ms": 1.027000020504,
+        "render_gpu_ms": 0.529999971389771,
+        "rss_peak_bytes": 378392576.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.0299145299145299,
+        "tick_p50_spread": 0.0111199364575058,
+        "within_tolerance": true
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 1.438,
+        "navigation_and_physics": 7.339,
+        "render_cpu": 0.188000005125999,
+        "render_gpu": 0.521000027656555
+      },
+      "dominant_system": "navigation_and_physics"
+    },
+    {
+      "scenario": "reference_3d",
+      "dimension": "3d",
+      "workload": "legacy_3d",
+      "units": 2000,
+      "seed": 1,
+      "runs": 3,
+      "frame_ms": {
+        "p50": 239.607,
+        "p95": 355.733,
+        "p99": 374.847,
+        "max": 383.889,
+        "samples_per_run": 300.0
+      },
+      "tick_ms": {
+        "p50": 29.584,
+        "p95": 44.009,
+        "p99": 47.358,
+        "max": 50.608,
+        "samples_per_run": 2400.0
+      },
+      "systems": {
+        "movement": {
+          "p50": 3.51,
+          "p95": 4.129,
+          "p99": 4.459,
+          "max": 5.712,
+          "samples_per_run": 2400.0
+        },
+        "navigation_and_physics": {
+          "p50": 26.011,
+          "p95": 40.21,
+          "p99": 43.538,
+          "max": 46.52,
+          "samples_per_run": 2400.0
+        },
+        "render_cpu": {
+          "p50": 1.36000000905991,
+          "p95": 1.58400000572205,
+          "p99": 1.73400000905991,
+          "max": 1.83100000095367,
+          "samples_per_run": 300.0
+        },
+        "render_gpu": {
+          "p50": 0.989000022411346,
+          "p95": 0.99099999666214,
+          "p99": 0.994000017642975,
+          "max": 0.996999979019165,
+          "samples_per_run": 300.0
+        }
+      },
+      "monitors_max_ms": {
+        "process": 4.343,
+        "physics_process": 50.371,
+        "navigation_process": 44.062
+      },
+      "memory": {
+        "static_bytes": 222033213.0,
+        "static_peak_bytes": 222513429.0,
+        "rss_bytes": 447442944.0,
+        "rss_peak_bytes": 447442944.0,
+        "video_bytes": 39692616.0,
+        "node_count": 20023.0,
+        "object_count": 27615.0
+      },
+      "load_ms": 276.014,
+      "fps": {
+        "p50": 4.17350077418439,
+        "low_5pct": 2.81109708686009,
+        "low_1pct": 2.66775511075185
+      },
+      "high_water": {
+        "frame_ms": 389.486,
+        "tick_ms": 51.118,
+        "render_cpu_ms": 1.83100000095367,
+        "render_gpu_ms": 0.996999979019165,
+        "rss_peak_bytes": 447836160.0
+      },
+      "agreement": {
+        "frame_p50_spread": 0.00894381215907716,
+        "tick_p50_spread": 0.000878853434288798,
+        "within_tolerance": true
+      },
+      "cost_ms_per_target_frame": {
+        "movement": 3.51,
+        "navigation_and_physics": 26.011,
+        "render_cpu": 1.36000000905991,
+        "render_gpu": 0.989000022411346
+      },
+      "dominant_system": "navigation_and_physics"
+    }
+  ],
+  "not_applicable": {
+    "vision": "Not in the reference workload. The legacy VisionManager only processes units in the scene-defined revealed_units group, which reference units do not join; the scene has no fog of war, so measuring it would add a constant unrelated to unit count. Measured from M5 with the grid vision backend.",
+    "selection": "Not in the reference workload: selection only runs on player input, and the workload issues no input at run time.",
+    "animation": "Not applicable: the reference units have no skeletal animation (M0.5-01 scope); the legacy units have none either.",
+    "gc": "Not applicable: the measured addon is GDScript (reference counted, no managed heap). The C# assembly is loaded but runs no code in the workload. Recorded from the first C# tier (M2).",
+    "physics": "Measured together with navigation as navigation_and_physics: avoidance callbacks call move_and_slide inside the navigation step, so the two cannot be separated without engine instrumentation. monitors_max_ms.navigation_process bounds the navigation share.",
+    "render_headless": "Render times are only recorded with a window; headless runs have no renderer."
+  },
+  "errors": []
+}

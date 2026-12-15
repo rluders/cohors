@@ -6,6 +6,18 @@ extends RefCounted
 ## no navigation query runs against an empty map; the harness warm-up absorbs the spawn frame.
 ##
 ## Options (configure): unit_count (default 100), run_index (default 0, recorded only).
+##
+## Instrumentation (M0.5-02). The legacy simulation runs in engine physics steps, not in tick(), and
+## the engine's time monitors only report a per-second maximum, so steps are timed explicitly:
+##   step                  physics_frame signal → next physics_frame or process_frame (tick samples)
+##   movement              first → last probe _physics_process: every unit's _physics_process,
+##                         including the state machines
+##   navigation_and_physics  last probe → end of step: navigation map sync, path queries, avoidance and
+##                         its velocity_computed callbacks (rotation, move_and_slide), physics step
+##   render_cpu / render_gpu  RenderingServer per-viewport render time (+ frame setup on the CPU);
+##                         absent when headless
+## Navigation and physics cannot be split without engine instrumentation; the report's
+## monitors_max_ms.navigation_process bounds the navigation share.
 
 const NAVIGATION_TIMEOUT_TICKS := 600
 
@@ -18,6 +30,14 @@ var _units: Array[Node] = []
 var _legs: PackedInt32Array = []
 var _points: Array[Vector2] = []
 var _waiting_ticks := 0
+var _setup_usec := 0
+var _load_ms := -1.0
+var _tree: SceneTree
+var _probes: Array[Node] = []
+var _step := {}
+var _completed_steps: Array[Dictionary] = []
+var _pending_ticks: Array = []
+var _measure_render := false
 
 
 ## Overridden by subclasses.
@@ -73,9 +93,12 @@ func setup(root: Node, seed: int) -> String:
 	_units.clear()
 	_legs.clear()
 	_waiting_ticks = 0
+	_setup_usec = Time.get_ticks_usec()
+	_load_ms = -1.0
 	_map = load(get_map_scene()).instantiate()
 	root.add_child(_map)
 	_map.build(_manifest)
+	_install_instrumentation(root)
 	return ""
 
 
@@ -87,14 +110,41 @@ func tick() -> String:
 				return "the navigation map did not synchronize within %d ticks" % NAVIGATION_TIMEOUT_TICKS
 			return ""
 		_spawn_all()
+		_load_ms = (Time.get_ticks_usec() - _setup_usec) / 1000.0
 	return ""
 
 
+## Per-step movement and navigation_and_physics (usec arrays) for the steps completed since the last
+## call, plus this frame's render times.
 func get_system_timings() -> Dictionary:
-	return {}
+	var timings := {"movement": [], "navigation_and_physics": []}
+	for step in _completed_steps:
+		_pending_ticks.append(step["end"] - step["start"])
+		if step.has("movement_start") and step.has("movement_end"):
+			timings["movement"].append(step["movement_end"] - step["movement_start"])
+			timings["navigation_and_physics"].append(step["end"] - step["movement_end"])
+	_completed_steps.clear()
+	if _measure_render:
+		var viewport := _tree.root.get_viewport_rid()
+		timings["render_cpu"] = (RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+			+ RenderingServer.get_frame_setup_time_cpu()) * 1000.0
+		timings["render_gpu"] = RenderingServer.viewport_get_measured_render_time_gpu(viewport) * 1000.0
+	return timings
+
+
+## Usec of every physics step since the last call.
+func drain_tick_samples() -> Array:
+	var ticks := _pending_ticks
+	_pending_ticks = []
+	return ticks
+
+
+func get_load_ms() -> float:
+	return _load_ms
 
 
 func teardown() -> void:
+	_remove_instrumentation()
 	_units.clear()
 	_legs.clear()
 	_points.clear()
@@ -119,3 +169,63 @@ func _on_movement_finished(index: int) -> void:
 	var spawn := _points[index]
 	var target := ReferenceWorkload.mirror(spawn) if _legs[index] % 2 == 1 else spawn
 	_map.command(_units[index], target)
+
+
+func _install_instrumentation(root: Node) -> void:
+	_tree = root.get_tree()
+	_step = {}
+	_completed_steps.clear()
+	_pending_ticks = []
+	var probe_script := preload("res://benchmarks/scenarios/common/physics_probe.gd")
+	for entry: Array in [["ProbeFirst", -2147483648, _on_probe_first], ["ProbeLast", 2147483647, _on_probe_last]]:
+		var probe: Node = probe_script.new()
+		probe.name = entry[0]
+		probe.process_physics_priority = entry[1]
+		probe.on_physics = entry[2]
+		root.add_child(probe)
+		_probes.append(probe)
+	_tree.physics_frame.connect(_on_physics_frame)
+	_tree.process_frame.connect(_close_step)
+	_measure_render = DisplayServer.get_name() != "headless"
+	if _measure_render:
+		RenderingServer.viewport_set_measure_render_time(_tree.root.get_viewport_rid(), true)
+
+
+func _remove_instrumentation() -> void:
+	if _tree != null:
+		if _tree.physics_frame.is_connected(_on_physics_frame):
+			_tree.physics_frame.disconnect(_on_physics_frame)
+		if _tree.process_frame.is_connected(_close_step):
+			_tree.process_frame.disconnect(_close_step)
+		if _measure_render:
+			RenderingServer.viewport_set_measure_render_time(_tree.root.get_viewport_rid(), false)
+	for probe in _probes:
+		if is_instance_valid(probe):
+			probe.queue_free()
+	_probes.clear()
+	_step = {}
+	_completed_steps.clear()
+	_pending_ticks = []
+
+
+func _on_physics_frame() -> void:
+	_close_step()
+	_step = {"start": Time.get_ticks_usec()}
+
+
+func _on_probe_first() -> void:
+	if not _step.is_empty():
+		_step["movement_start"] = Time.get_ticks_usec()
+
+
+func _on_probe_last() -> void:
+	if not _step.is_empty():
+		_step["movement_end"] = Time.get_ticks_usec()
+
+
+func _close_step() -> void:
+	if _step.is_empty():
+		return
+	_step["end"] = Time.get_ticks_usec()
+	_completed_steps.append(_step)
+	_step = {}

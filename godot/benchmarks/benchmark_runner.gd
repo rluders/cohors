@@ -3,6 +3,7 @@ extends SceneTree
 ##
 ## godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
 ##     --scenario smoke_empty_ticks [--out DIR] [--seed N] [--warmup N] [--frames N] [--runs N]
+##     [--units N] [--run-index N] [--warmup-ms N] [--measure-ms N]
 ##     [--scenario-path res://path/to/scenario.gd]
 ## --scenario loads res://benchmarks/scenarios/<id>.gd. The default output directory is
 ## user://benchmarks/<id>/. Exit code: 0 when the scenario ran and the report is valid, 1 otherwise,
@@ -48,6 +49,12 @@ func _main() -> void:
 	harness.warmup_frames = int(args.get("warmup", harness.warmup_frames))
 	harness.measured_frames = int(args.get("frames", harness.measured_frames))
 	harness.runs = int(args.get("runs", harness.runs))
+	harness.min_warmup_ms = int(args.get("warmup-ms", 0))
+	harness.min_measure_ms = int(args.get("measure-ms", 0))
+	# With a window, measure uncapped: no vsync, no frame cap (M0.5-02).
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		Engine.max_fps = 0
 	var report: Dictionary = await harness.run(scenario, self)
 
 	var scenario_id: String = report["scenario"]["id"]
@@ -80,8 +87,8 @@ func _write_report(report: Dictionary, out_dir: String) -> String:
 
 
 static func _parse_args(user_args: PackedStringArray) -> Dictionary:
-	var known := ["scenario", "scenario-path", "out", "seed", "warmup", "frames", "runs", "units", "run-index"]
-	var numeric := ["seed", "warmup", "frames", "runs", "units", "run-index"]
+	var known := ["scenario", "scenario-path", "out", "seed", "warmup", "frames", "runs", "units", "run-index", "warmup-ms", "measure-ms"]
+	var numeric := ["seed", "warmup", "frames", "runs", "units", "run-index", "warmup-ms", "measure-ms"]
 	var result := {}
 	var index := 0
 	while index < user_args.size():

@@ -9,6 +9,7 @@ Acceptable performance is defined here, not inferred. The values are provisional
   The workloads are `reference_3d` and `reference_2d` (M0.5-01); map, spawn, and destination
   patterns are defined in `benchmarks/scenarios/common/reference_workload.gd` and described in
   [docs/benchmarks.md](../../benchmarks.md#reference-workloads-m05-01).
+- Baseline (M0.5-02): [docs/performance/baseline/](../../performance/baseline/README.md).
 - Scales: 100, 500, 1,000, 2,000, 5,000, and 10,000 units.
 - Engine build: Godot 4.8-stable .NET (4.8.0); reference hardware, OS, driver, and exact engine build string are recorded at M0.5.
 - Targets: desktop (Windows, Linux, macOS) and consoles. No browser or mobile.

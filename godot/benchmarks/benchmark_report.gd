@@ -46,6 +46,7 @@ static func summarize(samples_ms: Array) -> Dictionary:
 		"p50": percentile(sorted, 50.0),
 		"p95": percentile(sorted, 95.0),
 		"p99": percentile(sorted, 99.0),
+		"max": float(sorted[-1]) if not sorted.is_empty() else 0.0,
 		"samples": sorted.size(),
 	}
 
