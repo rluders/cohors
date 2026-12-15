@@ -1,6 +1,7 @@
-[gd_scene load_steps=22 format=3 uid="uid://c4by2q2g1r3em"]
+[gd_scene load_steps=23 format=3 uid="uid://c4by2q2g1r3em"]
 
 [ext_resource type="Texture2D" uid="uid://cj6w0rv0tko5d" path="res://demo/common/assets/textures/green.png" id="1_0crr1"]
+[ext_resource type="Script" uid="uid://dxowqcrji4xd8" path="res://addons/cohors/core/entity_registry.gd" id="1_reg01"]
 [ext_resource type="Script" uid="uid://cuyhslhlbyrr2" path="res://demo/common/scripts/rts_controller.gd" id="2_yunhj"]
 [ext_resource type="Material" uid="uid://xbrk8vvyu0xj" path="res://demo/common/materials/team_0.tres" id="3_1d533"]
 [ext_resource type="Script" uid="uid://br1ku01xq7e3f" path="res://addons/cohors/features/selection/selection_manager.gd" id="3_psg5c"]
@@ -72,6 +73,9 @@ mesh = SubResource("PlaneMesh_2rkuc")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Map/NavigationRegion3D/MeshInstance3D/StaticBody3D"]
 shape = SubResource("BoxShape3D_m28nb")
+
+[node name="EntityRegistry" type="Node" parent="."]
+script = ExtResource("1_reg01")
 
 [node name="Entities" type="Node" parent="."]
 

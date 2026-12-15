@@ -43,3 +43,22 @@ be live.
 numbers lose precision above 2^53. `tests/gdscript/test_entity_id.gd` and
 `tests/csharp/EntityIdTest.cs` both run them, so the two languages agree on every vector, on the
 sentinel, and on the wrap.
+
+## Registry (C-02)
+
+`addons/cohors/core/entity_registry.gd` (`EntityRegistry`) is the one identity service of a world:
+add one `EntityRegistry` node to each world scene. It is not an autoload and not a gameplay manager.
+
+| Method | Result |
+|---|---|
+| `register(entity)` | a new `EntityId`; an entity already registered keeps its ID |
+| `unregister(id)` | `false` for an invalid, stale, or unknown ID |
+| `resolve(id)` | the entity, or `null` when the ID is stale or the entity was freed |
+| `contains(id)`, `id_of(entity)` | membership, and the reverse lookup |
+| `live_ids()`, `live_count()` | live IDs in ascending index order (deterministic), and their count |
+| `EntityRegistry.find_for(node)` | the registry of `node`'s world (group `cohors_entity_registry`), or `null` with one warning |
+
+A freed index is reused with the next generation, so a stale ID never resolves to the new occupant.
+A slot that reaches generation `0xFFFFFFFF` is retired instead of wrapping. A scene with more than
+one registry shows a configuration warning. The 3D sandbox has one; entities register in M1-03.
+Tests: `tests/gdscript/test_entity_registry.gd`.
