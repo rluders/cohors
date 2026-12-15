@@ -90,14 +90,9 @@ func select_ids(ids: Array[int]) -> void:
 		_selected[id] = watchers[id] if watchers.has(id) else _watch(id)
 	for id in added:
 		var entity := _get_registry().resolve(id) as BaseEntity
-		_set_legacy_group(entity, true)
 		(entity.get_component(SelectableComponent) as SelectableComponent).select()
 		_emit(GameEvents.ENTITY_SELECTED, id)
 	_emit_changed()
-
-
-func get_team_group_name() -> String:
-	return "team_%d_selected" % team
 
 
 func _start_selection(start_pos: Vector2) -> void:
@@ -181,7 +176,7 @@ func _watch(id: int) -> Callable:
 	return watcher
 
 
-## Removes `id` from the selection: visuals, legacy group, watcher, and ENTITY_DESELECTED.
+## Removes `id` from the selection: visuals, watcher, and ENTITY_DESELECTED.
 func _drop(id: int) -> void:
 	var watcher: Callable = _selected.get(id, Callable())
 	_selected.erase(id)
@@ -190,7 +185,6 @@ func _drop(id: int) -> void:
 	if entity != null:
 		if entity.tree_exiting.is_connected(watcher):
 			entity.tree_exiting.disconnect(watcher)
-		_set_legacy_group(entity, false)
 		var selectable := entity.get_component(SelectableComponent) as SelectableComponent
 		if selectable != null:
 			selectable.deselect()
@@ -204,16 +198,6 @@ func _on_selected_entity_exiting(id: int) -> void:
 	_selected.erase(id)
 	_emit(GameEvents.ENTITY_DESELECTED, id)
 	_emit_changed()
-
-
-# Transitional (M1-08 → M1-09): the prototype CommandManager still reads this group.
-func _set_legacy_group(entity: Node, member: bool) -> void:
-	if entity == null:
-		return
-	if member:
-		entity.add_to_group(get_team_group_name())
-	else:
-		entity.remove_from_group(get_team_group_name())
 
 
 func _emit(event_name: StringName, id: int) -> void:

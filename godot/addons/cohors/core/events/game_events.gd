@@ -6,8 +6,9 @@ extends RefCounted
 ## E-02 selection           ENTITY_SELECTED, ENTITY_DESELECTED                subject required
 ##                          SELECTION_CHANGED                                 payload.selected: Array of
 ##                                                                            EntityId (may be empty)
-## E-03 orders              ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED       subject (recipient) required;
-##                          ORDER_FAILED also needs payload.reason: String
+## E-03 orders              ORDER_ISSUED, ORDER_COMPLETED                     subject (recipient) required
+##                          ORDER_FAILED                                      payload.reason: String; subject
+##                                                                            when the order had a recipient
 ## E-10 framework           MODULE_REGISTERED                                 payload.module: String
 ##                          MODULE_WARNING                                    payload.module, payload.message
 ## Custom events: any other non-empty name is accepted; subclass GameEvent and override validate()
@@ -33,7 +34,7 @@ const DOMAINS := {
 
 const _NEEDS_SUBJECT: Array[StringName] = [
 	ENTITY_SPAWNED, ENTITY_DESPAWNED, ENTITY_SELECTED, ENTITY_DESELECTED,
-	ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED,
+	ORDER_ISSUED, ORDER_COMPLETED,
 ]
 
 

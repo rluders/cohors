@@ -1,6 +1,8 @@
-[gd_scene load_steps=23 format=3 uid="uid://c4by2q2g1r3em"]
+[gd_scene load_steps=25 format=3 uid="uid://c4by2q2g1r3em"]
 
 [ext_resource type="Texture2D" uid="uid://cj6w0rv0tko5d" path="res://demo/common/assets/textures/green.png" id="1_0crr1"]
+[ext_resource type="Resource" path="res://demo/common/events/selection_events.tres" id="20_selev"]
+[ext_resource type="Resource" path="res://demo/common/events/order_events.tres" id="21_ordev"]
 [ext_resource type="Script" uid="uid://dxowqcrji4xd8" path="res://addons/cohors/core/entity_registry.gd" id="1_reg01"]
 [ext_resource type="Script" uid="uid://cuyhslhlbyrr2" path="res://demo/common/scripts/rts_controller.gd" id="2_yunhj"]
 [ext_resource type="Material" uid="uid://xbrk8vvyu0xj" path="res://demo/common/materials/team_0.tres" id="3_1d533"]
@@ -101,9 +103,12 @@ script = ExtResource("2_yunhj")
 [node name="SelectionManager" type="Node" parent="RTSController" node_paths=PackedStringArray("selection_box")]
 script = ExtResource("3_psg5c")
 selection_box = NodePath("../../SelectionBox")
+selection_events = ExtResource("20_selev")
 
 [node name="CommandManager" type="Node" parent="RTSController"]
 script = ExtResource("4_lcg0b")
+selection_events = ExtResource("20_selev")
+order_events = ExtResource("21_ordev")
 
 [node name="VisionManager" parent="RTSController" node_paths=PackedStringArray("map_mesh_node") instance=ExtResource("8_fqft5")]
 map_mesh_node = NodePath("../../Map/NavigationRegion3D/MeshInstance3D")

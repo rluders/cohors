@@ -123,6 +123,11 @@ func id_of(entity: Object) -> int:
 	return _ids_by_instance.get(entity.get_instance_id(), EntityId.INVALID)
 
 
+## A read-only view for code that must not mutate the registry (validators).
+func view() -> EntityRegistryView:
+	return EntityRegistryView.new(self)
+
+
 func live_count() -> int:
 	return _live
 

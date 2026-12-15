@@ -49,7 +49,10 @@ the listed tasks · **External** waiting on something outside the repository (se
   never by node name; see `docs/components.md`.
 - M1-08: `SelectionManager` keeps an insertion-ordered `EntityId` set, finds entities through the
   registry and picking seam, filters by entity team, and emits E-02; see `docs/selection.md`.
-- **Ready: M1-09** (command queue) and **M1-10** (2D camera and 2D/3D selection).
+- M1-09: `Command`, per-team `CommandQueue`, pure `CommandValidator`; `CommandManager` picks on input
+  only, dispatches to recorded IDs, and emits E-03; the `team_<n>_selected` groups and `call_group`
+  dispatch are gone; see `docs/commands.md`.
+- **Ready: M1-10** (2D camera and 2D/3D selection) and **M1-11** (remove `Signals` and dead wiring).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -119,9 +122,9 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 5 | **M1-03** Integrate `EntityId` into `BaseEntity` | #68 | M1-02 | Done |
 | 6 | **M1-06** Add typed component access to `BaseEntity` | #71 | M1-03 | Done |
 | 7 | **M1-08** Move selection to `EntityId` and emit selection events | #73 | M1-03, M1-04, M1-06, M0-10 | Done |
-| 8 | **M1-09** Add the command queue, command resource, and validator seam | #74 | M1-04, M1-08 | Ready |
+| 8 | **M1-09** Add the command queue, command resource, and validator seam | #74 | M1-04, M1-08 | Done |
 | 9 | **M1-10** Add 2D camera and 2D/3D selection integration | #75 | M1-08 | Ready |
-| 10 | **M1-11** Remove the `Signals` autoload and dead controller wiring | #76 | M1-09 | Blocked |
+| 10 | **M1-11** Remove the `Signals` autoload and dead controller wiring | #76 | M1-09 | Ready |
 
 ### M2
 
@@ -432,9 +435,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09 done;
   class M0_5_04 cancelled;
-  class M1_09,M1_10 ready;
+  class M1_10,M1_11 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

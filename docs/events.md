@@ -55,7 +55,7 @@ Use the constants; never write the names as raw strings.
 | E-02 | `ENTITY_SELECTED`, `ENTITY_DESELECTED` | valid `subject` |
 | E-02 | `SELECTION_CHANGED` | `payload.selected`: `Array` of `EntityId` (may be empty) |
 | E-03 | `ORDER_ISSUED`, `ORDER_COMPLETED` | valid `subject` (the recipient) |
-| E-03 | `ORDER_FAILED` | valid `subject`, `payload.reason`: `String` |
+| E-03 | `ORDER_FAILED` | `payload.reason`: `String`; `subject` is the first recipient when there is one |
 | E-10 | `MODULE_REGISTERED` | `payload.module`: `String` (sent by `ModuleRegistry`, see [modules.md](modules.md)) |
 | E-10 | `MODULE_WARNING` | `payload.module`, `payload.message`: `String`; `payload.other` names the second module |
 

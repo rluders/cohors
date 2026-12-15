@@ -88,7 +88,6 @@ func test_box_selects_own_team_in_registry_order() -> void:
 	assert_array(ids).contains_exactly([a.entity_id, b.entity_id])
 	assert_bool(ids.has(enemy.entity_id)).is_false()
 	assert_bool(ids.has(far.entity_id)).is_false()
-	assert_bool(a.is_in_group(manager.get_team_group_name())).is_true()
 
 
 func test_events_fire_once_per_actual_change() -> void:
@@ -102,7 +101,6 @@ func test_events_fire_once_per_actual_change() -> void:
 	manager.select_ids([b.entity_id])
 	assert_array(_names()).contains_exactly([GameEvents.ENTITY_DESELECTED, GameEvents.SELECTION_CHANGED])
 	assert_int(events[0].subject).is_equal(a.entity_id)
-	assert_bool(a.is_in_group(manager.get_team_group_name())).is_false()
 
 
 func test_insertion_order_is_kept() -> void:

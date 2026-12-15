@@ -139,7 +139,7 @@ func test_3d_sandbox_picks_through_the_managers_profiles() -> void:
 	var feet: Vector2 = service.world_to_screen(unit.global_position + Vector3(1.5, 0.0, 1.5))
 	var hit: Dictionary = service.pick(feet, command.picking_profile.command_mask)
 	assert_dict(hit).is_not_empty()
-	assert_str(command.get_target_group(hit["collider"])).is_not_empty()
+	assert_str(command.build_command(hit).type).is_equal(Command.MOVE)
 
 
 func test_profiles_carry_the_masks() -> void:

@@ -20,7 +20,7 @@
   - `ENTITY_SELECTED` for each added ID;
   - one `SELECTION_CHANGED` with `payload.selected` holding the full ordered list.
 
-  They go to `selection_events` (an `EventChannel`, optional). `selection_changed(ids)` is the same
+  They go to `selection_events` (an `EventChannel`, optional). `CommandManager` builds its orders from these events. `selection_changed(ids)` is the same
   news as a signal. A listener on the channel needs no reference to the manager:
 
 ```gdscript
@@ -32,6 +32,4 @@ func _ready() -> void:
             print(event.payload["selected"]))
 ```
 
-**Transitional:** the manager still adds selected entities to the `team_<n>_selected` group, only so
-that the prototype `CommandManager` keeps working. M1-09 removes it.
 Tests: `tests/gdscript/test_selection_by_id.gd`.
