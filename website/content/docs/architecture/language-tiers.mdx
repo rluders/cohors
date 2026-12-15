@@ -52,11 +52,15 @@ flowchart TD
 
 | Kernel | C# interim | C++ port |
 |---|---|---|
-| A* and Dijkstra | M2-06 | M2-09 |
-| Flow fields | M2-07 | M2-10 |
+| A* and Dijkstra | M2-06 <Status state="done" /> | M2-09 <Status state="done" /> — about 12× faster |
+| Flow fields | M2-07 <Status state="done" /> | M2-10 <Status state="done" /> — build about 18× faster |
 | Spatial hash | M3-03 | M3-04 |
 | Steering, avoidance, batch movement | M3-01 | M3-05 |
 | Grid vision | M5-01 | M5-02 |
+
+A finished port keeps the C# version as the reference and fallback, selected by configuration
+(`GridNavigationBackend.Implementation`: `Auto`, `Managed`, `Native`), and proves equivalence on
+generated inputs. See [Navigation](../systems/navigation#grid-pathfinding).
 
 ## Crossing tiers
 

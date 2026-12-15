@@ -3,10 +3,9 @@ title: Navigation
 description: Where to go — backends, the chunked NavigationWorld grid, A*, Dijkstra, flow fields, and their cache.
 ---
 
-<Status state="done" milestone="M2-01 to M2-04, M2-08" /> The backend contract, navmesh backends,
-the grid model, the editor bake, and the native scaffold are implemented.
-<Status state="planned" milestone="M2-05 to M2-11" /> Runtime obstacles, grid pathfinding, flow fields,
-native kernels, and overlays follow.
+<Status state="done" milestone="M2-01 to M2-10" /> The backend contract, navmesh and grid backends, the
+grid model, the editor bake, runtime obstacles, A*, Dijkstra, and flow fields — in C# and native C++ —
+are implemented. <Status state="ready" milestone="M2-11" /> Debug overlays are next.
 
 Navigation answers **where to go**. It does not move anything; [movement](./movement) does. There is no
 single algorithm that fits every case, so Cohors treats navigation as a set of strategies behind one
@@ -16,9 +15,9 @@ backend contract (ADR-005).
 
 | Strategy | Use it for | Status |
 |---|---|---|
-| **A\*** | one unit, one destination, one-off queries | M2-06 (C#) → M2-09 (C++) |
-| **Dijkstra** | integration fields, propagation from a destination | M2-06 → M2-09 |
-| **Flow field** | many units sharing a destination and profile | M2-07 → M2-10 |
+| **A\*** | one unit, one destination, one-off queries | M2-06 (C#) → M2-09 (C++) <Status state="done" /> |
+| **Dijkstra** | integration fields, propagation from a destination | M2-06 → M2-09 <Status state="done" /> |
+| **Flow field** | many units sharing a destination (about 8 or more) | M2-07 → M2-10 <Status state="done" /> |
 | **Godot navmesh** | Node units and small populations | M2-02 <Status state="done" /> |
 | HPA\*, Theta\*, JPS | large maps, any-angle paths, uniform grids | candidates, not scheduled |
 
@@ -29,7 +28,7 @@ flowchart TD
   b -- grid --> astar["A* over NavigationWorld"]
   b -- navmesh --> nm["NavigationServer2D/3D"]
   n -- many --> ff["Flow field<br/>(one build, N samples)"]
-  ff --> cache[("Cache by goal + profile<br/>+ chunk revisions")]
+  ff --> cache[("Cache by goal + diagonal policy<br/>valid while read chunks keep their revisions")]
 ```
 
 ## Navigation levels
@@ -37,7 +36,7 @@ flowchart TD
 <LayerStack
   layers={[
     { title: 'Strategic', tone: 'neutral', subtitle: 'routes between regions or chunks', items: ['HPA* or region graph'], planned: true },
-    { title: 'Tactical', tone: 'cpp', subtitle: 'this milestone', items: ['A*', 'Dijkstra', 'Flow field'], planned: true },
+    { title: 'Tactical', tone: 'cpp', subtitle: 'C++ with a C# fallback', items: ['A*', 'Dijkstra', 'Flow field'] },
     { title: 'Local', tone: 'csharp', subtitle: 'handled by movement', items: ['Steering', 'Separation', 'Avoidance'], planned: true },
   ]}
   caption="Not every level is mandatory in the first release."
@@ -135,9 +134,28 @@ can share the model. In 3D the grid plane is (x, z).
 - **Serialisable and deterministic:** `Serialize()` writes a versioned little-endian binary (magic
   `CNWG`, version 1); `Deserialize` rejects bad data with a `NavigationWorldFormatException` that says
   what is wrong. `ContentHash()` is FNV-1a over those bytes.
-- **Runtime updates** <Status state="planned" milestone="M2-05" />: `set_area_blocked` and friends update the overlapped cells and bump
-  **only the affected chunks' revisions**, then emit a signal with the changed chunks. A batch form
-  applies many updates in one call. Updates run on the main thread for now.
+
+### Runtime obstacles
+
+<Status state="done" milestone="M2-05" /> `NavigationGridRuntime` (C# node) owns a **working copy** of a
+baked `NavigationGridResource`. Gameplay places and removes obstacles on it; the baked resource is
+never modified, and clearing restores its values.
+
+| Method | Effect |
+|---|---|
+| `set_area_blocked(rect, blocked)` | every cell whose square overlaps the rectangle on the grid plane (touching an edge is not overlap) |
+| `set_circle_blocked(center, radius, blocked)` | every cell closer than `radius`, plus the cell holding the centre |
+| `set_cells_blocked(cells: Rect2i, blocked)` | cell-space form, over `[position, end)` |
+| `clear_area` / `clear_circle` / `clear_cells` | restore the baked blocked flag, cost, and elevation |
+| `apply_updates(updates)` | batch of Dictionaries (`rect`, `cells`, or `center` + `radius`, with `blocked` or `clear: true`); a malformed entry applies nothing |
+| `get_revision()`, `get_chunk_revision(chunk)`, `is_blocked`, `cost_at`, `reset()` | queries; `reset()` drops all runtime obstacles |
+
+- Each call or batch bumps every changed chunk **exactly once** and emits `chunks_changed(chunks,
+  revision)` **once**. Cells already at the target value change nothing, so repeats emit nothing.
+- Runtime blocks are **not reference-counted**: clearing restores baked cells even where another
+  runtime obstacle overlaps, so re-apply the ones that remain.
+- Main thread only; no locking. The pure C# core is `NavigationObstacleMap`, whose fill path does not
+  allocate.
 
 ## Editor grid bake
 
@@ -168,36 +186,100 @@ a `NavigationGridResource`, which stores the `NavigationWorld` binary and answer
   regions are supported in both dimensions. Anything else (e.g. `HeightMapShape3D`) is skipped **with a
   warning**, never as a silent hole. Rendered meshes are never read.
 
+## Grid pathfinding
+
+<Status state="done" milestone="M2-06, M2-09" /> `GridNavigationBackend` (C#) answers the
+[backend contract](#backend-contract-c-07) over a grid. It reads `Runtime` (a `NavigationGridRuntime`,
+live with obstacles) or, without one, `Grid` (a baked resource). The profile supplies the dimension and
+`diagonal_policy`; the map RID is ignored.
+
+| Export | Meaning |
+|---|---|
+| `Algorithm` | `AStar` or `Dijkstra` |
+| `MaxExpansions` | search budget, default 100,000 |
+| `Implementation` | `Auto` (native when the `cohors_native` extension is loaded, else managed), `Managed` (C#, the reference and fallback), or `Native` (errors when the extension is missing) |
+
+- **Paths** start at the query start, pass through intermediate cell centres (3D: y = cell elevation),
+  and end at the goal. `get_revision()` is the grid revision, so caches invalidate on obstacles.
+  `get_last_query()` returns `{status, expanded, cost, cells}`.
+- **Integer costs:** entering a cell costs its cell cost × 1000 straight or × 1414 diagonally.
+- **Heuristic:** octile distance (Manhattan with `NEVER`) × the lowest walkable cell cost, so A\* stays
+  admissible even when terrain costs are below 1.
+- **Deterministic ties:** lower f, then lower h, then lower row-major index; repeated queries return
+  identical paths.
+- **Results:** `Found`, `Unreachable`, `BudgetExceeded`, or `InvalidEndpoint` (goal out of bounds or
+  blocked). A blocked start is allowed, so a unit can step out of it.
+- **Batching across the boundary:** the grid crosses to C++ as packed arrays only when it or its
+  revision changes; `find_paths` sends the whole batch in one call. No per-cell call crosses.
+- **Equivalence:** 600 queries over 120 generated grids (every policy, A\* and Dijkstra) give identical
+  status, cost, and paths in C# and C++. The CI native job runs it with the extension required.
+
+Reference machine, 128×128 grid, ms per query:
+
+| | p50 | p95 | p99 |
+|---|---|---|---|
+| A\*, managed (C#) | 2.77 | 17.01 | 21.45 |
+| A\*, native (C++) | 0.24 | 1.23 | 1.55 |
+| Dijkstra, managed | 10.33 | 19.96 | 20.72 |
+| Dijkstra, native | 0.55 | 1.04 | 1.13 |
+
+Native A\* is about **12× faster**.
+
 ## Flow fields
+
+<Status state="done" milestone="M2-07, M2-10" /> Units sharing a destination share **one** field per
+goal; nothing is built per entity.
 
 <Flow
   numbered
   steps={[
     { label: 'Cost field', note: 'cell traversal cost', tone: 'data' },
-    { label: 'Integration field', note: 'Dijkstra from the goal', tone: 'cpp', planned: true },
-    { label: 'Direction field', note: 'downhill per cell', tone: 'cpp', planned: true },
-    { label: 'Cache', note: 'goal + profile + chunk revisions', tone: 'csharp', planned: true },
-    { label: 'Batch sample', note: 'N positions → N directions', tone: 'cpp', planned: true },
+    { label: 'Integration field', note: 'reverse Dijkstra from the goal', tone: 'cpp' },
+    { label: 'Direction field', note: 'first step of the cheapest path', tone: 'cpp' },
+    { label: 'Cache', note: 'goal + policy, chunk revisions', tone: 'csharp' },
+    { label: 'Batch sample', note: 'N positions → N directions', tone: 'cpp' },
   ]}
 />
 
-One flow-field build plus N samples replaces N individual A\* queries; M2-07 benchmarks exactly that
-trade (ADR-006).
+On `GridNavigationBackend`:
+
+- `get_flow_direction(goal, position)` returns a unit vector on the grid plane; zero in the goal cell,
+  in a cell that cannot reach the goal, or without a grid.
+- `get_flow_directions(goal, positions)` is the batch form: one lookup, one packed direction per input.
+  Natively it is one boundary call, never a Dictionary per entity.
+- `get_flow_cache_stats()` and `clear_flow_cache()`. The same `Implementation` switch picks the C# or
+  C++ field.
+
+A cell's cost-to-goal equals its A\* path cost, and ties keep the first neighbour in the fixed order,
+so builds are deterministic and both implementations sample the same direction on every cell.
 
 ### Cache key and invalidation
 
-```cpp
-struct FlowFieldKey {
-    uint64_t destination_id;
-    uint32_t navigation_profile_id;
-    uint32_t movement_layer_id;
-    uint32_t map_revision;              // global events only: new map, full rebuild
-    uint64_t dependency_fingerprint;    // stable hash of sorted (chunk_id, revision) pairs
-};
-```
+Both implementations share the generic `FlowFieldCache<T>`:
 
-A field depends on every chunk it crossed. When a building lands in chunk (2,0), only fields whose
-fingerprint includes chunk (2,0) are invalidated — the rest of the map keeps its cache.
+| Rule | Value |
+|---|---|
+| Key | goal cell + diagonal policy |
+| Dependencies | every chunk the build read — the reachable region and the blocked cells around it — with its revision at build time |
+| Valid while | the grid keeps its size and every dependency chunk keeps its revision |
+| Eviction | LRU, at most `FlowCacheMaxEntries` (32) fields and `FlowCacheMaxBytes` (16 MiB) |
+
+When a building lands in a chunk, only fields that read that chunk are invalidated — the rest of the
+map keeps its cache. A field costs 9 bytes per cell plus 12 per dependency (a 256×256 field is about
+576 KiB), well inside the navigation/vision memory allowance.
+
+### When a flow field pays off
+
+One cold field build against N individual A\* queries (C#, 128×128 grid, p50 ms per group):
+
+| N | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|---|
+| A\* | 3.0 | 6.7 | 14.0 | 30.5 | 58.8 | 119.9 | 244.7 |
+| Flow field | 31.4 | 31.4 | 31.5 | 31.4 | 31.5 | 31.4 | 31.4 |
+
+The field breaks even at about **8 units**, and a cache hit removes the build cost entirely. Natively
+the build drops from 31.1 ms to **1.7 ms** (about 18×), and sampling 2,000 positions takes 0.07 ms.
+All navigation benchmarks run locally, never on CI.
 
 ## Debug overlays
 
@@ -212,8 +294,8 @@ and a sample path, usable in the editor on a baked grid and at runtime, with a d
 | M2-02 | Godot navmesh backends, 2D and 3D | <Tier tone="csharp" /> | <Status state="done" /> |
 | M2-03 | `NavigationWorld` grid model | <Tier tone="csharp" /> | <Status state="done" /> |
 | M2-04 | Editor grid bake | <Tier tone="gdscript" /> | <Status state="done" /> |
-| M2-05 | Runtime per-chunk obstacles | <Tier tone="gdscript" /> | <Status state="ready" /> |
-| M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> | M2-06 <Status state="ready" /> |
+| M2-05 | Runtime per-chunk obstacles | <Tier tone="csharp" /> | <Status state="done" /> |
+| M2-06 / M2-07 | A*, Dijkstra, flow field + cache (interim) | <Tier tone="csharp" /> | <Status state="done" /> |
 | M2-08 | Native scaffold: CMake, godot-cpp, GDExtension, Catch2 | <Tier tone="cpp" /> | <Status state="done" /> |
-| M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> | <Status state="planned" /> |
-| M2-11 | Debug overlays | <Tier tone="gdscript" /> | <Status state="planned" /> |
+| M2-09 / M2-10 | Native A*/Dijkstra and flow fields with equivalence tests | <Tier tone="cpp" /> | <Status state="done" /> |
+| M2-11 | Debug overlays | <Tier tone="gdscript" /> | <Status state="ready" /> |

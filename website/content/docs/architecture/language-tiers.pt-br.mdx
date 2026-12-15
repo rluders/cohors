@@ -52,11 +52,15 @@ flowchart TD
 
 | Kernel | Interino em C# | Porte para C++ |
 |---|---|---|
-| A* e Dijkstra | M2-06 | M2-09 |
-| Campos de fluxo | M2-07 | M2-10 |
+| A* e Dijkstra | M2-06 <Status state="done">Implementado</Status> | M2-09 <Status state="done">Implementado</Status> — cerca de 12× mais rápido |
+| Campos de fluxo | M2-07 <Status state="done">Implementado</Status> | M2-10 <Status state="done">Implementado</Status> — construção cerca de 18× mais rápida |
 | Hash espacial | M3-03 | M3-04 |
 | Steering, desvio, movimento em lote | M3-01 | M3-05 |
 | Visão em grade | M5-01 | M5-02 |
+
+Um porte concluído mantém a versão C# como referência e alternativa, escolhida por configuração
+(`GridNavigationBackend.Implementation`: `Auto`, `Managed`, `Native`), e prova a equivalência com
+entradas geradas.
 
 ## Cruzando níveis
 
