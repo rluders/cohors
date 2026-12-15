@@ -19,7 +19,8 @@ extends RefCounted
 ## Navigation and physics cannot be split without engine instrumentation; the report's
 ## monitors_max_ms.navigation_process bounds the navigation share.
 
-const NAVIGATION_TIMEOUT_TICKS := 600
+## Spawning waits for the navigation map at most this long (wall time; frame rates vary widely).
+const NAVIGATION_TIMEOUT_MSEC := 10000
 
 var unit_count := 100
 var run_index := 0
@@ -106,8 +107,8 @@ func tick() -> String:
 	if _units.is_empty():
 		if not _map.is_navigation_ready():
 			_waiting_ticks += 1
-			if _waiting_ticks > NAVIGATION_TIMEOUT_TICKS:
-				return "the navigation map did not synchronize within %d ticks" % NAVIGATION_TIMEOUT_TICKS
+			if Time.get_ticks_usec() - _setup_usec > NAVIGATION_TIMEOUT_MSEC * 1000:
+				return "the navigation map did not synchronize within %d ms" % NAVIGATION_TIMEOUT_MSEC
 			return ""
 		_spawn_all()
 		_load_ms = (Time.get_ticks_usec() - _setup_usec) / 1000.0

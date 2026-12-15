@@ -5,7 +5,8 @@ blocked, and why*. Task scope lives in the per-milestone files; this file only o
 Status column in the same PR that merges a task.
 
 Legend: **Done** merged · **Ready** every dependency merged, can start now · **Blocked** waiting on
-the listed tasks · **External** waiting on something outside the repository (see §Blockers).
+the listed tasks · **External** waiting on something outside the repository (see §Blockers) ·
+**Cancelled** dropped by an owner decision; kept for the record.
 
 ## 1. Where we are
 
@@ -33,7 +34,9 @@ the listed tasks · **External** waiting on something outside the repository (se
   - M0.5-03: budgets approved unchanged and frozen with per-system shares and memory allowances;
     reference hardware recorded (`docs/performance/reference-hardware.md`); baseline misses at 1k/2k tick
     and 2k frame attributed to M2/M3/M4.
-- **Ready: M0.5-04** (non-blocking performance gate in CI), the last M0.5 task.
+- M0.5-04 (CI performance gate) **cancelled** (owner decision, 2026-12-14): CI runs no benchmarks.
+  **M0.5 is complete.**
+- **Ready: M1-01** (`EntityId`) and **M1-04** (`GameEvent`/`EventChannel`).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -45,7 +48,7 @@ with the same dependencies can run in parallel.
 1. **Toolchain spine** — M0-02 → M0-03 → M0-12 → M0-04. Unblocks every other task.
 2. **M0 parallel tracks** — benchmark harness (M0-05), plugin table (M0-07), and the dimension track
    M0-08 → M0-09 → M0-11 → M0-10.
-3. **Baseline** — M0.5-01 → M0.5-04. The prototype is measured *before* M1 changes it; M1-01 and
+3. **Baseline** — M0.5-01 → M0.5-03 (M0.5-04 cancelled). The prototype is measured *before* M1 changes it; M1-01 and
    M1-04 depend on M0.5-02.
 4. **Contracts** — M1: identity spine (M1-01 → M1-02 → M1-03 → M1-06), events/modules (M1-04 → M1-05),
    then selection and commands by ID (M1-08 → M1-09 → M1-11, M1-10).
@@ -90,14 +93,14 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 1 | **M0.5-01** Add the reference workload scenes for 2D and 3D | #62 | M0-05, M0-11 | Done |
 | 2 | **M0.5-02** Capture baseline frame, tick, system, memory, and GC metrics | #63 | M0.5-01 | Done |
 | 3 | **M0.5-03** Freeze budgets and record the reference hardware | #64 | M0.5-02 | Done |
-| 4 | **M0.5-04** Add a non-blocking performance gate to CI | #65 | M0.5-03 | Ready |
+| 4 | ~~**M0.5-04** Add a non-blocking performance gate to CI~~ | #65 | M0.5-03 | Cancelled |
 
 ### M1
 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
-| 1 | **M1-01** Add `EntityId` with GDScript and C# equivalence tests | #66 | M0-04, M0.5-02 | Blocked |
-| 2 | **M1-04** Add `GameEvent`, `EventChannel`, and the first domain events | #69 | M0-04, M0.5-02 | Blocked |
+| 1 | **M1-01** Add `EntityId` with GDScript and C# equivalence tests | #66 | M0-04, M0.5-02 | Ready |
+| 2 | **M1-04** Add `GameEvent`, `EventChannel`, and the first domain events | #69 | M0-04, M0.5-02 | Ready |
 | 3 | **M1-02** Add the `EntityRegistry` service | #67 | M1-01 | Blocked |
 | 4 | **M1-05** Add `ModuleSpec` and `ModuleRegistry` with validation | #70 | M1-04 | Blocked |
 | 5 | **M1-03** Integrate `EntityId` into `BaseEntity` | #68 | M1-02 | Blocked |
@@ -415,8 +418,10 @@ flowchart LR
   M7_04 --> M7_05
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
+  classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
   class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03 done;
-  class M0_5_04 ready;
+  class M0_5_04 cancelled;
+  class M1_01,M1_04 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

@@ -2,7 +2,7 @@
 
 The benchmark harness (M0-05, contract C-20) runs one scenario headless on real engine frames and
 writes a machine-readable report plus a Markdown rendering. Reference workloads (M0.5-01), baselines
-(M0.5-02), budgets (M0.5-03), and the CI gate (M0.5-04) build on it.
+(M0.5-02), and budgets (M0.5-03) build on it.
 
 ## Run
 
@@ -23,9 +23,14 @@ godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
 - Exit code: `0` scenario ran and the report is valid, `1` scenario failed or the report is invalid,
   `2` bad arguments or missing scenario.
 
-CI runs the smoke scenario on every push and pull request, adds its Markdown to the job summary, and
-uploads it as the `benchmark-smoke` artifact. It also checks that a failing fixture exits non-zero.
-The smoke numbers measure harness overhead only; they are not budgets.
+CI runs no benchmarks (owner decision, 2026-12-14; M0.5-04 cancelled): shared runners are noisy,
+headless runs have no renderer, and neither compares to the reference hardware. GdUnit tests cover the
+harness, the report schema, and the reference scenarios for correctness. Performance is measured
+locally on the [reference hardware](performance/reference-hardware.md). The smoke scenario measures
+harness overhead only.
+
+Headless, the runner sets `OS.low_processor_usage_mode_sleep_usec = 0`. Otherwise the engine sleeps
+about 6.9 ms every frame because no window can draw, and frame time would measure that sleep.
 
 ## Scenario contract — `IBenchmarkScenario` (C-20)
 

@@ -1,0 +1,13 @@
+# Benchmarks
+
+Harness, scenarios, and baseline tooling. Full documentation: [docs/benchmarks.md](../../docs/benchmarks.md).
+
+| Path | What |
+|---|---|
+| `benchmark_runner.gd`, `benchmark_harness.gd`, `benchmark_report.gd` | headless/windowed runner, harness, report schema (C-20, M0-05) |
+| `scenarios/` | `smoke_empty_ticks`, `reference_2d`, `reference_3d` (M0.5-01) |
+| `baseline/` | baseline aggregation (M0.5-02) |
+
+Benchmarks run locally on the [reference hardware](../../docs/performance/reference-hardware.md), never
+on CI. Compare results against the approved budgets in
+[plan/10](../../docs/planning/plan/10-performance-budgets.md).

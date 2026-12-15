@@ -55,6 +55,10 @@ func _main() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
+	else:
+		# Headless, the engine sleeps low_processor_usage_mode_sleep_usec (6.9 ms by default) every
+		# frame because no window can draw; frame time would measure that sleep, not work.
+		OS.low_processor_usage_mode_sleep_usec = 0
 	var report: Dictionary = await harness.run(scenario, self)
 
 	var scenario_id: String = report["scenario"]["id"]

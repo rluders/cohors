@@ -95,39 +95,6 @@ jobs:
             godot/TestResults/
           if-no-files-found: warn
 
-      - name: Benchmark smoke run
-        run: |
-          out="$RUNNER_TEMP/benchmarks"
-          "$GODOT" --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
-            --scenario smoke_empty_ticks --out "$out/smoke_empty_ticks" --frames 120
-          # A failing scenario must exit non-zero (M0-05 acceptance).
-          if "$GODOT" --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
-            --scenario-path res://tests/fixtures/benchmarks/failing_scenario.gd --out "$out/failing_fixture"; then
-            echo "::error::the failing benchmark fixture exited 0"
-            exit 1
-          fi
-          cat "$out/smoke_empty_ticks/report.md" >> "$GITHUB_STEP_SUMMARY"
-          # Reference workloads boot and run at 100 units (M0.5-01); timings are not gated here.
-          for scenario in reference_2d reference_3d; do
-            "$GODOT" --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
-              --scenario "$scenario" --units 100 --warmup 60 --frames 120 --out "$out/$scenario" 2>&1 | tee "$out/$scenario.log"
-            test "${PIPESTATUS[0]}" -eq 0
-            if grep -E '^(ERROR|SCRIPT ERROR|USER ERROR)' "$out/$scenario.log"; then
-              echo "::error::$scenario logged errors"
-              exit 1
-            fi
-          done
-
-      - name: Upload benchmark smoke report
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-smoke
-          path: |
-            ${{ runner.temp }}/benchmarks/smoke_empty_ticks/
-            ${{ runner.temp }}/benchmarks/reference_2d/
-            ${{ runner.temp }}/benchmarks/reference_3d/
-          if-no-files-found: error
-
       - name: Export Linux
         run: tools/ci/godot-export.sh Linux build/linux/game.x86_64 godot
 

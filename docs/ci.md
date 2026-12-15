@@ -9,7 +9,7 @@ toolchain (ADR-015). It runs on every pull request to
 
 | File | Role |
 |---|---|
-| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → headless import → tests (GdUnit4 and GdUnit4Net) → test summary and `test-reports` artifact → benchmark smoke run (`benchmark-smoke` artifact, see [benchmarks.md](benchmarks.md)) → export Linux and Windows → upload `build-Linux` and `build-Windows` artifacts. |
+| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → headless import → tests (GdUnit4 and GdUnit4Net) → test summary and `test-reports` artifact → export Linux and Windows → upload `build-Linux` and `build-Windows` artifacts. |
 | [`tools/ci/setup-toolchain.sh`](../tools/ci/setup-toolchain.sh) | Downloads and installs the Godot 4.8-stable .NET editor, its .NET export templates, and the .NET SDK 10.0.405. Every archive is checked against a pinned SHA-256 (Godot, from ADR-015) or SHA-512 (.NET, from Microsoft's release metadata) on every run, cached or not. |
 | [`tools/ci/godot-import.sh`](../tools/ci/godot-import.sh) | Runs `godot --headless --import` and fails on a non-zero exit code or on any `ERROR:`, `SCRIPT ERROR:`, or `USER ERROR:` line. |
 | [`tools/ci/run-tests.sh`](../tools/ci/run-tests.sh) | Builds Debug, runs the GDScript suites (GdUnit4) and the C# suites (GdUnit4Net via `dotnet test`), and fails if either fails. See [testing.md](testing.md). |
@@ -17,7 +17,7 @@ toolchain (ADR-015). It runs on every pull request to
 | [`.github/workflows/website-pages.yml`](../.github/workflows/website-pages.yml) | Builds and deploys the documentation website (separate from the Godot gate). |
 
 The job fails when the toolchain checksum does not match, when `dotnet build` fails, when the import
-or an export reports an error, when a test fails, when the benchmark smoke run fails or a failing benchmark fixture exits 0, or when an export does not produce its binary, `.pck`, and .NET data
+or an export reports an error, when a test fails, or when an export does not produce its binary, `.pck`, and .NET data
 folder.
 
 **Caching.** The downloaded archives are cached under a key built from the engine version, the
@@ -49,5 +49,10 @@ import should leave them unchanged; if one changes, check why before committing 
 
 ## Not covered yet
 
-Benchmark workloads and baselines (M0.5-01, M0.5-02), the performance gate (M0.5-04), macOS, consoles, code signing, and
-release tagging.
+macOS, consoles, code signing, and release tagging.
+
+CI runs **no benchmarks** (owner decision, 2026-12-14). Shared runners are noisy, headless runs have
+no renderer, and neither compares to the reference hardware. The harness and the reference scenarios
+are covered by GdUnit tests for correctness; performance is measured locally on the
+[reference hardware](performance/reference-hardware.md) with `tools/benchmarks/run-baseline.sh` (see
+[benchmarks.md](benchmarks.md)).
