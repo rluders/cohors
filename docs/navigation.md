@@ -157,3 +157,39 @@ with a warning in the summary and the output, never left as a silent hole. Rende
 read.
 
 Tests: `tests/gdscript/test_navigation_grid_bake.gd` over `tests/fixtures/navigation/grid_bake_level_{2d,3d}.tscn`.
+
+## Runtime obstacles (M2-05)
+
+`NavigationGridRuntime` (C# `Node`, `[GlobalClass]`) owns a working copy of a baked
+`NavigationGridResource` (`Grid`). Gameplay places and removes obstacles on it. The baked resource is
+never modified, and clearing restores its values.
+
+| Method | Effect |
+|---|---|
+| `set_area_blocked(rect: Rect2, blocked: bool)` | Blocks (or unblocks) every cell whose square overlaps the rectangle on the grid plane. Touching an edge is not overlap. |
+| `set_circle_blocked(center: Vector2, radius: float, blocked: bool)` | Every cell whose square comes closer than `radius`, plus the cell containing the centre. |
+| `set_cells_blocked(cells: Rect2i, blocked: bool)` | Cell-space form, over `[position, end)`. |
+| `clear_area` / `clear_circle` / `clear_cells` | Restore the baked blocked flag, cost, and elevation. |
+| `apply_updates(updates: Array)` | Batch. Each entry is a Dictionary with an area (`rect`, `cells`, or `center` + `radius`) and either `blocked` (default `true`) or `clear: true`. A malformed entry applies nothing. |
+| `get_revision()`, `get_chunk_revision(chunk)`, `is_blocked`, `cost_at`, `world_to_cell`, `chunk_of`, `reset()` | Queries; `reset()` drops all runtime obstacles. |
+
+Each call, and each `apply_updates` batch:
+- bumps every chunk with at least one changed cell **exactly once**;
+- emits `chunks_changed(chunks: Array[Vector2i], revision: int)` **once**, with those chunks in
+  first-touched order.
+
+Cells that already hold the target value change nothing. So repeating an update, or clearing an empty
+area, bumps no revision and emits no signal. Path and flow-field caches (M2-06, M2-07) key on the
+chunk revisions. C# consumers read the live grid through `World`.
+
+The domain is `NavigationObstacleMap` (pure C#): `Begin()`, then `FillCells` / `FillRect` /
+`FillCircle` with `ObstacleOp.Block`, `Unblock`, or `Clear`, then `Commit()`. Its fill path does
+not allocate; the touched-chunk buffers are sized once.
+
+**Overlapping obstacles:** runtime blocks are not reference-counted. Clearing an area restores the
+baked cells even where another runtime obstacle overlaps, so re-apply the obstacles that remain.
+
+**Threading:** updates run on the main thread in M2; there is no locking. Multi-threaded updates are
+out of scope.
+
+Tests: `tests/csharp/NavigationObstacleMapTest.cs`, `tests/gdscript/test_navigation_grid_runtime.gd`.

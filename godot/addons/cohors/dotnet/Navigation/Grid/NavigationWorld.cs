@@ -122,6 +122,39 @@ public sealed class NavigationWorld
 		return true;
 	}
 
+	/// <summary>
+	/// Writes a cell without touching any revision, for callers that batch edits and then call
+	/// <see cref="TouchChunk"/> once per chunk (M2-05). True when the stored value changed.
+	/// </summary>
+	public bool SetCellUntracked(CellCoord cell, GridCell value)
+	{
+		if (!InBounds(cell))
+		{
+			return false;
+		}
+		var (chunk, index) = Locate(cell);
+		var blocked = value.Blocked ? (byte)1 : (byte)0;
+		if (chunk.Cost[index] == value.Cost && chunk.Elevation[index].Equals(value.Elevation) && chunk.Blocked[index] == blocked)
+		{
+			return false;
+		}
+		chunk.Cost[index] = value.Cost;
+		chunk.Elevation[index] = value.Elevation;
+		chunk.Blocked[index] = blocked;
+		return true;
+	}
+
+	/// <summary>Bumps one chunk's revision, and the world revision, by one. Ignored outside the grid.</summary>
+	public void TouchChunk(ChunkCoord chunk)
+	{
+		if (!ChunkInBounds(chunk))
+		{
+			return;
+		}
+		_chunks[chunk.Y * ChunksX + chunk.X].Revision++;
+		Revision++;
+	}
+
 	public bool SetCost(CellCoord cell, ushort cost) => InBounds(cell) && SetCell(cell, GetCell(cell) with { Cost = cost });
 
 	public bool SetElevation(CellCoord cell, float elevation) => InBounds(cell) && SetCell(cell, GetCell(cell) with { Elevation = elevation });
