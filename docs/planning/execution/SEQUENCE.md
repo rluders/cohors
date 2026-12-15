@@ -57,8 +57,11 @@ the listed tasks · **External** waiting on something outside the repository (se
 - M1-11: the `Signals` autoload, the dead `RTSController` connections, and the unused demo controller
   and camera scripts are deleted; `RTSController` follows the selection and order channels; CI rejects
   `call_group` dispatch and `Signals.` references. **M1 is complete.**
-- **Ready: M2-01** (navigation backend contract), **M2-03** (`NavigationWorld` grid), and **M2-08**
-  (native scaffold).
+- M2-01: `INavigationBackend` method contract (GDScript and C# `NavigationBackend` base),
+  `NavigationProfile` with warnings, and a conformance suite over GDScript and C# fakes; see
+  `docs/navigation.md`.
+- **Ready: M2-02** (Godot navmesh backends), **M2-03** (`NavigationWorld` grid), and **M2-08** (native
+  scaffold).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -136,10 +139,10 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
-| 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Ready |
+| 1 | **M2-01** Add the navigation backend contract and `NavigationProfile` | #77 | M0-04 | Done |
 | 2 | **M2-03** Add the chunked `NavigationWorld` grid data model | #79 | M0-04 | Ready |
 | 3 | **M2-08** Add the native scaffold: CMake, godot-cpp, GDExtension, Catch2 | #84 | M0-03, M0-04 | Ready |
-| 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Blocked |
+| 4 | **M2-02** Add the Godot navmesh backends for 2D and 3D | #78 | M2-01 | Ready |
 | 5 | **M2-04** Add the editor grid bake from collision and navmesh | #80 | M2-03 | Blocked |
 | 6 | **M2-05** Add runtime per-chunk obstacle updates | #81 | M2-03 | Blocked |
 | 7 | **M2-06** Add A* and Dijkstra over the grid, C# interim | #82 | M2-01, M2-03 | Blocked |
@@ -441,9 +444,9 @@ flowchart LR
   classDef done fill:#d1fadf,stroke:#12b76a;
   classDef ready fill:#dbeafe,stroke:#2563eb;
   classDef cancelled fill:#f2f4f7,stroke:#98a2b3,stroke-dasharray: 4 3;
-  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11 done;
+  class M0_01,M0_06,M0_02,M0_03,M0_12,M0_04,M0_07,M0_08,M0_05,M0_09,M0_11,M0_10,M0_5_01,M0_5_02,M0_5_03,M1_01,M1_04,M1_02,M1_05,M1_03,M1_06,M1_08,M1_09,M1_10,M1_11,M2_01 done;
   class M0_5_04 cancelled;
-  class M2_01,M2_03,M2_08 ready;
+  class M2_02,M2_03,M2_08 ready;
 ```
 
 ## 5. Blockers, gates, and decisions

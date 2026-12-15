@@ -107,7 +107,7 @@ Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-pro
 | C-04 | `EventChannel` and `GameEvent`: typed, editor-wired gameplay events ([docs/events.md](../../events.md)) | M1 |
 | C-05 | `ModuleSpec` and `ModuleRegistry`: inputs, outputs, dependencies, backends, enable/disable ([docs/modules.md](../../modules.md)) | M1 |
 | C-06 | `Command` (type, team, recipient IDs, target), `CommandQueue`, and `ICommandValidator` ([docs/commands.md](../../commands.md)) | M1 |
-| C-07 | `INavigationBackend` and `NavigationProfile` | M2 |
+| C-07 | `INavigationBackend` and `NavigationProfile` ([docs/navigation.md](../../navigation.md)) | M2 |
 | C-08 | `NavigationWorld`: chunked grid with cost, elevation, obstacle, and revision | M2 |
 | C-09 | `IMovementBackend` and steering stages (seek, arrive, separation, avoidance) | M3 |
 | C-10 | `ISpatialIndex`: neighbor queries (spatial hash) with batch access | M3 |
