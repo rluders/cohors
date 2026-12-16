@@ -223,7 +223,7 @@ func get_steering_implementation() -> String:
 ## "native" or "managed": the spatial index behind the crowd's neighbour lists.
 func get_neighbor_index_implementation() -> String:
 	var backend: Node = _movement_backend()
-	return backend.get_neighbor_index_backend() if backend != null else "unknown"
+	return backend.get_neighbor_index_backend() if backend != null else "none"
 
 
 ## Switches every unit between steering backends while running (the comparison switch).

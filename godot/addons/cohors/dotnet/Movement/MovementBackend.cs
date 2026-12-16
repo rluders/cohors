@@ -58,6 +58,18 @@ public partial class MovementBackend : Node
 	public string get_steering_backend() => UsesNative ? "native" : "managed";
 
 	/// <summary>
+	/// "native" or "managed": the spatial index the last <see cref="neighbor_lists_2d"/> call used, or
+	/// "none" before the first call. It is the live instance, so a report records what ran, not what was
+	/// requested.
+	/// </summary>
+	public string get_neighbor_index_backend() => _neighborIndex switch
+	{
+		null => "none",
+		NativeSpatialIndex => "native",
+		_ => "managed",
+	};
+
+	/// <summary>
 	/// Binds a MovementProfile and reads its values; call again after editing the profile. False (and
 	/// unprepared) when the profile is null or invalid, or when it asks for the native backend and
 	/// the cohors_native extension is not loaded.
