@@ -230,7 +230,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 3 | **M4-03** Add the double-buffered `SnapshotBuffer` with dirty IDs | #98 | M4-02 | Blocked |
 | 4 | **M4-07** Add determinism-friendly rules and replay tests | #102 | M4-01, M4-02 | Blocked |
 | 5 | **M4-04** Add presentation adapters by `EntityId` | #99 | M4-03, M1-03 | Blocked |
-| 6 | **M4-05** Add the MultiMesh presentation backend for 2D and 3D | #100 | M4-04 | Blocked |
+| 6 | **M4-05** Add the MultiMesh presentation backend for 2D and 3D | #100 | M4-04 | Done |
 | 7 | **M4-06** Move selection and commands onto snapshots and the spatial index | #101 | M4-04, M1-08, M1-09, M3-03 | Blocked |
 | 8 | **M4-08** Decide the tick tier from measurement, and record it | #103 | M4-03, M4-05, M0.5-03 | Blocked |
 | 9 | **M4-09** Add the 5,000-unit demo and performance report for 2D and 3D | #104 | M4-05, M4-06, M4-07, M4-08 | Blocked |

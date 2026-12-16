@@ -45,6 +45,13 @@ description = "One node-based unit bound to an EntityId and driven by a fake sna
 scene_2d = "res://demo/presentation/presentation_2d.tscn"
 scene_3d = "res://demo/presentation/presentation_3d.tscn"
 
+[sub_resource type="Resource" id="Resource_multimesh"]
+script = ExtResource("2_entry")
+title = "MultiMesh crowd"
+description = "1,000 units rendered from snapshots through one MultiMesh, no per-unit nodes (M4-05). D: despawn a tenth; S: respawn."
+scene_2d = "res://demo/multimesh/multimesh_2d.tscn"
+scene_3d = "res://demo/multimesh/multimesh_3d.tscn"
+
 [resource]
 script = ExtResource("1_catalog")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement"), SubResource("Resource_crowd"), SubResource("Resource_presentation")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement"), SubResource("Resource_crowd"), SubResource("Resource_presentation"), SubResource("Resource_multimesh")])
