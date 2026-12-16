@@ -28,7 +28,7 @@ mesh = SubResource("CapsuleMesh_axipv")
 [node name="SelectionRing" parent="." index="2"]
 modulate = Color(0.180392, 1, 1, 1)
 
-[node name="StateMachine" parent="." index="4" node_paths=PackedStringArray("initial_state")]
+[node name="StateMachine" parent="." index="3" node_paths=PackedStringArray("initial_state")]
 initial_state = NodePath("Idle")
 
 [node name="Idle" type="Node" parent="StateMachine" index="0"]

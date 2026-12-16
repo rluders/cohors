@@ -9,7 +9,9 @@ Technical feature scenes for unit movement (M3-02). They are not a game. Open th
 | `movement_3d.tscn` | the same with `UnitEntity` on the (x, z) plane; same script, same movement code |
 
 No unit has a `NavigationAgent2D` or `NavigationAgent3D`: paths come from the grid backend (C-07),
-and the `MovementSystem` steps every unit in one batch per tick (C-09).
+and the `MovementSystem` steps every unit in one batch per tick (C-09). It is the only movement
+owner (M3-08): the sandbox `Soldier`'s state machine only starts, stops, and observes orders, and a
+second order replaces the first instead of doubling the speed.
 
 **Controls:**
 - Left click moves every unit to the point. The overlay draws the path of the first unit.

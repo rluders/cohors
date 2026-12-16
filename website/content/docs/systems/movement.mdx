@@ -143,10 +143,13 @@ To add a shape without code, use the custom kind; to add a built-in kind, see
 
 ## Removing the prototype path
 
-The prototype drives every unit with its own `NavigationAgent3D`, and a demo `MoveState` competes with
-`UnitEntity` to move it. M3-02 moves units onto the C# pipeline; M3-08 deletes the agent nodes and
-reduces the state machine to bookkeeping. Godot navmesh stays available as a navigation **backend**,
-queried directly through `NavigationServer2D/3D`.
+The prototype drove every unit with its own `NavigationAgent3D`, and a demo `MoveState` competed with
+`UnitEntity` to move it. M3-02 moved units onto the C# pipeline. M3-08 deleted the agent node from the
+unit scene and reduced the state machine to bookkeeping. The `MovementSystem` is now the only movement
+owner: a unit has one speed (its `MovementProfile`), and a second order replaces the first one instead
+of adding to it. A state that needs to interrupt movement calls `UnitEntity.stop()`; no state writes
+`velocity` or `position`. Godot navmesh stays available as a navigation **backend**, queried directly
+through `NavigationServer2D/3D`.
 
 ## Crowd target
 

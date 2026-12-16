@@ -14,7 +14,7 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Entities | `entities/*.gd` | identity (M1-03) and typed component lookup (M1-06) are replaced; behaviour is still prototype | M3, M6 |
 | Selection | `features/selection/` | replaced by ID-based selection (M1-08); spatial queries still per entity | M4-06 |
 | Commands | `features/command/` | replaced by the command queue and validator (M1-09); execution still per Node | M4-01, M4-06 |
-| Movement | `entities/unit_entity.gd`, demo `MoveState` | one `NavigationAgent3D` per unit; two movement owners; duplicated units may not move ([#48](https://github.com/rluders/cohors/issues/48)) | M3-02, M3-08 |
+| Movement | `entities/unit_entity.gd`, demo `MoveState` | replaced: one `MovementSystem` moves every unit with no `NavigationAgent` (M3-02); the demo `MoveState` only starts, stops, and observes orders (M3-08) | — |
 | Combat | `features/combat/` | invalid range check, `damageable_comonent` typo means projectiles deal no damage, destruction can emit twice | M6-01, M6-02, M6-03 |
 | Resources | `features/resource/` | — | M6-04 |
 | Construction queue | `features/construction/` | no per-item duration | M6-05 |

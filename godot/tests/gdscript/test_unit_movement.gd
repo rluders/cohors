@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## M3-02: UnitEntity and UnitEntity2D move through the MovementSystem (navigation path, C# steering
+## M3-02, M3-08: UnitEntity and UnitEntity2D move through the MovementSystem (navigation path, C# steering
 ## stages, one integration step) without a NavigationAgent. The world is a 20 x 12 grid (cell 1.0)
 ## served by the grid backend, stepped by hand at 60 Hz.
 
@@ -464,3 +464,152 @@ func test_idle_units_spreading_out_next_to_a_wall_stay_out_of_it() -> void:
 		# They did spread out (along the wall and away from it).
 		assert_float(_sim(units[0]).distance_to(_sim(units[1]))).is_greater(0.5)
 		after_test()
+
+
+# M3-08: one movement owner. The MovementSystem is the only thing that moves a unit; the demo state
+# machine only starts, stops, and observes orders.
+
+## Steps `ticks` ticks and returns the largest distance `unit` moved in one tick.
+func _largest_step(unit: Node, ticks: int) -> float:
+	var largest := 0.0
+	for tick in ticks:
+		var before := _sim(unit)
+		_system.step(DELTA)
+		largest = maxf(largest, _sim(unit).distance_to(before))
+		assert_float(unit.mover.velocity.length()).is_less_equal(_profile.max_speed * 1.0001)
+	return largest
+
+
+func test_ordering_twice_does_not_double_the_speed() -> void:
+	var start := Vector2(2.5, 6.5)
+	var goal := Vector2(17.5, 6.5)
+	var limit := _profile.max_speed * DELTA * 1.0001
+	for dimension: int in [SpatialDimension.DIM_2D, SpatialDimension.DIM_3D]:
+		# Baseline: one order.
+		_make_world(dimension)
+		var once := _unit(dimension, start)
+		var once_counts := _counter(once)
+		once.move(_goal(dimension, goal))
+		var once_ticks := _step_until(func() -> bool: return once_counts.finished > 0, 600)
+		assert_int(once_ticks).is_greater(0)
+		after_test()
+
+		# The same order twice in one tick: same speed, same arrival tick, one finish.
+		_make_world(dimension)
+		var twice := _unit(dimension, start)
+		var counts := _counter(twice)
+		twice.move(_goal(dimension, goal))
+		twice.move(_goal(dimension, goal))
+		assert_int(_system.get_mover_count()).is_equal(1)
+		assert_float(_largest_step(twice, 30)).override_failure_message(
+			"%dD: a doubled order moved faster than max_speed" % dimension).is_less_equal(limit)
+		# Ordered again while moving: the new order replaces the old one, it does not add to it.
+		twice.move(_goal(dimension, goal))
+		twice.move(_goal(dimension, goal))
+		assert_float(_largest_step(twice, 30)).is_less_equal(limit)
+		assert_int(_step_until(func() -> bool: return counts.finished > 0, 600)).is_greater(0)
+		_step_until(func() -> bool: return false, 30)
+		assert_int(counts.finished).is_equal(1)
+		after_test()
+
+		# Two orders in one tick arrive on the same tick as one order.
+		_make_world(dimension)
+		var same := _unit(dimension, start)
+		var same_counts := _counter(same)
+		same.move(_goal(dimension, goal))
+		same.move(_goal(dimension, goal))
+		assert_int(_step_until(func() -> bool: return same_counts.finished > 0, 600)).is_equal(once_ticks)
+		after_test()
+
+
+func _sandbox_soldier() -> Array:
+	var scene: Node = (load("res://demo/sandbox/sandbox_3d.tscn") as PackedScene).instantiate()
+	add_child(scene)
+	var soldier: UnitEntity = scene.find_children("*", "UnitEntity", true, false)[0]
+	var map := soldier.get_world_3d().navigation_map
+	var goal := soldier.global_position + Vector3(3, 0, 2)
+	for i in 60:
+		if NavigationServer3D.map_get_closest_point_owner(map, goal).is_valid():
+			break
+		await get_tree().physics_frame
+	return [scene, soldier, goal]
+
+
+func _flat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
+
+
+func test_soldier_state_machine_moves_and_returns_to_idle_with_one_speed() -> void:
+	var setup: Array = await _sandbox_soldier()
+	var scene: Node = setup[0]
+	var soldier: UnitEntity = setup[1]
+	var goal: Vector3 = setup[2]
+	var states: Array[String] = []
+	soldier.state_machine.state_changed.connect(func(state_name: String) -> void: states.append(state_name))
+	var counts := _counter(soldier)
+	var limit := soldier.movement_profile.max_speed / float(Engine.physics_ticks_per_second) * 1.02
+	# The demo MoveState has no speed of its own; the profile is the only one.
+	var move_state := soldier.state_machine.get_state("move")
+	assert_bool("speed" in move_state).is_false()
+	assert_bool("acceleration" in move_state).is_false()
+	assert_int(soldier.find_children("*", "NavigationAgent*", true, false).size()).is_equal(0)
+
+	# Two commands in a row: the state machine enters move twice, the unit keeps one speed.
+	soldier._on_command_issued("move", goal, {})
+	soldier._on_command_issued("move", goal, {})
+	assert_array(states).contains_exactly(["move", "move"])
+	assert_str(soldier.state_machine.current_state.name).is_equal("Move")
+	assert_bool(soldier.is_moving()).is_true()
+	var largest := 0.0
+	for i in 600:
+		var before := _flat(soldier.global_position)
+		await get_tree().physics_frame
+		largest = maxf(largest, _flat(soldier.global_position).distance_to(before))
+		if counts.finished > 0 or not counts.failed.is_empty():
+			break
+	assert_array(counts.failed).is_empty()
+	assert_int(counts.finished).is_equal(1)
+	assert_float(largest).override_failure_message(
+		"the soldier moved %f m in one tick; the limit is %f" % [largest, limit]).is_less_equal(limit)
+	# Movement finished: back to idle, exactly once.
+	assert_array(states).contains_exactly(["move", "move", "idle"])
+	assert_str(soldier.state_machine.current_state.name).is_equal("Idle")
+
+	# An idle command while moving stops the unit through the movement API.
+	soldier._on_command_issued("move", goal + Vector3(-4, 0, -2), {})
+	for i in 10:
+		await get_tree().physics_frame
+	assert_bool(soldier.is_moving()).is_true()
+	soldier._on_command_issued("idle", null, {})
+	assert_str(soldier.state_machine.current_state.name).is_equal("Idle")
+	assert_bool(soldier.is_moving()).is_false()
+	assert_float(soldier.mover.velocity.length()).is_equal(0.0)
+	var stopped_at := _flat(soldier.global_position)
+	for i in 30:
+		await get_tree().physics_frame
+	assert_float(_flat(soldier.global_position).distance_to(stopped_at)).is_less(0.05)
+	assert_int(counts.finished).is_equal(1)
+	assert_array(states).contains_exactly(["move", "move", "idle", "move", "idle"])
+	remove_child(scene)
+	scene.free()
+
+
+func _scenes_under(dir_path: String, found: Array[String]) -> void:
+	for file: String in DirAccess.get_files_at(dir_path):
+		if file.ends_with(".tscn"):
+			found.append(dir_path.path_join(file))
+	for sub: String in DirAccess.get_directories_at(dir_path):
+		_scenes_under(dir_path.path_join(sub), found)
+
+
+func test_no_addon_or_demo_scene_has_a_navigation_agent() -> void:
+	var scenes: Array[String] = []
+	_scenes_under("res://addons/cohors", scenes)
+	_scenes_under("res://demo", scenes)
+	assert_array(scenes).is_not_empty()
+	var with_agent: Array[String] = []
+	for path: String in scenes:
+		var text := FileAccess.get_file_as_string(path)
+		if text.contains("type=\"NavigationAgent2D\"") or text.contains("type=\"NavigationAgent3D\""):
+			with_agent.append(path)
+	assert_array(with_agent).is_empty()

@@ -1,10 +1,9 @@
 extends State
-## Demo move state: snaps the ordered point onto the navigation map and hands it to the unit's
-## movement (UnitEntity.move, M3-02). Back to idle when the order finishes or fails. Movement itself is
-## the unit's; this state only starts and observes it (M3-08 removes the duplication).
-
-@export var speed : float = 20
-@export var acceleration : float = 10
+## Demo move state: order bookkeeping only (M3-08). It snaps the ordered point onto the navigation map,
+## hands it to the unit's movement API (UnitEntity.move), and goes back to idle when the order
+## finishes or fails. It never writes position or velocity: the world's MovementSystem is the only
+## movement owner, and the unit's MovementProfile is its only speed. Leaving the state (an idle order)
+## ends the move with UnitEntity.stop().
 
 var target_position: Vector3
 var body: UnitEntity
@@ -29,14 +28,11 @@ func enter(data: StateData = null) -> void:
 	print_debug("Entering %s State to position: " % self.name, closest_point)
 
 func exit(data: StateData = null) -> void:
+	# A new move order replaces the current one in enter(); any other state ends it here.
+	if body.is_moving():
+		body.stop()
 	print_debug("Exiting %s State" % self.name)
-
-func physics_update(delta: float) -> void:
-	# Movement is stepped by the world's MovementSystem.
-	pass
-
-func update(delta: float) -> void:
-	pass
+	super(data)
 
 func _on_movement_ended() -> void:
 	if get_state_machine().current_state == self:

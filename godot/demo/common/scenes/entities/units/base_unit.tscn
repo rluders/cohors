@@ -17,15 +17,6 @@ skeleton = NodePath("")
 [node name="SelectionRing" parent="." instance=ExtResource("2_y1672")]
 visible = false
 
-[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
-path_max_distance = 50.01
-avoidance_enabled = true
-radius = 0.15
-neighbor_distance = 100.0
-max_neighbors = 100
-time_horizon_agents = 2.0
-time_horizon_obstacles = 2.0
-
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("1_q7cpe")
 

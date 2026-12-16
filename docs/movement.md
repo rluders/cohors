@@ -190,8 +190,26 @@ The demo `Soldier` uses `demo/common/scenes/entities/units/soldier_movement.tres
 to `move_and_slide` as a velocity). Its `waypoint_tolerance` is 1.0, the agent's `path_desired_distance`.
 The prototype finished within the agent's `target_desired_distance` of 1 m. The new profile arrives
 within 0.1 m and slows down inside 0.5 m. Units keep the height they spawn at, and are no longer
-snapped onto the navmesh height at spawn. The demo `MoveState` only starts and observes the move.
-M3-08 removes the remaining duplication and the unused `NavigationAgent3D` node in `base_unit.tscn`.
+snapped onto the navmesh height at spawn.
+
+### One movement owner (M3-08)
+
+The `MovementSystem` is the only thing that moves a unit: it reads the speed from the unit's
+`MovementProfile` and writes the position once per tick. The demo state machine does order
+bookkeeping only:
+
+- `MoveState.enter` snaps the ordered point onto the navigation map and calls `UnitEntity.move`. A
+  second order replaces the first, so the unit keeps one speed; it does not add a second velocity.
+- `MoveState` goes back to `idle` on `movement_finished` or `movement_failed`.
+- Leaving `MoveState` for any other state (the demo `idle` command) calls `UnitEntity.stop()`. A
+  state that needs to interrupt movement uses the movement API; no state writes `velocity`,
+  `position`, or `global_position`.
+- `MoveState` has no `speed` or `acceleration` exports, and `base_unit.tscn` has no
+  `NavigationAgent3D`.
+
+`test_unit_movement.gd` covers this: two orders in a row move no faster than `max_speed` and arrive on
+the same tick as one order, in 2D and 3D, and the sandbox `Soldier` goes `move` → `idle` once per
+finished order.
 
 Performance: `reference_3d` p50 per-tick times, measured headless with seed 1 on a 6 vCPU build VM.
 "Legacy" is the M3-01 tree (`NavigationAgent3D` movement). "No clamp" is this task without the
@@ -205,8 +223,9 @@ numbers are in `docs/performance/baseline/report.md`.
 
 The clamp costs about 5 ms per tick at 1,000 units on the navmesh: about 1.6 ms to build the batch in
 GDScript, and the rest in `clamp_moves`. With it, the 1,000-unit tick is about 18 % slower than the
-legacy agent tick. At 100 units the tick is still under 2.2 ms. Navigation + physics still includes
-RVO avoidance for the scene's idle `NavigationAgent3D` nodes, which M3-08 removes. The C# stages and
+legacy agent tick. At 100 units the tick is still under 2.2 ms. In these M3-02 numbers, navigation +
+physics still includes RVO avoidance for the idle `NavigationAgent3D` nodes in the unit scene; M3-08
+removed them. The C# stages and
 the integration step take about 1.3 ms per tick at 1,000 units. The rest is per-unit GDScript and
 transform writes. The M4 snapshot path and the native kernels (M3-05) replace that work.
 
