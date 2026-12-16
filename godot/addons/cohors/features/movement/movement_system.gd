@@ -19,10 +19,17 @@ extends Node
 ## when steering runs natively, M3-05) refilled every tick, one position batch and one neighbour batch.
 ## Neighbour order is distance, then batch index (registration order), which keeps the stage sums
 ## deterministic.
+##
+## get_step_timings() reports where the last step() spent its time, per phase (STEP_PHASES), for
+## benchmarks and the crowd demo (M3-09).
 
 const GROUP := &"cohors_movement_system"
 const MOVEMENT_BACKEND := "res://addons/cohors/dotnet/Movement/MovementBackend.cs"
 const DEFAULT_QUERY_BUDGET := 64
+## The phases of step() that get_step_timings() reports, in order: path queries, the per-unit gather
+## (path cursors, packing), neighbour lists, desired velocities, integration, the walkability clamp,
+## and the per-unit apply (adapter writes, signals).
+const STEP_PHASES: Array[String] = ["paths", "gather", "neighbors", "steering", "integrate", "clamp", "apply"]
 
 ## The navigation backend (C-07) that answers path queries.
 @export var navigation_backend: Node
@@ -39,6 +46,7 @@ var _movers: Array[UnitMover] = []
 ## MovementProfile -> MovementBackend node bound to it.
 var _backends: Dictionary = {}
 var _warned_profiles: Dictionary = {}
+var _timings: Dictionary = {}
 
 
 static func find_for(node: Node) -> MovementSystem:
@@ -82,14 +90,23 @@ func get_mover_count() -> int:
 	return _movers.size()
 
 
+## Microseconds the last step() spent in each of STEP_PHASES, summed over the profile groups.
+func get_step_timings() -> Dictionary:
+	return _timings.duplicate()
+
+
 ## One movement tick for every registered unit.
 func step(delta: float) -> void:
+	for phase in STEP_PHASES:
+		_timings[phase] = 0
+	var started := Time.get_ticks_usec()
 	var live: Array[UnitMover] = []
 	for mover in _movers:
 		if is_instance_valid(mover.spatial.get_host()):
 			live.append(mover)
 	_movers = live
 	_answer_path_queries()
+	_timings.paths = Time.get_ticks_usec() - started
 	var groups: Dictionary = {}
 	for mover in _movers:
 		if not groups.has(mover.profile):
@@ -105,9 +122,11 @@ func step(delta: float) -> void:
 			continue
 		_step_group(backend, profile, groups[profile], delta)
 	# Signals last, so a listener that frees a unit or issues an order sees a consistent world.
+	started = Time.get_ticks_usec()
 	for mover in _movers.duplicate():
 		if mover.has_events():
 			mover.flush_events()
+	_timings.apply += Time.get_ticks_usec() - started
 
 
 func _answer_path_queries() -> void:
@@ -144,6 +163,7 @@ func _answer_path_queries() -> void:
 
 
 func _step_group(backend: Node, profile: MovementProfile, movers: Array[UnitMover], delta: float) -> void:
+	var started := Time.get_ticks_usec()
 	var count := movers.size()
 	var positions := PackedVector2Array()
 	var velocities := PackedVector2Array()
@@ -164,23 +184,37 @@ func _step_group(backend: Node, profile: MovementProfile, movers: Array[UnitMove
 		targets[index] = steering[0]
 		modes[index] = steering[1]
 		facings[index] = mover.facing
+	started = _lap("gather", started)
 	var neighbors: Array = [PackedInt32Array(), PackedInt32Array()]
 	if profile.separation_weight > 0.0 and profile.separation_radius > 0.0 and count > 1:
 		neighbors = backend.neighbor_lists_2d(positions, profile.separation_radius)
+	started = _lap("neighbors", started)
 	var desired: PackedVector2Array = backend.compute_desired_velocities_2d(
 		positions, velocities, targets, modes, neighbors[0], neighbors[1], obstacles)
 	if desired.size() != count:
 		return
+	started = _lap("steering", started)
 	for index in count:
 		desired[index] = movers[index].adjust_desired(desired[index], positions[index])
+	started = _lap("gather", started)
 	var result: Array = backend.integrate_2d(positions, velocities, desired, facings, delta)
 	if result.size() != 3:
 		return
 	var new_positions: PackedVector2Array = result[0]
 	var new_velocities: PackedVector2Array = result[1]
+	started = _lap("integrate", started)
 	_clamp_to_walkable(movers, positions, new_positions, new_velocities, delta)
+	started = _lap("clamp", started)
 	for index in count:
 		movers[index].end_tick(new_positions[index], new_velocities[index])
+	_lap("apply", started)
+
+
+## Adds the time since `since` to a phase and returns now.
+func _lap(phase: String, since: int) -> int:
+	var now := Time.get_ticks_usec()
+	_timings[phase] += now - since
+	return now
 
 
 ## Keeps every step on walkable ground: one clamp_moves call (C-07) for the units of the backend's

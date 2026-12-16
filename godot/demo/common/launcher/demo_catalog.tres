@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DemoCatalog" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="DemoCatalog" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="2_entry"]
@@ -31,6 +31,13 @@ description = "Units follow grid paths with the C# steering stages through one M
 scene_2d = "res://demo/movement/movement_2d.tscn"
 scene_3d = "res://demo/movement/movement_3d.tscn"
 
+[sub_resource type="Resource" id="Resource_crowd"]
+script = ExtResource("2_entry")
+title = "Crowd stress"
+description = "1,000 units cross a choke point and come back with native steering and a formation order (M3-09). S: switch C#/C++ steering; R: restart."
+scene_2d = "res://demo/crowd/crowd_2d.tscn"
+scene_3d = "res://demo/crowd/crowd_3d.tscn"
+
 [resource]
 script = ExtResource("1_catalog")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement"), SubResource("Resource_crowd")])
