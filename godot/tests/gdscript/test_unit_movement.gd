@@ -243,6 +243,30 @@ func test_stuck_prevention_frees_a_pinned_unit() -> void:
 		after_test()
 
 
+func test_a_stuck_unit_in_a_crowd_does_not_side_step() -> void:
+	# A slow unit with neighbours inside its separation radius is held by the crowd, not by a corner:
+	# a forced side-step across a compressed crowd locked 58 of 1,000 units against the wall of the
+	# choke point (M3-09). A lone stuck unit still side-steps (test_stuck_prevention_frees_a_pinned_unit).
+	var side_steps := {}
+	for neighbors: int in [0, 3]:
+		_make_world(SpatialDimension.DIM_2D)
+		var unit := _unit(SpatialDimension.DIM_2D, Vector2(5.5, 5.5))
+		unit.move(Vector2(12.5, 5.5))
+		assert_int(_step_until(func() -> bool: return unit.mover.state == UnitMover.State.MOVING and not unit.mover.path.is_empty(), 60)).is_greater(0)
+		var mover: UnitMover = unit.mover
+		var position := _sim(unit)
+		# Pin it: the full window of ticks at no speed while the target stage asks for max speed.
+		for tick in _profile.stuck_window_ticks + 2:
+			mover.steering_target(position)
+			mover.neighbor_count = neighbors
+			mover.end_tick(position, Vector2.ZERO)
+		var asked := Vector2(_profile.max_speed, 0.0)
+		side_steps[neighbors] = mover.adjust_desired(asked, position) != asked
+		after_test()
+	assert_bool(side_steps[0]).override_failure_message("a lone stuck unit must side-step").is_true()
+	assert_bool(side_steps[3]).override_failure_message("a stuck unit in a crowd must not side-step").is_false()
+
+
 func test_a_crowd_around_one_goal_finishes_instead_of_jostling_forever() -> void:
 	_make_world(SpatialDimension.DIM_2D)
 	var units: Array[Node] = []

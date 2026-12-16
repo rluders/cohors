@@ -194,7 +194,10 @@ func _step_group(backend: Node, profile: MovementProfile, movers: Array[UnitMove
 	if desired.size() != count:
 		return
 	started = _lap("steering", started)
+	var offsets: PackedInt32Array = neighbors[0]
+	var has_rows := offsets.size() == count + 1
 	for index in count:
+		movers[index].neighbor_count = offsets[index + 1] - offsets[index] if has_rows else 0
 		desired[index] = movers[index].adjust_desired(desired[index], positions[index])
 	started = _lap("gather", started)
 	var result: Array = backend.integrate_2d(positions, velocities, desired, facings, delta)

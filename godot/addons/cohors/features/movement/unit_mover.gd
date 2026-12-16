@@ -21,7 +21,11 @@ extends RefCounted
 ##   waypoint, on the side farther from the previous path point (the (y, -x) side at the first point).
 ##   A stuck unit that is already nearer the next path point than its current waypoint is skips that
 ##   waypoint instead (it lies inside an obstacle the path does not know about). A stuck unit inside
-##   arrival_radius of the goal finishes instead (other units crowd the goal).
+##   arrival_radius of the goal finishes instead (other units crowd the goal). A stuck unit with
+##   neighbours inside its separation radius (neighbor_count > 0) does not side-step: a crowd slows it,
+##   not the geometry, the neighbours move on, and a forced side-step across a compressed crowd locks
+##   it up against walls (the choke point of the 1,000-unit crowd, M3-09). The side-step is for a
+##   lone unit in a corner.
 ## - Facing smoothing: the facing is the mean of the last facing_smoothing_ticks movement directions
 ##   faster than rest_speed; the window resets when something else moves the unit.
 ## - Passive movement: `passive_started` when the unit moves faster than rest_speed without an order
@@ -55,6 +59,8 @@ var path := PackedVector2Array()
 var cursor := -1
 var velocity := Vector2.ZERO
 var facing := Vector2.ZERO
+## Units inside the separation radius at the last step, set by the MovementSystem before end_tick().
+var neighbor_count := 0
 
 var _speeds: Array[float] = []
 var _speed_sum := 0.0
@@ -230,7 +236,7 @@ func _update_order(position: Vector2, speed: float) -> void:
 		elif not on_last and position.distance_to(path[cursor + 1]) < path[cursor].distance_to(path[cursor + 1]):
 			# Already past a waypoint it cannot reach (inside an obstacle the path does not know).
 			cursor += 1
-		else:
+		elif neighbor_count == 0:
 			_side_ticks_left = profile.stuck_side_ticks
 
 
