@@ -111,7 +111,12 @@ the listed tasks · **External** waiting on something outside the repository (se
 - M3-05: native steering kernels (`rts_core::compute_desired_velocities`, `CohorsSteering`): the
   whole desired-velocity pipeline of a batch in C++ in one call, equal to the C# stages within 1e-4;
   `MovementProfile.steering_backend` (auto/managed/native).
-- **Ready: M3-09** (1,000-unit crowd demo) and **M4-01** (`SimulationWorld`).
+- M3-09: the 1,000-unit crowd stress demo (`demo/crowd/`, benchmarks `crowd_2d` and `crowd_3d`):
+  all 1,000 units finish the choke-point route in 2D and 3D with native and C# steering; **the 1k tick
+  p95 budget (8 ms) is missed** (12.5–18.3 ms on the build VM) by the per-unit GDScript layer, to be
+  closed by M4-02/M4-04/M4-05; `NavigationAgent` is guarded out of the addon and demos. See
+  `docs/performance/crowd/README.md`.
+- **Ready: M4-01** (`SimulationWorld`).
 - The addon and demo are still the GDScript prototype. It is replaced task by task with no
   compatibility layer (ADR-027).
 
@@ -213,7 +218,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | 6 | **M3-05** Add native steering and avoidance kernels | #92 | M3-01, M3-04, M2-10 | Done |
 | 7 | **M3-08** Remove the duplicate movement path | #95 | M3-02 | Done |
 | 8 | **M3-07** Add group formation slot assignment | #94 | M3-06, M3-02, M1-09 | Done |
-| 9 | **M3-09** Add the 1,000-unit crowd stress demo for 2D and 3D | #122 | M3-05, M3-07, M3-08, M0.5-03 | Ready |
+| 9 | **M3-09** Add the 1,000-unit crowd stress demo for 2D and 3D | #122 | M3-05, M3-07, M3-08, M0.5-03 | Done |
 
 ### M4
 

@@ -1,0 +1,146 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2026-12-16T18:16:48Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "unknown",
+  "scenario": {
+    "id": "reference_2d",
+    "dimension": "2d",
+    "unit_count": 1000
+  },
+  "seed": 1,
+  "warmup_frames": 120,
+  "measured_frames": 300,
+  "runs": 3,
+  "frame_ms": {
+    "p50": 1.208,
+    "p95": 20.455,
+    "p99": 22.37,
+    "max": 45.958,
+    "samples": 4169
+  },
+  "tick_ms": {
+    "p50": 12.75,
+    "p95": 15.396,
+    "p99": 16.262,
+    "max": 38.984,
+    "samples": 1800
+  },
+  "systems": {
+    "movement": {
+      "p50": 1.89,
+      "p95": 2.281,
+      "p99": 2.512,
+      "max": 7.636,
+      "samples": 1800
+    },
+    "navigation_and_physics": {
+      "p50": 10.784,
+      "p95": 13.498,
+      "p99": 14.133,
+      "max": 32.985,
+      "samples": 1800
+    }
+  },
+  "memory": {
+    "static_bytes": 103690087,
+    "static_peak_bytes": 103735823,
+    "video_bytes": 0.0,
+    "node_count": 4022.0,
+    "object_count": 7578.0,
+    "rss_peak_bytes": 201351168,
+    "rss_bytes": 201351168
+  },
+  "environment": {
+    "cpu": "Intel Core Processor (Skylake, IBRS)",
+    "cpu_threads": 6,
+    "ram_bytes": 12524113920,
+    "os": "Fedora Linux 45 (Container Image)",
+    "gpu": "",
+    "gpu_vendor": "",
+    "graphics_api": "vulkan ",
+    "driver": "",
+    "display_server": "headless",
+    "headless": true,
+    "window": [
+      0,
+      0
+    ],
+    "window_mode": -1,
+    "vsync_mode": -1,
+    "screen_refresh_hz": -1.0,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "schema": "cohors.reference_workload_manifest",
+    "schema_version": 1,
+    "scenario": "reference_2d",
+    "dimension": "2d",
+    "workload": "synthetic_2d",
+    "scene": "res://benchmarks/scenarios/2d/reference_map_2d.tscn",
+    "unit_scene": "res://benchmarks/scenarios/2d/reference_actor_2d.tscn",
+    "unit_count": 1000,
+    "seed": 1,
+    "run_index": 0,
+    "godot": {
+      "version": "4.8-stable (official).mono",
+      "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+    },
+    "map": {
+      "size_m": 100.0,
+      "nav_cell_m": 4.0,
+      "obstacles": [
+        [
+          -4.0,
+          -40.0,
+          8.0,
+          20.0
+        ],
+        [
+          -4.0,
+          -8.0,
+          8.0,
+          16.0
+        ],
+        [
+          -4.0,
+          24.0,
+          8.0,
+          16.0
+        ],
+        [
+          20.0,
+          -4.0,
+          8.0,
+          8.0
+        ]
+      ]
+    },
+    "spawn": {
+      "area": [
+        -46.0,
+        -46.0,
+        30.0,
+        92.0
+      ],
+      "pattern": "grid_jitter",
+      "jitter": 0.25
+    },
+    "destinations": "mirror_x_ping_pong",
+    "pixels_per_meter": 32.0
+  },
+  "monitors_max_ms": {
+    "process": 0.566,
+    "physics_process": 39.017,
+    "navigation_process": 30.774
+  },
+  "load_ms": 59.101
+}

@@ -180,7 +180,7 @@ The `UnitMover` keeps the order, the path cursor, and three timers:
 | Arrival | `movement_finished` fires once, within `arrival_tolerance` of the goal. It also fires for a unit that is stuck anywhere inside `arrival_radius` of the goal (up to 2 m away with the default profile; see stuck prevention), so check the distance when gameplay needs the exact point. The unit then stands still (its velocity is zero). |
 | Failure | `movement_failed(reason)` fires instead, and the unit stays where it is. `reason` is one of `unreachable`, `no_navigation`, `no_movement_system`, `invalid_target`, or `invalid_profile`. |
 | New order, `stop()` | The current order ends with no signal. `stop()` also stands the unit still. |
-| Stuck prevention | Over `stuck_window_ticks`, the mover compares the actual speed with the speed that the target stage asked for (`max_speed` while seeking, less while arriving). Below `stuck_speed_fraction`, the unit side-steps at `max_speed` for `stuck_side_ticks` ticks. It steps perpendicular to its waypoint, on the side away from the previous point. If the unit is already nearer the next point than its waypoint is, it skips the waypoint instead, because the waypoint lies inside an obstacle the path does not know about. Inside `arrival_radius` of the goal, a stuck unit finishes, because other units crowd the goal. |
+| Stuck prevention | Over `stuck_window_ticks`, the mover compares the actual speed with the speed that the target stage asked for (`max_speed` while seeking, less while arriving). Below `stuck_speed_fraction`, a unit with no neighbour inside its separation radius side-steps at `max_speed` for `stuck_side_ticks` ticks; a unit in a crowd does not (M3-09). It steps perpendicular to its waypoint, on the side away from the previous point. If the unit is already nearer the next point than its waypoint is, it skips the waypoint instead, because the waypoint lies inside an obstacle the path does not know about. Inside `arrival_radius` of the goal, a stuck unit finishes, because other units crowd the goal. |
 | Facing smoothing | The facing is the mean of the last `facing_smoothing_ticks` movement directions faster than `rest_speed`. The window resets when something else moves the unit. |
 | Passive movement | `passive_movement_started` fires when a unit without an order moves faster than `rest_speed`, for example when separation pushes it. `passive_movement_finished` fires when it slows down again. |
 
@@ -230,7 +230,7 @@ The clamp costs about 5 ms per tick at 1,000 units on the navmesh: about 1.6 ms 
 GDScript, and the rest in `clamp_moves`. With it, the 1,000-unit tick is about 18 % slower than the
 legacy agent tick. At 100 units the tick is still under 2.2 ms. In these M3-02 numbers, navigation +
 physics still includes RVO avoidance for the idle `NavigationAgent3D` nodes in the unit scene; M3-08
-removed them. The C# stages and
+removed them, and `tools/ci/check-legacy-patterns.sh` keeps them out (M3-09). The C# stages and
 the integration step take about 1.3 ms per tick at 1,000 units. The rest is per-unit GDScript and
 transform writes. The M4 snapshot path and the native kernels (M3-05) replace that work.
 
@@ -303,7 +303,20 @@ godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
 	--scenario steering_backends --seed 1 --warmup 20 --frames 120 --runs 3
 ```
 
+## The 1,000-unit crowd (M3-09)
+
+`demo/crowd/` (`crowd_2d.tscn`, `crowd_3d.tscn`) and the benchmarks `crowd_2d` / `crowd_3d` run 1,000
+units through a choke point and back with the path described above: grid paths, one `MovementSystem`
+step per tick, neighbour lists from the spatial index, native or C# steering (`--steering`, or `S` in the
+demo), and a grid `FormationLayout` for each group order. All 1,000 units finish both legs in 2D and 3D
+with either backend. The first run deadlocked: the stuck-prevention side-step pinned 58 units against the
+wall, so a stuck unit with neighbours inside its separation radius no longer side-steps
+(`UnitMover.neighbor_count`). At 1,000 units the tick p95 is 12.5–15.2 ms with native steering (budget
+8 ms): the miss is the per-unit GDScript layer (`gather` and `apply`), not the kernels. The report, the budget comparison, and the follow-up (M4-02, M4-04, M4-05) are in
+[performance/crowd](performance/crowd/README.md). `MovementSystem.get_step_timings()` returns the cost
+of the last step by phase (`STEP_PHASES`).
+
 ## Not here yet
 
-- Formation offsets (M3-06, M3-07). ORCA and other full local avoidance are out of scope for M3.
+- ORCA and other full local avoidance are out of scope for M3.
 - Re-planning when the navigation revision changes under a moving unit. Issue a new order for now.

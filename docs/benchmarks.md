@@ -9,12 +9,12 @@ writes a machine-readable report plus a Markdown rendering. Reference workloads 
 ```sh
 godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
   --scenario smoke_empty_ticks [--out DIR] [--seed N] [--warmup N] [--frames N] [--runs N] \
-  [--units N] [--run-index N]
+  [--units N] [--run-index N] [--steering auto|managed|native]
 ```
 
 - `--scenario <id>` loads `res://benchmarks/scenarios/<id>.gd`; `--scenario-path <res://…>` loads any
   script (tests use it for fixtures).
-- `--units` and `--run-index` are passed to the scenario's optional `configure(options) -> String`
+- `--units`, `--run-index` and `--steering` (the crowd scenarios) are passed to the scenario's optional `configure(options) -> String`
   (`unit_count`, `run_index`); a scenario without `configure` rejects them (exit 2).
 - `--warmup` (default 30) frames per run are discarded; `--frames` (default 300) are measured;
   `--runs` (default 1) repeats setup → measure → teardown and pools the samples.
@@ -70,6 +70,7 @@ Micro-benchmarks:
 | `spatial_hash` (M3-03) | the C# `SpatialHashIndex` at 100–2,000 units at constant density; per tick every unit moves, then one position batch and one neighbour batch over every unit; plus 2,000 units in 8 dense clusters | `update_nNNNN`, `query_nNNNN`, `clustered_query_n2000` (ms per batch); the manifest has `index_memory_bytes` per unit count; see [spatial-index.md](spatial-index.md) |
 | `spatial_hash_backends` (M3-04) | the `spatial_hash` workload at 1,000 and 2,000 units through the C# and the C++ backend of `SpatialHashIndex` (needs the extension); setup checks that both return identical rows | `<backend>_build_nNNNN`, `<backend>_update_nNNNN`, `<backend>_query_nNNNN` for `managed` and `native` (ms per batch); the manifest has `index_memory_bytes` per backend and count and `identical`; see [spatial-index.md](spatial-index.md#benchmark) |
 | `steering_backends` (M3-05) | a seeded crowd of 100–2,000 agents arriving through a choke point in a wall of circle obstacles; per tick and group, neighbour lists within the separation radius (built outside the timings), then one `MovementBackend` batch with the C# stages and one with the C++ kernels; positions advance with the managed integration (needs the extension) | `managed_nNNNN`, `native_nNNNN` (ms per batch call); the reference workload is 1,000 agents |
+| `crowd_2d`, `crowd_3d` (M3-09) | 1,000 units through a choke point and back (`CrowdWorld`): grid paths, the `MovementSystem`, the spatial index, native or C# steering, a grid `FormationLayout` per group order; one tick is one 30 Hz world tick | `--units` (1–1,024), `--steering auto\|managed\|native`; systems are the `MovementSystem` phases (`paths`, `gather`, `neighbors`, `steering`, `integrate`, `clamp`, `apply`, ms per tick); the manifest has every leg (ticks, units finished and failed) and `route_complete`; a deadlocked leg or a failed unit fails the run; see [performance/crowd](performance/crowd/README.md) |
 | `flow_field_vs_astar` (M2-07) | same map; per tick one goal and, for N in 1–64, N A* queries against one cold flow-field build plus one batched sample of N positions | `astar_nNNN`, `flow_nNNN` (ms per group); the crossover is the smallest N where flow is cheaper |
 
 The synthetic 2D workload estimates 2D cost; it is not production 2D movement (that is M3) and it
