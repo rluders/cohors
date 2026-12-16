@@ -220,7 +220,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 | # | Task | Issue | Depends on | Status |
 |---|---|---|---|---|
 | 1 | **M4-01** Add the `SimulationWorld` facade with a fixed tick | #96 | M1-01, M1-09, M3-02, M2-07 | Ready |
-| 2 | **M4-02** Add SoA entity storage and the ID allocator | #97 | M4-01, M1-02 | Blocked |
+| 2 | **M4-02** Add SoA entity storage and the ID allocator | #97 | M4-01, M1-02 | Done |
 | 3 | **M4-03** Add the double-buffered `SnapshotBuffer` with dirty IDs | #98 | M4-02 | Blocked |
 | 4 | **M4-07** Add determinism-friendly rules and replay tests | #102 | M4-01, M4-02 | Blocked |
 | 5 | **M4-04** Add presentation adapters by `EntityId` | #99 | M4-03, M1-03 | Blocked |

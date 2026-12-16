@@ -21,6 +21,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How does a module declare its inputs, outputs, and dependencies? | [modules.md](modules.md) |
 | Contributors | How does framework code read positions in 2D and 3D? | [spatial.md](spatial.md) |
 | Contributors | How do neighbour queries work (spatial hash, result cap, cell size)? | [spatial-index.md](spatial-index.md) |
+| Contributors | How are simulation entities stored (SoA arrays, ID allocator, component mask, memory)? | [entity-storage.md](entity-storage.md) |
 | Contributors | How do I run a benchmark and read its report? | [benchmarks.md](benchmarks.md) |
 | Contributors | Which runtime warnings and signal wiring does the prototype have today? | [runtime-baseline.md](runtime-baseline.md) |
 | Contributors | What did we decide and why? | [planning/plan/08-architecture-decisions.md](planning/plan/08-architecture-decisions.md) |
