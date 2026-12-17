@@ -58,7 +58,11 @@ var _texture_units_per_world_unit: int = 2
 ## C# vision backend is not available (no .NET build).
 @export var legacy_vision : bool = false
 ## The team whose sight the fog shows and whose enemies are hidden. Units of this team are always shown.
-@export var observing_team : int = 0
+@export var observing_team : int = 0:
+	set(value):
+		observing_team = value
+		if _grid != null:
+			_resync_observer()
 ## How many teams the backend tracks; entity teams outside 0..team_count-1 neither see nor are seen.
 @export_range(1, 64, 1) var team_count : int = 2
 ## Side of one visibility cell in world units. The fog texture keeps texture_units_per_world_unit, so a
@@ -106,6 +110,7 @@ var _grid : RefCounted
 var _registry : EntityRegistry
 var _tick : int = 0
 var _fog_dirty : bool = true
+var _blocked : Dictionary = {}      # Vector2i -> true, wall cells kept across a reconfigure
 var _viewer_ids : Dictionary = {}   # id -> true, viewers pushed last tick
 var _target_ids : Dictionary = {}   # id -> true, targets pushed last tick
 var _visible_ids : Dictionary = {}  # id -> true, tracked entities visible to observing_team
@@ -208,7 +213,9 @@ func _cleanup_mapping(unit : BaseEntity) -> void:
 func get_visible_units() -> Array[Node3D]:
 	if not legacy_vision and _grid != null:
 		var seen : Array[Node3D] = []
-		for id in _visible_ids:
+		for id in _target_ids:
+			if not _visible_ids.has(id) and not _is_own(id):
+				continue
 			var node := _resolve(id) as UnitEntity
 			if node != null:
 				seen.append(node)
@@ -260,7 +267,11 @@ func get_vision_grid() -> RefCounted:
 
 ## True when `id` is tracked and currently visible to observing_team (the team's own units always are).
 func is_entity_visible(id : int) -> bool:
-	return _grid != null and _grid.is_entity_visible(observing_team, id)
+	if _grid == null:
+		return false
+	if _target_ids.has(id) and _is_own(id):
+		return true # the observing team's own units are always shown
+	return _grid.is_entity_visible(observing_team, id)
 
 
 ## Marks cells (Vector2i) as sight blockers, or clears them. Walls are not read from navigation data;
@@ -272,6 +283,11 @@ func set_blocked_cells(cells : Array[Vector2i], blocked : bool = true) -> int:
 	for cell in cells:
 		points.append(Vector2(cell))
 	_fog_dirty = true
+	for cell in cells:
+		if blocked:
+			_blocked[cell] = true
+		else:
+			_blocked.erase(cell)
 	return _grid.set_blocked(points, blocked)
 
 
@@ -299,7 +315,17 @@ func _setup_backend() -> bool:
 	_explored_layer = _make_layer(_fog_viewport)
 	_visible_layer = _make_layer(null)
 	_fog_viewport_container.add_sibling(_visible_layer)
-	return _configure_grid()
+	if _configure_grid():
+		return true
+	# Roll back so the caller can fall back to the legacy path with no stale backend state.
+	_explored_layer.free()
+	_visible_layer.free()
+	_explored_layer = null
+	_visible_layer = null
+	_explored_image = null
+	_visible_image = null
+	_grid = null
+	return false
 
 
 func _make_layer(parent : Node) -> TextureRect:
@@ -334,6 +360,11 @@ func _configure_grid() -> bool:
 	_visible_image = Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	_explored_layer.texture = ImageTexture.create_from_image(_explored_image)
 	_visible_layer.texture = ImageTexture.create_from_image(_visible_image)
+	if not _blocked.is_empty():
+		var walls := PackedVector2Array()
+		for cell in _blocked:
+			walls.append(Vector2(cell))
+		_grid.set_blocked(walls, true)
 	_fog_dirty = true
 	return true
 
@@ -372,6 +403,9 @@ func _feed_backend() -> void:
 			var entity := _registry.resolve(id) as Node
 			if entity == null or not entity.is_inside_tree():
 				continue
+			var team = entity.get("team")
+			if team != null and (int(team) < 0 or int(team) >= team_count):
+				continue # outside 0..team_count-1: neither sees nor is seen
 			var pos := _plane_position(entity)
 			t_ids.append(id)
 			t_pos.append(pos)
@@ -381,10 +415,10 @@ func _feed_backend() -> void:
 			if entity.has_method("is_revealing") and not entity.is_revealing():
 				continue
 			v_ids.append(id)
-			v_teams.append(int(entity.get("team")))
+			v_teams.append(int(team))
 			v_pos.append(pos)
 			v_radii.append(float(sight))
-	if simulation != null:
+	if simulation != null and simulation_team >= 0 and simulation_team < team_count:
 		var snapshot := simulation.get_snapshot()
 		var ids : PackedInt64Array = snapshot.get_ids()
 		var positions : PackedVector2Array = snapshot.get_positions()
@@ -442,8 +476,8 @@ func _plane_position(node : Node) -> Vector2:
 
 func _set_node_visible(id : int, shown : bool) -> void:
 	var node := _resolve(id) as Node
-	if node != null and (node is Node3D or node is Node2D) and not _is_own(id):
-		node.visible = shown
+	if node != null and (node is Node3D or node is Node2D):
+		node.visible = shown or _is_own(id) # own units are always shown
 
 
 func _apply_batch(batch : Dictionary) -> void:
@@ -470,6 +504,18 @@ func _apply_batch(batch : Dictionary) -> void:
 			for id in ids:
 				_visible_ids.erase(id)
 				_set_node_visible(id, false)
+
+
+# observing_team changed: rebuild what depends on it from the new team's backend state (explored
+# cells and walls stay in the backend).
+func _resync_observer() -> void:
+	_visible_ids.clear()
+	for id in _target_ids:
+		var seen : bool = _grid.is_entity_visible(observing_team, id)
+		if seen:
+			_visible_ids[id] = true
+		_set_node_visible(id, seen)
+	_fog_dirty = true
 
 
 func _emit_event(event_name : StringName, payload : Dictionary) -> void:

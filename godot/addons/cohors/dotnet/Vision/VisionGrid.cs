@@ -26,7 +26,7 @@ public partial class VisionGrid : RefCounted
 	/// <summary>Builds a width × height grid of <paramref name="cell_size"/> world units from <paramref name="origin"/>; clears all state. False on bad arguments.</summary>
 	public bool configure(int width, int height, float cell_size, Vector2 origin, int teams)
 	{
-		if (width < 1 || height < 1 || !(cell_size > 0f) || teams < 1 || teams > ushort.MaxValue
+		if (width < 1 || height < 1 || !(cell_size > 0f) || !float.IsFinite(cell_size) || teams < 1 || teams > ushort.MaxValue
 			|| !float.IsFinite(origin.X) || !float.IsFinite(origin.Y))
 		{
 			GD.PushError("VisionGrid.configure: needs width, height, cell_size and teams above zero and a finite origin");

@@ -186,3 +186,74 @@ func test_node_count_is_flat_at_1000_units_and_the_legacy_path_grows_with_units(
 	assert_int(legacy.find_children("*", "", true, false).size() - legacy_base).is_greater_equal(1000)
 	assert_int(legacy.get_vision_data().size()).is_greater_equal(1000)
 	legacy.free()
+
+
+func test_walls_survive_a_resize() -> void:
+	_unit(0, Vector3(5.5, 0, 5.5), 8)
+	var enemy := _unit(1, Vector3(10.5, 0, 5.5), 2)
+	var wall: Array[Vector2i] = [Vector2i(8, 5)]
+	manager.set_blocked_cells(wall)
+	manager.resize(Vector2(40, 40))
+	manager.step_backend()
+	assert_bool(enemy.visible).is_false()
+
+
+func test_own_units_stay_shown_and_visible_outside_sight() -> void:
+	var viewer := _unit(0, Vector3(5.5, 0, 5.5), 2)
+	var far_own := _unit(0, Vector3(30.5, 0, 30.5), 1)
+	far_own.is_active = false
+	manager.step_backend()
+	assert_bool(viewer.visible).is_true()
+	assert_bool(far_own.visible).is_true()
+	assert_bool(manager.is_entity_visible(far_own.entity_id)).is_true()
+
+
+func test_a_unit_that_becomes_owned_is_shown() -> void:
+	_unit(0, Vector3(5.5, 0, 5.5), 2)
+	var other := _unit(1, Vector3(30.5, 0, 30.5), 1)
+	manager.step_backend()
+	assert_bool(other.visible).is_false()
+	other.team = 0
+	manager.step_backend()
+	manager.step_backend()
+	assert_bool(other.visible).is_true()
+
+
+func test_out_of_range_teams_neither_see_nor_are_seen() -> void:
+	var viewer := _unit(0, Vector3(5.5, 0, 5.5), 4)
+	var stray := _unit(5, Vector3(6.5, 0, 5.5), 4)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(stray.entity_id)).is_false()
+	# A viewer moved to an invalid team stops seeing (its old backend entry is removed).
+	viewer.team = 5
+	var enemy := _unit(1, Vector3(7.5, 0, 5.5), 1)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+
+
+func test_changing_observing_team_rebuilds_visibility() -> void:
+	var a := _unit(0, Vector3(5.5, 0, 5.5), 4)
+	var b := _unit(1, Vector3(30.5, 0, 30.5), 4)
+	manager.step_backend()
+	assert_bool(a.visible).is_true()
+	assert_bool(b.visible).is_false()
+	manager.observing_team = 1
+	assert_bool(a.visible).is_false()
+	assert_bool(b.visible).is_true()
+
+
+func test_failed_backend_setup_leaves_no_grid() -> void:
+	var broken: VisionManager = load(MANAGER_SCENE).instantiate()
+	broken.team_count = 0
+	broken.fog_size = Vector2i(40, 40)
+	add_child(broken)
+	assert_bool(broken.legacy_vision).is_true()
+	assert_object(broken.get_vision_grid()).is_null()
+	broken.step_backend()
+	broken.free()
+
+
+func test_vision_events_require_tick_and_team() -> void:
+	for event_name in [GameEvents.VISION_CHANGED, GameEvents.ENTITY_REVEALED, GameEvents.ENTITY_HIDDEN]:
+		assert_str(GameEvent.create(event_name).validate()).is_not_empty()
+		assert_str(GameEvent.create(event_name, EntityId.INVALID, EntityId.INVALID, null, {"tick": 1, "team": 0}).validate()).is_empty()

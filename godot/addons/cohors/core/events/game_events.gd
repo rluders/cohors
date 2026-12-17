@@ -93,6 +93,9 @@ static func check_requirements(event: GameEvent) -> String:
 		return "%s needs payload.resource_type (String)" % event.name
 	if event.name == RESOURCE_COLLECTED and not (event.payload.get("amount") is int and event.payload["amount"] > 0):
 		return "%s needs payload.amount (int > 0)" % event.name
+	if event.name in [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN] \
+			and not (event.payload.get("tick") is int and event.payload.get("team") is int):
+		return "%s needs payload.tick (int) and payload.team (int)" % event.name
 	if event.name in [MODULE_REGISTERED, MODULE_WARNING] and not event.payload.get("module") is String:
 		return "%s needs payload.module (String)" % event.name
 	if event.name == MODULE_WARNING and not event.payload.get("message") is String:
