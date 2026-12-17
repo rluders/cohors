@@ -23,6 +23,8 @@ extends RefCounted
 ##                          PRODUCTION_PROGRESS, PRODUCTION_COMPLETED         payload.kind: String; QUEUED adds
 ##                                                                            index, PROGRESS adds progress
 ##                                                                            (0..1), COMPLETED adds scene
+## E-07 vision (M5-03)      VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN     one event per team and tick;
+##                                                                            payload.tick, payload.team; no subject
 ## E-10 framework           MODULE_REGISTERED                                 payload.module: String
 ##                          MODULE_WARNING                                    payload.module, payload.message
 ## Custom events: any other non-empty name is accepted; subclass GameEvent and override validate()
@@ -44,6 +46,9 @@ const PRODUCTION_QUEUED := &"production_queued"
 const PRODUCTION_STARTED := &"production_started"
 const PRODUCTION_PROGRESS := &"production_progress"
 const PRODUCTION_COMPLETED := &"production_completed"
+const VISION_CHANGED := &"vision_changed"
+const ENTITY_REVEALED := &"entity_revealed"
+const ENTITY_HIDDEN := &"entity_hidden"
 const MODULE_REGISTERED := &"module_registered"
 const MODULE_WARNING := &"module_warning"
 
@@ -54,6 +59,7 @@ const DOMAINS := {
 	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED],
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED],
 	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED],
+	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
 	&"framework": [MODULE_REGISTERED, MODULE_WARNING],
 }
 

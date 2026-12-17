@@ -135,3 +135,35 @@ one Compute, including the packing across the boundary):
 
 The visible cells of both teams were identical at every count (`identical_visible_cells`). Indicative
 only; the shared VM adds noise.
+
+## VisionManager on the backend (M5-03)
+
+`VisionManager` drives fog and visibility from the backend through `VisionGrid`
+([`dotnet/Vision/VisionGrid.cs`](../godot/addons/cohors/dotnet/Vision/VisionGrid.cs)), a packed-array
+facade over `GridVisionBackend`. No circle or shape node is created per unit.
+
+- **Viewers and targets** come from the `EntityRegistry` (every live Node entity is a target; one with
+  a `sight_range`, `is_active` and `is_revealing()` is a viewer of its `team`) and, optionally, from a
+  `SimulationFacade` (`simulation`, `simulation_team`, `simulation_sight_range`). The manager pushes
+  them in two batches per physics frame.
+- **Fog texture.** The pipeline is unchanged (a never-clearing shroud viewport, a visible layer, the
+  blur overlay, `texture_units_per_world_unit` pixels per world unit). Each layer is now one image with
+  one pixel per cell, painted from the backend state of `observing_team` when it changes:
+  `get_explored_image()` (shroud color) and `get_visible_image()` (fog color). `grid_cell_size` is the
+  cell side in world units; the grid origin is world (0, 0), as the texture was.
+- **Hiding.** Entities of other teams start hidden and are shown or hidden by the E-07 batches of
+  `observing_team`; its own units are never hidden. Walls are passed with `set_blocked_cells()`.
+- **Events (E-07).** Signals `vision_changed`, `entity_revealed`, `entity_hidden` and, with an
+  `events` channel, `GameEvents.VISION_CHANGED / ENTITY_REVEALED / ENTITY_HIDDEN`: one per team and
+  tick, never per cell or viewer.
+- **`revealed_units` group.** The old manager scanned this group, which the sandbox scene set by hand
+  on one soldier only (so the other units never revealed anything). The backend path never reads it;
+  the group was removed from the sandbox scene. It is read only with `legacy_vision`.
+- **`legacy_vision`** (default off) keeps the old per-unit path for comparison, and is the fallback
+  when the C# backend cannot load. `dynamic_circle_2d`, `visibility_shape_3d` and `UnitVisionData`
+  stay until the flag is removed in M5-05 or later. With the backend `get_vision_data()` is empty, so
+  the minimap shows the fog but no unit markers until M5-04.
+- **Cost.** The node count is constant (two layer nodes) at any unit count; the legacy path adds a
+  fog circle, a shroud circle and a shape per unit (`test_vision_manager.gd` checks 1,000 units).
+
+Tests: `tests/gdscript/test_vision_manager.gd`.

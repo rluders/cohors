@@ -241,7 +241,7 @@ M1-06 → M1-08 → M1-09 → M4-01 → M4-02 → M4-03 → M4-04 → M4-06 → 
 |---|---|---|---|---|
 | 1 | **M5-01** Add the vision backend with grid visibility, C# interim | #105 | M2-03, M1-03 | Done |
 | 2 | **M5-02** Port grid visibility to C++ with equivalence tests | #106 | M2-08, M5-01 | Done |
-| 3 | **M5-03** Move `VisionManager` onto the backend and remove per-unit nodes | #107 | M5-01, M4-06 | Blocked |
+| 3 | **M5-03** Move `VisionManager` onto the backend and remove per-unit nodes | #107 | M5-01, M4-06 | Done |
 | 4 | **M5-04** Move the minimap to IDs and the vision backend | #108 | M5-03 | Blocked |
 | 5 | **M5-05** Add 2D/3D vision parity tests and an overlay | #109 | M5-03, M5-04 | Blocked |
 

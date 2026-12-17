@@ -114,7 +114,7 @@ visible = true
 material = ExtResource("4_6ku06")
 team = 1
 
-[node name="Soldier3" parent="Entities" groups=["revealed_units"] instance=ExtResource("7_p3hpf")]
+[node name="Soldier3" parent="Entities" instance=ExtResource("7_p3hpf")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5574, 0.211501, 6.07202)
 visible = true
 material = ExtResource("3_1d533")
