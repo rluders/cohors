@@ -1,11 +1,11 @@
 extends RefCounted
 ## MultiMesh presentation update benchmark (M4-05): the cost of writing one snapshot into the 2D and
-## 3D MultiMesh backends at 1,000 and 5,000 units, reported separately from navigation and
+## 3D MultiMesh backends at 1,000, 5,000, and 10,000 units (M7-05), reported separately from navigation and
 ## simulation. tick() moves 10 % of the units in the snapshot (that cost is `snapshot_write_*`, not
 ## the presentation) and then updates each backend (`multimesh_update_{2d,3d}_nNNNN`, usec).
 ## The manifest reports buffer memory per count against the approved per-instance budget. Local only.
 
-const UNIT_COUNTS: Array[int] = [1000, 5000]
+const UNIT_COUNTS: Array[int] = [1000, 5000, 10000]
 const MOVING_SHARE := 0.1
 
 var _rows := {}  # count -> {feed, b3, b2, ids, positions}

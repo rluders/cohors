@@ -1,5 +1,5 @@
 extends RefCounted
-## Whole-tick simulation benchmark (M4-08): the C# SimulationWorld at 1,000, 2,000, and 5,000 units, plus
+## Whole-tick simulation benchmark (M4-08): the C# SimulationWorld at 1,000, 2,000, 5,000, and 10,000 units (M7-05), plus
 ## the snapshot write, with no rendering. One scenario tick is one 30 Hz world tick. Systems are the
 ## pipeline stages (commands, navigation_intent, steering, movement, post_step), the snapshot write, and
 ## the total, per unit count, in usec (`<stage>_nNNNNN`). The workload is SimulationTickBenchmark.cs:
@@ -8,7 +8,7 @@ extends RefCounted
 ## forces the C# code (the "before" figure of the M4-08 follow-up).
 
 const BENCHMARK := "res://addons/cohors/dotnet/Simulation/SimulationTickBenchmark.cs"
-const UNIT_COUNTS: Array[int] = [1000, 2000, 5000]
+const UNIT_COUNTS: Array[int] = [1000, 2000, 5000, 10000]
 const STAGES: Array[String] = ["commands", "navigation_intent", "steering", "movement", "post_step"]
 
 var _worlds := {}

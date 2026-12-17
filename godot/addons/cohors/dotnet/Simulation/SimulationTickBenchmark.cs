@@ -50,10 +50,16 @@ public partial class SimulationTickBenchmark : RefCounted
 		}
 		var config = new SimulationConfig { Navigation = nav };
 		_world = new SimulationWorld(use_native ? NativeSimulationKernels.Apply(config) : config);
+		// Up to 5,000 units: 80 columns, 1.5-unit spacing (the M4-08 workload, unchanged). 10,000 units do not
+		// fit in the left half at that spacing (125 rows of 1.5 > 128), so above 5,000 the block is 120 columns
+		// at 1.0-unit spacing; the map, wall, gap and orders are the same (M7-05 reports this).
+		var dense = count > 5000;
+		var columns = dense ? 120 : 80;
+		var spacing = dense ? 1f : 1.5f;
 		var positions = new Vec2[count];
 		for (var n = 0; n < count; n++)
 		{
-			positions[n] = new Vec2(2.5f + (n % 80) * 1.5f, 2.5f + (n / 80) * 1.5f);
+			positions[n] = new Vec2(2.5f + (n % columns) * spacing, 2.5f + (n / columns) * spacing);
 		}
 		_ids = _world.CreateUnits(positions);
 		_snapshot = new SnapshotBuffer(count);
