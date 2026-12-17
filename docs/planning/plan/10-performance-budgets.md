@@ -70,7 +70,7 @@ budget − measured; a negative margin is a miss. Memory budgets are read as MiB
 | 2k | memory high-water (RSS peak) | 1 GB | 337 MiB | 427 MiB | +597 MiB | — |
 | 2k | tick p95 / p50, p99 / p50 | ≤ 1.5, ≤ 2 | 1.32, 1.40 | 1.49, 1.60 | pass | — |
 | any | frame p95 / p50 | ≤ 1.5 | 1.5–9.3 | 1.4–13.6 | **miss** | M4-01 (fixed tick with interpolated rendering) |
-| 5k, 10k | all | — | not measured | not measured | — | M4-09 measured 5k, see below; 10k is M7-05 |
+| 5k, 10k | all | — | not measured | not measured | — | M4-09 measured 5k (below); 5k and 10k in the [scale report](../../performance/scale/README.md) (M7-05) |
 
 Navigation and physics take 85–89 % of the baseline tick (budget share: 45 % for the combined legacy
 series, below), so the tick misses are attributed to navigation and avoidance. Movement scripts stay
@@ -87,6 +87,10 @@ headless, Debug C#, native kernels; not the reference hardware) measures tick p9
 against 33.3 ms, p95/p50 1.29 and p99/p50 1.32, and an RSS peak of 228 MiB against 2 GB. These are two measured runs, not the three this page asks for, so they are preliminary. The frame budget has no
 verdict until a windowed run on the reference hardware. The steering stage is over its share (26 ms against
 6.7 ms), recorded with its next action in that report.
+
+### 5k and 10k against the budgets (M7-05)
+
+[Scale report](../../performance/scale/README.md): shared build VM, headless, not the reference hardware, so no frame verdict. With the C++ kernels wired, simulation tick p95 is 32.2 ms at 5k (budget 33.3 ms: pass, but navigation intent and steering/movement exceed their shares) and 76.0 ms at 10k (budget 33.3 ms: miss, report only). Presentation CPU cost is 0.7–1.3 ms p95 at 5k/10k in 2D and 3D. The budgets are unchanged: the measurement does not require revising them, and the VM result is not a reference-hardware verdict. Console budgets stay unset: the console decision is *deferred* (ADR-022).
 
 ## Per-system budgets and attribution
 

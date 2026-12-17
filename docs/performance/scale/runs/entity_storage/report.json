@@ -1,0 +1,114 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2026-12-17T06:10:34Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "019bd5810a5ab460ece95f2d2997e39e2b0ba744",
+  "scenario": {
+    "id": "entity_storage",
+    "dimension": "none",
+    "unit_count": 10000
+  },
+  "seed": 1,
+  "warmup_frames": 10,
+  "measured_frames": 120,
+  "runs": 2,
+  "frame_ms": {
+    "p50": 1.359,
+    "p95": 6.248,
+    "p99": 8.793,
+    "max": 16.842,
+    "samples": 8853
+  },
+  "tick_ms": {
+    "p50": 1.275,
+    "p95": 5.045,
+    "p99": 7.192,
+    "max": 15.275,
+    "samples": 8853
+  },
+  "systems": {
+    "integrate_n01000": {
+      "p50": 0.079,
+      "p95": 0.19,
+      "p99": 1.203,
+      "max": 6.619,
+      "samples": 8853
+    },
+    "integrate_n05000": {
+      "p50": 0.388,
+      "p95": 1.681,
+      "p99": 3.251,
+      "max": 8.495,
+      "samples": 8853
+    },
+    "integrate_n10000": {
+      "p50": 0.78,
+      "p95": 3.619,
+      "p99": 4.985,
+      "max": 11.776,
+      "samples": 8853
+    }
+  },
+  "memory": {
+    "static_bytes": 81975495,
+    "static_peak_bytes": 82636615,
+    "video_bytes": 0.0,
+    "node_count": 2.0,
+    "object_count": 1558.0,
+    "rss_peak_bytes": 193765376,
+    "rss_bytes": 193765376
+  },
+  "environment": {
+    "cpu": "Intel Core Processor (Skylake, IBRS)",
+    "cpu_threads": 6,
+    "ram_bytes": 12524113920,
+    "os": "Fedora Linux 45 (Container Image)",
+    "gpu": "",
+    "gpu_vendor": "",
+    "graphics_api": "vulkan ",
+    "driver": "",
+    "display_server": "headless",
+    "headless": true,
+    "window": [
+      0,
+      0
+    ],
+    "window_mode": -1,
+    "vsync_mode": -1,
+    "screen_refresh_hz": -1.0,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "unit_counts": [
+      1000,
+      5000,
+      10000
+    ],
+    "storage_capacity": {
+      "n01000": 1024,
+      "n05000": 8192,
+      "n10000": 16384
+    },
+    "storage_memory_bytes": {
+      "n01000": 61440,
+      "n05000": 491520,
+      "n10000": 983040
+    },
+    "budget_bytes_at_10k": 536870912,
+    "within_budget_at_10k": true,
+    "note": "storage_memory_bytes is EntityStorage.EstimatedBytes at the retained capacity (component arrays plus allocator)"
+  },
+  "monitors_max_ms": {
+    "process": 16.259,
+    "physics_process": 4.645,
+    "navigation_process": 3.301
+  }
+}

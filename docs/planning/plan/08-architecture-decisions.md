@@ -102,6 +102,8 @@ Verified in M0-04 on Godot 4.8-stable .NET: GdUnit4 **6.2.3** (vendored addon) f
 ## ADR-022 — Platforms and distribution (Accepted, revised)
 Targets are desktop (Windows, Linux, macOS) and consoles. Browser and mobile are explicitly out of scope. Desktop is the primary development and CI target; console support depends on Godot's console export path and on per-console .NET/GDExtension support, which must be validated before a console is committed. Prebuilt GDExtension binaries ship per supported platform; console packaging follows the engine and vendor path.
 
+*Console validation (M7-05, 2026-12-17):* **deferred.** No console dev kit, vendor SDK, or export path was available, so no console export was validated, and no console is promised. The exact requirements to reach "experimental" are in the [scale report](../../performance/scale/README.md#console-decision). Desktop remains the supported target.
+
 ## ADR-023 — Versioning and public API (Accepted, delegated)
 SemVer, with `0.x` until 1.0, where breaking changes are allowed in minor versions but listed in the changelog. Public surface: documented nodes, Resources, signals, `EventChannel`s, and module registry APIs. Everything else is internal.
 The changelog and the public-surface promise start with the first tagged release, `0.1.0` (execution M7-04). Before that release nothing is public; see ADR-027.

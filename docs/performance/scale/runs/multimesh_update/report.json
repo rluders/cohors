@@ -1,0 +1,147 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2026-12-17T06:29:21Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "019bd5810a5ab460ece95f2d2997e39e2b0ba744",
+  "scenario": {
+    "id": "multimesh_update",
+    "dimension": "none",
+    "unit_count": 10000
+  },
+  "seed": 1,
+  "warmup_frames": 10,
+  "measured_frames": 120,
+  "runs": 2,
+  "frame_ms": {
+    "p50": 3.74,
+    "p95": 4.275,
+    "p99": 4.509,
+    "max": 5.694,
+    "samples": 240
+  },
+  "tick_ms": {
+    "p50": 3.642,
+    "p95": 4.169,
+    "p99": 4.416,
+    "max": 5.593,
+    "samples": 240
+  },
+  "systems": {
+    "snapshot_write_n01000": {
+      "p50": 0.028,
+      "p95": 0.043,
+      "p99": 0.051,
+      "max": 0.186,
+      "samples": 240
+    },
+    "multimesh_update_3d_n01000": {
+      "p50": 0.073,
+      "p95": 0.089,
+      "p99": 0.094,
+      "max": 0.1,
+      "samples": 240
+    },
+    "multimesh_update_2d_n01000": {
+      "p50": 0.063,
+      "p95": 0.078,
+      "p99": 0.085,
+      "max": 0.221,
+      "samples": 240
+    },
+    "snapshot_write_n05000": {
+      "p50": 0.085,
+      "p95": 0.103,
+      "p99": 0.118,
+      "max": 0.237,
+      "samples": 240
+    },
+    "multimesh_update_3d_n05000": {
+      "p50": 0.376,
+      "p95": 0.729,
+      "p99": 0.864,
+      "max": 0.87,
+      "samples": 240
+    },
+    "multimesh_update_2d_n05000": {
+      "p50": 0.342,
+      "p95": 0.738,
+      "p99": 0.815,
+      "max": 0.919,
+      "samples": 240
+    },
+    "snapshot_write_n10000": {
+      "p50": 0.167,
+      "p95": 0.186,
+      "p99": 0.277,
+      "max": 0.321,
+      "samples": 240
+    },
+    "multimesh_update_3d_n10000": {
+      "p50": 0.76,
+      "p95": 1.17,
+      "p99": 1.34,
+      "max": 1.441,
+      "samples": 240
+    },
+    "multimesh_update_2d_n10000": {
+      "p50": 0.707,
+      "p95": 1.265,
+      "p99": 1.338,
+      "max": 2.558,
+      "samples": 240
+    }
+  },
+  "memory": {
+    "static_bytes": 87525566,
+    "static_peak_bytes": 88610454,
+    "video_bytes": 0.0,
+    "node_count": 8.0,
+    "object_count": 1577.0,
+    "rss_peak_bytes": 213753856,
+    "rss_bytes": 210382848
+  },
+  "environment": {
+    "cpu": "Intel Core Processor (Skylake, IBRS)",
+    "cpu_threads": 6,
+    "ram_bytes": 12524113920,
+    "os": "Fedora Linux 45 (Container Image)",
+    "gpu": "",
+    "gpu_vendor": "",
+    "graphics_api": "vulkan ",
+    "driver": "",
+    "display_server": "headless",
+    "headless": true,
+    "window": [
+      0,
+      0
+    ],
+    "window_mode": -1,
+    "vsync_mode": -1,
+    "screen_refresh_hz": -1.0,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "unit_counts": [
+      1000,
+      5000,
+      10000
+    ],
+    "max_instances": 65536,
+    "memory": {},
+    "within_budget": true,
+    "note": "multimesh_update_* is presentation only; snapshot_write_* is the simulation-side snapshot write; navigation is not exercised"
+  },
+  "monitors_max_ms": {
+    "process": 16.716,
+    "physics_process": 106.303,
+    "navigation_process": 0.01
+  }
+}

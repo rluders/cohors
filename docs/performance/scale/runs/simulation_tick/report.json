@@ -1,0 +1,310 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2026-12-17T06:29:50Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "019bd5810a5ab460ece95f2d2997e39e2b0ba744",
+  "scenario": {
+    "id": "simulation_tick",
+    "dimension": "none",
+    "unit_count": 10000
+  },
+  "seed": 1,
+  "warmup_frames": 10,
+  "measured_frames": 120,
+  "runs": 2,
+  "frame_ms": {
+    "p50": 109.615,
+    "p95": 127.231,
+    "p99": 134.975,
+    "max": 143.418,
+    "samples": 240
+  },
+  "tick_ms": {
+    "p50": 109.849,
+    "p95": 127.094,
+    "p99": 134.828,
+    "max": 143.256,
+    "samples": 240
+  },
+  "systems": {
+    "commands_n01000": {
+      "p50": 0.002825,
+      "p95": 0.003454,
+      "p99": 0.004219,
+      "max": 0.009787,
+      "samples": 240
+    },
+    "navigation_intent_n01000": {
+      "p50": 3.64441,
+      "p95": 7.597913,
+      "p99": 8.298937,
+      "max": 8.360865,
+      "samples": 240
+    },
+    "steering_n01000": {
+      "p50": 1.496582,
+      "p95": 1.639275,
+      "p99": 2.359643,
+      "max": 2.554579,
+      "samples": 240
+    },
+    "movement_n01000": {
+      "p50": 0.466478,
+      "p95": 0.493732,
+      "p99": 0.693535,
+      "max": 0.707457,
+      "samples": 240
+    },
+    "post_step_n01000": {
+      "p50": 0.123616,
+      "p95": 0.15551,
+      "p99": 0.248638,
+      "max": 0.250737,
+      "samples": 240
+    },
+    "snapshot_n01000": {
+      "p50": 0.12558,
+      "p95": 0.140179,
+      "p99": 0.209526,
+      "max": 0.21434,
+      "samples": 240
+    },
+    "total_n01000": {
+      "p50": 5.802806,
+      "p95": 9.595103,
+      "p99": 10.436907,
+      "max": 10.687626,
+      "samples": 240
+    },
+    "commands_n02000": {
+      "p50": 0.003277,
+      "p95": 0.00398,
+      "p99": 0.005699,
+      "max": 0.019523,
+      "samples": 240
+    },
+    "navigation_intent_n02000": {
+      "p50": 7.795368,
+      "p95": 12.029554,
+      "p99": 13.41837,
+      "max": 14.105642,
+      "samples": 240
+    },
+    "steering_n02000": {
+      "p50": 2.849341,
+      "p95": 3.155825,
+      "p99": 3.954199,
+      "max": 4.70011,
+      "samples": 240
+    },
+    "movement_n02000": {
+      "p50": 0.930401,
+      "p95": 0.976485,
+      "p99": 1.030044,
+      "max": 1.39238,
+      "samples": 240
+    },
+    "post_step_n02000": {
+      "p50": 0.263925,
+      "p95": 0.330672,
+      "p99": 0.374685,
+      "max": 0.522022,
+      "samples": 240
+    },
+    "snapshot_n02000": {
+      "p50": 0.254688,
+      "p95": 0.271091,
+      "p99": 0.412365,
+      "max": 0.745125,
+      "samples": 240
+    },
+    "total_n02000": {
+      "p50": 11.978646,
+      "p95": 16.271509,
+      "p99": 17.218313,
+      "max": 19.019031,
+      "samples": 240
+    },
+    "commands_n05000": {
+      "p50": 0.006671,
+      "p95": 0.007325,
+      "p99": 0.00792,
+      "max": 0.011408,
+      "samples": 240
+    },
+    "navigation_intent_n05000": {
+      "p50": 16.629526,
+      "p95": 20.526831,
+      "p99": 21.880118,
+      "max": 22.572444,
+      "samples": 240
+    },
+    "steering_n05000": {
+      "p50": 7.289245,
+      "p95": 8.211196,
+      "p99": 10.179002,
+      "max": 11.640586,
+      "samples": 240
+    },
+    "movement_n05000": {
+      "p50": 2.326622,
+      "p95": 2.418482,
+      "p99": 2.876639,
+      "max": 3.478425,
+      "samples": 240
+    },
+    "post_step_n05000": {
+      "p50": 0.796812,
+      "p95": 0.891723,
+      "p99": 1.174321,
+      "max": 1.366292,
+      "samples": 240
+    },
+    "snapshot_n05000": {
+      "p50": 0.622722,
+      "p95": 0.65678,
+      "p99": 0.968766,
+      "max": 1.144504,
+      "samples": 240
+    },
+    "total_n05000": {
+      "p50": 27.418813,
+      "p95": 32.169283,
+      "p99": 33.592174,
+      "max": 34.094482,
+      "samples": 240
+    },
+    "commands_n10000": {
+      "p50": 0.012138,
+      "p95": 0.017063,
+      "p99": 0.022878,
+      "max": 0.039812,
+      "samples": 240
+    },
+    "navigation_intent_n10000": {
+      "p50": 33.175285,
+      "p95": 44.772209,
+      "p99": 46.696452,
+      "max": 48.217045,
+      "samples": 240
+    },
+    "steering_n10000": {
+      "p50": 24.040557,
+      "p95": 27.809542,
+      "p99": 28.918088,
+      "max": 29.419595,
+      "samples": 240
+    },
+    "movement_n10000": {
+      "p50": 4.641537,
+      "p95": 5.142342,
+      "p99": 5.754939,
+      "max": 6.862752,
+      "samples": 240
+    },
+    "post_step_n10000": {
+      "p50": 1.680215,
+      "p95": 1.786232,
+      "p99": 2.262984,
+      "max": 2.656934,
+      "samples": 240
+    },
+    "snapshot_n10000": {
+      "p50": 1.244432,
+      "p95": 1.31386,
+      "p99": 1.773704,
+      "max": 2.102086,
+      "samples": 240
+    },
+    "total_n10000": {
+      "p50": 63.2957,
+      "p95": 76.032796,
+      "p99": 80.941381,
+      "max": 82.546258,
+      "samples": 240
+    }
+  },
+  "memory": {
+    "static_bytes": 81490709,
+    "static_peak_bytes": 88040417,
+    "video_bytes": 0.0,
+    "node_count": 2.0,
+    "object_count": 1564.0,
+    "rss_peak_bytes": 254537728,
+    "rss_bytes": 251072512
+  },
+  "environment": {
+    "cpu": "Intel Core Processor (Skylake, IBRS)",
+    "cpu_threads": 6,
+    "ram_bytes": 12524113920,
+    "os": "Fedora Linux 45 (Container Image)",
+    "gpu": "",
+    "gpu_vendor": "",
+    "graphics_api": "vulkan ",
+    "driver": "",
+    "display_server": "headless",
+    "headless": true,
+    "window": [
+      0,
+      0
+    ],
+    "window_mode": -1,
+    "vsync_mode": -1,
+    "screen_refresh_hz": -1.0,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "unit_counts": [
+      1000,
+      2000,
+      5000,
+      10000
+    ],
+    "stats": {
+      "n01000": {
+        "units": 1000,
+        "tick": 130,
+        "rejected_commands": 0,
+        "unroutable_commands": 0
+      },
+      "n02000": {
+        "units": 2000,
+        "tick": 130,
+        "rejected_commands": 0,
+        "unroutable_commands": 0
+      },
+      "n05000": {
+        "units": 5000,
+        "tick": 130,
+        "rejected_commands": 0,
+        "unroutable_commands": 0
+      },
+      "n10000": {
+        "units": 10000,
+        "tick": 130,
+        "rejected_commands": 0,
+        "unroutable_commands": 0
+      }
+    },
+    "backend": {
+      "n01000": "native",
+      "n02000": "native",
+      "n05000": "native",
+      "n10000": "native"
+    },
+    "note": "simulation only (grid A* navigation, steering, snapshot write); backend per count says native or managed; no presentation"
+  },
+  "monitors_max_ms": {
+    "process": 170.268,
+    "physics_process": 111.959,
+    "navigation_process": 0.003
+  }
+}

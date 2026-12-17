@@ -65,7 +65,7 @@ Legend: [x] verified · [~] partly verified · [ ] open (owner task in parenthes
 - [x] ADR-023/027: no compatibility promise before `0.1.0`; SemVer `0.x` after.
 - [x] Framework, demos, and website version together; the website documents the latest `main` until `0.1.0`, then the latest release.
 - [ ] Release pipeline and Asset Library package (M7-04).
-- [ ] Console decision with evidence (M7-05).
+- [x] Console decision with evidence (M7-05): deferred, nothing validated; see performance/scale.
 
 ## 7. GitHub governance
 
