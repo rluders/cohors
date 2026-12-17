@@ -42,9 +42,10 @@ func step_once() -> void:
 	driver.step_once()
 
 
-## A SimulationSnapshotHandle: get_tick, get_count, get_ids, get_positions, get_velocities.
-func get_snapshot() -> RefCounted:
-	return driver.get_snapshot()
+## A SimulationSnapshot: get_tick, get_count, get_ids, get_positions, get_velocities. The driver
+## returns plain packed data and the handle is built here in GDScript (no managed RefCounted per call, #207).
+func get_snapshot() -> SimulationSnapshot:
+	return SimulationSnapshot.from_data(driver.get_snapshot())
 
 
 func get_tick() -> int:

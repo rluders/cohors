@@ -37,3 +37,15 @@ func test_the_snapshot_is_a_copy() -> void:
 	_sim.submit_moves(ids, PackedVector2Array([Vector2(50, 0)]))
 	_sim.step_once()
 	assert_vector(before.get_positions()[0]).is_equal(Vector2.ZERO)
+
+
+func test_the_snapshot_is_plain_gdscript_data_and_repeated_reads_agree() -> void:
+	var ids := _sim.create_units(PackedVector2Array([Vector2.ZERO, Vector2(0, 10)]))
+	_sim.submit_moves(ids, PackedVector2Array([Vector2(40, 0), Vector2(40, 10)]))
+	_sim.step_once()
+	for i in 500:
+		var snapshot := _sim.get_snapshot()
+		assert_int(snapshot.get_count()).is_equal(2)
+		assert_int(snapshot.get_tick()).is_equal(1)
+		assert_int(snapshot.get_velocities().size()).is_equal(2)
+	assert_object(_sim.get_snapshot().get_script()).is_equal(SimulationSnapshot)

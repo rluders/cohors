@@ -1,5 +1,4 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
-using System;
 using Godot;
 using RTSFramework.Core;
 using RTSFramework.Simulation.Hosting;
@@ -17,7 +16,7 @@ namespace RTSFramework.Simulation.Hosting;
 /// GDScript surface (batches only, ADR-009): <see cref="create_units"/> takes a PackedVector2Array
 /// (3D callers pass x, z) and returns packed EntityIds; <see cref="submit_moves"/> and
 /// <see cref="submit_stops"/> take packed ids; <see cref="get_snapshot"/> returns a
-/// <see cref="SimulationSnapshotHandle"/>. Catch-up is capped (<see cref="MaxCatchUpSteps"/>) and reported
+/// a Dictionary of packed arrays. Catch-up is capped (<see cref="MaxCatchUpSteps"/>) and reported
 /// through <see cref="get_last_dropped_steps"/>, <see cref="get_total_dropped_steps"/> and the
 /// <c>stepped</c> signal.
 /// </summary>
@@ -315,8 +314,12 @@ public partial class SimulationDriver : Node
 		return ok;
 	}
 
-	/// <summary>A copy of the current state as packed arrays; independent of later steps.</summary>
-	public SimulationSnapshotHandle get_snapshot()
+	/// <summary>
+	/// A copy of the current state as a Dictionary of packed arrays (<c>tick</c>, <c>ids</c>, <c>positions</c>,
+	/// <c>velocities</c>), independent of later steps. It is plain data on purpose: the facade wraps it in a
+	/// GDScript <c>SimulationSnapshot</c>, so no managed RefCounted is constructed per call (#207).
+	/// </summary>
+	public Godot.Collections.Dictionary get_snapshot()
 	{
 		var snapshot = World.GetSnapshot();
 		var ids = new long[snapshot.Count];
@@ -328,39 +331,15 @@ public partial class SimulationDriver : Node
 			positions[i] = new Vector2(snapshot.Positions[i].X, snapshot.Positions[i].Y);
 			velocities[i] = new Vector2(snapshot.Velocities[i].X, snapshot.Velocities[i].Y);
 		}
-		return new SimulationSnapshotHandle((long)snapshot.Tick, ids, positions, velocities);
+		return new Godot.Collections.Dictionary
+		{
+			["tick"] = (long)snapshot.Tick,
+			["ids"] = ids,
+			["positions"] = positions,
+			["velocities"] = velocities,
+		};
 	}
 
 	private SimulationWorld CreateWorld(SimulationConfig? config) =>
 		new(NativeSimulationKernels.Apply(config ?? new SimulationConfig { TickRate = TickRate, FirstIndex = (uint)FirstIndex }));
-}
-
-/// <summary>The GDScript read handle of one snapshot (temporary until M4-03): packed copies, one entry per unit in creation order.</summary>
-public partial class SimulationSnapshotHandle : RefCounted
-{
-	private readonly long _tick;
-	private readonly long[] _ids;
-	private readonly Vector2[] _positions;
-	private readonly Vector2[] _velocities;
-
-	public SimulationSnapshotHandle()
-	{
-		_ids = Array.Empty<long>();
-		_positions = Array.Empty<Vector2>();
-		_velocities = Array.Empty<Vector2>();
-	}
-
-	public SimulationSnapshotHandle(long tick, long[] ids, Vector2[] positions, Vector2[] velocities)
-	{
-		_tick = tick;
-		_ids = ids;
-		_positions = positions;
-		_velocities = velocities;
-	}
-
-	public long get_tick() => _tick;
-	public int get_count() => _ids.Length;
-	public long[] get_ids() => _ids;
-	public Vector2[] get_positions() => _positions;
-	public Vector2[] get_velocities() => _velocities;
 }
