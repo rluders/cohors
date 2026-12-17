@@ -1,107 +1,171 @@
 @icon("res://addons/cohors/features/vision/minimap_icon.svg")
 extends TextureRect
-## Minimap that displays terrain and unit locations, integrating with the fog of war system
-## 
-## This class manages a minimap UI element that shows the game world from a top-down view.
-## It displays unit positions and integrates with the fog of war system to show visible areas.
+## Minimap: the fog of the main view plus one marker per entity the observing team can see (C-15).
+##
+## Presentation only. It owns no visibility state: fog comes from the VisionManager's texture (the
+## same one the main view uses), and markers come from the EntityRegistry (C-01) filtered by
+## VisionManager.is_entity_visible, so a live enemy outside vision is never drawn. Selection rings come
+## from the SelectionManager (E-02 state). Markers are drawn in this control's own canvas pass; no node
+## is created per unit.
 class_name Minimap
 
-const DynamicCircle2D : PackedScene = preload("res://addons/cohors/features/vision/dynamic_circle_2d.tscn")
-
+## Fog source and visibility filter.
 @export var vision_manager : VisionManager
-
-var _vision_data : Dictionary
-
-## Texture representing the fog of war alpha layer
-##
-## This texture is obtained from fog of war calculations and is multiplied over 
-## the background of the minimap to create the fog of war effect, controlling
-## what areas are visible to the player.
-var fog_texture : Texture2D : # fog_texture multiply the images above. This to force what is seen and what not according to fog of war
+## Optional: selected entities get a ring.
+@export var selection_manager : SelectionManager
+## Pixel size of the offscreen texture the fog is composed into.
+@export var resolution : Vector2i = Vector2i(256, 256):
 	set(value):
-		var fog_node = find_child("FogOfWarTexture")
-		if fog_node && fog_node is TextureRect:
-			var texture_rect = fog_node as TextureRect
-			texture_rect.texture = value
+		resolution = Vector2i(maxi(1, value.x), maxi(1, value.y))
+		if is_node_ready():
+			_apply_resolution()
+@export_range(1.0, 16.0, 0.5, "suffix:px") var marker_size : float = 3.0
+@export var selection_color : Color = Color.WHITE
+## Colors by team index; teams past the end use the last entry.
+@export var team_colors : Array[Color] = [Color(0.0, 0.61, 0.92), Color(0.92, 0.35, 0.1)]
+
+var _registry : EntityRegistry
+## Markers of the last refresh, parallel arrays: EntityId, minimap position (0..1 of the map), color.
+var _marker_ids : PackedInt64Array = PackedInt64Array()
+var _marker_uv : PackedVector2Array = PackedVector2Array()
+var _marker_colors : PackedColorArray = PackedColorArray()
+var _marker_selected : PackedByteArray = PackedByteArray()
+
+## The fog texture, multiplied over the minimap background.
+var fog_texture : Texture2D :
+	set(value):
+		var fog_node := find_child("FogOfWarTexture") as TextureRect
+		if fog_node != null:
+			fog_node.texture = value
 		else:
 			push_error("FogOfWarTexture node not found in Minimap. Minimap Node Name: " + self.name)
 	get:
-		var fog_node = find_child("FogOfWarTexture")
-		if fog_node &&  fog_node is TextureRect:
-			var texture_rect = fog_node as TextureRect
-			return texture_rect.texture
-		return null
+		var fog_node := find_child("FogOfWarTexture") as TextureRect
+		return fog_node.texture if fog_node != null else null
 
-@onready var _minimap_viewport: SubViewport = find_child("CombinedViewport") as SubViewport
- 
+
 func _ready() -> void:
+	_apply_resolution()
 	if vision_manager == null:
 		push_error("Minimap missing VisionManager – minimap will be disabled. Minimap Node Name: " + self.name)
 		set_physics_process(false)
-		set_process(false)
 		return
-	var fog_texture_result = vision_manager.get_fog_texture()
-	if fog_texture_result:
-		fog_texture = fog_texture_result
+	var texture := vision_manager.get_fog_texture()
+	if texture != null:
+		fog_texture = texture
 	else:
 		push_error("Failed to retrieve fog of war texture. Minimap Node Name: " + self.name)
-	_vision_data = vision_manager.get_vision_data()
-	if _vision_data == null:
-		push_error("VisionManager returned null vision data. Minimap Node Name: " + self.name)
-		set_physics_process(false) # Disable physics processing to prevent runtime errors
-		return # Abort further initialisation – minimap cannot function without data
-	
-	if not Engine.is_editor_hint():
-		var circle = find_child("EditorOnlyCircle")
-		if circle:
-			circle.queue_free()
+
 
 func _physics_process(_delta : float) -> void:
-	for unit in _vision_data.keys():
-		if not unit.is_revealing():
-			continue
-		if not _unit_is_minimap_mapped(unit):
-			_map_unit_to_new_circles_body(unit)
+	refresh()
 
-func _unit_is_minimap_mapped(unit : BaseEntity) -> bool:
-	if _vision_data != null:
-		if unit in _vision_data:
-			return _vision_data[unit].minimap_circle != null # If unit has minimap_circle
-	return false
 
-## Creates visibility representation for a unit on the minimap
-## Parameters:
-## - unit: The entity to create visibility for
-## - default_color: The default color of the visibility circle
-## - default_radius: The default radius of visibility
-func _map_unit_to_new_circles_body(unit : BaseEntity, default_color : Color = Color.BLUE, default_radius : int = 5) -> void:
-	if _vision_data != null:
-		var minimap_circle = DynamicCircle2D.instantiate() # Make a white circle 2D
-		
-		if unit.has_method("get_team_color"): # If unit has get_team_color, use that color
-			minimap_circle.color = unit.get_team_color()
-		else: # if doesn't have the function, use the default one
-			minimap_circle.color = default_color # Set color
-		
-		if unit.has_method("get_sight_range"):  # Set circle size to world units and unit sight range
-			minimap_circle.radius = unit.get_sight_range() # If has sight range, then use it
-		else:
-			minimap_circle.radius = default_radius # If doesn't have sight range, then use default
-		
-		var did_draw : bool = draw_node_on_minimap(minimap_circle) # Add the view circle 2D to fog of war viewport. In the fog of war viewport it create an image for the fog of war.
-		
-		if did_draw:
-			_vision_data[unit].minimap_circle = minimap_circle # Keep map to connect unit with fog of war view
-			# place at the correct coordinates straight away
-			_vision_data[unit].sync_position(vision_manager.texture_units_per_world_unit)
-		else:
-			minimap_circle.queue_free()
+## Rebuilds the marker list now and schedules a redraw. Called every physics frame; tests call it directly.
+func refresh() -> void:
+	_marker_ids.clear()
+	_marker_uv.clear()
+	_marker_colors.clear()
+	_marker_selected.clear()
+	if vision_manager == null or vision_manager.get_vision_grid() == null:
+		queue_redraw()
+		return
+	if _registry == null or not is_instance_valid(_registry):
+		_registry = EntityRegistry.find_for(self)
+	if _registry != null:
+		for id in _registry.live_ids():
+			var entity := _registry.resolve(id) as Node
+			if entity == null or not vision_manager.is_entity_visible(id):
+				continue
+			var uv := world_to_minimap(_plane_position(entity))
+			var team = entity.get("team")
+			_add_marker(id, uv, _team_color(entity, int(team) if team != null else 0))
+	_add_simulation_markers()
+	queue_redraw()
 
-## Addes draw_node(:CanvasItem) in way to draw it over other (preview) things in the minimap
-##
-## Return true on success, false on fail
-func draw_node_on_minimap(draw_node : CanvasItem) -> bool:
-	if _minimap_viewport:
-		_minimap_viewport.add_child(draw_node)
-		return true
-	return false
+
+func _add_simulation_markers() -> void:
+	var simulation := vision_manager.simulation
+	if simulation == null:
+		return
+	var snapshot := simulation.get_snapshot()
+	var ids : PackedInt64Array = snapshot.get_ids()
+	var positions : PackedVector2Array = snapshot.get_positions()
+	var own : bool = vision_manager.simulation_team == vision_manager.observing_team
+	for i in ids.size():
+		if own or vision_manager.is_entity_visible(ids[i]):
+			_add_marker(ids[i], world_to_minimap(positions[i]), _team_color(null, vision_manager.simulation_team))
+
+
+func _add_marker(id : int, uv : Vector2, color : Color) -> void:
+	_marker_ids.append(id)
+	_marker_uv.append(uv)
+	_marker_colors.append(color)
+	_marker_selected.append(1 if selection_manager != null and selection_manager.is_selected(id) else 0)
+
+
+## Maps a world position on the map plane to 0..1 across the map, clamped to the map bounds.
+func world_to_minimap(plane_position : Vector2) -> Vector2:
+	var map := Vector2(vision_manager.fog_size)
+	if map.x <= 0.0 or map.y <= 0.0 or not plane_position.is_finite():
+		return Vector2.ZERO
+	return (plane_position / map).clamp(Vector2.ZERO, Vector2.ONE)
+
+
+## Number of markers the last refresh produced.
+func get_marker_count() -> int:
+	return _marker_ids.size()
+
+
+func get_marker_ids() -> PackedInt64Array:
+	return _marker_ids
+
+
+## Color of the marker for `id`; Color.TRANSPARENT when there is none.
+func get_marker_color(id : int) -> Color:
+	var i := _marker_ids.find(id)
+	return _marker_colors[i] if i >= 0 else Color.TRANSPARENT
+
+
+func is_marker_selected(id : int) -> bool:
+	var i := _marker_ids.find(id)
+	return i >= 0 and _marker_selected[i] == 1
+
+
+func _team_color(entity : Node, team : int) -> Color:
+	if entity != null and entity.has_method("get_team_color"):
+		return entity.get_team_color()
+	if team_colors.is_empty():
+		return Color.WHITE
+	return team_colors[clampi(team, 0, team_colors.size() - 1)]
+
+
+func _plane_position(node : Node) -> Vector2:
+	if node is Node3D:
+		var p : Vector3 = node.global_position
+		return Vector2(p.x, p.z)
+	if node is Node2D:
+		return node.global_position
+	return Vector2.INF
+
+
+func _apply_resolution() -> void:
+	var viewport := find_child("CombinedViewport") as SubViewport
+	if viewport != null:
+		viewport.size = resolution
+	var fog_node := find_child("FogOfWarTexture") as TextureRect
+	if fog_node != null:
+		fog_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fog_node.stretch_mode = TextureRect.STRETCH_SCALE
+		fog_node.position = Vector2.ZERO
+		fog_node.size = Vector2(resolution)
+
+
+# One canvas pass for every marker, over the fog-composed texture.
+func _draw() -> void:
+	var area := size
+	for i in _marker_ids.size():
+		var at := _marker_uv[i] * area
+		draw_rect(Rect2(at - Vector2.ONE * marker_size * 0.5, Vector2.ONE * marker_size), _marker_colors[i])
+		if _marker_selected[i] == 1:
+			draw_arc(at, marker_size, 0.0, TAU, 16, selection_color, 1.0)

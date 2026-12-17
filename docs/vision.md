@@ -167,8 +167,8 @@ facade over `GridVisionBackend`. No circle or shape node is created per unit.
   only with `legacy_vision`.
 - **`legacy_vision`** (default off) keeps the old per-unit path for comparison, and is the fallback
   when the C# backend cannot load. `dynamic_circle_2d`, `visibility_shape_3d` and `UnitVisionData`
-  stay until the flag is removed in M5-05 or later. With the backend `get_vision_data()` is empty, so
-  the minimap shows the fog but no unit markers until M5-04.
+  stay until the flag is removed in M5-05 or later. With the backend `get_vision_data()` is empty; the
+  minimap does not use it (see Minimap below).
 - **Cost.** The node count is constant (two layer nodes) at any unit count; the legacy path adds a
   fog circle, a shroud circle and a shape per unit (`test_vision_manager.gd` checks 1,000 units).
 
@@ -184,3 +184,22 @@ adding the units; the delta includes the 1,000 unit nodes themselves):
 Indicative only (one run; the shared VM adds noise).
 
 Tests: `tests/gdscript/test_vision_manager.gd`.
+
+
+## Minimap (M5-04)
+
+`Minimap` is presentation only and owns no visibility state. It draws the fog from the manager's fog
+texture (the same one the main view uses) and, in one canvas pass of its own `_draw`, one marker per
+entity from the `EntityRegistry` that `VisionManager.is_entity_visible(id)` reports as visible to the
+observing team. Live enemies outside vision are never drawn, and a despawned entity loses its marker on
+the next refresh. Simulation units (`VisionManager.simulation`) are markers too. No node is created per
+unit.
+
+- Position: world plane position over `fog_size`, clamped to the map bounds, for `Node3D` (x, z) and
+  `Node2D` alike.
+- Color: the entity's `get_team_color()` if it has one, else `team_colors[team]`.
+- Selection: set `selection_manager`; selected IDs get a ring.
+- `resolution` (default 256x256) sets the size of the texture the fog is composed into.
+- `get_marker_count()`, `get_marker_ids()`, `get_marker_color(id)` and `is_marker_selected(id)` expose the
+  last refresh for tests. The sandbox is the only demo with a vision manager (3D); the logic is shared
+  with 2D entities and tested for both.

@@ -171,7 +171,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Minimap" parent="HUD/Panel/CenterContainer" node_paths=PackedStringArray("vision_manager") instance=ExtResource("11_hn7rm")]
+[node name="Minimap" parent="HUD/Panel/CenterContainer" node_paths=PackedStringArray("vision_manager", "selection_manager") instance=ExtResource("11_hn7rm")]
 layout_mode = 2
 texture = SubResource("ViewportTexture_ri1tv")
 vision_manager = NodePath("../../../../RTSController/VisionManager")
+selection_manager = NodePath("../../../../RTSController/SelectionManager")

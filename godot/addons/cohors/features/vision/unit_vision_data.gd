@@ -9,7 +9,6 @@ const EMPTY_VECTOR2 : Vector2 = Vector2.INF
 var unit : BaseEntity = null
 var fow_circle : Node2D = null
 var shroud_circle : Node2D = null
-var minimap_circle : Node2D = null
 var shape_3d : CollisionShape3D = null
 
 # fow_circle
@@ -58,29 +57,6 @@ var shroud_circle_color : Color :
 		shroud_circle.color = value
 		emit_changed()
 
-# minimap_circle
-var minimap_circle_radius : float :
-	get:
-		if minimap_circle == null:
-			return EMPTY_RADIUS
-		return minimap_circle.radius
-	set(value):
-		if minimap_circle == null:
-			return
-		minimap_circle.radius = value
-		emit_changed()
-
-var minimap_circle_color : Color :
-	get:
-		if minimap_circle == null:
-			return EMPTY_COLOR
-		return minimap_circle.color
-	set(value):
-		if minimap_circle == null:
-			return
-		minimap_circle.color = value
-		emit_changed()
-
 # shape_3d
 var sight_range : float :
 	get:
@@ -102,14 +78,12 @@ var position : Vector3 :
 	set(value): # Prevent setting
 		return
 
-static func create(unit : BaseEntity, fow_circle : Node2D, shroud_circle : Node2D, shape_3d : CollisionShape3D , minimap_circle : Node2D = null) -> UnitVisionData:
+static func create(unit : BaseEntity, fow_circle : Node2D, shroud_circle : Node2D, shape_3d : CollisionShape3D) -> UnitVisionData:
 	var instance = UnitVisionData.new()
 	instance.unit = unit
 	instance.fow_circle = fow_circle
 	instance.shroud_circle = shroud_circle
 	instance.shape_3d = shape_3d
-	if minimap_circle != null:
-		instance.minimap_circle = minimap_circle
 	return instance
 
 # TODO: Talk about having a RefCounted in the unit itself and
@@ -121,8 +95,6 @@ func _notification(what):
 			fow_circle.queue_free()
 		if shroud_circle:
 			shroud_circle.queue_free()
-		if minimap_circle:
-			minimap_circle.queue_free()
 		if shape_3d:
 			shape_3d.queue_free()
 
@@ -139,9 +111,6 @@ func sync_position(texture_units_per_world_unit : int) -> void:
 	if shroud_circle:
 		should_emit = should_emit_sync_position_helper(should_emit, shroud_circle.position, unit_pos_2d)
 		shroud_circle.position = unit_pos_2d
-	if minimap_circle:
-		should_emit = should_emit_sync_position_helper(should_emit, minimap_circle.position, unit_pos_2d)
-		minimap_circle.position = unit_pos_2d
 	if shape_3d:
 		should_emit = should_emit_sync_position_helper(should_emit, shape_3d.position, unit_pos_3d)
 		shape_3d.position = unit_pos_3d
