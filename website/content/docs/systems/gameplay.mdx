@@ -67,6 +67,18 @@ flowchart LR
 - The module reports completion; **your game decides what to spawn** — it never instantiates scenes by
   itself.
 
+## Building placement and construction sites
+
+- A **placement** is a transaction: a preview validates a footprint without touching the world; a commit
+  revalidates and reserves it atomically through your `IPlacementWorld` adapter (any grid, hex or continuous
+  world; 2D uses XY, 3D uses XZ).
+- Game rules (terrain, slope, territory, proximity) plug in as `IPlacementConstraint`s; a rejection lists every
+  reason.
+- An accepted placement becomes a **construction site**: builders add integer work (`Contribute`) or the
+  simulation tick adds passive work (`Step`). Cancel or fail releases the reservation once.
+- Completion fires once and hands your game the reservation token; **your game spawns the building**.
+  See `docs/construction.md` in the repository for the contract.
+
 ## Squads and abilities
 
 - A squad shares move and attack orders across members and survives the leader's death by rule.
