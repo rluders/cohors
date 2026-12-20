@@ -1,5 +1,6 @@
 namespace RTSFramework.Tests;
 
+using System;
 using System.Collections.Generic;
 using GdUnit4;
 using RTSFramework.Core;
@@ -140,6 +141,26 @@ public class RequirementEvaluatorTest
 		var late = new RequirementPredicate("late");
 		registry.Register(new LateEvaluator());
 		AssertThat(evaluator.Evaluate(late, Ctx()).Status).IsEqual(RequirementStatus.UnsupportedPredicate);
+	}
+
+	private sealed class Thrower : IRequirementEvaluator
+	{
+		public string TypeId => "thrower";
+		public PredicateOutcome Evaluate(RequirementPredicate predicate, RequirementContext context) => throw new InvalidOperationException("boom");
+	}
+
+	[TestCase]
+	public void ThrowingPredicateBecomesAReportedFailure()
+	{
+		var registry = RequirementRegistry.CreateDefault();
+		registry.Register(new Thrower());
+		var evaluator = new RequirementEvaluator(registry);
+		var tree = new RequirementAll(new RequirementNode[] { Flag("a"), new RequirementPredicate("thrower") });
+		var result = evaluator.Evaluate(tree, Ctx(flags: new[] { "a" }));
+		AssertThat(result.Status).IsEqual(RequirementStatus.InvalidDefinition);
+		AssertThat(Codes(result)).IsEqual("/1:predicate_threw:InvalidOperationException");
+		// Not does not invert it into a pass.
+		AssertThat(evaluator.Evaluate(new RequirementNot(new RequirementPredicate("thrower")), Ctx()).Passed).IsFalse();
 	}
 
 	private sealed class LateEvaluator : IRequirementEvaluator

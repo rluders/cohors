@@ -27,7 +27,16 @@ stable identifiers (`flag_not_set`, `value_below_threshold`, `not_unlocked`, `no
 - `Not` inverts only `Failed`; invalid, unsupported or missing-context children propagate unchanged.
 - `All` and `Any` short-circuit in child order; `diagnostic` evaluates every child to list all reasons.
   When children disagree the worst status wins (invalid, unsupported, missing, failed).
+- `Any` is plain boolean OR: a passing child clears the failures collected from earlier siblings, so a passing
+  sibling wins over an unsupported or missing-context predicate.
+- A custom evaluator that throws is reported as `InvalidDefinition` with code `predicate_threw:<ExceptionType>`
+  at that node; it never propagates out of `Evaluate`.
 - Depth is limited to 32 and node count to 1024; larger trees are `InvalidDefinition`.
+
+Services attached with `RequirementContext(services: ...)` are visible to every custom evaluator: attach only
+immutable snapshots, never live systems (economy, queues, the simulation), or evaluation stops being pure.
+
+Cost: [performance/requirements/report.md](performance/requirements/report.md).
 
 ## Ownership, resources and placement
 

@@ -1,0 +1,12 @@
+shallow evals=100 mode=short_circuit p50=2.10us p95=2.60us p99=2.90us alloc_per_eval=584B
+deep evals=100 mode=short_circuit p50=7.20us p95=12.00us p99=36.10us alloc_per_eval=4392B
+shallow evals=100 mode=diagnostic p50=2.10us p95=5.20us p99=8.80us alloc_per_eval=584B
+deep evals=100 mode=diagnostic p50=7.30us p95=12.00us p99=24.70us alloc_per_eval=4392B
+shallow evals=1000 mode=short_circuit p50=2.10us p95=5.10us p99=9.70us alloc_per_eval=584B
+deep evals=1000 mode=short_circuit p50=5.60us p95=6.80us p99=14.40us alloc_per_eval=4392B
+shallow evals=1000 mode=diagnostic p50=2.10us p95=2.50us p99=3.60us alloc_per_eval=584B
+deep evals=1000 mode=diagnostic p50=5.70us p95=8.00us p99=19.30us alloc_per_eval=4392B
+shallow evals=10000 mode=short_circuit p50=3.70us p95=4.60us p99=6.00us alloc_per_eval=584B
+deep evals=10000 mode=short_circuit p50=5.60us p95=10.50us p99=14.60us alloc_per_eval=4392B
+shallow evals=10000 mode=diagnostic p50=2.00us p95=3.20us p99=4.00us alloc_per_eval=584B
+deep evals=10000 mode=diagnostic p50=5.40us p95=5.90us p99=11.50us alloc_per_eval=4392B

@@ -203,7 +203,17 @@ public sealed class RequirementEvaluator
 			failures.Add(new RequirementFailure(path, "predicate_unsupported", RequirementStatus.UnsupportedPredicate, predicate.TypeId));
 			return RequirementStatus.UnsupportedPredicate;
 		}
-		var outcome = evaluator.Evaluate(predicate, context);
+		PredicateOutcome outcome;
+		try
+		{
+			outcome = evaluator.Evaluate(predicate, context);
+		}
+		catch (Exception e)
+		{
+			// A throwing game predicate is a reported failure, not a crash of the production gate; the code is the exception type.
+			failures.Add(new RequirementFailure(path, "predicate_threw:" + e.GetType().Name, RequirementStatus.InvalidDefinition, predicate.Key));
+			return RequirementStatus.InvalidDefinition;
+		}
 		if (outcome.Status != RequirementStatus.Passed)
 		{
 			failures.Add(new RequirementFailure(path, outcome.Code, outcome.Status, predicate.Key));
