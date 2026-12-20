@@ -15,7 +15,7 @@ namespace RTSFramework.Simulation.Hosting;
 ///
 /// GDScript surface (batches only, ADR-009): <see cref="create_units"/> takes a PackedVector2Array
 /// (3D callers pass x, z) and returns packed EntityIds; <see cref="submit_moves"/> and
-/// <see cref="submit_stops"/> take packed ids; <see cref="get_snapshot"/> returns a
+/// <see cref="submit_stops"/> take packed ids; <see cref="get_snapshot"/> returns
 /// a Dictionary of packed arrays. Catch-up is capped (<see cref="MaxCatchUpSteps"/>) and reported
 /// through <see cref="get_last_dropped_steps"/>, <see cref="get_total_dropped_steps"/> and the
 /// <c>stepped</c> signal.
