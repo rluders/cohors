@@ -1,0 +1,39 @@
+---
+title: Ownership and capture
+description: Who owns an entity, and how ownership changes as one validated, tick-boundary transaction.
+---
+
+<Status state="done" milestone="M9-03" />
+
+An owner is a team id (an `int`); `Ownership.NEUTRAL` (`-1`) is the explicit unowned owner. Changing
+it is a simulation operation, not a property write: a request is queued, validated, and committed at a
+tick boundary, and every success produces one result and one `OWNERSHIP_CHANGED` event.
+
+The framework has no capture rules. Eligibility, duration, actor requirements, immunity and cost belong to
+an `OwnershipPolicy` the game supplies.
+
+## Requests and results
+
+`OwnershipRequest.create(target, new_owner, actor, payload, expected_owner, expected_revision)` carries the
+actor, the target, the new owner and an opaque game payload. `expected_owner` and `expected_revision`
+(`OwnershipService.revision_of(target)`) reject a request that is stale; the revision also catches an
+owner that changed and changed back.
+
+A rejected request returns a reason code and changes nothing: `null_request`, `invalid_owner`,
+`target_missing`, `not_ownable`, `actor_missing`, `unchanged`, `owner_mismatch`, `revision_mismatch`,
+`conflict`, `batch_aborted`, `policy_rejected`.
+
+## Guarantees
+
+- Validation finishes before the single write, so no consumer sees a half-transferred entity.
+- Requests run in submission order; the first request for a target in a commit wins.
+- `commit()` applies each request on its own; `commit_atomic()` applies the whole queue or nothing.
+- Writes happen before any signal or event.
+
+Selection drops an entity that leaves its team; commands, vision and attack rules read the entity's team
+when they next run. Resources and production are keyed by entity id and are unaffected.
+
+## Limits
+
+Only Node entities with a `team` property can change owner. Simulated units keep their team in the
+simulation's storage and are not ownable yet.

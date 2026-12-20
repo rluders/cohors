@@ -1,6 +1,6 @@
 ---
 title: Events
-description: The catalog of framework events (E-01 to E-10), who emits them, and which are batched.
+description: The catalog of framework events (E-01 to E-11), who emits them, and which are batched.
 ---
 
 Events are how modules talk without referencing each other. They travel on
@@ -23,6 +23,7 @@ Events are how modules talk without referencing each other. They travel on
 | E-08 | `StateChanged` | state machines | node-local signal only | — |
 | E-09 | `SimulationTicked`, `SnapshotReady` | simulation | **batched**, once per tick | M4 |
 | E-10 | `ModuleRegistered`, `ModuleWarning` | module registry | framework | M1 |
+| E-11 | `OwnershipChanged` | ownership service | domain | M9 |
 
 ## Implemented events
 
@@ -38,10 +39,11 @@ requirement is rejected by the channel.
 | `ORDER_QUEUED`, `ORDER_STARTED`, `ORDER_CANCELLED` | `order_queued`, `order_started`, `order_cancelled` | valid `subject`; `payload.order_id`, `payload.sequence`; CANCELLED also `payload.reason` |
 | `ORDER_EXECUTION_FAILED` | `order_execution_failed` | valid `subject`; `payload.reason`: String; an accepted order that could not run |
 | `ORDER_FAILED` | `order_failed` | `payload.reason`: String; `subject` when the order had a recipient |
+| `OWNERSHIP_CHANGED` | `ownership_changed` | valid `subject` (the entity); `payload.previous_owner`, `new_owner`, `tick`, `revision`: `int`; one per accepted transfer, after the write |
 | `MODULE_REGISTERED` | `module_registered` | `payload.module`: String |
 | `MODULE_WARNING` | `module_warning` | `payload.module` and `payload.message`: String |
 
-`GameEvents.DOMAINS` groups them by channel domain (`entity`, `selection`, `orders`, `framework`), and
+`GameEvents.DOMAINS` groups them by channel domain (`entity`, `selection`, `orders`, `ownership`, `framework`), and
 `GameEvents.all()` lists every name.
 
 Emitters today, each to the channel in its export: `EntityRegistry` sends E-01 (`events`),

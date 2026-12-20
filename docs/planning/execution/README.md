@@ -139,6 +139,7 @@ Branch naming: `m<milestone>/<task-id>-<slug>`, for example `m0/M0-02-dotnet-pro
 | E-08 | `StateChanged` | node-local signal only |
 | E-09 | `SimulationTicked`, `SnapshotReady` | batched, never per entity per frame |
 | E-10 | `ModuleRegistered`, `ModuleWarning` | framework |
+| E-11 | `OwnershipChanged` | domain; one per accepted ownership transfer, after the write ([ownership.md](../../ownership.md)) |
 
 ## 8. Milestone index
 

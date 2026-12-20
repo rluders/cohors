@@ -97,6 +97,7 @@ func test_rejections_leave_state_events_and_revision_unchanged() -> void:
 		Ownership.REASON_TARGET_MISSING: OwnershipRequest.create(stale_id, 1),
 		Ownership.REASON_ACTOR_MISSING: OwnershipRequest.create(building.entity_id, 1, stale_id),
 		Ownership.REASON_UNCHANGED: OwnershipRequest.create(building.entity_id, 0),
+		Ownership.REASON_REVISION_MISMATCH: OwnershipRequest.create(building.entity_id, 2, other.entity_id, null, OwnershipRequest.ANY_OWNER, 5),
 		Ownership.REASON_OWNER_MISMATCH: OwnershipRequest.create(building.entity_id, 2, other.entity_id, null, 1),
 	}
 	for reason: String in cases:
@@ -204,3 +205,26 @@ func test_selection_drops_an_entity_that_changes_team() -> void:
 	service.submit(OwnershipRequest.create(unit.entity_id, 1))
 	service.commit()
 	assert_bool(manager.is_selected(unit.entity_id)).is_false()
+
+
+func test_expected_revision_detects_an_owner_changed_and_changed_back() -> void:
+	var building := _entity(0)
+	var seen := service.revision_of(building.entity_id)
+	assert_int(seen).is_equal(0)
+	service.submit(OwnershipRequest.create(building.entity_id, 1))
+	service.submit(OwnershipRequest.create(building.entity_id, 0))  # same commit: conflict, only the first applies
+	service.commit()
+	service.submit(OwnershipRequest.create(building.entity_id, 0))
+	service.commit()  # back to the owner the requester saw, but two changes later
+	assert_int(building.team).is_equal(0)
+	assert_int(service.revision_of(building.entity_id)).is_equal(2)
+	# expected_owner alone cannot tell; expected_revision can.
+	service.submit(OwnershipRequest.create(building.entity_id, 3, EntityId.INVALID, null, 0, seen))
+	var stale := service.commit()[0]
+	assert_bool(stale.accepted).is_false()
+	assert_str(stale.reason).is_equal(Ownership.REASON_REVISION_MISMATCH)
+	assert_int(building.team).is_equal(0)
+	service.submit(OwnershipRequest.create(building.entity_id, 3, EntityId.INVALID, null, 0, 2))
+	assert_bool(service.commit()[0].accepted).is_true()
+	assert_int(building.team).is_equal(3)
+	assert_int(events.back().payload["target_revision"]).is_equal(3)

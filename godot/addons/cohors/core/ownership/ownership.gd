@@ -26,6 +26,8 @@ const REASON_ACTOR_MISSING := "actor_missing"
 const REASON_UNCHANGED := "unchanged"
 ## The request's `expected_owner` is not the target's current owner (a stale request).
 const REASON_OWNER_MISMATCH := "owner_mismatch"
+## The request's `expected_revision` is not the target's current revision: it changed since the requester looked.
+const REASON_REVISION_MISMATCH := "revision_mismatch"
 ## An earlier request of the same commit already changed this target (first request wins).
 const REASON_CONFLICT := "conflict"
 ## The request was valid but another request of an atomic batch was not, so nothing was applied.

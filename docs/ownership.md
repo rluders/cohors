@@ -28,7 +28,10 @@ so no migration of existing fields is needed; `Ownership.is_valid_owner()` is th
 ## API
 
 - `OwnershipRequest.create(target, new_owner, actor = INVALID, payload = null, expected_owner = ANY_OWNER)`.
-  `payload` is opaque. `expected_owner` rejects a stale request.
+  `payload` is opaque. `expected_owner` rejects a request whose owner is no longer the one the requester saw;
+  `expected_revision` (default `ANY_REVISION`) is the target's `OwnershipService.revision_of()` when the
+  requester looked, and also catches an owner that changed and changed back. `revision_of()` counts
+  accepted changes per target, so unrelated transfers do not invalidate it.
 - `OwnershipService.new(registry, channel, policy)`: `submit(request)` queues; `commit()` is called by the
   world once per tick, after setting `tick`; `commit_atomic()` is the all-or-nothing form.
 - `OwnershipResult`: `accepted`, `reason`, `detail`, `previous_owner`, `new_owner`, `tick`.
@@ -37,7 +40,7 @@ so no migration of existing fields is needed; `Ownership.is_valid_owner()` is th
   costs belong here.
 
 Reason codes (`Ownership.REASON_*`): `null_request`, `invalid_owner`, `target_missing`, `not_ownable`,
-`actor_missing`, `unchanged`, `owner_mismatch`, `conflict`, `batch_aborted`, `policy_rejected`.
+`actor_missing`, `unchanged`, `owner_mismatch`, `revision_mismatch`, `conflict`, `batch_aborted`, `policy_rejected`.
 
 ## Semantics
 
@@ -50,7 +53,8 @@ Reason codes (`Ownership.REASON_*`): `null_request`, `invalid_owner`, `target_mi
   offenders with their own reason and the rest as `batch_aborted`.
 - **No torn reads.** All writes of a commit happen before any `ownership_changed` signal or
   `OWNERSHIP_CHANGED` event, so a listener never sees a half-applied batch.
-- **One event per success**, with `payload.revision` the service revision after the commit.
+- **One event per success**, with `payload.revision` the service revision and `payload.target_revision` the
+  target's revision after the commit.
 
 ## Effects on team-indexed systems
 
@@ -65,5 +69,6 @@ Reason codes (`Ownership.REASON_*`): `null_request`, `invalid_owner`, `target_mi
 ## Limits
 
 Only Node entities with a `team` property are ownable (`not_ownable` otherwise). Simulated units
-(`SimulationFacade`) are not yet, because the facade has no team setter; that needs a driver change
-and its own task. Capture progress, rates, AI and diplomacy are game code.
+(`SimulationFacade`) are not yet: their team column in `EntityStorage` stays authoritative and the facade
+has no team setter, so a setter on the driver, routed through this service at the tick boundary, is a
+follow-up (this change is `Refs #226`, not a full close). Capture progress, rates, AI and diplomacy are game code.

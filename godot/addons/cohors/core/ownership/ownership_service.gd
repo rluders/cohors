@@ -28,6 +28,8 @@ var tick := 0
 var revision := 0
 
 var _registry: EntityRegistry
+## Accepted changes per target, so a request can detect "changed and changed back".
+var _target_revisions := {}
 var _pending: Array[OwnershipRequest] = []
 
 
@@ -50,6 +52,11 @@ func pending_count() -> int:
 func owner_of(id: int) -> Variant:
 	var entity := _ownable(id)
 	return entity.get("team") if entity != null else null
+
+
+## How many ownership changes `id` has had through this service (0 when never changed).
+func revision_of(id: int) -> int:
+	return _target_revisions.get(id, 0)
 
 
 ## Validates and applies every queued request in submission order and returns one result each.
@@ -142,6 +149,9 @@ func _check(request: OwnershipRequest, changed: Dictionary) -> OwnershipResult:
 	if request.expected_owner != OwnershipRequest.ANY_OWNER and request.expected_owner != result.previous_owner:
 		result.reason = Ownership.REASON_OWNER_MISMATCH
 		return result
+	if request.expected_revision != OwnershipRequest.ANY_REVISION and request.expected_revision != revision_of(request.target):
+		result.reason = Ownership.REASON_REVISION_MISMATCH
+		return result
 	if request.new_owner == result.previous_owner:
 		result.reason = Ownership.REASON_UNCHANGED
 		return result
@@ -162,6 +172,7 @@ func _check(request: OwnershipRequest, changed: Dictionary) -> OwnershipResult:
 func _apply(request: OwnershipRequest, result: OwnershipResult) -> void:
 	_ownable(request.target).set("team", result.new_owner)
 	revision += 1
+	_target_revisions[request.target] = revision_of(request.target) + 1
 
 
 func _announce(result: OwnershipResult) -> void:
@@ -172,4 +183,5 @@ func _announce(result: OwnershipResult) -> void:
 			"new_owner": result.new_owner,
 			"tick": result.tick,
 			"revision": revision,
+			"target_revision": revision_of(result.target),
 		}))
