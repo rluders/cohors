@@ -43,13 +43,56 @@ attacker may hit a target and then apply damage through the damage model above. 
 - **Cooldown:** `AttackModel.Start()` after a landed attack, `Tick(delta)` with caller-supplied seconds.
   Refused attacks never start it.
 - Failure reasons (the E-03 `ORDER_FAILED` `payload.reason`): `no_target`, `target_missing`,
-  `target_dead`, `target_friendly`, `out_of_range`, `height_out_of_range`, `on_cooldown`.
+  `target_dead`, `target_friendly`, `out_of_range`, `height_out_of_range`, `on_cooldown`,
+  `line_of_fire_blocked`, `line_of_fire_unavailable` (direct-fire weapons only, see below).
   `on_cooldown` is reported to the attacker but not published as an order failure.
 - `AttackTarget` is a shared handle: it holds an `EntityId` (or a fixed point), never a copied position
   or health. Every attacker or projectile holding the same instance resolves it through an
   `ITargetSource` on each check, so they all see the target move or die; `Retarget` switches all holders.
   A point target is range-checked only and cannot be damaged (projectile resolution is M6-03).
 - Target acquisition is not part of this module.
+
+## Direct-fire line of fire (M8-08)
+
+`LineOfFire` (`addons/cohors/dotnet/Combat/LineOfFire.cs`) is the authoritative answer to "is the
+straight path from here to there free of occluders?". A unit that is visible may still be unshootable:
+Fog of War, team and explored state are never inputs.
+
+- **Opt-in:** only a weapon with `AttackProfile.RequiresLineOfFire` is checked. Melee and other
+  weapons are unchanged. `AttackSystem.TryAttack` runs the check after dead/friendly/range/height/cooldown
+  pass and before damage and cooldown start, so a refused shot costs nothing. A blocked shot fails
+  with `line_of_fire_blocked`; a shot that cannot be checked (no `AttackSystem.Occlusion` snapshot, invalid
+  or out-of-bounds coordinates, an occluder of unknown height) fails closed with `line_of_fire_unavailable`.
+  `AttackSystem.LastLineOfFire` keeps the blocking cell and blocker identity of the last check.
+- **Query:** `LineOfFireQuery` (start/end ground position, start/end height, optional source/target IDs;
+  the IDs are carried, not tested) plus `LineOfFirePolicy`. Result outcomes: `Clear`, `Blocked`,
+  `InvalidInput`, `OutOfBounds`, `UnsupportedGeometry`, with the first blocking cell, the blocker
+  `EntityId` only when the cell has one (never invented for a plain blocked cell), and the snapshot `Revision`.
+- **Coordinates:** ground position is `(x, y)` in 2D and `(x, z)` in 3D; 3D height is absolute `y`.
+  2D has no height axis, so `LineOfFireQuery.From2D` puts both endpoints on one constant plane height that is
+  compared with occluder tops. Cells map as `floor((p - origin) / cellSize)`.
+- **Collision policy:** an occluder covers the cell from the ground up to its top height; the segment is
+  blocked in a cell when its lowest height over that cell is strictly below the top, so grazing exactly at the
+  top is clear. A segment through an exact cell corner tests both side cells. The cells holding the start and end
+  points are skipped by default (`IgnoreEndpointCells`), so a target that is itself a building is not
+  blocked by its own cell. Heights are the positions the caller passes; add any muzzle or chest offset there.
+- **Snapshots and revisions:** `OcclusionBuilder` stages edits; `Commit()` publishes an immutable
+  `OcclusionSnapshot` with a new `Revision` (a commit with no net change keeps the same snapshot). The host
+  commits once per tick and hands the snapshot to `AttackSystem.Occlusion`, so destroying or adding a blocker
+  takes effect at the next commit, not mid-tick. A cached result is valid only while the snapshot revision
+  equals `LineOfFireResult.Revision`; the kernel itself keeps no cache. This data is the stand-in for the shared
+  environment geometry snapshot of #223; the query depends only on `OcclusionSnapshot`.
+- **Batches:** `LineOfFire.QueryBatch(snapshot, queries, results, policy)` answers every query against one
+  snapshot in input order with no allocation and no engine call; `LineOfFireBridge.QueryBatch` is the one-call
+  GDScript form (`Vector3(x, height, z)` points, packed outcome ints).
+- **Validation, launch, impact:** this query is the pre-attack and launch-time check. It is not an impact
+  guarantee: `ProjectileSimulation` still resolves hits and damage by itself (unchanged, ground-plane distance),
+  and a clear launch-time answer is not reused as a hit rule. Blockers or targets that move while a projectile
+  flies need a future swept-collision step that re-queries per step. Ballistic arcs, penetration, cover and
+  hit chance are out of scope.
+
+Demo: `demo/combat/line_of_fire_2d.tscn`, `line_of_fire_3d.tscn`. Tests: `tests/csharp/LineOfFireTest.cs`,
+`tests/gdscript/test_line_of_fire.gd`.
 
 ## Entry points
 

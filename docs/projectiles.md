@@ -35,6 +35,12 @@ presentation uses for effects. `States` lists live projectiles with this and the
 Deterministic: no clocks, no randomness. Projectile IDs come from their own allocator, so bind them only in
 projectile bindings, not next to unit IDs.
 
+## Line of fire
+
+Projectile hit resolution does not consult obstruction. A direct-fire weapon is validated before launch by
+the line-of-fire query (see [combat.md](combat.md#direct-fire-line-of-fire-m8-08)); that clear answer is a
+launch-time check, not an impact rule. Presentation never calls it and never applies damage.
+
 ## Presentation
 
 `ProjectileSimulationBridge` exposes the simulation to GDScript (`Spawn`, `Step`, `SetTargets`,

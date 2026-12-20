@@ -19,19 +19,25 @@ public enum AttackFailure : byte
 	/// <summary>In range on the ground plane, but the height difference exceeds the profile limit (3D only).</summary>
 	HeightOutOfRange,
 	OnCooldown,
+	/// <summary>A direct-fire attack whose straight path to the target is obstructed (M8-08). Never starts the cooldown.</summary>
+	LineOfFireBlocked,
+	/// <summary>A direct-fire attack that could not be checked: no occlusion snapshot, bad coordinates, out of bounds, or unknown geometry. Fails closed.</summary>
+	LineOfFireUnavailable,
 }
 
 /// <summary>
 /// Tunable numbers of one attacker. <see cref="Range"/> is a ground-plane distance in world units
 /// (pixels in 2D, metres in 3D). <see cref="MaxHeightDifference"/> is the 3D height rule: the vertical
 /// gap an attack can bridge. The default is infinity, so height is ignored (2D, or flat 3D maps);
-/// set it for units that cannot hit targets on a cliff or in the air.
+/// set it for units that cannot hit targets on a cliff or in the air. <see cref="RequiresLineOfFire"/> opts a
+/// weapon into the direct-fire obstruction check (M8-08); melee and other weapons leave it off.
 /// </summary>
 public readonly record struct AttackProfile(
 	float Range,
 	int Damage,
 	float CooldownSeconds,
-	float MaxHeightDifference = float.PositiveInfinity);
+	float MaxHeightDifference = float.PositiveInfinity,
+	bool RequiresLineOfFire = false);
 
 /// <summary>An attacker's position on the ground plane (2D: x,y; 3D: x,z), its height (3D y; 0 in 2D) and team.</summary>
 public readonly record struct AttackerState(Vec2 Ground, float Height, int Team);
@@ -147,6 +153,8 @@ public static class AttackRules
 		AttackFailure.OutOfRange => "out_of_range",
 		AttackFailure.HeightOutOfRange => "height_out_of_range",
 		AttackFailure.OnCooldown => "on_cooldown",
+		AttackFailure.LineOfFireBlocked => "line_of_fire_blocked",
+		AttackFailure.LineOfFireUnavailable => "line_of_fire_unavailable",
 		_ => "",
 	};
 }

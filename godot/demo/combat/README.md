@@ -8,3 +8,9 @@
 Every 1.5 s a shooter fires one projectile of each kind at a moving target. Hits resolve in
 `ProjectileSimulationBridge` at 30 Hz and reach the target's health through one damage callable; the
 visuals only follow the simulation state.
+
+## Line-of-fire demo (M8-08)
+
+| Scene | What it shows |
+| --- | --- |
+| `line_of_fire_2d.tscn` / `line_of_fire_3d.tscn` | a shooter and two visible enemies: one behind a wall (blocked), one in the open (clear). Space destroys the wall; the shot opens at the next tick commit. Queries run as one batch (`LineOfFireBridge`); nothing applies damage |

@@ -75,6 +75,16 @@ public sealed class AttackSystem
 		_attackAttributes = attackAttributes;
 	}
 
+	/// <summary>
+	/// The occlusion snapshot direct-fire attacks are checked against. The host swaps it once per tick, at
+	/// the commit boundary (<see cref="OcclusionBuilder.Commit"/>), so every attack in a tick sees one
+	/// revision. Null means no geometry: a weapon that <see cref="AttackProfile.RequiresLineOfFire"/> then fails closed.
+	/// </summary>
+	public OcclusionSnapshot? Occlusion { get; set; }
+
+	/// <summary>The line-of-fire answer of the last attack that reached the check (blocker cell/identity); default otherwise.</summary>
+	public LineOfFireResult LastLineOfFire { get; private set; }
+
 	public IReadOnlyList<AttackStarted> StartedEvents => _started;
 	public IReadOnlyList<AttackCompleted> CompletedEvents => _completed;
 	public IReadOnlyList<AttackFailed> FailedEvents => _failed;
@@ -96,6 +106,10 @@ public sealed class AttackSystem
 		{
 			failure = AttackRules.Check(attacker, profile, state, model.CooldownRemaining);
 		}
+		if (failure == AttackFailure.None && profile.RequiresLineOfFire)
+		{
+			failure = CheckLineOfFire(attackerId, attacker, state, target.Entity);
+		}
 		if (failure != AttackFailure.None)
 		{
 			_failed.Add(new AttackFailed(attackerId, target.Entity, failure, AttackRules.Reason(failure)));
@@ -106,6 +120,25 @@ public sealed class AttackSystem
 		model.Start(profile.CooldownSeconds);
 		_completed.Add(new AttackCompleted(attackerId, target.Entity, result.Applied, result.Destroyed));
 		return AttackFailure.None;
+	}
+
+	// Visibility never reaches here: only the snapshot decides. Runs after range/height/team and before the
+	// cooldown starts, so a blocked attempt costs nothing.
+	private AttackFailure CheckLineOfFire(EntityId attackerId, in AttackerState attacker, in TargetState target, EntityId targetId)
+	{
+		LastLineOfFire = default;
+		if (Occlusion == null)
+		{
+			return AttackFailure.LineOfFireUnavailable;
+		}
+		var query = new LineOfFireQuery(attacker.Ground, attacker.Height, target.Ground, target.Height, attackerId, targetId);
+		LastLineOfFire = LineOfFire.Query(Occlusion, query, LineOfFirePolicy.Default);
+		return LastLineOfFire.Outcome switch
+		{
+			LineOfFireOutcome.Clear => AttackFailure.None,
+			LineOfFireOutcome.Blocked => AttackFailure.LineOfFireBlocked,
+			_ => AttackFailure.LineOfFireUnavailable,
+		};
 	}
 
 	// The damage model is the authority on death: an entity without a model cannot be attacked.
