@@ -46,7 +46,8 @@ has an `EntityId`.
 
 ## Not here
 
-Build placement, construction sites, worker assignment, tech trees and prerequisites, UI. The economy and
+Build placement, construction sites, worker assignment, tech trees, UI. Prerequisites are checked by the caller through the generic
+`IRequirementGate` (see [requirements.md](requirements.md)) before it enqueues. The economy and
 demo (M6-04, M6-07) consume this module through the events and `CancelResult.RefundAmount`.
 
 Tests: `tests/csharp/ProductionQueueTest.cs`, `tests/gdscript/test_production_component.gd`.

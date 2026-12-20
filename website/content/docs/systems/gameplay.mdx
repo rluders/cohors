@@ -82,6 +82,15 @@ flowchart LR
 - Completion fires once and hands your game the reservation token; **your game spawns the building**.
   See `docs/construction.md` in the repository for the contract.
 
+## Requirements
+
+- A requirement is data: `all`, `any`, `not` and predicates such as `flag_set`, `integer_at_least` and `unlocked`,
+  evaluated against a read-only context your game fills (resource amounts, building counts, owner, unlocked ids).
+- A check returns `passed`, `failed`, `invalid_definition`, `missing_context` or `unsupported_predicate` with stable
+  reason codes and paths. It never spends resources or changes state; the economy and production still own costs.
+- Register your own predicates in C# without touching the framework. Production, placement and abilities ask an
+  `IRequirementGate` by id, so none depends on a tech-tree implementation. See `docs/requirements.md`.
+
 ## Squads and abilities
 
 - A squad is persistent logical membership over entity IDs: an entity is in at most one squad, batches of membership changes are atomic, a despawned member is removed, and the leader is optional and re-elected by a replaceable rule. Squad orders become one order per member and report each refusal; members stay independent entities.
