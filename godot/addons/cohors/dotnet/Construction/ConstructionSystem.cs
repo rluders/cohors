@@ -194,19 +194,18 @@ public sealed class ConstructionSystem
 	public int Step()
 	{
 		var completed = 0;
-		for (var i = 0; i < _order.Count;)
+		// Sinks run synchronously and may cancel or fail any site, so walk a snapshot and skip what left.
+		var snapshot = _order.ToArray();
+		foreach (var site in snapshot)
 		{
-			var site = _order[i];
-			if (site.PassivePerTick > 0)
+			if (site.PassivePerTick > 0 && _sites.ContainsKey(site.Id))
 			{
 				AddWork(site, site.PassivePerTick);
 				if (site.State == ConstructionState.Completed)
 				{
 					completed++;
-					continue; // the site left _order: look at the same index again
 				}
 			}
-			i++;
 		}
 		Tick++;
 		return completed;
@@ -221,6 +220,10 @@ public sealed class ConstructionSystem
 		{
 			site.State = ConstructionState.UnderConstruction;
 			Emit(ConstructionEventKind.Started, site, "", false);
+			if (!_sites.ContainsKey(site.Id))
+			{
+				return applied; // the sink cancelled or failed the site: it must not also complete
+			}
 		}
 		if (site.Done >= site.Required)
 		{

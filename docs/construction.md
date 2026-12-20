@@ -65,6 +65,8 @@ token, integer required/completed work, state and revision. `TryGetSite` returns
 - **Completion** fires once. The `Completed` event carries the final `ConstructionSiteInfo` with the
   reservation token; ownership of the occupancy moves to the host, which spawns the building, binds it to the
   token, and calls `IPlacementWorld.Release` when that building is destroyed. The system does not release it.
+- Sinks run synchronously and may call `Cancel`/`Fail`. A site a sink ended during `Started` is not also
+  completed, and `Step` walks a snapshot so a removed site never makes another skip its passive work.
 - Final sites are forgotten (the host keeps the event's `ConstructionSiteInfo`); a request ID can be reused
   once its site ended.
 

@@ -421,6 +421,47 @@ public class ConstructionSystemTest
 	}
 
 	[TestCase]
+	public void SinkCancellingOnStartedPreventsCompletion()
+	{
+		var world = new GridWorld(10);
+		var events = new List<ConstructionEvent>();
+		ConstructionSystem? system = null;
+		system = new ConstructionSystem(new PlacementValidator(world), (in ConstructionEvent e) =>
+		{
+			events.Add(e);
+			if (e.Kind == ConstructionEventKind.Started) { system!.Cancel(e.Site.Id); }
+		});
+		var site = system.Commit(Req(1, 2, 2, work: 10)).Site;
+		system.Contribute(site, BuilderA, 10, 1); // the full amount in one go
+		var kinds = new List<ConstructionEventKind>();
+		foreach (var e in events) { kinds.Add(e.Kind); }
+		AssertThat(kinds).ContainsExactly(ConstructionEventKind.Placed, ConstructionEventKind.Started, ConstructionEventKind.Cancelled);
+		AssertThat(world.OccupiedCells).IsEqual(0);
+	}
+
+	[TestCase]
+	public void SinkCancellingDuringStepDoesNotSkipOtherSites()
+	{
+		var world = new GridWorld(10);
+		var events = new List<ConstructionEvent>();
+		ConstructionSystem? system = null;
+		system = new ConstructionSystem(new PlacementValidator(world), (in ConstructionEvent e) =>
+		{
+			events.Add(e);
+			if (e.Kind == ConstructionEventKind.Started && e.Site.Id.Value == 1) { system!.Cancel(e.Site.Id); }
+		});
+		var a = system.Commit(Req(1, 2, 2, work: 5) with { PassiveWorkPerTick = 1 }).Site;
+		var b = system.Commit(Req(2, 5, 5, work: 5) with { PassiveWorkPerTick = 1 }).Site;
+		var c = system.Commit(Req(3, 8, 8, work: 5) with { PassiveWorkPerTick = 1 }).Site;
+		system.Step();
+		AssertThat(system.TryGetSite(a, out _)).IsFalse();
+		system.TryGetSite(b, out var bi);
+		system.TryGetSite(c, out var ci);
+		AssertThat(bi.CompletedWork).IsEqual(1);
+		AssertThat(ci.CompletedWork).IsEqual(1);
+	}
+
+	[TestCase]
 	public void SameLogicRunsOnAGridlessWorldAnd3DGroundPlane()
 	{
 		var world = new BoxWorld();
