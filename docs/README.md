@@ -30,6 +30,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How does an entity change owner (capture, conversion, neutralization) and who is told? | [ownership.md](ownership.md) |
 | Contributors | How do production queues work and who spawns the result? | [production.md](production.md) |
 | Contributors | How do numeric attributes and modifiers compose, expire and get evaluated? | [attributes.md](attributes.md) |
+| Contributors | How is an upgrade applied atomically (cost, effects, scope, revoke)? | [upgrades.md](upgrades.md) |
 | Contributors | How do generic tasks get assigned, interrupted and finished (lifecycle, claims, events)? | [tasks.md](tasks.md) |
 | Contributors | How is per-team unlock state stored, requested and reported? | [unlocks.md](unlocks.md) |
 | Contributors | How do building placement and construction sites work? | [construction.md](construction.md) |
