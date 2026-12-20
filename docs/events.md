@@ -60,6 +60,7 @@ Use the constants; never write the names as raw strings.
 | E-03 | `ORDER_FAILED` | `payload.reason`: `String`; `subject` is the first recipient when there is one |
 | E-04 | `DAMAGE_APPLIED` | valid `subject` (the target); `payload.amount`: `int` health removed, plus `payload.overkill` and `payload.remaining`; `other` is the attacker |
 | E-04 | `ENTITY_DESTROYED` | valid `subject`; `other` is the killer; sent once, after the `DAMAGE_APPLIED` that killed it (see [combat.md](combat.md)) |
+| E-11 | `OWNERSHIP_CHANGED` | `subject` (the entity), `other` (the actor or `INVALID`); `payload.previous_owner`, `new_owner`, `tick`, `revision`: `int` (sent by `OwnershipService`, see [ownership.md](ownership.md)) |
 | E-10 | `MODULE_REGISTERED` | `payload.module`: `String` (sent by `ModuleRegistry`, see [modules.md](modules.md)) |
 | E-10 | `MODULE_WARNING` | `payload.module`, `payload.message`: `String`; `payload.other` names the second module |
 

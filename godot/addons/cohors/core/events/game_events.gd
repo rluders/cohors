@@ -30,6 +30,10 @@ extends RefCounted
 ##                                                                            (0..1), COMPLETED adds scene
 ## E-07 vision (M5-03)      VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN     one event per team and tick;
 ##                                                                            payload.tick, payload.team; no subject
+## E-11 ownership (M9-03)  OWNERSHIP_CHANGED                                 subject (the entity) required; other =
+##                                                                            the actor or INVALID; payload.previous_owner,
+##                                                                            payload.new_owner (team ids, -1 = neutral),
+##                                                                            payload.tick, payload.revision: int
 ## E-10 framework           MODULE_REGISTERED                                 payload.module: String
 ##                          MODULE_WARNING                                    payload.module, payload.message
 ## Custom events: any other non-empty name is accepted; subclass GameEvent and override validate()
@@ -59,6 +63,7 @@ const PRODUCTION_COMPLETED := &"production_completed"
 const VISION_CHANGED := &"vision_changed"
 const ENTITY_REVEALED := &"entity_revealed"
 const ENTITY_HIDDEN := &"entity_hidden"
+const OWNERSHIP_CHANGED := &"ownership_changed"
 const MODULE_REGISTERED := &"module_registered"
 const MODULE_WARNING := &"module_warning"
 
@@ -70,6 +75,7 @@ const DOMAINS := {
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED],
 	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED],
 	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
+	&"ownership": [OWNERSHIP_CHANGED],
 	&"framework": [MODULE_REGISTERED, MODULE_WARNING],
 }
 
@@ -78,6 +84,7 @@ const _NEEDS_SUBJECT: Array[StringName] = [
 	ORDER_ISSUED, ORDER_COMPLETED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED, DAMAGE_APPLIED, ENTITY_DESTROYED,
 	RESOURCE_COLLECTED, RESOURCE_DEPLETED,
 	PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED,
+	OWNERSHIP_CHANGED,
 ]
 
 
@@ -106,6 +113,9 @@ static func check_requirements(event: GameEvent) -> String:
 	if event.name in [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN] \
 			and not (event.payload.get("tick") is int and event.payload.get("team") is int):
 		return "%s needs payload.tick (int) and payload.team (int)" % event.name
+	if event.name == OWNERSHIP_CHANGED and not (event.payload.get("previous_owner") is int
+			and event.payload.get("new_owner") is int and event.payload.get("tick") is int and event.payload.get("revision") is int):
+		return "%s needs payload.previous_owner, new_owner, tick and revision (int)" % event.name
 	if event.name in [MODULE_REGISTERED, MODULE_WARNING] and not event.payload.get("module") is String:
 		return "%s needs payload.module (String)" % event.name
 	if event.name == MODULE_WARNING and not event.payload.get("message") is String:

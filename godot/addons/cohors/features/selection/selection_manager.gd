@@ -24,6 +24,9 @@ const CLICK_DISTANCE_THRESHOLD : float = 16.0
 @export var picking_profile: PickingProfile = PickingProfile.new()
 ## Channel for E-02 selection events; optional.
 @export var selection_events: EventChannel
+## Channel for E-11 ownership events; optional (M9-03). An entity that leaves this manager's team is dropped
+## from the selection.
+@export var ownership_events: EventChannel
 ## The simulation whose units can be selected by ID; optional (M4-06).
 @export var simulation: SimulationFacade
 ## Where simulated units are drawn (M4-04): when set, the 3D box test projects each unit's presentation
@@ -48,6 +51,16 @@ var end_sel_pos: Vector2 = Vector2.ZERO
 ## id -> the callable watching that entity's tree exit. Dictionaries keep insertion order.
 var _selected := {}
 var _registry: EntityRegistry
+
+
+func _ready() -> void:
+	if ownership_events != null and not Engine.is_editor_hint():
+		ownership_events.subscribe(_on_ownership_event)
+
+
+func _exit_tree() -> void:
+	if ownership_events != null:
+		ownership_events.unsubscribe(_on_ownership_event)
 
 
 func _process(_delta: float) -> void:
@@ -282,6 +295,16 @@ func _drop(id: int) -> void:
 		if selectable != null:
 			selectable.deselect()
 	_emit(GameEvents.ENTITY_DESELECTED, id)
+
+
+## OWNERSHIP_CHANGED: a selected entity that no longer belongs to this team leaves the selection.
+func _on_ownership_event(event: GameEvent) -> void:
+	if event.name != GameEvents.OWNERSHIP_CHANGED or not _selected.has(event.subject):
+		return
+	if _selectable(event.subject) == null:
+		var next := get_selected_ids()
+		next.erase(event.subject)
+		select_ids(next)
 
 
 ## A selected entity left the tree (despawn): its ID is now stale, so drop it.

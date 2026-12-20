@@ -113,7 +113,7 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 	]
 	for event in events:
 		assert_str(event.validate()).override_failure_message("%s: %s" % [event.name, event.validate()]).is_empty()
-	assert_int(GameEvents.all().size()).is_equal(25)
+	assert_int(GameEvents.all().size()).is_equal(26)
 
 
 func test_channel_saves_and_loads_as_a_resource() -> void:
