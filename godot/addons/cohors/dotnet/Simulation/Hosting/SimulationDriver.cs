@@ -30,7 +30,26 @@ public partial class SimulationDriver : Node
 	private SimulationConfig? _config;
 	private FixedStepAccumulator? _accumulator;
 
-	[Export(PropertyHint.Range, "1,240,1")] public double TickRate { get; set; } = FixedStepAccumulator.DefaultTickRate;
+	private double _tickRate = FixedStepAccumulator.DefaultTickRate;
+
+	/// <summary>
+	/// Fixed steps per second. Setting it before units exist rebuilds a lazily created world and accumulator
+	/// so both use the new rate; a world bound by <see cref="Use"/> or holding units keeps its own rate.
+	/// </summary>
+	[Export(PropertyHint.Range, "1,240,1")]
+	public double TickRate
+	{
+		get => _tickRate;
+		set
+		{
+			_tickRate = value;
+			if (_config == null && _world != null && _world.UnitCount == 0 && _world.Tick == 0)
+			{
+				_world = null;
+				_accumulator = null;
+			}
+		}
+	}
 	[Export(PropertyHint.Range, "1,30,1")] public int MaxCatchUpSteps { get; set; } = FixedStepAccumulator.DefaultMaxCatchUpSteps;
 
 	/// <summary>Stops the automatic stepping from <c>_Process</c>; <see cref="step_once"/> still works.</summary>
@@ -44,7 +63,7 @@ public partial class SimulationDriver : Node
 
 	public SimulationWorld World => _world ??= CreateWorld(null);
 
-	public FixedStepAccumulator Accumulator => _accumulator ??= new FixedStepAccumulator(TickRate, MaxCatchUpSteps);
+	public FixedStepAccumulator Accumulator => _accumulator ??= new FixedStepAccumulator(1.0 / World.StepSeconds, MaxCatchUpSteps);
 
 	/// <summary>Replaces the world (before units exist) with one using <paramref name="config"/>; the tick rate comes from the config.</summary>
 	public void Use(SimulationConfig config)
@@ -123,6 +142,8 @@ public partial class SimulationDriver : Node
 
 	public long get_tick() => (long)World.Tick;
 	public int get_unit_count() => World.UnitCount;
+	/// <summary>Seconds per fixed step of the world; the accumulator uses the same value.</summary>
+	public double get_step_seconds() => World.StepSeconds;
 	public double get_alpha() => Accumulator.Alpha;
 	public int get_last_dropped_steps() => Accumulator.LastDroppedSteps;
 	public long get_total_dropped_steps() => Accumulator.TotalDroppedSteps;

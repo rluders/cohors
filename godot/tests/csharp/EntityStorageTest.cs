@@ -132,6 +132,43 @@ public class EntityStorageTest
 	}
 
 	[TestCase]
+	public void SlotFreedAndReusedAheadOfTheCursorIsNotVisited()
+	{
+		var s = new EntityStorage();
+		var ids = new List<EntityId>();
+		for (var n = 0; n < 4; n++) { ids.Add(Spawn(s, n)); }
+		var visited = new List<int>();
+		foreach (var i in s.Live())
+		{
+			visited.Add(i);
+			if (i == 0)
+			{
+				s.Destroy(ids[3]);
+				Spawn(s, 99); // reuses slot 3, ahead of the cursor
+			}
+		}
+		AssertThat(visited.Count).IsEqual(3); // 0, 1, 2; slot 3 now holds a new entity
+		AssertThat(visited.Contains(3)).IsFalse();
+	}
+
+	[TestCase]
+	public void StorageDoesNotExposeItsAllocator()
+	{
+		// Allocating IDs behind the storage's back would leave the component arrays too short.
+		AssertThat(typeof(EntityStorage).GetProperty("Ids")).IsNull();
+		AssertThat(typeof(EntityStorage).GetProperty("Allocator")).IsNull();
+	}
+
+	[TestCase]
+	public void ZeroCapacityStorageStaysConsistent()
+	{
+		var s = new EntityStorage(0);
+		var id = Spawn(s, 5);
+		AssertThat(s.TryGetPosition(id, out var x, out _, out _)).IsTrue();
+		AssertThat(x).IsEqual(5f);
+	}
+
+	[TestCase]
 	public void IterationFiltersByMask()
 	{
 		var s = new EntityStorage();

@@ -52,7 +52,8 @@ public sealed class EntityStorage
 		+ sizeof(float)     // speed
 		+ sizeof(byte)      // path status
 		+ sizeof(int)       // path waypoint index
-		+ sizeof(ulong);    // component mask
+		+ sizeof(ulong)     // component mask
+		+ sizeof(uint);     // creation serial
 
 	private readonly EntityIdAllocator _ids;
 	private float[] _posX, _posY, _posZ, _yaw;
@@ -62,6 +63,8 @@ public sealed class EntityStorage
 	private byte[] _pathStatus;
 	private int[] _pathIndex;
 	private ulong[] _mask;
+	private uint[] _born; // creation serial per slot, so Live can skip slots (re)used during a pass
+	private uint _serial;
 
 	public EntityStorage(int initialCapacity = 64)
 	{
@@ -73,12 +76,12 @@ public sealed class EntityStorage
 		_radius = new float[n]; _speed = new float[n];
 		_pathStatus = new byte[n]; _pathIndex = new int[n];
 		_mask = new ulong[n];
+		_born = new uint[n];
 	}
 
 	public int Count => _ids.Count;
 	public int Capacity => _ids.Capacity;
 	public int HighWater => _ids.HighWater;
-	public EntityIdAllocator Ids => _ids;
 
 	/// <summary>Bytes held at the current capacity: component arrays plus the allocator.</summary>
 	public long EstimatedBytes => EstimateBytes(Capacity);
@@ -108,6 +111,7 @@ public sealed class EntityStorage
 		_pathStatus[i] = (byte)PathStatus.None;
 		_pathIndex[i] = 0;
 		_mask[i] = UnitMask;
+		_born[i] = ++_serial;
 		return id;
 	}
 
@@ -266,7 +270,7 @@ public sealed class EntityStorage
 	/// <c>foreach (var i in storage.Live(EntityStorage.UnitMask))</c>. The range is fixed at the start
 	/// (HighWater then), each slot is checked when reached, so destroying the current or a later entity
 	/// during iteration is safe (it is skipped or already visited) and entities created during iteration
-	/// are not visited by this pass.
+	/// are not visited by this pass, including ones that reuse a slot freed ahead of the cursor.
 	/// </summary>
 	public LiveEnumerable Live(ulong required = 0) => new(this, required);
 
@@ -289,6 +293,7 @@ public sealed class EntityStorage
 		private readonly EntityStorage _storage;
 		private readonly ulong _required;
 		private readonly int _end;
+		private readonly uint _startSerial;
 		private int _next;
 
 		internal Enumerator(EntityStorage storage, ulong required)
@@ -296,6 +301,7 @@ public sealed class EntityStorage
 			_storage = storage;
 			_required = required;
 			_end = storage.HighWater;
+			_startSerial = storage._serial;
 			_next = 0;
 			Current = -1;
 		}
@@ -307,7 +313,7 @@ public sealed class EntityStorage
 			while (_next < _end)
 			{
 				var i = _next++;
-				if (_storage._ids.IsIndexAlive(i) && (_storage._mask[i] & _required) == _required)
+				if (_storage._ids.IsIndexAlive(i) && _storage._born[i] <= _startSerial && (_storage._mask[i] & _required) == _required)
 				{
 					Current = i;
 					return true;
@@ -325,5 +331,6 @@ public sealed class EntityStorage
 		Array.Resize(ref _radius, n); Array.Resize(ref _speed, n);
 		Array.Resize(ref _pathStatus, n); Array.Resize(ref _pathIndex, n);
 		Array.Resize(ref _mask, n);
+		Array.Resize(ref _born, n);
 	}
 }
