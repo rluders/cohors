@@ -326,6 +326,28 @@ public sealed class AttributeSet
 	}
 
 	/// <summary>
+	/// Evaluates <paramref name="scope"/>'s modifiers over <paramref name="baseValue"/> instead of the scope's own
+	/// base, with the same pipeline (add, multiply, override, clamp). This is how a scope layered over another
+	/// (a team over an entity) is applied without a second evaluation engine. A scope with no state returns
+	/// <paramref name="baseValue"/> clamped. False for an unknown attribute. Pure.
+	/// </summary>
+	public bool EvaluateOver(EntityId scope, AttributeId attribute, float baseValue, out float value)
+	{
+		value = 0f;
+		if (!_registry.TryGet(attribute, out var def))
+		{
+			return false;
+		}
+		if (!_entries.TryGetValue(scope, out var entry))
+		{
+			value = float.IsNaN(baseValue) ? def.DefaultBase : Math.Clamp(baseValue, def.Min, def.Max);
+			return true;
+		}
+		value = Compute(entry, attribute.Value, def, baseValue);
+		return true;
+	}
+
+	/// <summary>
 	/// Evaluates <paramref name="attributes"/> for <paramref name="entities"/> into <paramref name="output"/>,
 	/// row-major (<c>output[i * attributes.Length + j]</c>), all at the returned revision. Unknown entities
 	/// write NaN and count as missing. Pure.
@@ -533,7 +555,10 @@ public sealed class AttributeSet
 		return float.IsNaN(value) ? def.DefaultBase : value;
 	}
 
-	private static float Compute(Entry entry, int attribute, in AttributeDefinition def)
+	private static float Compute(Entry entry, int attribute, in AttributeDefinition def) =>
+		Compute(entry, attribute, def, BaseOf(entry, attribute, def));
+
+	private static float Compute(Entry entry, int attribute, in AttributeDefinition def, float baseValue)
 	{
 		var sum = 0f;
 		var product = 1f;
@@ -574,7 +599,7 @@ public sealed class AttributeSet
 					break;
 			}
 		}
-		var value = (BaseOf(entry, attribute, def) + sum) * product;
+		var value = (baseValue + sum) * product;
 		if (hasOverride)
 		{
 			value = overrideValue;

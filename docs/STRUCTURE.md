@@ -27,8 +27,7 @@ cohors/
 │   │   ├── dotnet/Movement/      # steering stages, integration, MovementBackend (M3-01), native switch (M3-05)
 │   │   ├── dotnet/Attributes/    # attribute definitions, modifiers, deterministic evaluation (M10-01)
 │   │   ├── dotnet/Gameplay/      # ...abilities, squads, status effects and the AttributeSet sink (M10-03)
-
-│   │   ├── dotnet/Players/       # player/team scoped modifiers, capability slots, tick-boundary staging (M10-04)
+│   │   ├── dotnet/Teams/         # team-scoped modifiers, capability slots, tick-boundary staging (M10-04)
 │   │   ├── dotnet/Tasks/         # generic task lifecycle and scheduler, TaskSchedulerModel (M8-01)
 │   │   ├── dotnet/Logistics/     # optional directed logistics graph: connectivity and capacity queries (M11-05)
 │   │   ├── dotnet/Environment/   # shared environment geometry snapshot and publisher (M8-10)

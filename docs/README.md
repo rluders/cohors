@@ -32,8 +32,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How do numeric attributes and modifiers compose, expire and get evaluated? | [attributes.md](attributes.md) |
 | Contributors | How do timed effects start, stack, tick and end, and how do they feed attribute modifiers? | [status-effects.md](status-effects.md) |
 | Contributors | How is an upgrade applied atomically (cost, effects, scope, revoke)? | [upgrades.md](upgrades.md) |
-
-| Contributors | How do player and team modifiers and strategic capabilities work (staging, revisions, elimination)? | [players.md](players.md) |
+| Contributors | How do team modifiers and strategic capabilities work (staging, revisions, elimination)? | [teams.md](teams.md) |
 | Contributors | How do generic tasks get assigned, interrupted and finished (lifecycle, claims, events)? | [tasks.md](tasks.md) |
 | Contributors | How is per-team unlock state stored, requested and reported? | [unlocks.md](unlocks.md) |
 | Contributors | How do building placement and construction sites work? | [construction.md](construction.md) |

@@ -214,13 +214,14 @@ modifier leaks. What an effect means (damage, slow, stun) stays in your handler.
   (skip evaluation, e.g. an inactive map objective) are host switches, not derived states.
 - The spatial adapter widens a capped index query so a crowded point never hides a contesting team.
 
-## Player and team modifiers
+## Team modifiers
 
-A specialization, doctrine or commander is data on a stable player ID, not a battlefield entity. `PlayerContext`
-holds per-player and per-team grants: passive modifiers (evaluated by the same attribute pipeline) and capability
-IDs a game can activate through its ability runtime. Changes are staged and applied at the tick boundary, each
-commit that changes anything bumps a revision, and elimination or leaving removes every effect the player held.
-The framework defines no factions, generals or balance values. Details: the internal `docs/players.md`.
+A specialization, doctrine or commander is data on a `TeamId`, not a battlefield entity, and there is no player
+registry: a host maps its players to teams. `TeamContext` holds per-team grants: passive modifiers (evaluated by the
+same attribute pipeline, applied over an entity's own value by `TryEvaluateEntity`) and capability IDs a game can
+activate through its ability runtime. Changes are staged and applied at the tick boundary, each commit that changes
+anything bumps a revision, and revoking, remapping or eliminating a team removes or moves every effect it held.
+The framework defines no factions, generals or balance values. Details: the internal `docs/teams.md`.
 
 ## Feature demos
 
