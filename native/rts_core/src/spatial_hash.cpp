@@ -379,9 +379,11 @@ void SpatialHash::scan(const std::vector<CellPoint> &points, double x, double y,
         const double dy = static_cast<double>(p.y) - y;
         const double d2 = dx * dx + dy * dy;
         const int64_t id = ids_[static_cast<size_t>(p.slot)];
-        const bool keep = (std::abs(dx) <= r) & (std::abs(dy) <= r) & (d2 <= r2) & (id != exclude_id);
+        // Integer operands: Clang rejects a bitwise and of booleans, and a logical one may branch.
+        const int keep = static_cast<int>(std::abs(dx) <= r) & static_cast<int>(std::abs(dy) <= r) &
+                static_cast<int>(d2 <= r2) & static_cast<int>(id != exclude_id);
         out[found] = {d2, static_cast<uint64_t>(id)};
-        found += keep ? 1 : 0;
+        found += static_cast<size_t>(keep);
     }
     scratch_.resize(found);
 }
