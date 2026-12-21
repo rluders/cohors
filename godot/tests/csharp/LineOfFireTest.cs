@@ -203,6 +203,9 @@ public class LineOfFireTest
 		AssertThat(LineOfFire.Query(s, Shot(1e-9f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 		// Crossing times differ by only ~2.5e-14 here; still not a corner pass.
 		AssertThat(LineOfFire.Query(s, Shot(1e-13f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+		// ~2e-16 apart: below any sane tolerance, still decided exactly.
+		AssertThat(LineOfFire.Query(s, Shot(1e-15f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+		AssertThat(LineOfFire.Query(s, Shot(1e-30f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 	}
 
 	[TestCase]
