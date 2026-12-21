@@ -101,11 +101,12 @@ func test_profile_round_trips_through_save_and_load() -> void:
 	profile.cost_multipliers = {&"mud": 2.5, &"road": 0.5}
 	profile.diagonal_policy = NavigationProfile.DiagonalPolicy.ALWAYS
 	profile.chunk_size = 16
+	profile.domain = &"water"
 	profile.query_budget = 10
 	profile.cache_ttl_seconds = 0.0
 	assert_int(ResourceSaver.save(profile, SAVE_PATH)).is_equal(OK)
 	var loaded: NavigationProfile = ResourceLoader.load(SAVE_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
-	for property: String in ["dimension", "agent_radius", "agent_height", "max_slope_degrees", "cell_size", "chunk_size",
+	for property: String in ["domain", "dimension", "agent_radius", "agent_height", "max_slope_degrees", "cell_size", "chunk_size",
 			"cost_multipliers", "diagonal_policy", "max_path_points", "query_budget", "cache_ttl_seconds"]:
 		assert_that(loaded.get(property)).override_failure_message(property).is_equal(profile.get(property))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))

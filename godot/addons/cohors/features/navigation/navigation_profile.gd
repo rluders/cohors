@@ -14,6 +14,13 @@ enum DiagonalPolicy {
 	ALWAYS,
 }
 
+## The movement domain (M11-01) this profile's units move in: the id of a MovementDomain registered in
+## the game's MovementDomainRegistry. The default is ground; queries on a profile never leave its domain
+## except through a DomainConnector.
+@export var domain: StringName = MovementDomain.GROUND:
+	set(value):
+		domain = value
+		emit_changed()
 ## SpatialDimension.DIM_2D or SpatialDimension.DIM_3D.
 @export_enum("2D:2", "3D:3") var dimension: int = SpatialDimension.DIM_3D:
 	set(value):
@@ -71,6 +78,8 @@ enum DiagonalPolicy {
 ## Every impossible or contradictory setting, as readable messages; empty when the profile is usable.
 func get_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
+	if domain == &"":
+		warnings.append("domain must not be empty")
 	if dimension != SpatialDimension.DIM_2D and dimension != SpatialDimension.DIM_3D:
 		warnings.append("dimension must be 2 or 3 (is %d)" % dimension)
 	if cell_size <= 0.0:

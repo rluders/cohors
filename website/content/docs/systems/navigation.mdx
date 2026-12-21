@@ -90,6 +90,7 @@ A **`NavigationProfile`** Resource describes the agent. Profiles such as *Infant
 
 | Field | Meaning |
 |---|---|
+| `domain` | movement domain id (default `ground`), see [Movement domains](#movement-domains) |
 | `dimension` | 2 or 3 |
 | `agent_radius`, `agent_height` | world units (metres in 3D, pixels in 2D) |
 | `max_slope_degrees` | 0..90, 3D only |
@@ -100,6 +101,27 @@ A **`NavigationProfile`** Resource describes the agent. Profiles such as *Infant
 
 `get_warnings()` lists impossible settings instead of crashing — a radius larger than the cell, zero
 sizes, non-positive costs, a cap below 2, a negative TTL — and `prepare` refuses such a profile.
+
+## Movement domains
+
+A **movement domain** (`MovementDomain`) is a registered, stable id such as `ground`, `water` or `air`.
+`NavigationProfile.domain` selects the domain of a unit; radius, height, slope and costs stay on the
+profile. Domains do not share a grid, obstacles, altitude rules or costs unless a game binds the same
+backend to two domains on purpose, so a ground query never sees water or air-only space.
+
+- `MovementDomainRegistry` holds the domains; a new one already contains `ground`.
+- `DomainNavigation.bind_backend(domain, backend)` serves a domain with any C-07 backend. No new backend
+  type exists. With only `ground` bound, `find_path` / `find_paths(profile, ...)` answer exactly what the
+  backend answers.
+- A path changes domain only through a `DomainConnector` (ramp, shore access, landing pad, portal): a
+  position in each domain, an extra `cost`, and `bidirectional`. `find_route` / `find_routes` return legs
+  (`{domain, path, connector}`) over the cheapest connector chain; ties break on connector ids.
+- Refusals are structured: `bind_backend`, `add_connector`, `validate_domain` and `validate_query` return
+  a `DomainNavigation.Reason` (`OK`, `UNKNOWN_DOMAIN`, `UNBOUND`, `INVALID_BACKEND`, `DIMENSION_MISMATCH`,
+  `INVALID_CONNECTOR`, `DUPLICATE_CONNECTOR`). A query that cannot run answers an empty packed array,
+  never `null`.
+- `get_revision()` combines each backend's revision with the connector set (editing a connector counts).
+  Cached routes are dropped when it changes and the cache is capped.
 
 ## NavigationWorld (C-08)
 

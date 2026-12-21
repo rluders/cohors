@@ -174,6 +174,19 @@ The workflow does not depend on the task scheduler (#214, not yet merged); it ex
 can wrap it once that lands. `HarvestWorkflowTest` covers the loop with two collectors and several nodes through
 public APIs only; it has no 2D/3D code, so both dimensions share it.
 
+## Status effects
+
+Buffs, debuffs, damage over time, stun and auras share one lifecycle: an effect has a stable ID, a source, a
+target and a start tick, lasts a number of simulation ticks (never wall-clock time), and may fire a periodic
+callback. Each definition must choose how repeated applications behave: independent instances, refresh the
+duration, replace, a bounded stack count, or reject. There is no default. On one tick, periodic callbacks run
+before expirations, in instance-ID order, and an effect ends exactly once with a reason (expired, removed,
+dispelled, target or source destroyed, replaced). Events report lifecycle transitions only, not every frame.
+The framework also offers immunity, dispel and transfer as explicit, host-controlled policies. Effect modifiers
+go into the attribute set above through `AttributeSetEffectSink`, so every ending removes them and no
+modifier leaks. What an effect means (damage, slow, stun) stays in your handler. Details: the internal
+`docs/status-effects.md`.
+
 ## Feature demos
 
 | Demo | Shows | Task |

@@ -61,6 +61,7 @@ check it with `NavigationBackendContract.implements()`.
 
 | Field | Meaning |
 |---|---|
+| `domain` | movement domain id (M11-01), default `ground` |
 | `dimension` | 2 or 3 |
 | `agent_radius`, `agent_height` | world units (metres in 3D, pixels in 2D) |
 | `max_slope_degrees` | 0..90, 3D only |
@@ -78,6 +79,40 @@ and an island: paths go around the wall, the island is unreachable, and the revi
 `tests/gdscript/test_navigation_contract.gd`: Each case runs against a GDScript fake and a C#
 fake (`tests/fixtures/navigation/`), covering empty results, unreachable targets, batching, the cap,
 2D, and the profile round trip.
+
+## Movement domains (M11-01)
+
+`features/navigation/`: `MovementDomain`, `MovementDomainRegistry`, `DomainConnector`, `DomainNavigation`.
+Pure GDScript over the C-07 contract: no new backend type and no change to any backend.
+
+- A `MovementDomain` is a registered, stable id (`ground`, `water`, `air`, ...) with the dimension it
+  serves (0 = either). A new `MovementDomainRegistry` already holds `ground`.
+- `NavigationProfile.domain` (default `ground`) selects the domain of a unit. The per-unit constraints
+  (radius, height, slope, costs) stay on the profile.
+- `DomainNavigation.bind_backend(domain, backend)` serves a domain with a backend. Domains do not share
+  a grid, obstacles, altitude rules or costs unless a game binds the same backend to both on purpose.
+  `find_path` / `find_paths(profile, ...)` run on the profile's domain backend only (one backend call per
+  batch), so a ground query cannot see water or air-only space. With only `ground` bound the answers
+  are the backend's own, unchanged.
+- A path changes domain only through a `DomainConnector` (ramp, shore access, landing/take-off pad,
+  portal): an id, a `kind` label, a position in each domain, an extra `cost`, and `bidirectional`.
+  `find_route` / `find_routes` return legs (`{domain, path, connector}`), one backend path per domain,
+  choosing the cheapest chain of connectors (path length plus connector costs, never revisiting a
+  domain). Ties break on connector ids; ids are ordered by text, so the result does not depend on
+  insertion order.
+- Refusals are structured: `bind_backend`, `add_connector`, `validate_domain` and `validate_query` return a
+  `DomainNavigation.Reason` (`OK`, `UNKNOWN_DOMAIN`, `UNBOUND`, `INVALID_BACKEND`, `DIMENSION_MISMATCH`,
+  `INVALID_CONNECTOR`, `DUPLICATE_CONNECTOR`); a query that cannot run answers empty packed arrays typed
+  from its `from`, never `null`. `validate_query` also checks profile dimension against the domain backend.
+- `get_revision()` combines every bound backend's revision with the connector set; editing an added
+  connector bumps it (its id cannot change). Cross-domain routes are cached against it, the cache is
+  cleared when it changes and capped at `MAX_CACHED_ROUTES` (`get_route_cache_stats()`).
+- The route search prunes branches costlier than the best route, sorts connector ids once, and asks each
+  backend for all candidate legs of a step in one `find_paths` call.
+
+Tests: `tests/gdscript/test_movement_domains.gd` (ground/water/air with a shore and a landing pad):
+isolation, explicit transitions, one-way connectors, batching, determinism, revision invalidation.
+Not done here: a domain-aware `MovementSystem` (it still takes one backend) and a bundled demo scene.
 
 ## Grid world (C-08)
 
