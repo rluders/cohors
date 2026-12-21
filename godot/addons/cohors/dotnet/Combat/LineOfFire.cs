@@ -1,7 +1,6 @@
 namespace RTSFramework.Combat;
 
 using System;
-using System.Numerics;
 using RTSFramework.Core;
 using RTSFramework.Environment;
 using RTSFramework.Movement;
@@ -82,10 +81,11 @@ public readonly record struct LineOfFireResult(
 /// </remarks>
 public static class LineOfFire
 {
-	// tMax is recomputed from the cell index (never accumulated). When the two crossing times are this close
-	// (far beyond rounding error) their order is decided exactly instead, so no fixed tolerance can
-	// misclassify a near-corner pass; see CrossingOrder.
-	private const double CloseCrossings = 1e-9;
+	// tMax is recomputed from the cell index (never accumulated), so it carries about one ulp of error; this
+	// tolerance absorbs that. A pass closer to a corner than this is treated as a corner, which only tests
+	// one extra side cell (the documented conservative rule); the endpoints are already rounded when converted
+	// to cell units, so deciding finer than this would add no real accuracy and would cost allocations.
+	private const double CornerEpsilon = 1e-15;
 
 	/// <summary>Answers one query. Prefer <see cref="QueryBatch"/> for more than one.</summary>
 	public static LineOfFireResult Query(EnvironmentGeometrySnapshot snapshot, in LineOfFireQuery query, in LineOfFirePolicy policy)
@@ -153,16 +153,7 @@ public static class LineOfFire
 		{
 			bool atEnd = cx == endX && cy == endY;
 			double tExit = atEnd ? 1.0 : Math.Min(Math.Min(tMaxX, tMaxY), 1.0);
-			int order = 0; // sign of tx - ty: -1 vertical line first, 1 horizontal line first, 0 exact corner
-			if (!atEnd && Math.Abs(tMaxX - tMaxY) <= CloseCrossings)
-			{
-				order = CrossingOrder(dx > 0 ? cx + 1 : cx, dy > 0 ? cy + 1 : cy, sx, sy, dx, dy);
-			}
-			else
-			{
-				order = tMaxX < tMaxY ? -1 : 1;
-			}
-			bool corner = !atEnd && order == 0 && tMaxX <= 1.0;
+			bool corner = !atEnd && Math.Abs(tMaxX - tMaxY) <= CornerEpsilon && tMaxX <= 1.0;
 			bool skip = policy.IgnoreEndpointCells && (atEnd || (cx == (int)Math.Floor(sx) && cy == (int)Math.Floor(sy)));
 			if (!skip)
 			{
@@ -198,7 +189,7 @@ public static class LineOfFire
 				tMaxX = dx == 0 ? double.PositiveInfinity : ((dx > 0 ? cx + 1 : cx) - sx) / dx;
 				tMaxY = dy == 0 ? double.PositiveInfinity : ((dy > 0 ? cy + 1 : cy) - sy) / dy;
 			}
-			else if (order < 0)
+			else if (tMaxX < tMaxY)
 			{
 				cx += stepX;
 				tMaxX = dx == 0 ? double.PositiveInfinity : ((dx > 0 ? cx + 1 : cx) - sx) / dx;
@@ -214,40 +205,6 @@ public static class LineOfFire
 			}
 		}
 		return new LineOfFireResult(LineOfFireOutcome.Clear, -1, -1, rev);
-	}
-
-	/// <summary>
-	/// Exact sign of (tx - ty): tx/ty are the parameters at which the segment from (sx,sy) with extent (dx,dy)
-	/// reaches grid lines gx and gy. Decided by exact integer arithmetic on the doubles' own values
-	/// (|gx-sx|*|dy| versus |gy-sy|*|dx|), so rounding never flips it. Only called when the times are
-	/// already within 1e-9, which is rare.
-	/// </summary>
-	private static int CrossingOrder(double gx, double gy, double sx, double sy, double dx, double dy)
-	{
-		var a = BigInteger.Abs(Exact(gx) - Exact(sx));
-		var b = BigInteger.Abs(Exact(gy) - Exact(sy));
-		var ddx = BigInteger.Abs(Exact(dx));
-		var ddy = BigInteger.Abs(Exact(dy));
-		return (a * ddy).CompareTo(b * ddx);
-	}
-
-	// A finite double as an integer multiple of 2^-1074 (exact). dx/dy are differences of doubles that may
-	// themselves have rounded; they are taken as the values the traversal uses.
-	private static BigInteger Exact(double v)
-	{
-		long bits = BitConverter.DoubleToInt64Bits(v);
-		int e = (int)((bits >> 52) & 0x7FF);
-		long m = bits & 0xFFFFFFFFFFFFFL;
-		if (e == 0)
-		{
-			e = 1;
-		}
-		else
-		{
-			m |= 1L << 52;
-		}
-		var r = new BigInteger(m) << (e - 1);
-		return bits < 0 ? -r : r;
 	}
 
 	private static LineOfFireResult? TestCell(EnvironmentGeometrySnapshot s, int x, int y, double h0, double dh,

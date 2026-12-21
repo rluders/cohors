@@ -22,7 +22,7 @@ public class LineOfFireBenchmarkTest
 	private const int Size = 256;
 	private const int Chunk = 16;
 
-	private static string Run(int pairs, int iterations)
+	private static string Run(int pairs, int iterations, bool diagonal = false)
 	{
 		var world = new NavigationWorld(Size, Size, 1f, Chunk);
 		var publisher = new EnvironmentGeometryPublisher(world);
@@ -36,6 +36,15 @@ public class LineOfFireBenchmarkTest
 		var queries = new LineOfFireQuery[pairs];
 		for (var i = 0; i < pairs; i++)
 		{
+			if (diagonal)
+			{
+				// Exact 45-degree shots between cell centres: every step is a corner tie.
+				var cx = 32 + rng.Next(Size - 96) + 0.5f;
+				var cy = 32 + rng.Next(Size - 96) + 0.5f;
+				var n = 5 + rng.Next(25);
+				queries[i] = LineOfFireQuery.From2D(new Vec2(cx, cy), new Vec2(cx + n, cy + n), 1f);
+				continue;
+			}
 			// Attackers shoot at targets up to ~30 cells away at height 1.
 			var x = 32f + (float)rng.NextDouble() * (Size - 64);
 			var y = 32f + (float)rng.NextDouble() * (Size - 64);
@@ -59,7 +68,7 @@ public class LineOfFireBenchmarkTest
 		foreach (var r in results) { if (r.Outcome == LineOfFireOutcome.Blocked) { blocked++; } }
 		Array.Sort(samples);
 		double P(double q) => samples[Math.Min(samples.Length - 1, (int)(q * samples.Length))];
-		return $"query_batch pairs={pairs} grid={Size}x{Size} chunk={Chunk} generation={snapshot.Generation} blocked={blocked} iterations={iterations} " +
+		return $"query_batch {(diagonal ? "diagonal" : "random")} pairs={pairs} grid={Size}x{Size} chunk={Chunk} generation={snapshot.Generation} blocked={blocked} iterations={iterations} " +
 			$"p50={P(0.5):F4}ms p95={P(0.95):F4}ms p99={P(0.99):F4}ms alloc_per_batch={allocated / iterations}B";
 	}
 
@@ -71,7 +80,10 @@ public class LineOfFireBenchmarkTest
 	{
 		if (Environment.GetEnvironmentVariable("COHORS_LOF_BENCH") != "1") { return; }
 		var lines = new List<string>();
-		foreach (var pairs in new[] { 100, 500, 1000 }) { lines.Add(Run(pairs, 500)); }
+		foreach (var diagonal in new[] { false, true })
+		{
+			foreach (var pairs in new[] { 100, 500, 1000 }) { lines.Add(Run(pairs, 500, diagonal)); }
+		}
 		foreach (var line in lines) { Console.WriteLine("LOFBENCH " + line); }
 		var path = Environment.GetEnvironmentVariable("COHORS_LOF_BENCH_OUT");
 		if (!string.IsNullOrEmpty(path)) { File.WriteAllLines(path, lines); }

@@ -203,9 +203,27 @@ public class LineOfFireTest
 		AssertThat(LineOfFire.Query(s, Shot(1e-9f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 		// Crossing times differ by only ~2.5e-14 here; still not a corner pass.
 		AssertThat(LineOfFire.Query(s, Shot(1e-13f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
-		// ~2e-16 apart: below any sane tolerance, still decided exactly.
-		AssertThat(LineOfFire.Query(s, Shot(1e-15f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
-		AssertThat(LineOfFire.Query(s, Shot(1e-30f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+	}
+
+	[TestCase]
+	public void ExactDiagonalBatchAllocatesNothing()
+	{
+		// A 45-degree shot between cell centres ties at every step: the corner path must not allocate.
+		var b = Grid();
+		b.SetOccluder(3, 2, 2f);
+		var s = b.Commit();
+		var queries = new LineOfFireQuery[64];
+		for (int i = 0; i < queries.Length; i++)
+		{
+			queries[i] = Shot(0.5f, 0.5f, 8.5f, 8.5f);
+		}
+		var results = new LineOfFireResult[queries.Length];
+		LineOfFire.QueryBatch(s, queries, results, LineOfFirePolicy.Default); // warm up (JIT)
+		long before = System.GC.GetAllocatedBytesForCurrentThread();
+		LineOfFire.QueryBatch(s, queries, results, LineOfFirePolicy.Default);
+		long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+		AssertThat(results[0].Outcome).IsEqual(LineOfFireOutcome.Blocked);
+		AssertThat(allocated).IsEqual(0L);
 	}
 
 	[TestCase]
