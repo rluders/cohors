@@ -7,14 +7,14 @@ transaction. It stores and executes; it defines no tech tree, era, resource name
 
 | Concern | Owner |
 |---|---|
-| Is the condition met? (prerequisites, #218) | the caller, passed in as `UpgradePrerequisiteSnapshot` |
-| Is it unlocked for the team? (#236) | the caller, same snapshot |
-| Pay the cost | the caller's `IUpgradeEconomy` adapter (C-17); the framework never reads stock |
+| Is the condition met? (prerequisites, #218) | the caller, passed in as `UpgradePrerequisiteSnapshot` (`RequirementEvaluator` result) |
+| Is it unlocked for the team? (#236) | the caller, same snapshot, e.g. `new UpgradePrerequisiteSnapshot(unlocks.IsUnlocked(team, id), passed)` from `UnlockState` |
+| Pay the cost | `IUpgradeEconomy`; `ResourceStockUpgradeEconomy` is the adapter over C-17 `ResourceStock` (one stock per team, cost line resource = stock type); the framework never reads stock |
 | Install effects | `UpgradeSystem`: M10-01 modifiers, team production policy, `IUpgradeCapabilityEffect` |
 
 `UpgradeDefinition` is immutable data: `UpgradeId`, `Revision`, `SourceKey` (the modifiers' owner key), allowed
 `UpgradeScope`s, `UpgradeRepeatPolicy` (+ `MaxApplications`, 0 = no cap), `ExclusiveGroup`, `Revocable`, cost lines
-and effects. Owner scope is `TeamId` (an int wrapper, so a future PlayerId can be added without reinterpretation).
+and effects. Owner scope is `RTSFramework.Unlocks.TeamId` (shared with the #236 unlock state; an int wrapper, so a future PlayerId can be added without reinterpretation).
 
 ## Transaction
 
@@ -43,6 +43,18 @@ the same way.
 
 Explicit per upgrade (`Revocable`). A revoke removes every application's effects for the team and resets the count;
 it never refunds the cost. A non-revocable or never-applied upgrade returns `NotRevocable` / `NotApplied`.
+
+## Snapshot trust
+
+`UpgradeSystem` trusts the snapshot: nothing links it to `UnlockState` or `RequirementEvaluator`. Callers build the
+snapshot from them at the tick boundary (see `SnapshotCanBeBuiltFromRealUnlockState`). This keeps eligibility,
+availability and application separate.
+
+## Economy adapter
+
+`ResourceStockUpgradeEconomy` reserves by withdrawing the whole cost from the team's `ResourceStock` (all or
+nothing), commits by forgetting the hold, and releases by depositing it back. A failed effect therefore leaves the
+real stock unchanged. If a capacity-limited stock filled up in between, the overflow is counted in `LostOnRelease`.
 
 ## Tests
 

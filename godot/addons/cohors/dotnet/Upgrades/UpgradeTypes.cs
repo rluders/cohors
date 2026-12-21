@@ -4,15 +4,7 @@ using System;
 using System.Collections.Generic;
 using RTSFramework.Attributes;
 using RTSFramework.Core;
-
-/// <summary>
-/// Owner scope of an upgrade (M10-07). Wraps the integer team the combat and command code already use, so a
-/// future host can introduce a separate player key without reinterpreting team numbers.
-/// </summary>
-public readonly record struct TeamId(int Value)
-{
-	public override string ToString() => $"team:{Value}";
-}
+using RTSFramework.Unlocks;
 
 /// <summary>Stable, game-authored identity of one upgrade. Empty is invalid.</summary>
 public readonly record struct UpgradeId(string Value)

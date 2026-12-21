@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using RTSFramework.Attributes;
 using RTSFramework.Core;
+using RTSFramework.Unlocks;
 
 /// <summary>
 /// Transactional upgrade application (M10-07). One request is one transaction: validate, hold the cost through
