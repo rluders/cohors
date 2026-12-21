@@ -1,0 +1,39 @@
+---
+title: Transactional upgrades
+description: Apply a game-defined upgrade to a team as one validated, tick-boundary transaction.
+---
+
+<Status state="done" milestone="M10-07" />
+
+`RTSFramework.Upgrades` applies a game-authored upgrade to a team and a target scope as a single transaction:
+reserve the cost, install the effects, commit the cost. If an effect fails, the cost is released and nothing
+stays installed. The framework has no tech tree, era or balance values.
+
+## Definitions and requests
+
+An `UpgradeDefinition` is immutable data: `UpgradeId`, `Revision`, allowed `UpgradeScope`s, a one-time or
+repeatable policy with an optional cap, an optional exclusive group, whether it is revocable, cost lines, M10-01
+modifiers, production policy entries and capability effects. The owner is a `TeamId` (the same type the unlock
+state uses).
+
+`UpgradeSystem.Submit` stages a request and `Step(tick)` commits them in order. A rejected request returns a
+status (`UnknownUpgrade`, `StaleRevision`, `AlreadyApplied`, `CapReached`, `ExclusiveGroupConflict`, `Locked`,
+`PrerequisiteFailed`, `UnsupportedScope`, `InvalidTarget`, `Unaffordable`) and changes nothing. Events are
+delivered only after a successful commit.
+
+## Prerequisites and economy
+
+- The caller passes an `UpgradePrerequisiteSnapshot`. It is trusted: build it from `UnlockState.IsUnlocked` and
+  the requirement evaluator result.
+- Cost goes through `IUpgradeEconomy`. `ResourceStockUpgradeEconomy` implements it over `ResourceStock`, one stock
+  per team.
+
+## Scopes
+
+- `ExistingEntities`: modifiers are added to the named entities. Entities created later are not affected.
+- `FutureProduction`: team-wide entries in `ProductionUpgradePolicies`, read by the production host when it
+  enqueues an item. Items already queued or in progress keep their values.
+
+## Revoke
+
+Revoking is explicit per upgrade (`Revocable`). It removes the effects and resets the count; it never refunds.

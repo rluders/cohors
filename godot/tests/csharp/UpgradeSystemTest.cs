@@ -6,7 +6,9 @@ using System.Linq;
 using GdUnit4;
 using RTSFramework.Attributes;
 using RTSFramework.Core;
+using RTSFramework.Economy;
 using RTSFramework.Production;
+using RTSFramework.Unlocks;
 using RTSFramework.Upgrades;
 using static GdUnit4.Assertions;
 
@@ -510,5 +512,87 @@ public class UpgradeSystemTest
 		var rig = new Rig(new[] { def });
 		AssertThat(rig.Run(Apply(Sharp, Red, A)).Status).IsEqual(UpgradeStatus.Applied);
 		AssertThat(rig.Economy.Balance[Red]).IsEqual(70);
+	}
+
+	// ---- real C-17 stock adapter ------------------------------------------------------------------
+
+	private sealed class FailingCapability : IUpgradeCapabilityEffect
+	{
+		public bool Install(in UpgradeInstall install) => false;
+		public void Remove(in UpgradeInstall install) { }
+	}
+
+	[TestCase]
+	public void StockAdapterCommitsCostAndEffectsTogether()
+	{
+		var stock = new ResourceStock();
+		stock.Deposit("wood", 100);
+		stock.Deposit("stone", 10);
+		var economy = new ResourceStockUpgradeEconomy(t => t == Red ? stock : null);
+		var def = new UpgradeDefinition(Sharp, 1, 7, UpgradeScope.ExistingEntities,
+			cost: new[] { new UpgradeCostLine("wood", 30), new UpgradeCostLine("stone", 5) },
+			modifiers: new[] { new UpgradeModifier(Damage, ModifierOp.Add, 5f) });
+		var rig = new Rig(new[] { def });
+		var system = new UpgradeSystem(new[] { def }, rig.Attributes, economy);
+		system.Submit(Apply(Sharp, Red, A));
+		AssertThat(system.Step(1)[0].Status).IsEqual(UpgradeStatus.Applied);
+		AssertThat(stock.Amount("wood")).IsEqual(70);
+		AssertThat(stock.Amount("stone")).IsEqual(5);
+		AssertThat(economy.OpenReservations).IsEqual(0);
+	}
+
+	[TestCase]
+	public void StockAdapterLeavesRealStockUntouchedWhenAnEffectFails()
+	{
+		var stock = new ResourceStock();
+		stock.Deposit("wood", 100);
+		var economy = new ResourceStockUpgradeEconomy(_ => stock);
+		var def = new UpgradeDefinition(Sharp, 1, 7, UpgradeScope.ExistingEntities,
+			cost: new[] { new UpgradeCostLine("wood", 30) },
+			modifiers: new[] { new UpgradeModifier(Damage, ModifierOp.Add, 5f) },
+			capabilities: new IUpgradeCapabilityEffect[] { new FailingCapability() });
+		var rig = new Rig(new[] { def });
+		var system = new UpgradeSystem(new[] { def }, rig.Attributes, economy);
+		system.Submit(Apply(Sharp, Red, A));
+		AssertThat(system.Step(1)[0].Status).IsEqual(UpgradeStatus.EffectFailed);
+		AssertThat(stock.Amount("wood")).IsEqual(100);
+		AssertThat(economy.OpenReservations).IsEqual(0);
+		AssertThat(economy.LostOnRelease).IsEqual(0L);
+		AssertThat(rig.Attributes.ModifierCount).IsEqual(0);
+	}
+
+	[TestCase]
+	public void StockAdapterRefusesUnaffordableAndUnknownTeamWithoutWithdrawing()
+	{
+		var stock = new ResourceStock();
+		stock.Deposit("wood", 100);
+		stock.Deposit("stone", 1);
+		var economy = new ResourceStockUpgradeEconomy(t => t == Red ? stock : null);
+		var cost = new[] { new UpgradeCostLine("wood", 30), new UpgradeCostLine("stone", 5) };
+		AssertThat(economy.TryReserve(Red, cost, out _)).IsFalse();
+		AssertThat(stock.Amount("wood")).IsEqual(100);
+		AssertThat(economy.TryReserve(Blue, cost, out _)).IsFalse();
+		AssertThat(economy.OpenReservations).IsEqual(0);
+	}
+
+	// ---- wiring a real UnlockState into the snapshot ----------------------------------------------
+
+	[TestCase]
+	public void SnapshotCanBeBuiltFromRealUnlockState()
+	{
+		var unlockId = new UnlockId("forge");
+		var unlocks = new UnlockState(new[] { unlockId });
+		var rig = new Rig(new[] { Sharpen() });
+		UpgradeRequest Request() => UpgradeRequest.Applying(Red, Sharp, UpgradeScope.ExistingEntities, new[] { A },
+			new UpgradePrerequisiteSnapshot(unlocks.IsUnlocked(Red, unlockId), true));
+
+		AssertThat(rig.Run(Request(), 1).Status).IsEqual(UpgradeStatus.Locked);
+		AssertThat(rig.DamageOf(A)).IsEqual(10f);
+
+		unlocks.Submit(UnlockRequest.Unlocking(Red, unlockId));
+		unlocks.Step(2);
+		AssertThat(rig.Run(Request(), 3).Status).IsEqual(UpgradeStatus.Applied);
+		AssertThat(rig.DamageOf(A)).IsEqual(15f);
+
 	}
 }

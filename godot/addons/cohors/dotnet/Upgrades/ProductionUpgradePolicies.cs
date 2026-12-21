@@ -1,6 +1,7 @@
 namespace RTSFramework.Upgrades;
 
 using System.Collections.Generic;
+using RTSFramework.Unlocks;
 
 /// <summary>
 /// The future-production side of upgrades (M10-07): per-team policy entries a C-18 host reads when it enqueues

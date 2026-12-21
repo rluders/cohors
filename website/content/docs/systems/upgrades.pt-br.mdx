@@ -1,0 +1,40 @@
+---
+title: Upgrades transacionais
+description: Aplica um upgrade definido pelo jogo a um time como uma transação validada no limite do tick.
+---
+
+<Status state="done" milestone="M10-07" />
+
+`RTSFramework.Upgrades` aplica um upgrade definido pelo jogo a um time e a um escopo de alvos como uma única
+transação: reserva o custo, instala os efeitos e confirma o custo. Se um efeito falhar, o custo é devolvido e nada
+permanece instalado. O framework não tem árvore tecnológica, eras nem valores de balanceamento.
+
+## Definições e pedidos
+
+Um `UpgradeDefinition` é um dado imutável: `UpgradeId`, `Revision`, `UpgradeScope`s permitidos, política única ou
+repetível com limite opcional, grupo exclusivo opcional, se é revogável, linhas de custo, modificadores M10-01,
+entradas de política de produção e efeitos de capacidade. O dono é um `TeamId` (o mesmo tipo do estado de
+desbloqueio).
+
+`UpgradeSystem.Submit` enfileira um pedido e `Step(tick)` os confirma em ordem. Um pedido rejeitado devolve um
+status (`UnknownUpgrade`, `StaleRevision`, `AlreadyApplied`, `CapReached`, `ExclusiveGroupConflict`, `Locked`,
+`PrerequisiteFailed`, `UnsupportedScope`, `InvalidTarget`, `Unaffordable`) e não altera nada. Eventos só são
+entregues depois de um commit bem-sucedido.
+
+## Pré-requisitos e economia
+
+- Quem chama passa um `UpgradePrerequisiteSnapshot`. Ele é confiado: monte-o a partir de `UnlockState.IsUnlocked` e
+  do resultado do avaliador de requisitos.
+- O custo passa por `IUpgradeEconomy`. `ResourceStockUpgradeEconomy` o implementa sobre `ResourceStock`, um estoque
+  por time.
+
+## Escopos
+
+- `ExistingEntities`: os modificadores são adicionados às entidades indicadas. Entidades criadas depois não são
+  afetadas.
+- `FutureProduction`: entradas do time em `ProductionUpgradePolicies`, lidas pelo host de produção ao enfileirar
+  um item. Itens já na fila ou em andamento mantêm seus valores.
+
+## Revogação
+
+A revogação é explícita por upgrade (`Revocable`). Remove os efeitos e zera a contagem; nunca reembolsa.
