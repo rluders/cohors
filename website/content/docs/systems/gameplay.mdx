@@ -246,6 +246,26 @@ same contract through `CoverBridge`. 2D passes (x, y) with heights 0; 3D passes 
 Edits to blockers are staged on the geometry publisher and visible after `Commit()`; each result carries the snapshot generation.
 See [docs/combat.md](https://github.com/rluders/cohors/blob/main/docs/combat.md) for the full semantics.
 
+## Direct-fire line of fire
+
+A unit that is visible may still be unshootable. Set `AttackProfile.RequiresLineOfFire` on a weapon and
+`AttackSystem.TryAttack` checks the straight path to the target against the shared environment geometry
+snapshot, after range, height and cooldown pass and before damage. Fog of War and team visibility are never
+inputs. Melee and other weapons leave the option off and are unchanged.
+
+- Give the attack system a snapshot with `AttackSystem.Geometry`; swap it once per tick after `EnvironmentGeometryPublisher.Commit()`.
+  Destroying or adding a blocker takes effect at that commit, not mid-tick.
+- **Fails closed:** with no snapshot, bad or out-of-bounds coordinates, or an occluder of unknown height (including a
+  navigation-blocked cell), the attack fails with `line_of_fire_unavailable`. A blocked path fails with
+  `line_of_fire_blocked`. Neither starts the cooldown or applies damage. `AttackSystem.LastLineOfFire` holds the blocking cell of the latest attempt.
+- `LineOfFire.QueryBatch` answers many segments against one snapshot with no per-query allocation; GDScript uses
+  `LineOfFireBridge.QueryBatch` with `Vector3(x, height, z)` points.
+- **Projectile launches are not checked for you.** `AttackSystem` runs the query, but `ProjectileAttackComponent.launch`
+  and `AttackBridge.Check` do not, and a clear answer at launch is not an impact rule: call `LineOfFire` yourself before
+  launching a direct-fire projectile. Hit and damage still come from projectile simulation only.
+
+See [docs/combat.md](https://github.com/rluders/cohors/blob/main/docs/combat.md#direct-fire-line-of-fire-m8-08) for the full semantics.
+
 ## What this replaces
 
 The prototype `DamageableComponent`, `AttackComponent` family, `CollectableComponent`, `QueueComponent`,

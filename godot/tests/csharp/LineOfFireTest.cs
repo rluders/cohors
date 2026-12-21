@@ -292,6 +292,19 @@ public class LineOfFireTest
 	}
 
 	[TestCase]
+	public void LastLineOfFireDoesNotSurviveALaterAttackThatFailsEarlier()
+	{
+		var (attacks, _, model, grid) = Arrange();
+		grid.SetOccluder(5, 5, 2f);
+		attacks.Geometry = grid.Commit();
+		AssertThat(attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.LineOfFireBlocked);
+		AssertThat(attacks.LastLineOfFire.HasValue).IsTrue();
+		var shortRange = new AttackModel(new AttackProfile(2f, 4, 1f, float.PositiveInfinity, true));
+		AssertThat(attacks.TryAttack(Shooter, From(), shortRange, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.OutOfRange);
+		AssertThat(attacks.LastLineOfFire.HasValue).IsFalse();
+	}
+
+	[TestCase]
 	public void WeaponsThatDoNotRequireLineOfFireIgnoreWalls()
 	{
 		var (attacks, _, model, grid) = Arrange(requires: false);

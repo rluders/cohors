@@ -95,6 +95,8 @@ Fog of War, team and explored state are never inputs.
   flies need a future swept-collision step that re-queries per step. Ballistic arcs, penetration, cover and
   hit chance are out of scope.
 
+Cost: [performance/line-of-fire/report.md](performance/line-of-fire/report.md) (about 2-3 us per pair in a Debug build, 40 B per batch).
+
 Demo: `demo/combat/line_of_fire_2d.tscn`, `line_of_fire_3d.tscn`. Tests: `tests/csharp/LineOfFireTest.cs`,
 `tests/gdscript/test_line_of_fire.gd`.
 

@@ -93,6 +93,7 @@ public sealed class AttackSystem
 	/// <summary>Attempts one attack. Returns <see cref="AttackFailure.None"/> when damage was applied.</summary>
 	public AttackFailure TryAttack(EntityId attackerId, in AttackerState attacker, AttackModel model, AttackTarget target)
 	{
+		LastLineOfFire = null; // describes only this attempt
 		var failure = target.Resolve(_targets, out var state);
 		if (failure == AttackFailure.None && !target.Entity.IsValid)
 		{
@@ -127,7 +128,6 @@ public sealed class AttackSystem
 	// cooldown starts, so a blocked attempt costs nothing.
 	private AttackFailure CheckLineOfFire(EntityId attackerId, in AttackerState attacker, in TargetState target, EntityId targetId)
 	{
-		LastLineOfFire = null;
 		if (Geometry == null)
 		{
 			return AttackFailure.LineOfFireUnavailable;
