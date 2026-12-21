@@ -213,7 +213,9 @@ public sealed class OcclusionBuilder
 /// </remarks>
 public static class LineOfFire
 {
-	private const double CornerEpsilon = 1e-9;
+	// tMax is recomputed from the cell index (never accumulated), so it carries about one ulp of error; this
+	// tolerance only absorbs that, and stays far below any real near-corner gap.
+	private const double CornerEpsilon = 1e-12;
 
 	/// <summary>Answers one query. Prefer <see cref="QueryBatch"/> for more than one.</summary>
 	public static LineOfFireResult Query(OcclusionSnapshot snapshot, in LineOfFireQuery query, in LineOfFirePolicy policy)
@@ -268,8 +270,6 @@ public static class LineOfFire
 		// Parametric t (0..1 along the segment) at which the ray crosses the next vertical / horizontal grid line.
 		double tMaxX = dx == 0 ? double.PositiveInfinity : ((dx > 0 ? cx + 1 : cx) - sx) / dx;
 		double tMaxY = dy == 0 ? double.PositiveInfinity : ((dy > 0 ? cy + 1 : cy) - sy) / dy;
-		double tDeltaX = dx == 0 ? double.PositiveInfinity : Math.Abs(1.0 / dx);
-		double tDeltaY = dy == 0 ? double.PositiveInfinity : Math.Abs(1.0 / dy);
 		double h0 = q.StartHeight, dh = q.EndHeight - q.StartHeight;
 		double tEnter = 0.0;
 		// Bounded: a segment crosses at most Width + Height cells.
@@ -278,8 +278,7 @@ public static class LineOfFire
 		{
 			bool atEnd = cx == endX && cy == endY;
 			double tExit = atEnd ? 1.0 : Math.Min(Math.Min(tMaxX, tMaxY), 1.0);
-			// Tolerance: tMax values accumulate rounding, so an exact corner can differ by an ulp or two.
-			bool corner = !atEnd && Math.Abs(tMaxX - tMaxY) <= CornerEpsilon && tMaxX <= 1.0 + CornerEpsilon;
+			bool corner = !atEnd && Math.Abs(tMaxX - tMaxY) <= CornerEpsilon && tMaxX <= 1.0;
 			bool skip = policy.IgnoreEndpointCells && (atEnd || (cx == (int)Math.Floor(sx) && cy == (int)Math.Floor(sy)));
 			if (!skip)
 			{
@@ -312,18 +311,18 @@ public static class LineOfFire
 			{
 				cx += stepX;
 				cy += stepY;
-				tMaxX += tDeltaX;
-				tMaxY += tDeltaY;
+				tMaxX = dx == 0 ? double.PositiveInfinity : ((dx > 0 ? cx + 1 : cx) - sx) / dx;
+				tMaxY = dy == 0 ? double.PositiveInfinity : ((dy > 0 ? cy + 1 : cy) - sy) / dy;
 			}
 			else if (tMaxX < tMaxY)
 			{
 				cx += stepX;
-				tMaxX += tDeltaX;
+				tMaxX = dx == 0 ? double.PositiveInfinity : ((dx > 0 ? cx + 1 : cx) - sx) / dx;
 			}
 			else
 			{
 				cy += stepY;
-				tMaxY += tDeltaY;
+				tMaxY = dy == 0 ? double.PositiveInfinity : ((dy > 0 ? cy + 1 : cy) - sy) / dy;
 			}
 			if ((uint)cx >= (uint)s.Width || (uint)cy >= (uint)s.Height)
 			{

@@ -184,6 +184,15 @@ public class LineOfFireTest
 	}
 
 	[TestCase]
+	public void NearCornerPassIsNotTreatedAsACorner()
+	{
+		// (1e-9,0.5)->(2,1.5) enters (1,0) before (1,1) and never touches (0,1): a blocker there must not stop it.
+		var b = Grid();
+		b.SetOccluder(0, 1, 2f);
+		AssertThat(LineOfFire.Query(b.Commit(), Shot(1e-9f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+	}
+
+	[TestCase]
 	public void BatchPreservesOrderAndIsDeterministic()
 	{
 		var b = Grid();
