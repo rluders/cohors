@@ -4,20 +4,36 @@ using System.Collections.Generic;
 using GdUnit4;
 using RTSFramework.Combat;
 using RTSFramework.Core;
+using RTSFramework.Environment;
 using RTSFramework.Movement;
+using RTSFramework.Navigation.Grid;
 using static GdUnit4.Assertions;
 
-/// <summary>M8-08: authoritative direct-fire queries over the occlusion snapshot, and their AttackSystem integration.</summary>
+/// <summary>M8-08: authoritative direct-fire queries over the shared environment geometry snapshot, and their AttackSystem integration.</summary>
 [TestSuite]
 [RequireGodotRuntime]
 public class LineOfFireTest
 {
 	private static readonly EntityId Shooter = new(1, 1);
 	private static readonly EntityId Victim = new(2, 1);
-	private static readonly EntityId Wall = new(9, 1);
+
+	/// <summary>Test wrapper over the shared publisher (M8-10): the only geometry source the query reads.</summary>
+	private sealed class Geo
+	{
+		private readonly EnvironmentGeometryPublisher _publisher;
+
+		public Geo(int w = 10, int h = 10, float cell = 1f, float ox = 0f, float oy = 0f) =>
+			_publisher = new EnvironmentGeometryPublisher(new NavigationWorld(w, h, cell, 8, ox, oy));
+
+		public EnvironmentGeometrySnapshot Current => _publisher.Current;
+		public void SetOccluder(int x, int y, float top) => _publisher.StageOcclusion(new CellCoord(x, y), OcclusionState.Occluder, top);
+		public void SetOccluderUnknownHeight(int x, int y) => _publisher.StageOcclusion(new CellCoord(x, y), OcclusionState.Occluder);
+		public void ClearOccluder(int x, int y) => _publisher.StageOcclusion(new CellCoord(x, y), OcclusionState.Open);
+		public EnvironmentGeometrySnapshot Commit() => _publisher.Commit();
+	}
 
 	// 10x10 grid of 1-unit cells at the origin.
-	private static OcclusionBuilder Grid() => new(10, 10, new Vec2(0, 0), 1f);
+	private static Geo Grid() => new();
 
 	private static LineOfFireQuery Shot(float x0, float y0, float x1, float y1, float h = 1f) =>
 		LineOfFireQuery.From2D(new Vec2(x0, y0), new Vec2(x1, y1), h, Shooter, Victim);
@@ -27,22 +43,29 @@ public class LineOfFireTest
 	{
 		var b = Grid();
 		AssertThat(LineOfFire.Query(b.Commit(), Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
-		b.SetOccluder(5, 5, 2f, Wall);
+		b.SetOccluder(5, 5, 2f);
 		var r = LineOfFire.Query(b.Commit(), Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default);
 		AssertThat(r.Outcome).IsEqual(LineOfFireOutcome.Blocked);
 		AssertThat(r.BlockedCellX).IsEqual(5);
 		AssertThat(r.BlockedCellY).IsEqual(5);
-		AssertThat(r.Blocker).IsEqual(Wall);
 	}
 
 	[TestCase]
-	public void BinaryBlockerHasNoFabricatedIdentity()
+	public void NavigationBlockedCellHasUnknownHeightAndReportsUnsupportedGeometry()
+	{
+		var world = new NavigationWorld(10, 10, 1f, 8);
+		world.SetBlocked(new CellCoord(5, 5), true);
+		var snapshot = new EnvironmentGeometryPublisher(world).Current;
+		AssertThat(LineOfFire.Query(snapshot, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.UnsupportedGeometry);
+	}
+
+	[TestCase]
+	public void UnknownAndOpenCellsNeverObstruct()
 	{
 		var b = Grid();
-		b.SetOccluder(5, 5, 2f);
-		var r = LineOfFire.Query(b.Commit(), Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default);
-		AssertThat(r.Outcome).IsEqual(LineOfFireOutcome.Blocked);
-		AssertThat(r.Blocker).IsEqual(default(EntityId));
+		b.ClearOccluder(5, 5);
+		AssertThat(LineOfFire.Query(b.Commit(), Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+		AssertThat(LineOfFire.Query(Grid().Current, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 	}
 
 	[TestCase]
@@ -111,7 +134,7 @@ public class LineOfFireTest
 	[TestCase]
 	public void OriginAndCellSizeMapWorldCoordinates()
 	{
-		var b = new OcclusionBuilder(4, 4, new Vec2(-10f, -10f), 5f); // cell (2,2) spans world [0,5)
+		var b = new Geo(4, 4, 5f, -10f, -10f); // cell (2,2) spans world [0,5)
 		b.SetOccluder(2, 2, 3f);
 		var s = b.Commit();
 		var through = LineOfFireQuery.From2D(new Vec2(-9f, 2f), new Vec2(9f, 2f), 1f);
@@ -133,34 +156,21 @@ public class LineOfFireTest
 	}
 
 	[TestCase]
-	public void EditsBecomeVisibleOnlyAtCommitAndNoOpCommitKeepsRevision()
+	public void EditsBecomeVisibleOnlyAtCommitAndNoOpCommitKeepsGeneration()
 	{
 		var b = Grid();
 		var before = b.Commit();
-		AssertThat(before.Revision).IsEqual(0L);
 		b.SetOccluder(5, 5, 2f);
 		AssertThat(b.Current).IsSame(before); // staged, not published
 		AssertThat(LineOfFire.Query(before, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 		var after = b.Commit();
-		AssertThat(after.Revision).IsEqual(1L);
-		AssertThat(LineOfFire.Query(after, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Revision).IsEqual(1L);
+		AssertThat(after.Generation).IsNotEqual(before.Generation);
+		AssertThat(LineOfFire.Query(after, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Generation).IsEqual(after.Generation);
 		// The old snapshot is immutable: a reader holding it still sees the old world.
 		AssertThat(LineOfFire.Query(before, Shot(0.5f, 5.5f, 9.5f, 5.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
-		b.SetOccluder(5, 5, 2f); // identical edit
-		AssertThat(b.Commit()).IsSame(after);
+		AssertThat(b.Commit()).IsSame(after); // nothing staged
 		b.ClearOccluder(5, 5);
-		AssertThat(b.Commit().Revision).IsEqual(2L);
-	}
-
-	[TestCase]
-	public void CancelledStagedEditsKeepTheSnapshotAndRevision()
-	{
-		var b = Grid();
-		var before = b.Commit();
-		b.SetOccluder(5, 5, 2f);
-		b.ClearOccluder(5, 5);
-		AssertThat(b.Commit()).IsSame(before);
-		AssertThat(before.Revision).IsEqual(0L);
+		AssertThat(b.Commit().Generation).IsNotEqual(after.Generation);
 	}
 
 	[TestCase]
@@ -189,7 +199,10 @@ public class LineOfFireTest
 		// (1e-9,0.5)->(2,1.5) enters (1,0) before (1,1) and never touches (0,1): a blocker there must not stop it.
 		var b = Grid();
 		b.SetOccluder(0, 1, 2f);
-		AssertThat(LineOfFire.Query(b.Commit(), Shot(1e-9f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+		var s = b.Commit();
+		AssertThat(LineOfFire.Query(s, Shot(1e-9f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
+		// Crossing times differ by only ~2.5e-14 here; still not a corner pass.
+		AssertThat(LineOfFire.Query(s, Shot(1e-13f, 0.5f, 2f, 1.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Clear);
 	}
 
 	[TestCase]
@@ -228,7 +241,7 @@ public class LineOfFireTest
 		public bool TryGetTarget(EntityId id, out TargetState state) => States.TryGetValue(id, out state);
 	}
 
-	private static (AttackSystem attacks, DamageSystem damage, AttackModel model, OcclusionBuilder grid) Arrange(bool requires = true, bool visibleToAttackerTeam = true)
+	private static (AttackSystem attacks, DamageSystem damage, AttackModel model, Geo grid) Arrange(bool requires = true, bool visibleToAttackerTeam = true)
 	{
 		var targets = new Targets();
 		// TargetState carries no visibility on purpose: line of fire must not read it. visibleToAttackerTeam documents the scenario.
@@ -237,7 +250,7 @@ public class LineOfFireTest
 		damage.Register(Victim, 10);
 		var attacks = new AttackSystem(damage, targets);
 		var grid = Grid();
-		attacks.Occlusion = grid.Commit();
+		attacks.Geometry = grid.Commit();
 		return (attacks, damage, new AttackModel(new AttackProfile(20f, 4, 1f, float.PositiveInfinity, requires)), grid);
 	}
 
@@ -247,12 +260,12 @@ public class LineOfFireTest
 	public void VisibleButObstructedTargetCannotBeShotAndCooldownIsNotStarted()
 	{
 		var (attacks, damage, model, grid) = Arrange();
-		grid.SetOccluder(5, 5, 2f, Wall);
-		attacks.Occlusion = grid.Commit();
+		grid.SetOccluder(5, 5, 2f);
+		attacks.Geometry = grid.Commit();
 		var failure = attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim));
 		AssertThat(failure).IsEqual(AttackFailure.LineOfFireBlocked);
 		AssertThat(attacks.FailedEvents[0].Reason).IsEqual("line_of_fire_blocked");
-		AssertThat(attacks.LastLineOfFire!.Value.Blocker).IsEqual(Wall);
+		AssertThat(attacks.LastLineOfFire!.Value.BlockedCellX).IsEqual(5);
 		AssertThat(model.CooldownRemaining).IsEqual(0f);
 		damage.TryGetModel(Victim, out var health);
 		AssertThat(health.CurrentHealth).IsEqual(10);
@@ -264,11 +277,11 @@ public class LineOfFireTest
 	{
 		var (attacks, damage, model, grid) = Arrange();
 		grid.SetOccluder(5, 5, 2f);
-		attacks.Occlusion = grid.Commit();
+		attacks.Geometry = grid.Commit();
 		AssertThat(attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.LineOfFireBlocked);
 		grid.ClearOccluder(5, 5); // destroyed this tick, not yet committed
 		AssertThat(attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.LineOfFireBlocked);
-		attacks.Occlusion = grid.Commit(); // tick boundary
+		attacks.Geometry = grid.Commit(); // tick boundary
 		AssertThat(attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.None);
 		damage.TryGetModel(Victim, out var health);
 		AssertThat(health.CurrentHealth).IsEqual(6);
@@ -280,7 +293,7 @@ public class LineOfFireTest
 	{
 		var (attacks, _, model, grid) = Arrange(requires: false);
 		grid.SetOccluder(5, 5, 2f);
-		attacks.Occlusion = grid.Commit();
+		attacks.Geometry = grid.Commit();
 		AssertThat(attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.None);
 	}
 
@@ -288,7 +301,7 @@ public class LineOfFireTest
 	public void MissingSnapshotFailsClosedForDirectFire()
 	{
 		var (attacks, _, model, _) = Arrange();
-		attacks.Occlusion = null;
+		attacks.Geometry = null;
 		var failure = attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim));
 		AssertThat(failure).IsEqual(AttackFailure.LineOfFireUnavailable);
 		AssertThat(attacks.FailedEvents[0].Reason).IsEqual("line_of_fire_unavailable");
@@ -301,7 +314,7 @@ public class LineOfFireTest
 	{
 		var (attacks, _, _, grid) = Arrange();
 		grid.SetOccluder(5, 5, 2f);
-		attacks.Occlusion = grid.Commit();
+		attacks.Geometry = grid.Commit();
 		var shortRange = new AttackModel(new AttackProfile(2f, 4, 1f, float.PositiveInfinity, true));
 		AssertThat(attacks.TryAttack(Shooter, From(), shortRange, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.OutOfRange);
 		var cooling = new AttackModel(new AttackProfile(20f, 4, 1f, float.PositiveInfinity, true));

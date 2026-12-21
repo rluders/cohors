@@ -1,42 +1,44 @@
 namespace RTSFramework.Combat;
 
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using RTSFramework.Environment;
+using RTSFramework.Navigation.Grid;
 
 /// <summary>
-/// GDScript-facing handle on the direct-fire query (M8-08). Occluder edits are staged and published by
-/// <see cref="Commit"/> at the tick boundary; <see cref="QueryBatch"/> answers a whole array of segments
-/// in one call, so GDScript never crosses the boundary per attacker. Points are <c>Vector3(x, height, z)</c>
-/// in both dimensions: 3D passes its world position; 2D passes <c>Vector3(pos.x, plane_height, pos.y)</c>
-/// with one constant plane height. Results are packed <see cref="LineOfFireOutcome"/> values
-/// (0 clear, 1 blocked, 2 invalid input, 3 out of bounds, 4 unsupported geometry).
+/// GDScript-facing handle on the direct-fire query (M8-08). It owns a small <see cref="NavigationWorld"/> and an
+/// <see cref="EnvironmentGeometryPublisher"/> (M8-10) for demos and scripts: occluder edits are staged and
+/// published by <see cref="Commit"/> at the tick boundary; <see cref="QueryBatch"/> answers a whole array of
+/// segments in one call, so GDScript never crosses the boundary per attacker. Points are
+/// <c>Vector3(x, height, z)</c> in both dimensions: 3D passes its world position; 2D passes
+/// <c>Vector3(pos.x, plane_height, pos.y)</c> with one constant plane height. Results are packed
+/// <see cref="LineOfFireOutcome"/> values (0 clear, 1 blocked, 2 invalid input, 3 out of bounds,
+/// 4 unsupported geometry). A game that already publishes a snapshot uses <see cref="LineOfFire"/> directly.
 /// </summary>
 [GlobalClass]
 public partial class LineOfFireBridge : RefCounted
 {
-	private OcclusionBuilder _builder = new(1, 1, Vec2.Zero, 1f);
+	private const int ChunkSize = 16;
+
+	private EnvironmentGeometryPublisher _publisher = new(new NavigationWorld(1, 1, 1f, ChunkSize));
 	private LineOfFireResult[] _results = new LineOfFireResult[0];
 
 	/// <summary>(Re)creates an empty grid. Cells map by floor((p - origin) / cell_size) on the ground plane.</summary>
 	public void Configure(int width, int height, Vector2 origin, float cellSize)
 	{
-		_builder = new OcclusionBuilder(width, height, new Vec2(origin.X, origin.Y), cellSize);
+		_publisher = new EnvironmentGeometryPublisher(new NavigationWorld(width, height, cellSize, ChunkSize, origin.X, origin.Y));
 	}
 
-	/// <summary>Stages an occluder with a known top height and no source entity.</summary>
-	public void SetOccluder(int x, int y, float topHeight) => _builder.SetOccluder(x, y, topHeight);
+	/// <summary>Stages an occluder with a known top height.</summary>
+	public void SetOccluder(int x, int y, float topHeight) =>
+		_publisher.StageOcclusion(new CellCoord(x, y), OcclusionState.Occluder, topHeight);
 
-	/// <summary>Stages an occluder that belongs to an entity (a packed EntityId), reported back as the blocker.</summary>
-	public void SetEntityOccluder(int x, int y, float topHeight, long blocker) =>
-		_builder.SetOccluder(x, y, topHeight, EntityId.FromGodot(blocker));
+	public void ClearOccluder(int x, int y) =>
+		_publisher.StageOcclusion(new CellCoord(x, y), OcclusionState.Open);
 
-	public void ClearOccluder(int x, int y) => _builder.ClearOccluder(x, y);
+	/// <summary>Publishes staged edits; returns the generation queries now see.</summary>
+	public long Commit() => (long)_publisher.Commit().Generation;
 
-	/// <summary>Publishes staged edits; returns the snapshot revision queries now see.</summary>
-	public long Commit() => _builder.Commit().Revision;
-
-	public long GetRevision() => _builder.Current.Revision;
+	public long GetRevision() => (long)_publisher.Current.Generation;
 
 	/// <summary>One outcome per start/end pair, in input order, against the last committed snapshot.</summary>
 	public int[] QueryBatch(Vector3[] starts, Vector3[] ends)
@@ -45,13 +47,13 @@ public partial class LineOfFireBridge : RefCounted
 		var queries = new LineOfFireQuery[n];
 		for (int i = 0; i < n; i++)
 		{
-			queries[i] = new LineOfFireQuery(new Vec2(starts[i].X, starts[i].Z), starts[i].Y, new Vec2(ends[i].X, ends[i].Z), ends[i].Y);
+			queries[i] = new LineOfFireQuery(new Movement.Vec2(starts[i].X, starts[i].Z), starts[i].Y, new Movement.Vec2(ends[i].X, ends[i].Z), ends[i].Y);
 		}
 		if (_results.Length < n)
 		{
 			_results = new LineOfFireResult[n];
 		}
-		LineOfFire.QueryBatch(_builder.Current, queries, _results, LineOfFirePolicy.Default);
+		LineOfFire.QueryBatch(_publisher.Current, queries, _results, LineOfFirePolicy.Default);
 		var outcomes = new int[n];
 		for (int i = 0; i < n; i++)
 		{

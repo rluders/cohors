@@ -61,13 +61,13 @@ Fog of War, team and explored state are never inputs.
 - **Opt-in:** only a weapon with `AttackProfile.RequiresLineOfFire` is checked. Melee and other
   weapons are unchanged. `AttackSystem.TryAttack` runs the check after dead/friendly/range/height/cooldown
   pass and before damage and cooldown start, so a refused shot costs nothing. A blocked shot fails
-  with `line_of_fire_blocked`; a shot that cannot be checked (no `AttackSystem.Occlusion` snapshot, invalid
-  or out-of-bounds coordinates, an occluder of unknown height) fails closed with `line_of_fire_unavailable`.
-  `AttackSystem.LastLineOfFire` keeps the blocking cell and blocker identity of the last check.
+  with `line_of_fire_blocked`; a shot that cannot be checked (no `AttackSystem.Geometry` snapshot, invalid
+  or out-of-bounds coordinates, an occluder of unknown height, e.g. a navigation-blocked cell) fails closed with `line_of_fire_unavailable`.
+  `AttackSystem.LastLineOfFire` keeps the blocking cell of the last check.
 - **Query:** `LineOfFireQuery` (start/end ground position, start/end height, optional source/target IDs;
   the IDs are carried, not tested) plus `LineOfFirePolicy`. Result outcomes: `Clear`, `Blocked`,
-  `InvalidInput`, `OutOfBounds`, `UnsupportedGeometry`, with the first blocking cell, the blocker
-  `EntityId` only when the cell has one (never invented for a plain blocked cell), and the snapshot `Revision`.
+  `InvalidInput`, `OutOfBounds`, `UnsupportedGeometry`, with the first blocking cell and the snapshot `Generation`. The snapshot carries no blocker identity,
+  so none is reported; a caller that needs it maps the cell to its own entity.
 - **Coordinates:** ground position is `(x, y)` in 2D and `(x, z)` in 3D; 3D height is absolute `y`.
   2D has no height axis, so `LineOfFireQuery.From2D` puts both endpoints on one constant plane height that is
   compared with occluder tops. Cells map as `floor((p - origin) / cellSize)`.
@@ -76,12 +76,14 @@ Fog of War, team and explored state are never inputs.
   top is clear. A segment through an exact cell corner tests both side cells. The cells holding the start and end
   points are skipped by default (`IgnoreEndpointCells`), so a target that is itself a building is not
   blocked by its own cell. Heights are the positions the caller passes; add any muzzle or chest offset there.
-- **Snapshots and revisions:** `OcclusionBuilder` stages edits; `Commit()` publishes an immutable
-  `OcclusionSnapshot` with a new `Revision` (a commit with no net change keeps the same snapshot). The host
-  commits once per tick and hands the snapshot to `AttackSystem.Occlusion`, so destroying or adding a blocker
-  takes effect at the next commit, not mid-tick. A cached result is valid only while the snapshot revision
-  equals `LineOfFireResult.Revision`; the kernel itself keeps no cache. This data is the stand-in for the shared
-  environment geometry snapshot of #223; the query depends only on `OcclusionSnapshot`.
+- **Geometry source:** the query reads the shared `EnvironmentGeometrySnapshot` ([environment-geometry.md](environment-geometry.md),
+  M8-10) and stores no occluders itself. An `Occluder` cell with a top height is tested; an `Occluder` cell without
+  one (including navigation-blocked cells) gives `UnsupportedGeometry`; `Open` and `Unknown` cells never obstruct
+  (Unknown is not an implicit wall, so a game that wants a closed world authors its walls).
+- **Snapshots and revisions:** `EnvironmentGeometryPublisher.Commit()` publishes an immutable snapshot with a new
+  `Generation` (nothing changed keeps the same snapshot). The host commits once per tick and hands the snapshot to
+  `AttackSystem.Geometry`, so destroying or adding a blocker takes effect at the next commit, not mid-tick. A cached
+  result is valid only while the snapshot generation equals `LineOfFireResult.Generation`; the kernel keeps no cache.
 - **Batches:** `LineOfFire.QueryBatch(snapshot, queries, results, policy)` answers every query against one
   snapshot in input order with no allocation and no engine call; `LineOfFireBridge.QueryBatch` is the one-call
   GDScript form (`Vector3(x, height, z)` points, packed outcome ints).

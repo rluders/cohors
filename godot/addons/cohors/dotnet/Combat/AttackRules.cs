@@ -21,7 +21,7 @@ public enum AttackFailure : byte
 	OnCooldown,
 	/// <summary>A direct-fire attack whose straight path to the target is obstructed (M8-08). Never starts the cooldown.</summary>
 	LineOfFireBlocked,
-	/// <summary>A direct-fire attack that could not be checked: no occlusion snapshot, bad coordinates, out of bounds, or unknown geometry. Fails closed.</summary>
+	/// <summary>A direct-fire attack that could not be checked: no geometry snapshot, bad coordinates, out of bounds, or unknown geometry. Fails closed.</summary>
 	LineOfFireUnavailable,
 }
 

@@ -3,6 +3,7 @@ namespace RTSFramework.Combat;
 using System.Collections.Generic;
 using RTSFramework.Attributes;
 using RTSFramework.Core;
+using RTSFramework.Environment;
 
 /// <summary>An attack passed validation and started. Melee resolves in the same call, so a completion follows.</summary>
 public readonly record struct AttackStarted(EntityId Attacker, EntityId Target);
@@ -76,13 +77,13 @@ public sealed class AttackSystem
 	}
 
 	/// <summary>
-	/// The occlusion snapshot direct-fire attacks are checked against. The host swaps it once per tick, at
-	/// the commit boundary (<see cref="OcclusionBuilder.Commit"/>), so every attack in a tick sees one
-	/// revision. Null means no geometry: a weapon that <see cref="AttackProfile.RequiresLineOfFire"/> then fails closed.
+	/// The environment geometry snapshot direct-fire attacks are checked against. The host swaps it once per
+	/// tick, at the commit boundary (<see cref="EnvironmentGeometryPublisher.Commit"/>), so every attack in a
+	/// tick sees one generation. Null means no geometry: a weapon that <see cref="AttackProfile.RequiresLineOfFire"/> then fails closed.
 	/// </summary>
-	public OcclusionSnapshot? Occlusion { get; set; }
+	public EnvironmentGeometrySnapshot? Geometry { get; set; }
 
-	/// <summary>The line-of-fire answer of the last attack that reached the check (blocker cell/identity); null when no query ran (no snapshot, or the attack failed earlier).</summary>
+	/// <summary>The line-of-fire answer of the last attack that reached the check (blocking cell); null when no query ran (no snapshot, or the attack failed earlier).</summary>
 	public LineOfFireResult? LastLineOfFire { get; private set; }
 
 	public IReadOnlyList<AttackStarted> StartedEvents => _started;
@@ -127,12 +128,12 @@ public sealed class AttackSystem
 	private AttackFailure CheckLineOfFire(EntityId attackerId, in AttackerState attacker, in TargetState target, EntityId targetId)
 	{
 		LastLineOfFire = null;
-		if (Occlusion == null)
+		if (Geometry == null)
 		{
 			return AttackFailure.LineOfFireUnavailable;
 		}
 		var query = new LineOfFireQuery(attacker.Ground, attacker.Height, target.Ground, target.Height, attackerId, targetId);
-		var answer = LineOfFire.Query(Occlusion, query, LineOfFirePolicy.Default);
+		var answer = LineOfFire.Query(Geometry, query, LineOfFirePolicy.Default);
 		LastLineOfFire = answer;
 		return answer.Outcome switch
 		{
