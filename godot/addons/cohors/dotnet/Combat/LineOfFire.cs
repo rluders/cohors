@@ -24,8 +24,13 @@ public enum LineOfFireOutcome : byte
 /// cells that contain the start and end points: a unit standing in a cell, or a target that is itself
 /// a building occupying one, is not blocked by that cell. Everything between is tested.
 /// </summary>
-public readonly record struct LineOfFirePolicy(bool IgnoreEndpointCells = true)
+public readonly record struct LineOfFirePolicy(bool IgnoreEndpointCells)
 {
+	/// <summary>The documented default (endpoint cells ignored), so <c>new LineOfFirePolicy()</c> matches <see cref="Default"/>.</summary>
+	public LineOfFirePolicy() : this(true)
+	{
+	}
+
 	public static readonly LineOfFirePolicy Default = new(true);
 }
 
@@ -160,6 +165,18 @@ public sealed class OcclusionBuilder
 		_dirty = true;
 	}
 
+	private bool MatchesCurrent()
+	{
+		for (int i = 0; i < _tops.Length; i++)
+		{
+			if (!_tops[i].Equals(Current.TopAt(i % _width, i / _width)) || _blockers[i] != Current.BlockerAt(i % _width, i / _width))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	/// <summary>Publishes the staged edits as one immutable snapshot. Call once per tick, before queries run.</summary>
 	public OcclusionSnapshot Commit()
 	{
@@ -168,6 +185,10 @@ public sealed class OcclusionBuilder
 			return Current;
 		}
 		_dirty = false;
+		if (MatchesCurrent())
+		{
+			return Current; // staged edits cancelled out: no net change, same revision
+		}
 		Current = new OcclusionSnapshot(_width, _height, _origin, _cellSize,
 			(float[])_tops.Clone(), (EntityId[])_blockers.Clone(), Current.Revision + 1);
 		return Current;
@@ -192,6 +213,8 @@ public sealed class OcclusionBuilder
 /// </remarks>
 public static class LineOfFire
 {
+	private const double CornerEpsilon = 1e-9;
+
 	/// <summary>Answers one query. Prefer <see cref="QueryBatch"/> for more than one.</summary>
 	public static LineOfFireResult Query(OcclusionSnapshot snapshot, in LineOfFireQuery query, in LineOfFirePolicy policy)
 	{
@@ -255,7 +278,8 @@ public static class LineOfFire
 		{
 			bool atEnd = cx == endX && cy == endY;
 			double tExit = atEnd ? 1.0 : Math.Min(Math.Min(tMaxX, tMaxY), 1.0);
-			bool corner = !atEnd && tMaxX == tMaxY && tMaxX <= 1.0;
+			// Tolerance: tMax values accumulate rounding, so an exact corner can differ by an ulp or two.
+			bool corner = !atEnd && Math.Abs(tMaxX - tMaxY) <= CornerEpsilon && tMaxX <= 1.0 + CornerEpsilon;
 			bool skip = policy.IgnoreEndpointCells && (atEnd || (cx == (int)Math.Floor(sx) && cy == (int)Math.Floor(sy)));
 			if (!skip)
 			{

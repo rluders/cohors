@@ -85,7 +85,9 @@ Fog of War, team and explored state are never inputs.
 - **Batches:** `LineOfFire.QueryBatch(snapshot, queries, results, policy)` answers every query against one
   snapshot in input order with no allocation and no engine call; `LineOfFireBridge.QueryBatch` is the one-call
   GDScript form (`Vector3(x, height, z)` points, packed outcome ints).
-- **Validation, launch, impact:** this query is the pre-attack and launch-time check. It is not an impact
+- **Validation, launch, impact:** this query is the pre-attack and launch-time check; `AttackSystem` runs it, but the projectile launch path
+  (`ProjectileAttackComponent.launch`, `AttackBridge.Check`) does not, so the host must call it and reject
+  non-clear results before launching a direct-fire projectile. It is not an impact
   guarantee: `ProjectileSimulation` still resolves hits and damage by itself (unchanged, ground-plane distance),
   and a clear launch-time answer is not reused as a hit rule. Blockers or targets that move while a projectile
   flies need a future swept-collision step that re-queries per step. Ballistic arcs, penetration, cover and

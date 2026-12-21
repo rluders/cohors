@@ -95,6 +95,7 @@ func _make_marker(world: Vector3, color: Color, size: float) -> Node:
 		m.mesh = box
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED # no light in this scene
 		m.material_override = mat
 		m.position = world
 		_root.add_child(m)

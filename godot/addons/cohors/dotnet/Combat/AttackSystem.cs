@@ -82,8 +82,8 @@ public sealed class AttackSystem
 	/// </summary>
 	public OcclusionSnapshot? Occlusion { get; set; }
 
-	/// <summary>The line-of-fire answer of the last attack that reached the check (blocker cell/identity); default otherwise.</summary>
-	public LineOfFireResult LastLineOfFire { get; private set; }
+	/// <summary>The line-of-fire answer of the last attack that reached the check (blocker cell/identity); null when no query ran (no snapshot, or the attack failed earlier).</summary>
+	public LineOfFireResult? LastLineOfFire { get; private set; }
 
 	public IReadOnlyList<AttackStarted> StartedEvents => _started;
 	public IReadOnlyList<AttackCompleted> CompletedEvents => _completed;
@@ -126,14 +126,15 @@ public sealed class AttackSystem
 	// cooldown starts, so a blocked attempt costs nothing.
 	private AttackFailure CheckLineOfFire(EntityId attackerId, in AttackerState attacker, in TargetState target, EntityId targetId)
 	{
-		LastLineOfFire = default;
+		LastLineOfFire = null;
 		if (Occlusion == null)
 		{
 			return AttackFailure.LineOfFireUnavailable;
 		}
 		var query = new LineOfFireQuery(attacker.Ground, attacker.Height, target.Ground, target.Height, attackerId, targetId);
-		LastLineOfFire = LineOfFire.Query(Occlusion, query, LineOfFirePolicy.Default);
-		return LastLineOfFire.Outcome switch
+		var answer = LineOfFire.Query(Occlusion, query, LineOfFirePolicy.Default);
+		LastLineOfFire = answer;
+		return answer.Outcome switch
 		{
 			LineOfFireOutcome.Clear => AttackFailure.None,
 			LineOfFireOutcome.Blocked => AttackFailure.LineOfFireBlocked,

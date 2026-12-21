@@ -153,6 +153,37 @@ public class LineOfFireTest
 	}
 
 	[TestCase]
+	public void CancelledStagedEditsKeepTheSnapshotAndRevision()
+	{
+		var b = Grid();
+		var before = b.Commit();
+		b.SetOccluder(5, 5, 2f);
+		b.ClearOccluder(5, 5);
+		AssertThat(b.Commit()).IsSame(before);
+		AssertThat(before.Revision).IsEqual(0L);
+	}
+
+	[TestCase]
+	public void ParameterlessPolicyIsTheDocumentedDefault()
+	{
+		AssertThat(new LineOfFirePolicy().IgnoreEndpointCells).IsTrue();
+		var b = Grid();
+		b.SetOccluder(9, 5, 5f);
+		AssertThat(LineOfFire.Query(b.Commit(), Shot(0.5f, 5.5f, 9.5f, 5.5f), new LineOfFirePolicy()).Outcome).IsEqual(LineOfFireOutcome.Clear);
+	}
+
+	[TestCase]
+	public void ExactCornerOnShallowSlopeIsDetectedInBothDirections()
+	{
+		// (0.5,0.5)->(1.5,7.5) crosses the corner (1,4) exactly; accumulated rounding must not hide the (1,3) blocker.
+		var b = Grid();
+		b.SetOccluder(1, 3, 2f);
+		var s = b.Commit();
+		AssertThat(LineOfFire.Query(s, Shot(0.5f, 0.5f, 1.5f, 7.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Blocked);
+		AssertThat(LineOfFire.Query(s, Shot(1.5f, 7.5f, 0.5f, 0.5f), LineOfFirePolicy.Default).Outcome).IsEqual(LineOfFireOutcome.Blocked);
+	}
+
+	[TestCase]
 	public void BatchPreservesOrderAndIsDeterministic()
 	{
 		var b = Grid();
@@ -212,7 +243,7 @@ public class LineOfFireTest
 		var failure = attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim));
 		AssertThat(failure).IsEqual(AttackFailure.LineOfFireBlocked);
 		AssertThat(attacks.FailedEvents[0].Reason).IsEqual("line_of_fire_blocked");
-		AssertThat(attacks.LastLineOfFire.Blocker).IsEqual(Wall);
+		AssertThat(attacks.LastLineOfFire!.Value.Blocker).IsEqual(Wall);
 		AssertThat(model.CooldownRemaining).IsEqual(0f);
 		damage.TryGetModel(Victim, out var health);
 		AssertThat(health.CurrentHealth).IsEqual(10);
@@ -252,6 +283,7 @@ public class LineOfFireTest
 		var failure = attacks.TryAttack(Shooter, From(), model, AttackTarget.ForEntity(Victim));
 		AssertThat(failure).IsEqual(AttackFailure.LineOfFireUnavailable);
 		AssertThat(attacks.FailedEvents[0].Reason).IsEqual("line_of_fire_unavailable");
+		AssertThat(attacks.LastLineOfFire.HasValue).IsFalse(); // no query ran: not reported as Clear
 		AssertThat(model.CooldownRemaining).IsEqual(0f);
 	}
 

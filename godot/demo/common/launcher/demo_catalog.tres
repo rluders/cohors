@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DemoCatalog" load_steps=13 format=3]
+[gd_resource type="Resource" script_class="DemoCatalog" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="2_entry"]
@@ -73,6 +73,13 @@ description = "A squad forms up from a FormationLayout, attacks, takes damage an
 scene_2d = "res://demo/skirmish/skirmish_2d.tscn"
 scene_3d = "res://demo/skirmish/skirmish_3d.tscn"
 
+[sub_resource type="Resource" id="Resource_line_of_fire"]
+script = ExtResource("2_entry")
+title = "Line of fire"
+description = "A visible target behind a wall cannot be shot; one in the open can. Destroying the wall opens the shot at the next tick (M8-08). Space: destroy the wall."
+scene_2d = "res://demo/combat/line_of_fire_2d.tscn"
+scene_3d = "res://demo/combat/line_of_fire_3d.tscn"
+
 [sub_resource type="Resource" id="Resource_vision"]
 script = ExtResource("2_entry")
 title = "Vision overlay"
@@ -89,4 +96,4 @@ scene_3d = "res://demo/cover/cover_3d.tscn"
 
 [resource]
 script = ExtResource("1_catalog")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement"), SubResource("Resource_crowd"), SubResource("Resource_presentation"), SubResource("Resource_multimesh"), SubResource("Resource_simulation"), SubResource("Resource_base_builder"), SubResource("Resource_skirmish"), SubResource("Resource_vision"), SubResource("Resource_cover")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_sandbox"), SubResource("Resource_navigation"), SubResource("Resource_formation"), SubResource("Resource_movement"), SubResource("Resource_crowd"), SubResource("Resource_presentation"), SubResource("Resource_multimesh"), SubResource("Resource_simulation"), SubResource("Resource_base_builder"), SubResource("Resource_skirmish"), SubResource("Resource_line_of_fire"), SubResource("Resource_vision"), SubResource("Resource_cover")])
