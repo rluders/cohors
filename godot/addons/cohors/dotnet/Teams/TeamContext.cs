@@ -232,6 +232,7 @@ public sealed class TeamContext
 				doomed.Grants.Clear();
 				doomed.HasExpiring = false;
 				doomed.Eliminated = true;
+				_executor?.TeamReleased(s.Team);
 				_touched.Add(s.Team.Value);
 				return (TeamError.None, "");
 			case TeamCommandKind.Activate:
@@ -302,6 +303,7 @@ public sealed class TeamContext
 				return (error, detail);
 			}
 		}
+		_executor?.TeamReleased(new TeamId(from));
 		_touched.Add(from);
 		_touched.Add(to);
 		return (TeamError.None, "");

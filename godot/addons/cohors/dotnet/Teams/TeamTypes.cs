@@ -80,9 +80,13 @@ public readonly record struct StrategicActivation(long Tick, TeamId Team, string
 /// <summary>
 /// The seam to the game's ability runtime (M10-02, #228): validates cost and target, starts cooldowns, runs the
 /// effect. The team context only checks that the team is not eliminated and holds the capability, then calls it
-/// once, at the tick boundary, in staging order. An exception counts as a refusal.
+/// once, at the tick boundary, in staging order. An exception counts as a refusal. <see cref="AbilityStrategicExecutor"/> is the
+/// adapter over the M10-02 <c>AbilityRuntime</c>.
 /// </summary>
 public interface IStrategicExecutor
 {
 	bool TryExecute(in StrategicActivation activation, out string reason);
+
+	/// <summary>Called when a team's grants are gone for good (elimination) or moved away (remap), so the executor can drop per-team runtime state.</summary>
+	void TeamReleased(TeamId team) { }
 }

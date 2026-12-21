@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using GdUnit4;
 using RTSFramework.Attributes;
+using RTSFramework.Combat;
 using RTSFramework.Core;
+using RTSFramework.Gameplay;
 using RTSFramework.Teams;
 using RTSFramework.Unlocks;
 using static GdUnit4.Assertions;
@@ -390,5 +392,110 @@ public class TeamContextTest
 			return v;
 		}
 		AssertThat(Run()).IsEqual(Run());
+	}
+
+	private sealed class NoTargets : ITargetSource
+	{
+		public bool TryGetTarget(EntityId id, out TargetState state)
+		{
+			state = default;
+			return false;
+		}
+	}
+
+	private sealed class Strike : IAbilityHandler
+	{
+		public readonly List<AbilityExecution> Runs = new();
+
+		public AbilityHandlerResult Execute(in AbilityExecution execution)
+		{
+			Runs.Add(execution);
+			return AbilityHandlerResult.Ok("boom");
+		}
+	}
+
+	private sealed class Budget : IAbilityCostPolicy
+	{
+		public int Balance = 50;
+		private int _open;
+
+		public bool TryReserve(EntityId owner, AbilitySpec spec, out long reservation)
+		{
+			reservation = 1;
+			if (Balance < (int)spec.Cost!)
+			{
+				return false;
+			}
+			_open = (int)spec.Cost!;
+			return true;
+		}
+
+		public void Commit(long reservation) => Balance -= _open;
+
+		public void Release(long reservation) { }
+	}
+
+	[TestCase]
+	public void StrategicActivationRunsThroughTheAbilityRuntimeWithCostCooldownAndResult()
+	{
+		var strike = new Strike();
+		var budget = new Budget();
+		var runtime = new AbilityRuntime(new NoTargets(), costs: budget);
+		AssertThat(runtime.Register(new AbilitySpec { Id = "airstrike", TargetKind = AbilityTargetKind.None, CooldownTicks = 3, Cost = 30 }, strike)).IsTrue();
+		var ctx = new TeamContext(Registry(), new AbilityStrategicExecutor(runtime));
+		ctx.StageGrant(T1, 1, new TeamGrant(null, new[] { "airstrike" }));
+		ctx.Commit(1);
+
+		void Tick(long tick)
+		{
+			runtime.ClearResults();
+			ctx.Commit(tick);
+			runtime.Tick(tick);
+		}
+
+		ctx.StageActivate(T1, "airstrike", 7);
+		ctx.StageActivate(T2, "airstrike"); // T2 holds no such capability: refused before the runtime
+		Tick(2);
+		AssertThat(runtime.Results.Count).IsEqual(1);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.Succeeded);
+		AssertThat(runtime.Results[0].Payload).IsEqual("boom");
+		AssertThat(strike.Runs.Count).IsEqual(1);
+		AssertThat(strike.Runs[0].Owner).IsEqual(AbilityStrategicExecutor.DefaultOwner(T1));
+		AssertThat(budget.Balance).IsEqual(20); // cost committed by the runtime
+
+		ctx.StageActivate(T1, "airstrike");
+		Tick(3);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.OnCooldown);
+		AssertThat(budget.Balance).IsEqual(20);
+
+		// Revoking and re-granting the capability does not reset the cooldown.
+		ctx.StageRevoke(T1, 1);
+		ctx.StageGrant(T1, 2, new TeamGrant(null, new[] { "airstrike" }));
+		ctx.StageActivate(T1, "airstrike");
+		Tick(4);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.OnCooldown);
+
+		ctx.StageActivate(T1, "airstrike"); // cooldown over, but 20 < 30
+		Tick(5);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.CostRejected);
+		AssertThat(strike.Runs.Count).IsEqual(1);
+
+		budget.Balance = 100;
+		ctx.StageActivate(T1, "airstrike");
+		Tick(6);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.Succeeded);
+		AssertThat(budget.Balance).IsEqual(70);
+
+		// An unregistered capability is refused by the adapter; elimination drops the team's runtime slots.
+		ctx.StageGrant(T1, 3, new TeamGrant(null, new[] { "ghost" }));
+		ctx.StageActivate(T1, "ghost");
+		AssertThat(ctx.Commit(7)[1].Error).IsEqual(TeamError.ExecutorRefused);
+		ctx.StageEliminate(T1);
+		ctx.Commit(8);
+		ctx.StageGrant(T2, 1, new TeamGrant(null, new[] { "airstrike" }));
+		ctx.StageActivate(T2, "airstrike");
+		Tick(9);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.Succeeded);
+		AssertThat(strike.Runs[^1].Owner).IsEqual(AbilityStrategicExecutor.DefaultOwner(T2));
 	}
 }

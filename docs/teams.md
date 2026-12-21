@@ -32,11 +32,16 @@ together by `StageRevoke`. A capability is an opaque string, normally an M10-02 
 several grants lasts until the last is revoked. `Capabilities(team)` is sorted, so it is deterministic.
 
 Activation: `StageActivate(team, capability, payload)`. At the boundary the context checks the team is not
-eliminated and holds the capability, then calls the injected `IStrategicExecutor` once. **The executor is a seam,
-not the ability runtime**: M10-02 (#228) is not merged, so the activation contract (cost, target, cooldown,
-effect) is the executor's until a #228 adapter replaces the test stub. No ability logic lives here. With no
-executor the result is `NoExecutor`; a refusal, or an exception from the executor, is `ExecutorRefused` with the
-reason.
+eliminated and holds the capability, then calls the injected `IStrategicExecutor` once. `AbilityStrategicExecutor`
+is the adapter over the M10-02 `AbilityRuntime`: the capability ID is the ability ID, each team gets a synthetic
+runtime owner (`DefaultOwner`, never an entity), and the activation is a staged runtime request, so cost,
+cooldown, charges, target rules and the result are the runtime's. `TryExecute` returns true when the request was
+staged; call `team.Commit(tick)` then `runtime.Tick(tick)` each simulation tick and read refusals (`OnCooldown`,
+`CostRejected`...) from `runtime.Results`. A slot is created on first use and kept, so revoke and re-grant does
+not reset a cooldown; elimination and remap call `TeamReleased`, which removes the team's runtime slots (a remap
+therefore resets the source team's cooldowns; the target starts fresh). The adapter refuses an ability ID the
+runtime does not know (`ExecutorRefused`). With no executor the result is `NoExecutor`; a refusal, or an
+exception from the executor, is `ExecutorRefused` with the reason.
 
 ## Tick boundary and revisions
 
