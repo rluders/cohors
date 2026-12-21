@@ -22,7 +22,7 @@ no scene node and no entity. It defines no factions, generals, trees or balance 
 - **Entity adapter**: `TryEvaluateEntity(entitySet, entity, team, attribute)` reads the entity's value (base and
   own modifiers) from the entity `AttributeSet`, then applies the team's modifiers on top with the same pipeline
   (`AttributeSet.EvaluateOver`). Precedence: entity modifiers, then team add, then team multiply; a team override
-  replaces the result; the attribute clamp applies last. The team is an argument, so an entity that changes team
+  replaces the result; the attribute clamp applies once, last (the entity's own value is not clamped before the team's modifiers). The team is an argument, so an entity that changes team
   is read under the new team on the next call. A negative or eliminated team contributes nothing.
 
 ## Grants and capabilities
@@ -38,9 +38,12 @@ runtime owner (`DefaultOwner`, never an entity), and the activation is a staged 
 cooldown, charges, target rules and the result are the runtime's. `TryExecute` returns true when the request was
 staged; call `team.Commit(tick)` then `runtime.Tick(tick)` each simulation tick and read refusals (`OnCooldown`,
 `CostRejected`...) from `runtime.Results`. A slot is created on first use and kept, so revoke and re-grant does
-not reset a cooldown; elimination and remap call `TeamReleased`, which removes the team's runtime slots (a remap
-therefore resets the source team's cooldowns; the target starts fresh). The adapter refuses an ability ID the
-runtime does not know (`ExecutorRefused`). With no executor the result is `NoExecutor`; a refusal, or an
+not reset a cooldown; elimination and remap call `TeamReleased`, which cancels the team's requests still staged in the runtime and
+removes its runtime slots (a remap therefore resets the source team's cooldowns; the target keeps any slot it
+already had, cooldown included, and only capabilities it never used start fresh). The adapter refuses an ability
+ID the runtime does not know and a passive ability, whose grant would apply its effect with nothing to revoke it
+(`ExecutorRefused`). An exception from `TeamReleased` is contained: the change stands and the command's `Detail`
+reports `release failed`. With no executor the result is `NoExecutor`; a refusal, or an
 exception from the executor, is `ExecutorRefused` with the reason.
 
 ## Tick boundary and revisions
@@ -48,7 +51,7 @@ exception from the executor, is `ExecutorRefused` with the reason.
 `Commit(tick)` does, in order: expire modifiers whose `ExpiresAtTick` has come; apply staged changes in staging
 order, each producing one `TeamCommandResult` (a refused change changes nothing). The staging list is always
 consumed, even when the executor throws, so the next commit never replays entries. `Revision` moves once per
-commit that changed state. `TryGetTeamRevision(team)` moves only when something affecting that team changed.
+commit that changed state (a remap of a team without grants changes nothing). `TryGetTeamRevision(team)` moves only when something affecting that team changed.
 Reads between commits see the last commit. Only modifiers carry `ExpiresAtTick`; revoke a grant to end a capability.
 
 ## Lifecycle
@@ -56,7 +59,7 @@ Reads between commits see the last commit. Only modifiers carry `ExpiresAtTick`;
 | Event | Result |
 |---|---|
 | Revoke (losing a specialization) | `StageRevoke` of its key removes its modifiers and capabilities atomically. |
-| Remap | `StageRemap(from, to)` moves every grant (modifiers with their expiry, capabilities) to `to`, in key order. Refused whole with `RemapConflict` if `to` holds one of the keys; `from` is left empty. |
+| Remap | `StageRemap(from, to)` moves every grant (live modifiers with their expiry, capabilities) to `to`, in key order; a modifier that expired in the same commit is not moved. Refused whole with `RemapConflict` if `to` holds one of the keys; `from` is left empty. |
 | Elimination | `StageEliminate(team)`: all grants, modifiers and capabilities removed; later grants, revokes, remaps and activations are refused (`TeamEliminated`); queries return false. The flag is permanent. |
 
 `ModifierCount` and `TeamsWithGrants` expose the live state so tests can prove nothing is orphaned.
@@ -70,7 +73,8 @@ context.StageGrant(team, key: 100, new TeamGrant(
 	modifiers: new[] { new TeamModifier(buildSpeed, ModifierOp.Multiply, 1.25f) },   // passive
 	capabilities: new[] { "strategic.airstrike" }));                                  // unlock
 context.StageActivate(team, "strategic.airstrike", payload: targetCell);             // active
-var results = context.Commit(tick);                           // grant applied, then activation executed
+var results = context.Commit(tick);                           // grant applied, then activation staged in the runtime
+runtime.Tick(tick);                                           // the runtime resolves it: cost, cooldown, result
 context.TryEvaluateEntity(unitAttributes, unit, team, buildSpeed, out var value);   // entity value x 1.25
 ```
 

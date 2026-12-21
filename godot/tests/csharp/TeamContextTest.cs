@@ -27,6 +27,17 @@ public class TeamContextTest
 		public readonly List<StrategicActivation> Calls = new();
 		public bool Accept = true;
 		public bool Throw;
+		public bool ThrowOnRelease;
+		public readonly List<TeamId> Released = new();
+
+		public void TeamReleased(TeamId team)
+		{
+			Released.Add(team);
+			if (ThrowOnRelease)
+			{
+				throw new InvalidOperationException("release boom");
+			}
+		}
 
 		public bool TryExecute(in StrategicActivation activation, out string reason)
 		{
@@ -361,6 +372,66 @@ public class TeamContextTest
 	}
 
 	[TestCase]
+	public void EntityAdapterClampsOnceAfterTheTeamModifiers()
+	{
+		var registry = Registry(); // bounds 0..10
+		var entities = new AttributeSet(registry);
+		var unit = new EntityId(5, 1);
+		entities.SetBase(unit, BuildSpeed, 8f);
+		entities.AddModifier(new ModifierSpec(unit, BuildSpeed, ModifierOp.Add, 8f, ModifierSource.FromOwner(1)), out _); // 16, over the bound
+		var ctx = new TeamContext(registry);
+		ctx.StageGrant(T1, 10, Passive(0.5f));
+		ctx.Commit(2);
+		ctx.TryEvaluateEntity(entities, unit, T1, BuildSpeed, out var withTeam);
+		AssertThat(withTeam).IsEqual(8f); // 16 * 0.5, clamped once at the end
+		ctx.TryEvaluateEntity(entities, unit, T3, BuildSpeed, out var without);
+		AssertThat(without).IsEqual(10f); // no team: the entity's own clamped read
+	}
+
+	[TestCase]
+	public void RemapOfNothingChangesNoRevisionAndExpiredModifiersAreNotMoved()
+	{
+		var ctx = new TeamContext(Registry());
+		ctx.StageRemap(T1, T2); // neither team holds anything
+		ctx.Commit(1);
+		AssertThat(ctx.Revision).IsEqual(0L);
+
+		ctx.StageGrant(T1, 10, new TeamGrant(new[] { new TeamModifier(Income, ModifierOp.Add, 1f, ExpiresAtTick: 10) }, new[] { "radar" }));
+		ctx.Commit(2);
+		ctx.StageRemap(T1, T2);
+		ctx.Commit(10); // the modifier expires in this commit, before the remap runs
+		AssertThat(Get(ctx, T2, Income)).IsEqual(1f);
+		AssertThat(ctx.ModifierCount).IsEqual(0);
+		AssertThat(ctx.HasCapability(T2, "radar")).IsTrue();
+	}
+
+	[TestCase]
+	public void ThrowingReleaseIsContainedAndTheCommitStillReportsEverything()
+	{
+		var executor = new RecordingExecutor { ThrowOnRelease = true };
+		var ctx = new TeamContext(Registry(), executor);
+		ctx.StageGrant(T1, 10, Passive(2f));
+		ctx.StageGrant(T2, 10, Passive(2f));
+		ctx.Commit(1);
+		var revision = ctx.Revision;
+		ctx.StageEliminate(T1);
+		ctx.StageRemap(T2, T3);
+		ctx.StageGrant(T2, 11, Passive(4f));
+		var results = ctx.Commit(2);
+		AssertThat(results.Count).IsEqual(3);
+		AssertThat(results[0].Succeeded).IsTrue();
+		AssertThat(results[0].Detail.StartsWith("release failed")).IsTrue();
+		AssertThat(results[1].Succeeded).IsTrue();
+		AssertThat(results[1].Detail.StartsWith("release failed")).IsTrue();
+		AssertThat(results[2].Succeeded).IsTrue();
+		AssertThat(ctx.IsEliminated(T1)).IsTrue();
+		AssertThat(Get(ctx, T3, BuildSpeed)).IsEqual(2f);
+		AssertThat(Get(ctx, T2, BuildSpeed)).IsEqual(4f);
+		AssertThat(ctx.Revision).IsEqual(revision + 1);
+		AssertThat(ctx.PendingCount).IsEqual(0);
+	}
+
+	[TestCase]
 	public void BatchEvaluationReadsOneRevisionAndMarksMissingTeams()
 	{
 		var ctx = new TeamContext(Registry());
@@ -492,10 +563,59 @@ public class TeamContextTest
 		AssertThat(ctx.Commit(7)[1].Error).IsEqual(TeamError.ExecutorRefused);
 		ctx.StageEliminate(T1);
 		ctx.Commit(8);
+		// The runtime no longer holds T1's slots: a fresh grant under its owner gets slot 0 (a leak would refuse the duplicate).
+		var probe = AbilityStrategicExecutor.DefaultOwner(T1);
+		AssertThat(runtime.Grant(probe, "airstrike")).IsEqual(0);
+		runtime.RemoveOwner(probe);
 		ctx.StageGrant(T2, 1, new TeamGrant(null, new[] { "airstrike" }));
 		ctx.StageActivate(T2, "airstrike");
 		Tick(9);
 		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.Succeeded);
 		AssertThat(strike.Runs[^1].Owner).IsEqual(AbilityStrategicExecutor.DefaultOwner(T2));
+	}
+
+	[TestCase]
+	public void PassiveAbilitiesAreRefusedAndPendingRequestsDieWithTheReleasedTeam()
+	{
+		PassiveProbe.Granted = 0;
+		var a = new Strike();
+		var b = new Strike();
+		var runtime = new AbilityRuntime(new NoTargets());
+		runtime.Register(new AbilitySpec { Id = "a", TargetKind = AbilityTargetKind.None }, a);
+		runtime.Register(new AbilitySpec { Id = "b", TargetKind = AbilityTargetKind.None }, b);
+		runtime.Register(new AbilitySpec { Id = "aura", Passive = true, TargetKind = AbilityTargetKind.None }, new PassiveProbe());
+		var ctx = new TeamContext(Registry(), new AbilityStrategicExecutor(runtime));
+		ctx.StageGrant(T1, 1, new TeamGrant(null, new[] { "a", "aura" }));
+		ctx.Commit(1);
+
+		// A passive is refused before a slot is created, so its effect is never applied.
+		ctx.StageActivate(T1, "aura");
+		AssertThat(ctx.Commit(2)[0].Error).IsEqual(TeamError.ExecutorRefused);
+		AssertThat(PassiveProbe.Granted).IsEqual(0);
+
+		// A request staged before a remap must not run against a slot granted after it.
+		ctx.StageActivate(T1, "a");
+		ctx.StageRemap(T1, T2);
+		ctx.StageGrant(T1, 5, new TeamGrant(null, new[] { "b" }));
+		ctx.StageActivate(T1, "b");
+		runtime.ClearResults();
+		ctx.Commit(3);
+		runtime.Tick(3);
+		AssertThat(a.Runs.Count).IsEqual(0);
+		AssertThat(b.Runs.Count).IsEqual(1);
+		AssertThat(runtime.Results.Count).IsEqual(2);
+		AssertThat(runtime.Results[0].Outcome).IsEqual(AbilityOutcome.Cancelled);
+		AssertThat(runtime.Results[1].Outcome).IsEqual(AbilityOutcome.Succeeded);
+	}
+
+	private sealed class PassiveProbe : IAbilityHandler
+	{
+		public static int Granted;
+
+		public AbilityHandlerResult Execute(in AbilityExecution execution) => AbilityHandlerResult.Ok();
+
+		public void Grant(AbilitySpec spec, EntityId owner) => Granted++;
+
+		public void Revoke(AbilitySpec spec, EntityId owner) { }
 	}
 }

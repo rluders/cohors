@@ -257,6 +257,18 @@ public sealed class AbilityRuntime
 		return true;
 	}
 
+	/// <summary>The registered spec of an ability ID, or false when it is unknown. Read-only.</summary>
+	public bool TryGetSpec(string abilityId, out AbilitySpec spec)
+	{
+		if (_registry.TryGetValue(abilityId, out var reg))
+		{
+			spec = reg.Spec;
+			return true;
+		}
+		spec = null!;
+		return false;
+	}
+
 	/// <summary>
 	/// Gives the owner a slot for the ability and returns its index, or -1 for an unknown ability, an invalid owner,
 	/// or a second slot of the same ability without <paramref name="allowDuplicate"/>. Passive abilities apply now.

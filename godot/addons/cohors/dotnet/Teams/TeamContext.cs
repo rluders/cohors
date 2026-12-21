@@ -129,22 +129,21 @@ public sealed class TeamContext
 		_results.Clear();
 		_touched.Clear();
 		Tick = tick;
-		var changed = false;
 		try
 		{
-			changed = ExpireDue(tick);
+			ExpireDue(tick);
 			for (var i = 0; i < _staged.Count; i++)
 			{
 				var s = _staged[i];
 				var (error, detail) = Apply(s, tick);
 				_results.Add(new TeamCommandResult(tick, s.Kind, s.Team, error, detail));
-				changed |= error == TeamError.None && s.Kind != TeamCommandKind.Activate;
 			}
 		}
 		finally
 		{
 			_staged.Clear();
-			if (changed || _touched.Count > 0)
+			// Only real mutations (grants, revokes, moves, eliminations, expiries) touch a team.
+			if (_touched.Count > 0)
 			{
 				Revision++;
 				foreach (var team in _touched)
@@ -221,7 +220,7 @@ public sealed class TeamContext
 				_touched.Add(s.Team.Value);
 				return (TeamError.None, "");
 			case TeamCommandKind.Remap:
-				return Remap(s.Team.Value, s.Target.Value);
+				return Remap(s.Team.Value, s.Target.Value, tick);
 			case TeamCommandKind.Eliminate:
 				var doomed = StateOf(s.Team.Value);
 				if (doomed.Eliminated)
@@ -232,9 +231,8 @@ public sealed class TeamContext
 				doomed.Grants.Clear();
 				doomed.HasExpiring = false;
 				doomed.Eliminated = true;
-				_executor?.TeamReleased(s.Team);
 				_touched.Add(s.Team.Value);
-				return (TeamError.None, "");
+				return (TeamError.None, Release(s.Team));
 			case TeamCommandKind.Activate:
 				if (_teams.TryGetValue(s.Team.Value, out var caster) && caster.Eliminated)
 				{
@@ -263,7 +261,7 @@ public sealed class TeamContext
 		}
 	}
 
-	private (TeamError, string) Remap(int from, int to)
+	private (TeamError, string) Remap(int from, int to, long tick)
 	{
 		if (to < 0)
 		{
@@ -294,19 +292,50 @@ public sealed class TeamContext
 			}
 		}
 		var moving = new List<KeyValuePair<uint, Grant>>(source.Grants);
+		_touched.Add(from);
 		foreach (var (key, grant) in moving)
 		{
 			RemoveGrant(source, key);
-			var error = AddGrant(target, key, grant.Source, out var detail);
+			var error = AddGrant(target, key, Live(grant.Source, tick), out var detail);
 			if (error != TeamError.None)
 			{
+				_touched.Add(to);
 				return (error, detail);
 			}
 		}
-		_executor?.TeamReleased(new TeamId(from));
-		_touched.Add(from);
 		_touched.Add(to);
-		return (TeamError.None, "");
+		return (TeamError.None, Release(new TeamId(from)));
+	}
+
+	// A modifier whose expiry has come was already dropped at the start of this commit: it must not come back on the target.
+	private static TeamGrant Live(TeamGrant grant, long tick)
+	{
+		var live = new List<TeamModifier>(grant.Modifiers.Count);
+		foreach (var modifier in grant.Modifiers)
+		{
+			if (modifier.ExpiresAtTick == ModifierSpec.NoExpiry || modifier.ExpiresAtTick > tick)
+			{
+				live.Add(modifier);
+			}
+		}
+		return live.Count == grant.Modifiers.Count ? grant : new TeamGrant(live, grant.Capabilities);
+	}
+
+	/// <summary>
+	/// Tells the executor a team's runtime state is no longer needed. The team's grants have already changed, so a
+	/// failure here is contained and reported in the command's detail instead of aborting the commit.
+	/// </summary>
+	private string Release(TeamId team)
+	{
+		try
+		{
+			_executor?.TeamReleased(team);
+			return "";
+		}
+		catch (Exception ex)
+		{
+			return $"release failed: {ex.GetType().Name}: {ex.Message}";
+		}
 	}
 
 	private State StateOf(int team)
@@ -425,15 +454,17 @@ public sealed class TeamContext
 	/// </summary>
 	public bool TryEvaluateEntity(AttributeSet entities, EntityId entity, TeamId team, AttributeId attribute, out float value)
 	{
-		if (!entities.Evaluate(entity, attribute, out value))
-		{
-			return false;
-		}
 		if (team.Value < 0 || !_teams.TryGetValue(team.Value, out var state) || state.Eliminated)
 		{
-			return true;
+			return entities.Evaluate(entity, attribute, out value);
 		}
-		return _attributes.EvaluateOver(state.Scope, attribute, value, out value);
+		// The entity's value stays unclamped so the attribute clamp applies once, after the team's modifiers.
+		if (!entities.EvaluateUnclamped(entity, attribute, out var own))
+		{
+			value = 0f;
+			return false;
+		}
+		return _attributes.EvaluateOver(state.Scope, attribute, own, out value);
 	}
 
 	/// <summary>
