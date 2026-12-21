@@ -40,7 +40,7 @@ staged; call `team.Commit(tick)` then `runtime.Tick(tick)` each simulation tick 
 `CostRejected`...) from `runtime.Results`. A slot is created on first use and kept, so revoke and re-grant does
 not reset a cooldown; elimination and remap call `TeamReleased`, which cancels the team's requests still staged in the runtime and
 removes its runtime slots (a remap therefore resets the source team's cooldowns; the target keeps any slot it
-already had, cooldown included, and only capabilities it never used start fresh). The adapter refuses an ability
+already had, cooldown included, and capabilities without an existing target slot start fresh). The adapter refuses an ability
 ID the runtime does not know and a passive ability, whose grant would apply its effect with nothing to revoke it
 (`ExecutorRefused`). An exception from `TeamReleased` is contained: the change stands and the command's `Detail`
 reports `release failed`. With no executor the result is `NoExecutor`; a refusal, or an
