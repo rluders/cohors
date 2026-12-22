@@ -8,6 +8,8 @@ signal state_changed(new_state_name: String)
 var current_state : State
 var states : Dictionary = {}
 
+var _previous_state_name : String = ""
+
 func _ready() -> void:
 	for child in get_children():
 		if child is State:
@@ -25,31 +27,43 @@ func _physics_process(delta: float) -> void:
 	if current_state:
 		current_state.physics_update(delta)
 
+## Leaves the current state and enters `state_name` (matched like get_state()). `data` goes to the
+## current state's exit() and then to the new state's enter(). An unknown name is an error and
+## leaves the machine unchanged.
 func transition_to(state_name: String, data: StateData = null) -> void:
-	var new_state = states.get(state_name)
+	var new_state := get_state(state_name)
 
 	if not new_state:
 		push_error("State '%s' not found" % state_name)
 		return
 	
 	if current_state:
+		_previous_state_name = current_state.get_state_name()
 		current_state.exit(data)
 
-	# Transition to the new state
 	current_state = new_state
 	current_state.enter(data)
 
-	state_changed.emit(state_name)
-	print_debug("State changed to:", state_name)
+	state_changed.emit(new_state.get_state_name())
 
-func _on_state_transitioned(state: State, new_state_name: String) -> void:
+func _on_state_transitioned(state: State, new_state_name: String, data: StateData = null) -> void:
 	if state != current_state:
 		return
 	
-	transition_to(new_state_name)
+	transition_to(new_state_name, data)
 
+## Returns the state stored under `state_name`, compared case-insensitively (the key is
+## State.get_state_name()), or null.
 func get_state(state_name: String) -> State:
 	return states.get(state_name.to_lower())
+
+## The name of the current state, or an empty string before the first transition.
+func get_current_state_name() -> String:
+	return current_state.get_state_name() if current_state else ""
+
+## The name of the state the last transition left, or an empty string when none.
+func get_previous_state_name() -> String:
+	return _previous_state_name
 
 func get_root_node():
 	return get_parent()

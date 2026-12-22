@@ -517,7 +517,7 @@ External or decision gates that can stop a task even when its dependencies are m
 | Tick/storage tier | M4-08 | Decision | Owner accepts the measured recommendation |
 | macOS signing and notarization | M7-04 (macOS artifact) | External | Apple developer account; ship Windows/Linux first if missing |
 | Console dev kits and vendor SDK access | M7-05 (console decision) | External | No console claim without evidence (ADR-022) |
-| Future of the prototype `StateMachine` | #21, M3-08 | Decision | Keep as a light-tier utility or delete when M3-08 reduces `MoveState`; decide before M3-08 |
+| Future of the prototype `StateMachine` | #21, M3-08 | Decision | Resolved in #21: kept as a light-tier utility (transition data, current/previous state names); no transition table or C# port |
 
 ## 6. Demos
 
@@ -550,7 +550,7 @@ one `DemoEntry` to `demo/common/launcher/demo_catalog.tres`; the catalog boot te
 |---|---|
 | #1 About Cohors | Informational; keep pinned. Not a task. |
 | #14 C&C-style build UI | Out of scope: demos are not games and the framework ships no game UI. Close as not planned. |
-| #21 StateMachine transition parameters | Blocked on the `StateMachine` decision in §5; not scheduled before `0.1.0`. |
+| #21 StateMachine transition parameters | Done in #21: `state_transitioned` carries optional `StateData`; `get_current_state_name()` and `get_previous_state_name()`. |
 | #46 Path3D node-placement map tool | Editor content tool; post-`0.1.0` backlog. |
 | #48 Duplicated unit does not move | Prototype movement bug; covered by M3-02 (regression case), close when M3-02 merges. |
 

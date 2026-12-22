@@ -53,6 +53,10 @@ scripts live now is in the [migration notes](website/content/docs/reference/migr
   watch its progress, then place it with a ghost checked by `ConstructionBridge.preview()`; cancel with
   right click or Escape. See [Building placement and construction](website/content/docs/systems/construction.mdx).
 
+- **StateMachine (#21).** A state can pass `StateData` with `state_transitioned`; `StateMachine` adds
+  `get_current_state_name()` and `get_previous_state_name()`, matches state names case-insensitively in
+  `transition_to` as in `get_state`, and no longer prints on every transition.
+
 ### Known gaps
 
 - The editor plugin registers no node types yet (`plugin_types.gd` is empty).

@@ -59,7 +59,7 @@ Extends `BaseEntity`. Contracts and events: C-17. Source: `addons/cohors/entitie
 
 ### `State`
 
-A state of a `StateMachine`. Override its handlers; it emits `state_transitioned` to ask for a change.
+A state of a `StateMachine`. Override its handlers; it emits `state_transitioned(state, new_state_name, data)` to ask for a change, and the optional `StateData` reaches its own `exit` and the next state's `enter`.
 
 Extends `Node`. Source: `addons/cohors/features/state_machine/state.gd`.
 
@@ -79,7 +79,7 @@ Extends `Resource`. Source: `addons/cohors/features/state_machine/state_data.gd`
 
 ### `StateMachine`
 
-A node-local state machine. It emits `state_changed` (E-08) on each transition; it is a signal, not a channel event.
+A node-local state machine. It emits `state_changed` (E-08) on each transition; it is a signal, not a channel event. State names are the lowercased node names and are matched case-insensitively; an unknown name is an error and leaves the machine unchanged.
 
 Extends `Node`. Contracts and events: E-08. Source: `addons/cohors/features/state_machine/state_machine.gd`.
 
@@ -87,7 +87,7 @@ Extends `Node`. Contracts and events: E-08. Source: `addons/cohors/features/stat
 
 - **Signals:** `state_changed`
 
-- **Methods:** `transition_to(state_name, data) -> void`, `get_state(state_name) -> State`, `get_root_node()`
+- **Methods:** `transition_to(state_name, data) -> void`, `get_state(state_name) -> State`, `get_current_state_name() -> String`, `get_previous_state_name() -> String` (empty when none), `get_root_node()`
 
 ### `UnitEntity`
 

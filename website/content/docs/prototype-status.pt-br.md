@@ -19,7 +19,7 @@ O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, n
 | Recursos | `features/resource/` | substituídos pelo módulo de economia (M6-04) | — |
 | Fila de construção | `features/construction/` | substituída pelo `ProductionComponent` e pelo módulo de produção (M6-05) | — |
 | Visão e minimapa | `features/vision/` | substituídos pelo backend de visão (M5-01 a M5-05); o caminho por unidade e a flag `legacy_vision` foram removidos | — |
-| Máquina de estados | `features/state_machine/` | sem parâmetros em transições ([#21](https://github.com/rluders/cohors/issues/21)) | decisão pendente antes de M3-08 |
+| Máquina de estados | `features/state_machine/` | mantida como utilitário leve: dados de transição por `transition_to` e `state_transitioned`, nomes do estado atual e do anterior ([#21](https://github.com/rluders/cohors/issues/21)) | — |
 | Câmera | `features/camera/` | `CameraController2D` adicionado (M1-10); o rig 3D ainda é protótipo | — |
 
 Bugs do protótipo não são corrigidos no lugar; são encerrados pela tarefa substituta.

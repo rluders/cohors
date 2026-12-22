@@ -19,7 +19,7 @@ only documentation of prototype behaviour; there is no API reference for it.
 | Resources | `features/resource/` | replaced by the economy module (M6-04) | — |
 | Construction queue | `features/construction/` | replaced by `ProductionComponent` and the production module (M6-05) | — |
 | Vision and minimap | `features/vision/` | replaced by the vision backend (M5-01 to M5-05); the per-unit path and its `legacy_vision` flag are removed | — |
-| State machine | `features/state_machine/` | no transition parameters ([#21](https://github.com/rluders/cohors/issues/21)) | decision pending before M3-08 |
+| State machine | `features/state_machine/` | kept as a light-tier utility: transition data through `transition_to` and `state_transitioned`, current and previous state names ([#21](https://github.com/rluders/cohors/issues/21)) | — |
 | Camera | `features/camera/` | 2D `CameraController2D` added (M1-10); the 3D rig is still prototype | — |
 
 Prototype bugs are not fixed in place; they are closed by the replacing task.
