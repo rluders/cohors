@@ -7,7 +7,8 @@ extends Node3D
 ## RouteMarkers model refreshes (selection or order events). While routes are shown, each frame reads
 ## the route starts once (RouteMarkers.update_starts) and, when a unit moved, rebuilds only the
 ## first-segment mesh; with no route shown `_process` is off. The node draws in its own space, so keep
-## it untransformed under the world root.
+## it untransformed under the world root. Attack-move legs (#340) use `attack_move_line_color` and
+## `attack_move_marker_color`.
 
 ## Where the orders come from.
 @export var simulation: SimulationFacade:
@@ -33,6 +34,9 @@ extends Node3D
 @export var height := 0.1
 @export var line_color := Color(0.4, 0.9, 0.4, 0.9)
 @export var marker_color := Color(0.95, 0.95, 0.3, 1.0)
+## Colours of an attack-move leg (#340): the segment that leads to an attack-move target, its diamond and number.
+@export var attack_move_line_color := Color(0.95, 0.35, 0.3, 0.9)
+@export var attack_move_marker_color := Color(1.0, 0.55, 0.3, 1.0)
 @export_range(0.01, 10.0, 0.01, "or_greater") var marker_radius := 0.6
 ## Label height above the marker.
 @export var label_offset := 1.0
@@ -75,6 +79,25 @@ func _exit_tree() -> void:
 	markers.unbind()
 
 
+## The line colour of the segment that leads to waypoint `index` of `route`.
+func leg_line_color(route: Dictionary, index: int) -> Color:
+	return attack_move_line_color if RouteMarkers.is_attack_move(route, index) else line_color
+
+
+## The marker colour of waypoint `index` of `route`.
+func leg_marker_color(route: Dictionary, index: int) -> Color:
+	return attack_move_marker_color if RouteMarkers.is_attack_move(route, index) else marker_color
+
+
+## The colours of the shown labels, in route order.
+func label_colors() -> Array[Color]:
+	var colors: Array[Color] = []
+	for label in _labels:
+		if label.visible:
+			colors.append(label.modulate)
+	return colors
+
+
 ## Number labels currently shown, one per waypoint.
 func visible_label_count() -> int:
 	return _labels.filter(func(label: Label3D) -> bool: return label.visible).size()
@@ -111,9 +134,9 @@ func _rebuild() -> void:
 			var waypoints: PackedVector2Array = route["waypoints"]
 			for i in waypoints.size():
 				if i > 0:
-					_line(mesh, waypoints[i - 1], waypoints[i], line_color)
-				_diamond(mesh, waypoints[i])
-				_label(shown, waypoints[i], str(i + 1))
+					_line(mesh, waypoints[i - 1], waypoints[i], leg_line_color(route, i))
+				_diamond(mesh, waypoints[i], leg_marker_color(route, i))
+				_label(shown, waypoints[i], str(i + 1), leg_marker_color(route, i))
 				shown += 1
 		mesh.surface_end()
 	for i in range(shown, _labels.size()):
@@ -132,7 +155,7 @@ func _rebuild_starts() -> void:
 	for route in markers.routes:
 		var waypoints: PackedVector2Array = route["waypoints"]
 		if not waypoints.is_empty():
-			_line(mesh, route["start"], waypoints[0], line_color)
+			_line(mesh, route["start"], waypoints[0], leg_line_color(route, 0))
 	mesh.surface_end()
 
 
@@ -151,7 +174,7 @@ func _mesh_node(node_name: String, material: Material) -> MeshInstance3D:
 	return instance
 
 
-func _label(index: int, point: Vector2, text: String) -> void:
+func _label(index: int, point: Vector2, text: String, color: Color) -> void:
 	if index >= _labels.size():
 		var created := Label3D.new()
 		created.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -162,7 +185,7 @@ func _label(index: int, point: Vector2, text: String) -> void:
 	var label := _labels[index]
 	label.font_size = label_font_size
 	label.pixel_size = label_pixel_size
-	label.modulate = marker_color
+	label.modulate = color
 	label.text = text
 	label.position = Vector3(point.x, height + label_offset, point.y)
 	label.visible = true
@@ -175,11 +198,11 @@ func _line(mesh: ImmediateMesh, a: Vector2, b: Vector2, color: Color) -> void:
 	mesh.surface_add_vertex(Vector3(b.x, height, b.y))
 
 
-func _diamond(mesh: ImmediateMesh, center: Vector2) -> void:
+func _diamond(mesh: ImmediateMesh, center: Vector2, color: Color) -> void:
 	var r := marker_radius
 	var corners: Array[Vector2] = [center + Vector2(r, 0), center + Vector2(0, r), center + Vector2(-r, 0), center + Vector2(0, -r)]
 	for i in corners.size():
-		_line(mesh, corners[i], corners[(i + 1) % corners.size()], marker_color)
+		_line(mesh, corners[i], corners[(i + 1) % corners.size()], color)
 
 
 func _rebind() -> void:

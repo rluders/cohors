@@ -304,6 +304,22 @@ types, no clocks, no randomness.
   component has a feed reports the hit (`notify_attacked`), so the victim returns fire. Attack-move (#340) builds
   on this path.
 
+### Attack-move and hold orders (#340)
+
+`UnitStanceState.OrderMode` (`UnitOrderMode`) says which order the unit carries out; it overrides the stance until
+it ends, and `EffectiveStance` is what `Update` applies:
+
+- `None`: the stance decides (no order, or an order without engagement rules).
+- `AttackMove`: acquire as `Aggressive`, whatever the stance (a passive unit on attack-move engages too). While it
+  has no target the anchor follows the unit, so the leash is measured from where it leaves its route, and a dropped
+  chase never returns: `Idle` means "go on with the route".
+- `Hold`: act as the `Hold` stance (fire in weapon range, never move) until the next order.
+
+Changing the mode drops the target and the anchor, so the next update anchors where the unit stands. The stance
+itself is kept and comes back when the order ends. `AttackMoveDriver` sets the mode from a simulated unit's active
+order and turns attack-move decisions into world `Engage` / `Resume` commands ([orders.md](orders.md#attack-move-and-hold-position-340));
+`TargetAcquisitionBridge.set_order_mode(id, UnitStances.Order.*)` is the GDScript face for Node hosts.
+
 Tests: `tests/csharp/TargetAcquisitionTest.cs` (nearest and ties, filters, layers, fog and walls, pluggable priority,
 capped queries, retarget rule and scan ticks, the four stances, determinism),
 `tests/gdscript/test_target_acquisition_bridge.gd`, `tests/gdscript/test_attack_component_acquisition.gd` (two 3D node

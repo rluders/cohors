@@ -45,10 +45,12 @@ public sealed class SimulationWorld
 		public int Cursor;
 		public bool HasIntent;
 		public Vec2 IntentTarget;
-		/// <summary>The unit's persistent orders (M8-02); null until it receives its first Move or Wander.</summary>
+		/// <summary>The unit's persistent orders (M8-02); null until it receives its first order.</summary>
 		public OrderQueue? Orders;
 		/// <summary>The active order's path search found no route; the order fails at the end of the step.</summary>
 		public bool PathFailed;
+		/// <summary>The active AttackMove is suspended by an Engage (#340): the unit walks to the engage point and the order does not end.</summary>
+		public bool Engaged;
 		/// <summary>The owner: a team id, or -1 for neutral (M9-03). Not part of the state hash; no stage reads it.</summary>
 		public int Team;
 		/// <summary>How the unit keeps its height (#350); fixed at creation.</summary>
@@ -517,7 +519,10 @@ public sealed class SimulationWorld
 			{
 				SimCommandKind.Move => finiteTarget && validPolicy,
 				SimCommandKind.Wander => finiteTarget && validPolicy && float.IsFinite(command.Radius) && command.Radius >= 0f,
-				SimCommandKind.Stop => true,
+				SimCommandKind.AttackMove => finiteTarget && validPolicy,
+				SimCommandKind.Hold => validPolicy,
+				SimCommandKind.Engage => finiteTarget,
+				SimCommandKind.Stop or SimCommandKind.Resume => true,
 				_ => false,
 			};
 			if (!valid)
@@ -539,23 +544,45 @@ public sealed class SimulationWorld
 					continue;
 				}
 				ref var unit = ref _units[slot];
-				if (command.Kind == SimCommandKind.Stop)
+				switch (command.Kind)
 				{
-					CancelActive(ref unit, recipient, OrderReasons.Stopped);
-					CancelPending(ref unit, recipient, OrderReasons.Stopped);
-					unit.HasIntent = false;
-					unit.PathFailed = false;
-					unit.Path = null;
-					unit.Cursor = 0;
-					continue;
+					case SimCommandKind.Stop:
+						CancelActive(ref unit, recipient, OrderReasons.Stopped);
+						CancelPending(ref unit, recipient, OrderReasons.Stopped);
+						Halt(ref unit);
+						break;
+					case SimCommandKind.Engage:
+						if (unit.Orders is not { HasActive: true } engaged || engaged.Active.Kind != SimCommandKind.AttackMove)
+						{
+							RejectedCommands++;
+							Emit(OrderEventKind.Rejected, recipient, 0, sequence, command.Kind, OrderReasons.NotAttackMoving);
+							break;
+						}
+						unit.Engaged = true;
+						unit.PathFailed = false;
+						unit.HasIntent = true;
+						unit.IntentTarget = command.Target;
+						break;
+					case SimCommandKind.Resume:
+						if (unit.Engaged && unit.Orders is { HasActive: true } resumed)
+						{
+							// The route goes on from where the engagement left the unit, not from where it left the route.
+							unit.Engaged = false;
+							unit.PathFailed = false;
+							unit.HasIntent = true;
+							unit.IntentTarget = resumed.Active.Target;
+						}
+						break;
+					default:
+						ApplyOrder(ref unit, recipient, command, sequence);
+						break;
 				}
-				ApplyOrder(ref unit, recipient, command, sequence);
 			}
 		}
 		_applying.Clear();
 	}
 
-	/// <summary>Queue transitions of one Move or Wander for one live unit, by policy (see <see cref="OrderPolicy"/>).</summary>
+	/// <summary>Queue transitions of one Move, Wander, AttackMove or Hold for one live unit, by policy (see <see cref="OrderPolicy"/>).</summary>
 	private void ApplyOrder(ref Unit unit, EntityId id, SimCommand command, ulong sequence)
 	{
 		var queue = unit.Orders ??= new OrderQueue();
@@ -592,10 +619,29 @@ public sealed class SimulationWorld
 	private void Start(ref Unit unit, EntityId id, Order order)
 	{
 		unit.Orders!.Activate(order);
-		unit.PathFailed = false;
-		unit.HasIntent = true;
-		unit.IntentTarget = order.Kind == SimCommandKind.Wander ? order.Target + _random.NextInDisc(order.Radius) : order.Target;
+		unit.Engaged = false;
+		if (order.Kind == SimCommandKind.Hold)
+		{
+			// Hold has no movement: the unit decelerates where it stands and the order stays active.
+			Halt(ref unit);
+		}
+		else
+		{
+			unit.PathFailed = false;
+			unit.HasIntent = true;
+			unit.IntentTarget = order.Kind == SimCommandKind.Wander ? order.Target + _random.NextInDisc(order.Radius) : order.Target;
+		}
 		Emit(OrderEventKind.Started, id, order.Id, order.Sequence, order.Kind, OrderReasons.None);
+	}
+
+	// Drops the unit's movement: no intent, no path; it decelerates in the steering stage.
+	private static void Halt(ref Unit unit)
+	{
+		unit.Engaged = false;
+		unit.HasIntent = false;
+		unit.PathFailed = false;
+		unit.Path = null;
+		unit.Cursor = 0;
 	}
 
 	private void CancelActive(ref Unit unit, EntityId id, string reason)
@@ -605,6 +651,7 @@ public sealed class SimulationWorld
 			Emit(OrderEventKind.Cancelled, id, queue.Active.Id, queue.Active.Sequence, queue.Active.Kind, reason);
 			queue.ClearActive();
 		}
+		unit.Engaged = false;
 	}
 
 	private void CancelPending(ref Unit unit, EntityId id, string reason)
@@ -937,11 +984,20 @@ public sealed class SimulationWorld
 			_heights[i] = unit.Height;
 		}
 		// Orders end after every unit has moved, in unit order. A started order has been planned by now
-		// (HasIntent is cleared), so no path means it either arrived or found no route.
+		// (HasIntent is cleared), so no path means it either arrived or found no route. A hold lasts until the
+		// next order: it completes only when an order waits behind it. An engaged attack-move never ends here:
+		// the engagement owns the unit's movement until it resumes.
 		for (var i = 0; i < UnitCount; i++)
 		{
 			ref var unit = ref _units[i];
-			if (unit.Orders is { HasActive: true } && !unit.HasIntent && unit.Path == null)
+			if (unit.Orders is { HasActive: true } active && active.Active.Kind == SimCommandKind.Hold)
+			{
+				if (active.PendingCount > 0)
+				{
+					FinishActive(i, OrderEventKind.Completed, OrderReasons.None);
+				}
+			}
+			else if (unit.Orders is { HasActive: true } && !unit.Engaged && !unit.HasIntent && unit.Path == null)
 			{
 				if (unit.PathFailed)
 				{

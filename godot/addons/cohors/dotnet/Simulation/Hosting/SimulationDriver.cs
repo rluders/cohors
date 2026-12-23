@@ -227,8 +227,11 @@ public partial class SimulationDriver : Node
 	/// dropped by the world per recipient (see <see cref="get_rejected_commands"/>).
 	/// <paramref name="policies"/> holds one <see cref="OrderPolicy"/> value per order (0 Replace, 1 Append,
 	/// 2 Interrupt, M8-02); an undefined value is rejected by the world as an invalid order, never turned into Replace; empty means Replace for all, any other length submits nothing and returns false.
+	/// <paramref name="kinds"/> holds one <see cref="SimCommandKind"/> value per order (#340): Move (1), AttackMove (4) or
+	/// Hold (5, its target is unused); empty means Move for all. Another value or another length submits nothing and
+	/// returns false.
 	/// </summary>
-	public bool submit_move_orders(long[] ids, int[] offsets, Vector2[] targets, int[] policies)
+	public bool submit_move_orders(long[] ids, int[] offsets, Vector2[] targets, int[] policies, int[] kinds)
 	{
 		if (!ValidRows(nameof(submit_move_orders), ids.Length, offsets, targets.Length))
 		{
@@ -239,11 +242,26 @@ public partial class SimulationDriver : Node
 			GD.PushError($"SimulationDriver.submit_move_orders: {policies.Length} policies for {targets.Length} orders");
 			return false;
 		}
+		if (kinds.Length != 0 && kinds.Length != targets.Length)
+		{
+			GD.PushError($"SimulationDriver.submit_move_orders: {kinds.Length} kinds for {targets.Length} orders");
+			return false;
+		}
+		foreach (var kind in kinds)
+		{
+			if (kind is not ((int)SimCommandKind.Move or (int)SimCommandKind.AttackMove or (int)SimCommandKind.Hold))
+			{
+				GD.PushError($"SimulationDriver.submit_move_orders: kind {kind} is not Move (1), AttackMove (4) or Hold (5)");
+				return false;
+			}
+		}
 		var commands = new SimCommand[targets.Length];
 		for (var k = 0; k < commands.Length; k++)
 		{
 			var policy = policies.Length == 0 ? OrderPolicy.Replace : (OrderPolicy)(policies[k] is >= 0 and <= 254 ? (byte)policies[k] : (byte)255);
-			commands[k] = SimCommand.Move(Recipients(ids, offsets[k], offsets[k + 1]), new Vec2(targets[k].X, targets[k].Y), policy);
+			var kind = kinds.Length == 0 ? SimCommandKind.Move : (SimCommandKind)(byte)kinds[k];
+			var target = kind == SimCommandKind.Hold ? Vec2.Zero : new Vec2(targets[k].X, targets[k].Y);
+			commands[k] = new SimCommand(kind, Recipients(ids, offsets[k], offsets[k + 1]), target, 0f, policy);
 		}
 		World.SubmitCommands(commands);
 		return true;
@@ -325,6 +343,43 @@ public partial class SimulationDriver : Node
 		for (var k = 0; k < rows; k++)
 		{
 			commands[k] = SimCommand.Stop(Recipients(ids, offsets[k], offsets[k + 1]));
+		}
+		World.SubmitCommands(commands);
+		return true;
+	}
+
+	/// <summary>
+	/// Engagements of attack-moving units (#340), shaped like <see cref="submit_move_orders"/> without policies: row
+	/// <c>k</c> suspends the active AttackMove of its recipients and walks them to <c>targets[k]</c> (the enemy to
+	/// chase, or the unit's own position to stand and fire). See <see cref="SimCommandKind.Engage"/>.
+	/// </summary>
+	public bool submit_engage_orders(long[] ids, int[] offsets, Vector2[] targets)
+	{
+		if (!ValidRows(nameof(submit_engage_orders), ids.Length, offsets, targets.Length))
+		{
+			return false;
+		}
+		var commands = new SimCommand[targets.Length];
+		for (var k = 0; k < commands.Length; k++)
+		{
+			commands[k] = SimCommand.Engage(Recipients(ids, offsets[k], offsets[k + 1]), new Vec2(targets[k].X, targets[k].Y));
+		}
+		World.SubmitCommands(commands);
+		return true;
+	}
+
+	/// <summary>Ends the engagements of the recipients (#340): their attack-move routes go on from where they stand. One row per resume, like <see cref="submit_stop_orders"/>.</summary>
+	public bool submit_resume_orders(long[] ids, int[] offsets)
+	{
+		var rows = offsets.Length - 1;
+		if (!ValidRows(nameof(submit_resume_orders), ids.Length, offsets, rows))
+		{
+			return false;
+		}
+		var commands = new SimCommand[rows];
+		for (var k = 0; k < rows; k++)
+		{
+			commands[k] = SimCommand.Resume(Recipients(ids, offsets[k], offsets[k + 1]));
 		}
 		World.SubmitCommands(commands);
 		return true;

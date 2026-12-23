@@ -176,6 +176,30 @@ public partial class TargetAcquisitionBridge : RefCounted
 	/// <summary>The unit's stance, or -1 for an unknown unit.</summary>
 	public int get_stance(long id) => TryUnit(id, out var unit) ? (int)unit.State.Stance : -1;
 
+	/// <summary>
+	/// Sets the order a unit carries out (#340), <c>UnitStances.Order</c>: <c>NONE</c> (the stance decides),
+	/// <c>ATTACK_MOVE</c> (acquire aggressively, leash from where the unit left its route, Idle means "go on with the
+	/// route") or <c>HOLD</c> (hold until the next order). A change drops the target and the anchor. False for an
+	/// unknown unit or mode.
+	/// </summary>
+	public bool set_order_mode(long id, int mode)
+	{
+		if (!TryUnit(id, out var unit))
+		{
+			return false;
+		}
+		if (mode is < 0 or > (int)UnitOrderMode.Hold)
+		{
+			GD.PushError($"TargetAcquisitionBridge: unknown order mode {mode} (UnitStances.Order: 0-2).");
+			return false;
+		}
+		unit.State.OrderMode = (UnitOrderMode)(byte)mode;
+		return true;
+	}
+
+	/// <summary>The unit's order mode (<c>UnitStances.Order</c>), or -1 for an unknown unit.</summary>
+	public int get_order_mode(long id) => TryUnit(id, out var unit) ? (int)unit.State.OrderMode : -1;
+
 	/// <summary>The unit's current target, or <c>EntityId.INVALID</c>.</summary>
 	public long get_target(long id) => TryUnit(id, out var unit) ? unit.State.Target.ToGodot() : EntityId.Invalid.ToGodot();
 

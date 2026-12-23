@@ -193,9 +193,13 @@ produces `order_failed` with the reason, never a silent no-op.
 - **Waypoints:** with the `queue_order` input action held (Shift), a MOVE is appended to each unit's
   route (`Command.POLICY_APPEND`); without it the MOVE replaces the route. Formation group orders keep
   their slots when appended.
+- **Attack-move and hold:** with the `attack_move` input action held (A), a right click issues a
+  `Command.ATTACK_MOVE` to the picked point, in formation slots and with the queue policy like a MOVE;
+  the `hold_position` action (H) issues a `Command.HOLD` for the selection (Shift + H appends it, so
+  the units hold where their routes end).
 - **Clearing:** the queue clears when the selection becomes empty or the team changes.
 - Exports: `team`, `picking_profile`, `selection_events`, `order_events`, `map_bounds`,
-  `queue_capacity`, `formation`, `simulation`, `queue_action`.
+  `queue_capacity`, `formation`, `simulation`, `queue_action`, `attack_move_action`, `hold_action`.
 
 ## RTSController
 
@@ -226,6 +230,17 @@ routes only on selection and order events; while routes are shown it also moves 
 unit every frame (one `get_positions` call), so the first segment follows the walking unit. With no route
 shown it does no per-frame work. An append past the queue capacity is refused with `ORDER_FAILED`
 (`queue_full`). The simulation demo (`demo/simulation/`) shows it: Shift + right click adds a waypoint.
+
+## Attack-move and hold position
+
+`Command.ATTACK_MOVE` walks to a point and engages enemies met on the way, then goes on with the route from
+where the unit stands. `Command.HOLD` stops the unit and holds (fire in range, never move) until the next
+order; an appended order ends it. Both are queued orders of the simulation, recorded in the command log, so a
+replay repeats them. Attack-move legs are drawn in their own colour by the route markers
+(`attack_move_line_color`, `attack_move_marker_color`). The engagement itself comes from target acquisition:
+`AttackMoveDriver` for simulated units, `TargetAcquisitionBridge.set_order_mode` for GDScript hosts (see
+[Gameplay modules](../systems/gameplay#target-acquisition-and-stances)). Node entities receive
+`_on_command_issued("attack_move", position, context)` and `_on_command_issued("hold", null, context)`.
 
 ## Where commands execute
 

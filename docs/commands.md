@@ -10,12 +10,12 @@ no `call_group` and no selection group.
 
 | Field | Meaning |
 |---|---|
-| `type` | `Command.MOVE`, `Command.ATTACK`, `Command.FOLLOW`, or `Command.STOP` |
-| `policy` | how a MOVE meets the recipients' queued orders: `POLICY_REPLACE` (default), `POLICY_APPEND`, `POLICY_INTERRUPT` (see [orders.md](orders.md)) |
+| `type` | `Command.MOVE`, `Command.ATTACK`, `Command.FOLLOW`, `Command.STOP`, `Command.ATTACK_MOVE` or `Command.HOLD` (#340) |
+| `policy` | how a MOVE, ATTACK_MOVE or HOLD (`Command.QUEUEABLE`) meets the recipients' queued orders: `POLICY_REPLACE` (default), `POLICY_APPEND`, `POLICY_INTERRUPT` (see [orders.md](orders.md)) |
 | `team` | the issuing team |
 | `recipients` | recipient IDs in selection order, captured when the command is built |
 | `target_id` | the target entity (ATTACK, FOLLOW), or `EntityId.INVALID` |
-| `target_position` | the world point (MOVE): `Vector3` in 3D, `Vector2` in 2D |
+| `target_position` | the world point (MOVE, ATTACK_MOVE): `Vector3` in 3D, `Vector2` in 2D |
 | `payload`, `issuer` | command data and who issued it |
 | `sequence` | enqueue order, stamped by the queue |
 
@@ -37,12 +37,13 @@ checks:
 
 | Reason | When |
 |---|---|
-| `unknown_type` | the type is not one of the three; also the result of a click on nothing |
+| `unknown_type` | the type is not one of `Command.TYPES`; also the result of a click on nothing |
 | `no_recipients` | the order has no recipients |
 | `recipient_missing` / `recipient_not_owned` | a recipient is dead or stale, or belongs to another team |
 | `target_missing` | the ATTACK/FOLLOW target is dead or stale |
-| `invalid_target_kind` | MOVE without a position; ATTACK on a friend; FOLLOW on an enemy |
-| `out_of_bounds` | the MOVE point is outside `map_bounds` (ground plane; empty means unbounded) |
+| `invalid_target_kind` | MOVE or ATTACK_MOVE without a position; ATTACK on a friend; FOLLOW on an enemy |
+| `out_of_bounds` | the MOVE or ATTACK_MOVE point is outside `map_bounds` (ground plane; empty means unbounded) |
+| `unsupported_for_simulated` | a simulated unit got an ATTACK or FOLLOW (`CommandValidator.SIMULATED_TYPES` are MOVE, STOP, ATTACK_MOVE and HOLD) |
 
 Subclass it for game rules and call `super.validate()` first.
 
@@ -72,6 +73,14 @@ Subclass it for game rules and call `super.validate()` first.
   end of each recipient's route; without it the MOVE replaces the route. Formation slot orders carry the
   same policy and, when appended, face from where the routes end (`route_end_facing`). See
   [orders.md](orders.md#waypoints-and-route-markers).
+- **Attack-move and hold (#340):** holding `attack_move_action` (`attack_move`, A) while pressing `command`
+  issues an ATTACK_MOVE to the picked point (`input_order_type()`), also on an entity; it takes formation
+  slots and the queue policy like a MOVE, so Shift + A + right click appends an attack-move leg. Pressing
+  `hold_action` (`hold_position`, H) issues a HOLD for the selection (`issue_hold(policy)`), appended with
+  Shift held. Simulated units take both in the same one batch per dispatch as their MOVEs, one kind per row
+  (`submit_move_orders(..., kinds)`); Node entities get `_on_command_issued("attack_move", position, context)`
+  and `_on_command_issued("hold", null, context)`. What the orders do is in [orders.md](orders.md#attack-move-and-hold-position-340).
 - **Clearing:** the queue clears when the selection becomes empty or the team changes.
 
-Tests: `tests/gdscript/test_command_queue.gd`, including an end-to-end move in the 3D sandbox.
+Tests: `tests/gdscript/test_command_queue.gd`, including an end-to-end move in the 3D sandbox;
+`tests/gdscript/test_attack_move_and_hold.gd` for attack-move and hold.

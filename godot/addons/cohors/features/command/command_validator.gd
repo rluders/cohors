@@ -12,9 +12,12 @@ const REASON_RECIPIENT_NOT_OWNED := "recipient_not_owned"
 const REASON_TARGET_MISSING := "target_missing"
 const REASON_TARGET_KIND := "invalid_target_kind"
 const REASON_OUT_OF_BOUNDS := "out_of_bounds"
-## A simulated unit received an order the simulation cannot execute yet (only MOVE; ATTACK and FOLLOW wait for M6).
+## A simulated unit received an order the simulation cannot execute yet (MOVE, ATTACK_MOVE, HOLD and STOP run;
+## ATTACK and FOLLOW wait for M6).
 const REASON_UNSUPPORTED_FOR_SIMULATED := "unsupported_for_simulated"
 const REASON_INVALID_POLICY := "invalid_policy"
+## The command types a simulated unit carries out (SimulationFacade orders).
+const SIMULATED_TYPES: Array[StringName] = [Command.MOVE, Command.STOP, Command.ATTACK_MOVE, Command.HOLD]
 
 ## Playable area on the ground plane: (x, z) in 3D, (x, y) in 2D. An empty rect means unbounded.
 var map_bounds := Rect2()
@@ -46,7 +49,7 @@ func validate(command: Command, world: EntityRegistryView) -> String:
 	if usable == 0:
 		return first_problem
 	match command.type:
-		Command.MOVE:
+		Command.MOVE, Command.ATTACK_MOVE:
 			if command.target_id != EntityId.INVALID or not (command.target_position is Vector2 or command.target_position is Vector3):
 				return REASON_TARGET_KIND
 			if not in_bounds(command.target_position):
@@ -66,7 +69,7 @@ func recipient_problem(command: Command, id: int, world: EntityRegistryView) -> 
 	var entity := world.resolve(id)
 	if entity == null and world.is_simulated(id):
 		# A simulated unit belongs to the issuing manager's team (it has no Node, so no `team` property).
-		return "" if command.type in [Command.MOVE, Command.STOP] else REASON_UNSUPPORTED_FOR_SIMULATED
+		return "" if command.type in SIMULATED_TYPES else REASON_UNSUPPORTED_FOR_SIMULATED
 	if entity == null:
 		return REASON_RECIPIENT_MISSING
 	if not "team" in entity or entity.team != command.team:

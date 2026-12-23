@@ -9,7 +9,7 @@ Selecting by ID (E-02), ordering through a validated queue (C-06, E-03), and for
 
 ### `Command`
 
-One order (C-06): a type (`MOVE`, `ATTACK`, `FOLLOW`, `STOP`), the issuing team, a fixed list of recipient IDs, a target entity or position, a payload, a sequence number, and for a `MOVE` a queue `policy`. `STOP` cancels the recipients' active and pending orders and needs no target. `Command.POLICY_REPLACE` (0, the default), `POLICY_APPEND` (1), and `POLICY_INTERRUPT` (2) say how a `MOVE` meets the orders the recipients already hold; any other value is refused with `invalid_policy`.
+One order (C-06): a type (`MOVE`, `ATTACK`, `FOLLOW`, `STOP`, `ATTACK_MOVE`, `HOLD`), the issuing team, a fixed list of recipient IDs, a target entity or position, a payload, a sequence number, and for a `MOVE`, `ATTACK_MOVE` or `HOLD` (`Command.QUEUEABLE`) a queue `policy`. `STOP` cancels the recipients' active and pending orders and needs no target. `ATTACK_MOVE` (#340) moves to a position, engaging enemies met on the way; `HOLD` stops and holds until the next order and needs no target. `Command.POLICY_REPLACE` (0, the default), `POLICY_APPEND` (1), and `POLICY_INTERRUPT` (2) say how a `MOVE` meets the orders the recipients already hold; any other value is refused with `invalid_policy`.
 
 Extends `Resource`. Contracts and events: C-06. Source: `addons/cohors/features/command/command.gd`.
 
@@ -23,9 +23,9 @@ Builds commands from input or code, queues them per team, validates them, and di
 
 Extends `BaseManager`. Contracts and events: C-06, C-12, E-03. Source: `addons/cohors/features/command/command_manager.gd`.
 
-- **Exports:** `team`, `picking_profile`, `selection_events`, `order_events`, `map_bounds`, `queue_capacity`, `formation`, `simulation`, `queue_action` (the InputMap action, `queue_order` by default, that turns a right-click MOVE into an appended waypoint)
+- **Exports:** `team`, `picking_profile`, `selection_events`, `order_events`, `map_bounds`, `queue_capacity`, `formation`, `simulation`, `queue_action` (the InputMap action, `queue_order` by default, that turns a right-click MOVE into an appended waypoint), `attack_move_action` (`attack_move` by default: held during a right click, the order is an `ATTACK_MOVE`), `hold_action` (`hold_position` by default: issues a `HOLD` for the selection)
 
-- **Methods:** `get_selection() -> Array[int]`, `input_policy() -> int` (`POLICY_APPEND` while `queue_action` is held, else `POLICY_REPLACE`), `issue_at(screen_position, policy) -> Array[Command]`, `build_command(hit) -> Command`, `enqueue(command) -> bool`, `enqueue_batch(commands) -> bool`, `build_formation_commands(recipient_ids, layout, anchor, facing) -> Array[Command]`, `route_end_facing(recipient_ids, anchor) -> Variant`, `dispatch() -> void`
+- **Methods:** `get_selection() -> Array[int]`, `input_policy() -> int` (`POLICY_APPEND` while `queue_action` is held, else `POLICY_REPLACE`), `input_order_type() -> StringName` (`ATTACK_MOVE` while `attack_move_action` is held, else `MOVE`), `issue_at(screen_position, policy, order_type = MOVE) -> Array[Command]`, `issue_hold(policy) -> Array[Command]`, `build_command(hit, order_type = MOVE) -> Command`, `enqueue(command) -> bool`, `enqueue_batch(commands) -> bool`, `build_formation_commands(recipient_ids, layout, anchor, facing, order_type = MOVE) -> Array[Command]`, `route_end_facing(recipient_ids, anchor) -> Variant`, `dispatch() -> void`
 
 ### `CommandQueue`
 
@@ -57,13 +57,13 @@ Extends `RefCounted`. Source: `addons/cohors/features/selection/control_groups.g
 
 ### `RouteMarkers`
 
-The routes of the selected simulated units, for drawing: one entry per unit with orders (`id`, `start`, `waypoints`), read from `SimulationFacade.get_orders(id)`, the active order first. It refreshes on `SELECTION_CHANGED` and on the order events of a selected unit, once per frame at most, and reads at most `max_routes` units. Between refreshes, `update_starts()` moves only the route starts to the units' current positions. A producer's rally route (`set_rally(producer_id, ProductionComponent.rally_route())`) is drawn after the unit routes while that producer is selected; it needs no simulation.
+The routes of the selected simulated units, for drawing: one entry per unit with orders (`id`, `start`, `waypoints`, and `kinds`: the `SimulationFacade.ORDER_KIND_*` of each waypoint; a hold adds no waypoint), read from `SimulationFacade.get_orders(id)`, the active order first. It refreshes on `SELECTION_CHANGED` and on the order events of a selected unit, once per frame at most, and reads at most `max_routes` units. Between refreshes, `update_starts()` moves only the route starts to the units' current positions. A producer's rally route (`set_rally(producer_id, ProductionComponent.rally_route())`) is drawn after the unit routes while that producer is selected; it needs no simulation.
 
 Extends `RefCounted`. Contracts and events: C-12, E-02, E-03. Source: `addons/cohors/features/command/route_markers.gd`.
 
 - **Signals:** `changed()` after every refresh
 
-- **Methods:** `bind(selection_events, order_events) -> void`, `unbind() -> void`, `set_selection(ids) -> void`, `get_selection() -> Array[int]`, `request_refresh() -> void`, `refresh() -> void`, `update_starts() -> bool` (one `get_positions` call; true when a start moved, no call without routes), `set_rally(producer_id, route) -> void`, `clear_rally(producer_id) -> void`, `marker_count() -> int`
+- **Methods:** `bind(selection_events, order_events) -> void`, `unbind() -> void`, `set_selection(ids) -> void`, `get_selection() -> Array[int]`, `request_refresh() -> void`, `refresh() -> void`, `update_starts() -> bool` (one `get_positions` call; true when a start moved, no call without routes), `set_rally(producer_id, route) -> void`, `clear_rally(producer_id) -> void`, `marker_count() -> int`, `is_attack_move(route, index) -> bool` (static)
 
 ### `RouteMarkers2D`
 
@@ -71,7 +71,9 @@ Draws `RouteMarkers` in 2D: a line from each selected unit through its order tar
 
 Extends `Node2D`. Contracts and events: C-12, E-02, E-03. Source: `addons/cohors/features/command/route_markers_2d.gd`.
 
-- **Exports:** `simulation`, `selection_events`, `order_events`, `max_routes`, `line_color`, `marker_color`, `text_color`, `line_width`, `marker_radius`, `font_size`
+- **Exports:** `simulation`, `selection_events`, `order_events`, `max_routes`, `line_color`, `marker_color`, `text_color`, `attack_move_line_color`, `attack_move_marker_color` (an attack-move leg, #340), `line_width`, `marker_radius`, `font_size`
+
+- **Methods:** `leg_line_color(route, index) -> Color`, `leg_marker_color(route, index) -> Color`
 
 ### `RouteMarkers3D`
 

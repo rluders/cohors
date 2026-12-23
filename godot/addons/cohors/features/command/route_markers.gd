@@ -3,7 +3,9 @@ extends RefCounted
 ## Route markers (#311): the routes of the selected simulated units, read from
 ## SimulationFacade.get_orders(id): the active order, then the pending ones in execution order. Each
 ## route starts at the unit's position and goes through every order target; waypoint k (from 1) is
-## the k-th order. The presenters RouteMarkers2D and RouteMarkers3D draw it.
+## the k-th order. The presenters RouteMarkers2D and RouteMarkers3D draw it. Each waypoint keeps the kind of
+## its order (#340), so the presenters draw attack-move legs (the segment that leads to an attack-move
+## target, and its marker) in their own colour. A hold order has no target and adds no waypoint.
 ##
 ## The model is event-driven, never per frame: SELECTION_CHANGED on the selection channel, and
 ## ORDER_QUEUED, ORDER_STARTED, ORDER_COMPLETED, ORDER_EXECUTION_FAILED and ORDER_CANCELLED of a
@@ -29,7 +31,8 @@ var simulation: SimulationFacade
 ## Most selected units whose routes are read, in selection order.
 var max_routes := 64
 ## One entry per selected unit with orders, in selection order: {"id": int, "start": Vector2,
-## "waypoints": PackedVector2Array}, on the simulation plane ((x, z) in 3D).
+## "waypoints": PackedVector2Array, "kinds": PackedInt32Array}, on the simulation plane ((x, z) in 3D).
+## `kinds` holds the SimulationFacade.ORDER_KIND_* of each waypoint's order (MOVE for a rally route).
 var routes: Array[Dictionary] = []
 
 var _selected: Array[int] = []
@@ -111,18 +114,25 @@ func refresh() -> void:
 		for i in ids.size():
 			if positions[i] == Vector2.INF:
 				continue
-			var orders := simulation.get_orders(ids[i])
-			if orders.is_empty():
-				continue
 			var waypoints := PackedVector2Array()
-			for order in orders:
+			var kinds := PackedInt32Array()
+			for order in simulation.get_orders(ids[i]):
+				if order["kind"] == SimulationFacade.ORDER_KIND_HOLD:
+					continue
 				waypoints.append(order["target"])
-			routes.append({"id": ids[i], "start": positions[i], "waypoints": waypoints})
+				kinds.append(order["kind"])
+			if waypoints.is_empty():
+				continue
+			routes.append({"id": ids[i], "start": positions[i], "waypoints": waypoints, "kinds": kinds})
 			_route_ids.append(ids[i])
 	for id in _selected.slice(0, max_routes):
 		if _rallies.has(id):
 			var rally: Dictionary = _rallies[id]
-			routes.append({"id": id, "start": rally["start"], "waypoints": (rally["waypoints"] as PackedVector2Array).duplicate()})
+			var rally_waypoints := (rally["waypoints"] as PackedVector2Array).duplicate()
+			var rally_kinds := PackedInt32Array()
+			rally_kinds.resize(rally_waypoints.size())
+			rally_kinds.fill(SimulationFacade.ORDER_KIND_MOVE)
+			routes.append({"id": id, "start": rally["start"], "waypoints": rally_waypoints, "kinds": rally_kinds})
 	changed.emit()
 
 
@@ -142,6 +152,12 @@ func update_starts() -> bool:
 		routes[i]["start"] = position
 		moved = true
 	return moved
+
+
+## True when waypoint `index` of `route` (and the segment that leads to it) belongs to an attack-move order.
+static func is_attack_move(route: Dictionary, index: int) -> bool:
+	var kinds: PackedInt32Array = route.get("kinds", PackedInt32Array())
+	return index < kinds.size() and kinds[index] == SimulationFacade.ORDER_KIND_ATTACK_MOVE
 
 
 ## Waypoint markers in all routes.

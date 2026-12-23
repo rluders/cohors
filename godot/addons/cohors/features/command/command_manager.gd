@@ -7,7 +7,8 @@ class_name CommandManager
 ## emit ORDER_ISSUED and rejected ones ORDER_FAILED with a reason (E-03) on `order_events`.
 ##
 ## Recipients must implement `_on_command_issued(command: String, target: Variant, context:
-## Dictionary)`; target is the position for MOVE and the target entity for ATTACK and FOLLOW.
+## Dictionary)`; target is the position for MOVE and ATTACK_MOVE, the target entity for ATTACK and FOLLOW,
+## and null for STOP and HOLD.
 ##
 ## With a `formation` layout, a MOVE for two or more units becomes a group order (M3-07):
 ## FormationAssignment places the units in the layout's slots around the picked point, and the
@@ -19,8 +20,9 @@ class_name CommandManager
 ## validated against the world's read view and ordered through SimulationFacade.submit_move_orders. All
 ## the commands one dispatch accepts reach the world in one batch: a selection-wide order is one row
 ## with every recipient ID, a per-slot formation order is one row per slot. Node entities keep the
-## `_on_command_issued` call, so special units and simulated crowds share one command path. Only MOVE
-## and STOP are carried to simulated units; ATTACK and FOLLOW have no simulation executor before M6.
+## `_on_command_issued` call, so special units and simulated crowds share one command path. MOVE,
+## ATTACK_MOVE, HOLD and STOP are carried to simulated units; ATTACK and FOLLOW have no simulation executor
+## before M6.
 ##
 ## Order queues (M8-02): a MOVE carries a `policy` (Command.POLICY_*): replace (default, the immediate
 ## order), append behind the unit's current orders, or interrupt the active one. STOP cancels the
@@ -32,10 +34,24 @@ class_name CommandManager
 ## replaces the route (POLICY_REPLACE). A group order keeps its formation slots when appended, and the
 ## formation faces from where the routes end, not from where the units stand. The world's per-unit queue
 ## capacity (SimulationConfig.MaxQueuedOrders) refuses an append past it with ORDER_FAILED (queue_full).
+##
+## Attack-move and hold (#340): a `command` press with `attack_move_action` held (A in the demo project)
+## issues an ATTACK_MOVE to the picked point instead of a MOVE, ATTACK or FOLLOW, also when the click lands
+## on an entity; it takes formation slots and the queue policy like a MOVE. A `hold_action` press (H) issues
+## a HOLD for the selection, appended with `queue_action` held. Simulated units take both as orders
+## (SimulationFacade.ORDER_KIND_ATTACK_MOVE / ORDER_KIND_HOLD) in the same one batch per dispatch as their
+## MOVEs, one kind per row; Node entities get `_on_command_issued("attack_move", position, context)` and
+## `_on_command_issued("hold", null, context)`.
 
 const REASON_QUEUE_FULL := "queue_full"
 ## A formation MOVE whose layout yields no slot for the live, owned recipients (an invalid layout).
 const REASON_NO_FORMATION_SLOTS := "no_formation_slots"
+## The simulation order kind of each command type a simulated unit takes in the order batch.
+const SIM_KINDS := {
+	Command.MOVE: SimulationFacade.ORDER_KIND_MOVE,
+	Command.ATTACK_MOVE: SimulationFacade.ORDER_KIND_ATTACK_MOVE,
+	Command.HOLD: SimulationFacade.ORDER_KIND_HOLD,
+}
 
 @export var team: int = 0:
 	set(value):
@@ -66,6 +82,11 @@ const REASON_NO_FORMATION_SLOTS := "no_formation_slots"
 ## InputMap action that, held while `command` is pressed, appends the MOVE as a waypoint (POLICY_APPEND)
 ## instead of replacing the recipients' orders. A missing action means every MOVE replaces.
 @export var queue_action: StringName = &"queue_order"
+## InputMap action that, held while `command` is pressed, makes the order an ATTACK_MOVE to the picked point
+## (#340). A missing action means no attack-move from input.
+@export var attack_move_action: StringName = &"attack_move"
+## InputMap action that issues a HOLD for the selection (#340). A missing action means no hold from input.
+@export var hold_action: StringName = &"hold_position"
 
 var validator := CommandValidator.new()
 var queue: CommandQueue
@@ -93,15 +114,27 @@ func _exit_tree() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("command"):
 		var screen_position: Vector2 = event.position if event is InputEventMouse else get_viewport().get_mouse_position()
-		issue_at(screen_position, input_policy())
+		issue_at(screen_position, input_policy(), input_order_type())
+	elif _has_action(hold_action) and event.is_action_pressed(hold_action) and not _selection.is_empty():
+		# Not an exact match: Shift + H is the appended hold.
+		issue_hold(input_policy())
+		get_viewport().set_input_as_handled()
 
 
-## The MOVE policy the held modifiers ask for: POLICY_APPEND while `queue_action` is pressed, otherwise
-## POLICY_REPLACE.
+## The policy the held modifiers ask for (MOVE, ATTACK_MOVE, HOLD): POLICY_APPEND while `queue_action` is
+## pressed, otherwise POLICY_REPLACE.
 func input_policy() -> int:
-	if not queue_action.is_empty() and InputMap.has_action(queue_action) and Input.is_action_pressed(queue_action):
+	if _has_action(queue_action) and Input.is_action_pressed(queue_action):
 		return Command.POLICY_APPEND
 	return Command.POLICY_REPLACE
+
+
+## The order a `command` press asks for: Command.ATTACK_MOVE while `attack_move_action` is held, otherwise
+## Command.MOVE (which build_command turns into ATTACK or FOLLOW on an entity).
+func input_order_type() -> StringName:
+	if _has_action(attack_move_action) and Input.is_action_pressed(attack_move_action):
+		return Command.ATTACK_MOVE
+	return Command.MOVE
 
 
 func _process(_delta: float) -> void:
@@ -115,19 +148,20 @@ func get_selection() -> Array[int]:
 
 
 ## Picks the target under `screen_position`, builds a command for the current selection, and
-## enqueues it. With a `formation`, a group MOVE is split into one MOVE per slot first, queued as one
-## batch. `policy` (Command.POLICY_*) is the queue policy of a MOVE, slot orders included; other types
-## ignore it. Returns the commands that entered the queue (also those that will be rejected); empty when
-## the queue was full.
-func issue_at(screen_position: Vector2, policy: int = Command.POLICY_REPLACE) -> Array[Command]:
+## enqueues it. `order_type` is Command.MOVE (a MOVE, ATTACK or FOLLOW by what is under the cursor) or
+## Command.ATTACK_MOVE (to the picked point whatever is there). With a `formation`, a group MOVE or
+## ATTACK_MOVE is split into one command per slot first, queued as one batch. `policy` (Command.POLICY_*)
+## is the queue policy of a MOVE or ATTACK_MOVE, slot orders included; other types ignore it. Returns the
+## commands that entered the queue (also those that will be rejected); empty when the queue was full.
+func issue_at(screen_position: Vector2, policy: int = Command.POLICY_REPLACE, order_type: StringName = Command.MOVE) -> Array[Command]:
 	pick_count += 1
 	var hit: Dictionary = Picking.for_viewport(get_viewport()).pick(screen_position, picking_profile.command_mask)
-	var command := build_command(hit)
-	if command.type == Command.MOVE:
+	var command := build_command(hit, order_type)
+	if command.type in Command.QUEUEABLE:
 		command.policy = policy
-	if formation != null and command.type == Command.MOVE and command.recipients.size() > 1:
+	if formation != null and command.type in [Command.MOVE, Command.ATTACK_MOVE] and command.recipients.size() > 1:
 		var facing: Variant = route_end_facing(command.recipients, command.target_position) if policy == Command.POLICY_APPEND else null
-		var slot_commands := build_formation_commands(command.recipients, formation, command.target_position, facing)
+		var slot_commands := build_formation_commands(command.recipients, formation, command.target_position, facing, command.type)
 		if not slot_commands.any(func(c: Command) -> bool: return c.payload.has("formation_slot")):
 			# No slot at all: never fall back to sending the whole group to one point. Report why, as
 			# the validator sees it (no live or owned unit, bad target) or as a layout failure.
@@ -141,13 +175,27 @@ func issue_at(screen_position: Vector2, policy: int = Command.POLICY_REPLACE) ->
 	return [command] as Array[Command] if enqueue(command) else [] as Array[Command]
 
 
+## Queues a HOLD (#340) for the current selection with `policy` (POLICY_APPEND holds at the end of the
+## routes). Returns the queued command, or empty when the queue was full.
+func issue_hold(policy: int = Command.POLICY_REPLACE) -> Array[Command]:
+	var command := Command.create(Command.HOLD, team, _selection)
+	command.issuer = _issuer()
+	command.policy = policy
+	return [command] as Array[Command] if enqueue(command) else [] as Array[Command]
+
+
 ## A command for the current selection from a picking hit: MOVE on a surface, ATTACK on another
-## team's entity, FOLLOW on an own entity. Unknown targets leave the type empty, so validation fails.
-func build_command(hit: Dictionary) -> Command:
+## team's entity, FOLLOW on an own entity. With `order_type` Command.ATTACK_MOVE it is an ATTACK_MOVE to
+## the hit position, on a surface or an entity. Unknown targets leave the type empty, so validation fails.
+func build_command(hit: Dictionary, order_type: StringName = Command.MOVE) -> Command:
 	var command := Command.create(&"", team, _selection)
-	command.issuer = {"source": "player", "manager": String(get_path()) if is_inside_tree() else ""}
+	command.issuer = _issuer()
 	var collider: Node = hit.get("collider")
 	if collider == null:
+		return command
+	if order_type == Command.ATTACK_MOVE:
+		command.type = Command.ATTACK_MOVE
+		command.target_position = hit.get("position")
 		return command
 	var target_id := _entity_id_for(collider)
 	if target_id != EntityId.INVALID:
@@ -160,15 +208,15 @@ func build_command(hit: Dictionary) -> Command:
 	return command
 
 
-## One MOVE per assigned slot of `layout` around `anchor` (Vector2 or Vector3), each with exactly one
-## recipient, in slot order. `payload.formation_slot` holds the slot index. `facing` is a direction;
+## One MOVE (or `order_type`, such as Command.ATTACK_MOVE) per assigned slot of `layout` around `anchor`
+## (Vector2 or Vector3), each with exactly one recipient, in slot order. `payload.formation_slot` holds the slot index. `facing` is a direction;
 ## null faces from the group's centroid towards the anchor. Dead and stale IDs are skipped with a
 ## warning (FormationAssignment). Live units of another team take no part in the planning, so they
-## cannot take a slot or turn the formation; each gets its own slot-less MOVE to `anchor`, after the
+## cannot take a slot or turn the formation; each gets its own slot-less command to `anchor`, after the
 ## slot orders, which the validator refuses (recipient_not_owned). The commands are built, not
 ## queued; pass them to enqueue_batch.
 func build_formation_commands(recipient_ids: Array[int], layout: FormationLayout, anchor: Variant,
-		facing: Variant = null) -> Array[Command]:
+		facing: Variant = null, order_type: StringName = Command.MOVE) -> Array[Command]:
 	var commands: Array[Command] = []
 	var world := _view()
 	world.prefetch(recipient_ids)
@@ -183,11 +231,11 @@ func build_formation_commands(recipient_ids: Array[int], layout: FormationLayout
 			owned.append(id)
 	var assignment := FormationAssignment.plan(layout, owned, world, anchor, facing)
 	for id: int in assignment.targets:
-		var command := Command.create(Command.MOVE, team, [id] as Array[int], EntityId.INVALID, assignment.targets[id])
+		var command := Command.create(order_type, team, [id] as Array[int], EntityId.INVALID, assignment.targets[id])
 		command.payload = {"formation_slot": assignment.slots[id]}
 		commands.append(command)
 	for id in foreign:
-		commands.append(Command.create(Command.MOVE, team, [id] as Array[int], EntityId.INVALID, anchor))
+		commands.append(Command.create(order_type, team, [id] as Array[int], EntityId.INVALID, anchor))
 	return commands
 
 
@@ -241,22 +289,29 @@ func dispatch() -> void:
 	var sim_offsets := PackedInt32Array([0])
 	var sim_targets := PackedVector2Array()
 	var sim_policies := PackedInt32Array()
+	var sim_kinds := PackedInt32Array()
 	var stop_ids := PackedInt64Array()
 	var stop_offsets := PackedInt32Array([0])
 	# One boundary call for every recipient of the queue, not one per command.
 	world.prefetch(queue.pending_recipients())
 	for command in queue.drain_valid(validator, world, _on_rejected):
 		_emit_issued(command)
-		var target: Variant = command.target_position if command.type == Command.MOVE else world.resolve(command.target_id)
+		var target: Variant = null
+		if command.type in [Command.MOVE, Command.ATTACK_MOVE]:
+			target = command.target_position
+		elif command.type in [Command.ATTACK, Command.FOLLOW]:
+			target = world.resolve(command.target_id)
 		var context := {"command_sequence": command.sequence, "target_id": command.target_id, "policy": command.policy}
 		var is_stop := command.type == Command.STOP
-		# Orders reach the world in queue order: a switch between MOVE and STOP sends what was gathered.
+		# Orders reach the world in queue order: a switch between the orders (MOVE, ATTACK_MOVE, HOLD) and
+		# STOP sends what was gathered.
 		if is_stop and not sim_targets.is_empty():
-			_submit_moves(sim_ids, sim_offsets, sim_targets, sim_policies)
+			_submit_moves(sim_ids, sim_offsets, sim_targets, sim_policies, sim_kinds)
 			sim_ids = PackedInt64Array()
 			sim_offsets = PackedInt32Array([0])
 			sim_targets = PackedVector2Array()
 			sim_policies = PackedInt32Array()
+			sim_kinds = PackedInt32Array()
 		elif not is_stop and stop_offsets.size() > 1:
 			_submit_stops(stop_ids, stop_offsets)
 			stop_ids = PackedInt64Array()
@@ -267,7 +322,7 @@ func dispatch() -> void:
 		for id in command.recipients:
 			# Recorded IDs only; a recipient that died or changed team since validation is skipped.
 			var problem := validator.recipient_problem(command, id, world)
-			if problem == CommandValidator.REASON_RECIPIENT_MISSING and command.type in [Command.MOVE, Command.STOP] and world.has_simulation():
+			if problem == CommandValidator.REASON_RECIPIENT_MISSING and command.type in CommandValidator.SIMULATED_TYPES and world.has_simulation():
 				# Stale since validation (or dropped by it): the world rejects and counts it alone.
 				(stop_ids if is_stop else sim_ids).append(id)
 				continue
@@ -275,7 +330,7 @@ func dispatch() -> void:
 				continue
 			var recipient := world.resolve(id)
 			if recipient == null:
-				if command.type in [Command.MOVE, Command.STOP] and world.is_simulated(id):
+				if command.type in CommandValidator.SIMULATED_TYPES and world.is_simulated(id):
 					(stop_ids if is_stop else sim_ids).append(id)
 			elif recipient.has_method("_on_command_issued"):
 				recipient._on_command_issued(String(command.type), target, context)
@@ -284,17 +339,19 @@ func dispatch() -> void:
 				stop_offsets.append(stop_ids.size())
 			else:
 				sim_offsets.append(sim_ids.size())
-				sim_targets.append(_to_plane(command.target_position))
+				sim_targets.append(_to_plane(command.target_position) if command.target_position != null else Vector2.ZERO)
 				sim_policies.append(command.policy)
-	# One batch per run of MOVEs or STOPs: one call, one row per command.
+				sim_kinds.append(SIM_KINDS[command.type])
+	# One batch per run of orders or STOPs: one call, one row per command.
 	if not sim_targets.is_empty():
-		_submit_moves(sim_ids, sim_offsets, sim_targets, sim_policies)
+		_submit_moves(sim_ids, sim_offsets, sim_targets, sim_policies, sim_kinds)
 	if stop_offsets.size() > 1:
 		_submit_stops(stop_ids, stop_offsets)
 
 
-func _submit_moves(ids: PackedInt64Array, offsets: PackedInt32Array, targets: PackedVector2Array, policies: PackedInt32Array) -> void:
-	simulation.submit_move_orders(ids, offsets, targets, policies)
+func _submit_moves(ids: PackedInt64Array, offsets: PackedInt32Array, targets: PackedVector2Array, policies: PackedInt32Array,
+		kinds: PackedInt32Array) -> void:
+	simulation.submit_move_orders(ids, offsets, targets, policies, kinds)
 	sim_batch_count += 1
 
 
@@ -325,6 +382,14 @@ func _emit_issued(command: Command) -> void:
 		return
 	order_events.emit(GameEvent.create(GameEvents.ORDER_ISSUED, command.recipients[0], command.target_id, command.target_position,
 		{"command": command.type, "recipients": command.recipients.duplicate(), "sequence": command.sequence}))
+
+
+func _issuer() -> Dictionary:
+	return {"source": "player", "manager": String(get_path()) if is_inside_tree() else ""}
+
+
+func _has_action(action: StringName) -> bool:
+	return not action.is_empty() and InputMap.has_action(action)
 
 
 func _entity_id_for(collider: Node) -> int:

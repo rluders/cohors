@@ -71,6 +71,9 @@ from where the unit is then (the previous waypoint, when it got there), and an u
 
 `RouteMarkers` (`features/command/route_markers.gd`) builds the routes of the selected units from
 `get_orders(id)`: from the unit's position through each order target, numbered from 1 (the active order).
+Each waypoint keeps its order kind (`kinds`); the presenters draw an attack-move leg (the segment to an
+attack-move target and its marker) in `attack_move_line_color` / `attack_move_marker_color` (#340). A hold order
+has no target and adds no waypoint.
 `RouteMarkers2D` (one `_draw`) and `RouteMarkers3D` (one `ImmediateMesh` and pooled `Label3D` numbers) draw
 it. They refresh on `SELECTION_CHANGED` and on `ORDER_QUEUED`, `ORDER_STARTED`, `ORDER_COMPLETED`,
 `ORDER_EXECUTION_FAILED` and `ORDER_CANCELLED` of a selected unit, merged into one deferred refresh per frame.
@@ -80,6 +83,44 @@ unit. `RouteMarkers2D` then redraws its routes; `RouteMarkers3D` keeps the first
 `ImmediateMesh` and rebuilds only that one. With nothing selected or no route shown, `_process` is off and
 nothing is read. Only the first `max_routes` (64) selected units are read. The simulation demo (`demo/simulation/`) wires both: it
 publishes the order events after each tick with `emit_order_events`.
+
+## Attack-move and hold position (#340)
+
+Two more order kinds, queued with the same policies as a Move (`SimCommand.AttackMove`, `SimCommand.Hold`;
+`Command.ATTACK_MOVE`, `Command.HOLD`):
+
+| Order | While active | Ends |
+|---|---|---|
+| `AttackMove` | walks to its target like a Move; `Engage` and `Resume` (below) take over its movement | completed on arrival, or failed (`unroutable`), like a Move |
+| `Hold` | no movement: the unit decelerates where it stands; its target is unused and it adds no route marker | when the next order comes: Replace or Interrupt cancel it, an appended order completes it and starts (in the post-step, so the new order is planned the next step), Stop cancels it. Any order waiting behind it ends it, so a hold given with Interrupt over a route with pending orders lasts one step |
+
+A queued Hold closes a route: Shift + H after some waypoints makes the unit hold where the route ends.
+
+**Engagement.** Two world commands, not orders (no policy, no order ID), suspend and continue an active
+`AttackMove`:
+
+- `Engage(recipients, approach)`: the unit walks to `approach` (the enemy to chase, or its own position to stand
+  and fire) and the order stays active; it does not complete or fail while engaged. A recipient without an active
+  AttackMove is rejected (`not_attack_moving`).
+- `Resume(recipients)`: the active AttackMove is planned again from where the unit stands, so the route goes on
+  from there, not from where the unit left it. A unit that is not engaged is left alone.
+
+A new active order (Replace, Interrupt, a queue advance) or a Stop drops the engagement. Both commands go through
+`SubmitCommands`, so the command log records them (the format is unchanged: they are new kind values) and a
+replay repeats the engagements without running acquisition. GDScript: `SimulationFacade.submit_engage_orders` and
+`submit_resume_orders`.
+
+**Who engages.** `AttackMoveDriver` (`dotnet/Combat/AttackMoveDriver.cs`) is the host side for simulated units:
+each tick, after the world step and the host's refresh of the target table, it reads each tracked unit's active
+order, sets its `UnitStanceState.OrderMode` (`AttackMove`, `Hold` or `None`), runs `TargetAcquisition.Update`, and
+turns the attack-moving units' decisions into one batch: `Attack` engages at the unit's position, `Chase` at the
+target (again when it moved more than `RepathDistance`, 1 by default), `Idle` while engaged resumes. It returns every
+decision; firing is the host's (`AttackSystem` / `AttackBridge`), as for stances. The order modes are in
+[combat.md](combat.md#attack-move-and-hold-orders-340). Node hosts own their movement and use
+`TargetAcquisitionBridge.set_order_mode` the same way.
+
+Tests: `tests/csharp/AttackMoveTest.cs` (the two orders and their queueing, engage and resume, the command log, the
+order modes, the driver against a world, and a replay of a log with engagements), `tests/gdscript/test_attack_move_and_hold.gd`.
 
 ## Determinism
 
@@ -115,7 +156,7 @@ never waits on a task.
 
 ## Limits
 
-Only Move and Wander are orders; ATTACK and FOLLOW keep their feature boundaries (M6). Stop on a Node
+Move, Wander, AttackMove and Hold are orders; ATTACK and FOLLOW keep their feature boundaries (M6). Stop on a Node
 entity is delivered as `_on_command_issued("stop", ...)`; the demo `soldier.gd` maps it to its `idle` transition, which ends the move. Queue overhead is measured below.
 
 ## Cost

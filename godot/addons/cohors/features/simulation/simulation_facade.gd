@@ -70,6 +70,14 @@ enum OrderPolicy { REPLACE = 0, APPEND = 1, INTERRUPT = 2 }
 const ORDER_KIND_MOVE := 1
 const ORDER_KIND_STOP := 2
 const ORDER_KIND_WANDER := 3
+## Attack-move (#340): moves like ORDER_KIND_MOVE; submit_engage_orders suspends it and submit_resume_orders
+## continues it from where the unit stands.
+const ORDER_KIND_ATTACK_MOVE := 4
+## Hold position (#340): the unit stops and the order stays active until the next one (its target is unused).
+const ORDER_KIND_HOLD := 5
+## Values of `commands` in drain_order_events() for the engagement commands (#340); they are not orders.
+const COMMAND_KIND_ENGAGE := 6
+const COMMAND_KIND_RESUME := 7
 ## Values of `state` in get_orders() (OrderState).
 const ORDER_STATE_QUEUED := 0
 const ORDER_STATE_ACTIVE := 1
@@ -85,10 +93,27 @@ const EVENT_REJECTED := 5
 ## Many orders in one call (M4-06, compressed rows): order k sends targets[k] to the recipients
 ## ids[offsets[k]..offsets[k + 1]). A selection-wide order is one row with every selected ID; a
 ## per-slot formation order is one row per slot. Stale IDs are dropped per recipient by the world.
-## `policies` holds one OrderPolicy per row (M8-02); empty means REPLACE for every row.
+## `policies` holds one OrderPolicy per row (M8-02); empty means REPLACE for every row. `kinds` holds one
+## ORDER_KIND_MOVE, ORDER_KIND_ATTACK_MOVE or ORDER_KIND_HOLD per row (#340; a hold's target is unused);
+## empty means MOVE for every row.
 func submit_move_orders(ids: PackedInt64Array, offsets: PackedInt32Array, targets: PackedVector2Array,
-		policies: PackedInt32Array = PackedInt32Array()) -> bool:
-	return driver.submit_move_orders(ids, offsets, targets, policies)
+		policies: PackedInt32Array = PackedInt32Array(), kinds: PackedInt32Array = PackedInt32Array()) -> bool:
+	return driver.submit_move_orders(ids, offsets, targets, policies, kinds)
+
+
+## Engagements of attack-moving units (#340), rows as in submit_move_orders without policies: row k suspends
+## the active ORDER_KIND_ATTACK_MOVE of its recipients and walks them to targets[k] (the enemy to chase, or
+## the unit's own position to stand and fire). The order stays active; a recipient without an active
+## attack-move is rejected (ORDER_FAILED, not_attack_moving). AttackMoveDriver issues these from target
+## acquisition; they enter the command log, so a replay repeats them.
+func submit_engage_orders(ids: PackedInt64Array, offsets: PackedInt32Array, targets: PackedVector2Array) -> bool:
+	return driver.submit_engage_orders(ids, offsets, targets)
+
+
+## Ends the engagements of the recipients (#340), rows as in submit_stop_orders: each attack-move route goes on
+## from where the unit stands. A unit that is not engaged is left alone.
+func submit_resume_orders(ids: PackedInt64Array, offsets: PackedInt32Array) -> bool:
+	return driver.submit_resume_orders(ids, offsets)
 
 
 ## The unit's orders: the active one first, then the pending ones in execution order. Each entry has

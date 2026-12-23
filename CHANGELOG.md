@@ -28,6 +28,17 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- Attack-move and hold position (#340): `Command.ATTACK_MOVE` (move to a point, engaging enemies met on the way,
+  then go on) and `Command.HOLD` (stop and hold until the next order), validated like MOVE (attack-move) and STOP
+  (hold), queueable with Shift and carried to simulated units in the same order batch (`SimulationFacade.submit_move_orders`
+  takes one `kinds` entry per row). The world gets `SimCommandKind.AttackMove` and `Hold` orders and the `Engage` /
+  `Resume` commands, which suspend an active attack-move and continue it from where the unit stands; all go through
+  the command log, so a replay repeats them. `UnitStanceState.OrderMode` (`UnitOrderMode`) overrides the stance for
+  the order's life; `AttackMoveDriver` turns acquisition decisions of attack-moving simulated units into engagements,
+  and `TargetAcquisitionBridge.set_order_mode` (`UnitStances.Order`) is the GDScript face. Input: the `attack_move`
+  (A, held during a right click) and `hold_position` (H) InputMap actions (`CommandManager.attack_move_action`,
+  `hold_action`). Route markers draw attack-move legs in their own colour. The simulation demo takes both orders
+  (select-all moves to Ctrl + A). See `docs/orders.md`.
 - Match rules (#345): `MatchRules` holds teams in alliances and one `IDefeatCondition` per team
   (`KeyEntitiesDestroyed(tag)`, `AllEntitiesDestroyed`). Deaths reported with `ReportDestroyed` are applied at
   `Commit(tick)`, which checks only the teams that lost an entity and emits `TeamDefeated` and, once,

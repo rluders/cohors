@@ -4,7 +4,8 @@ extends Node2D
 ## through its order targets and a numbered marker (1, 2, 3, ...) on each target. It redraws only when
 ## the RouteMarkers model refreshes (selection or order events) and, while routes are shown, when a
 ## unit moved: each frame it reads the route starts once (RouteMarkers.update_starts) so the first
-## segment leaves from the unit. With no route shown `_process` is off. Lengths are in
+## segment leaves from the unit. With no route shown `_process` is off. Attack-move legs (#340) use
+## `attack_move_line_color` and `attack_move_marker_color`. Lengths are in
 ## world units; the node draws in its own space, so keep it untransformed under the world root.
 
 ## Where the orders come from.
@@ -30,6 +31,9 @@ extends Node2D
 @export var line_color := Color(0.4, 0.9, 0.4, 0.8)
 @export var marker_color := Color(0.95, 0.95, 0.3, 0.95)
 @export var text_color := Color.BLACK
+## Colours of an attack-move leg (#340): the segment that leads to an attack-move target, and its marker.
+@export var attack_move_line_color := Color(0.95, 0.35, 0.3, 0.85)
+@export var attack_move_marker_color := Color(1.0, 0.55, 0.3, 0.95)
 @export_range(0.01, 10.0, 0.01, "or_greater") var line_width := 0.15
 @export_range(0.01, 10.0, 0.01, "or_greater") var marker_radius := 0.6
 ## Font size of the waypoint numbers, in world units.
@@ -65,15 +69,26 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	for route in markers.routes:
 		var waypoints: PackedVector2Array = route["waypoints"]
-		var points := PackedVector2Array([route["start"]])
-		points.append_array(waypoints)
-		draw_polyline(points, line_color, line_width)
+		var from: Vector2 = route["start"]
 		for i in waypoints.size():
-			draw_circle(waypoints[i], marker_radius, marker_color)
+			draw_line(from, waypoints[i], leg_line_color(route, i), line_width)
+			from = waypoints[i]
+		for i in waypoints.size():
+			draw_circle(waypoints[i], marker_radius, leg_marker_color(route, i))
 			var text := str(i + 1)
 			var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 			var baseline := waypoints[i] + Vector2(-size.x * 0.5, font.get_ascent(font_size) - size.y * 0.5)
 			draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_color)
+
+
+## The line colour of the segment that leads to waypoint `index` of `route`.
+func leg_line_color(route: Dictionary, index: int) -> Color:
+	return attack_move_line_color if RouteMarkers.is_attack_move(route, index) else line_color
+
+
+## The marker colour of waypoint `index` of `route`.
+func leg_marker_color(route: Dictionary, index: int) -> Color:
+	return attack_move_marker_color if RouteMarkers.is_attack_move(route, index) else marker_color
 
 
 func _on_routes_changed() -> void:

@@ -442,6 +442,12 @@ or walls), and ranks them with an `ITargetPriority` (nearest by default, equal d
   `step(tick)` once, and follow each unit's action (attack, chase, return, idle). Visibility fails closed: call
   `set_vision(grid)` or `reveal_all()` first.
 - The combat demo's red units have no orders: two guards hold, and a sentry stands aggressive and engages Bravo.
+- **Attack-move and hold orders (#340):** an order mode overrides the stance while the order lasts. On
+  attack-move a unit acquires like an aggressive one whatever its stance, measures its leash from where it left
+  its route, and goes on with the route when the target is gone (it never walks back). A hold order acts as the
+  hold stance until the next order. For simulated units `AttackMoveDriver` (C#) does it from the world's orders
+  and suspends and resumes the route with logged `Engage` / `Resume` commands; for GDScript hosts it is
+  `TargetAcquisitionBridge.set_order_mode`.
 
 ## Direct-fire line of fire
 

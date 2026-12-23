@@ -27,6 +27,24 @@ public enum UnitStance : byte
 	Passive = 3,
 }
 
+/// <summary>
+/// The order a unit is carrying out, as far as acquisition is concerned (#340). It overrides the unit's
+/// <see cref="UnitStanceState.Stance"/> until it ends, and the stance comes back. Saved data refers to the value: never renumber.
+/// <list type="bullet">
+/// <item><see cref="None"/>: no order, or an order without engagement rules (move, follow): the stance decides.</item>
+/// <item><see cref="AttackMove"/>: acquire like <see cref="UnitStance.Aggressive"/>, whatever the stance; the leash is
+/// measured from where the unit left its route (the anchor follows the unit while it has no target), and a dropped
+/// chase never walks back: <see cref="StanceAction.Idle"/> means "go on with the route".</item>
+/// <item><see cref="Hold"/>: act as <see cref="UnitStance.Hold"/> (fire in range, never move) until the next order.</item>
+/// </list>
+/// </summary>
+public enum UnitOrderMode : byte
+{
+	None = 0,
+	AttackMove = 1,
+	Hold = 2,
+}
+
 /// <summary>What the host should do with a unit this tick (#339). Saved data refers to the value: never renumber.</summary>
 public enum StanceAction : byte
 {
@@ -149,6 +167,32 @@ public sealed class UnitStanceState
 		}
 	}
 
+	/// <summary>
+	/// The order mode (#340); changing it drops the current target and the anchor, so the next update anchors where the
+	/// unit stands (an ended order guards the spot it ended on).
+	/// </summary>
+	public UnitOrderMode OrderMode
+	{
+		get => _orderMode;
+		set
+		{
+			if (_orderMode != value)
+			{
+				_orderMode = value;
+				Target = EntityId.Invalid;
+				ClearAnchor();
+			}
+		}
+	}
+
+	/// <summary>The stance acquisition applies: <see cref="Stance"/>, unless the <see cref="OrderMode"/> overrides it.</summary>
+	public UnitStance EffectiveStance => _orderMode switch
+	{
+		UnitOrderMode.AttackMove => UnitStance.Aggressive,
+		UnitOrderMode.Hold => UnitStance.Hold,
+		_ => _stance,
+	};
+
 	/// <summary>Aggressive scan radius around the unit; 0 or less uses the weapon range. Other stances scan their weapon range.</summary>
 	public float AcquisitionRadius { get; set; }
 
@@ -176,6 +220,7 @@ public sealed class UnitStanceState
 	public EntityId PendingAttacker { get; internal set; } = EntityId.Invalid;
 
 	private UnitStance _stance;
+	private UnitOrderMode _orderMode;
 
 	/// <summary>Sets the anchor: call it when the unit stops after an order, so it guards that spot.</summary>
 	public void SetAnchor(Vec2 ground)
@@ -225,6 +270,9 @@ public sealed class UnitStanceState
 /// <para>Reach per stance: Aggressive and Defensive keep a target within Leash (or DefensiveLeash) + weapon range of
 /// the anchor; Hold within weapon range of the unit. The weapon range is <see cref="AttackProfile.Range"/>, so the
 /// host passes the evaluated profile when attributes modify it.</para>
+/// <para>Orders (#340): the stance applied is <see cref="UnitStanceState.EffectiveStance"/>, so an attack-move acts
+/// aggressive and a hold order acts hold (see <see cref="UnitOrderMode"/>). <see cref="AttackMoveDriver"/> drives the
+/// attack-move orders of simulated units with it.</para>
 /// </remarks>
 public sealed class TargetAcquisition
 {
@@ -290,26 +338,28 @@ public sealed class TargetAcquisition
 	{
 		var pending = unit.PendingAttacker;
 		unit.PendingAttacker = EntityId.Invalid;
-		if (unit.Stance == UnitStance.Passive)
+		var stance = unit.EffectiveStance;
+		if (stance == UnitStance.Passive)
 		{
 			unit.Target = EntityId.Invalid;
 			unit.Returning = false;
 			return new StanceDecision(EntityId.Invalid, StanceAction.Idle, attacker.Ground);
 		}
-		if (!unit.HasAnchor)
+		if (!unit.HasAnchor || (unit.OrderMode == UnitOrderMode.AttackMove && !unit.Target.IsValid))
 		{
+			// An attack-moving unit measures its leash from where it leaves the route.
 			unit.SetAnchor(attacker.Ground);
 		}
-		if (unit.Stance == UnitStance.Hold)
+		if (stance == UnitStance.Hold)
 		{
 			unit.Returning = false; // Hold never moves
 		}
-		var reachCenter = unit.Stance == UnitStance.Hold ? attacker.Ground : unit.Anchor;
-		float reach = Reach(unit, profile);
+		var reachCenter = stance == UnitStance.Hold ? attacker.Ground : unit.Anchor;
+		float reach = Reach(unit, stance, profile);
 		TargetState state = default;
 		if (unit.Target.IsValid && !(IsValidTarget(unit.Unit, attacker, profile, unit.Target, out state) && Within(reachCenter, state.Ground, reach)))
 		{
-			Drop(unit, attacker);
+			Drop(unit, stance, attacker);
 		}
 		if (!unit.Target.IsValid && pending.IsValid && IsValidTarget(unit.Unit, attacker, profile, pending, out state)
 			&& Within(reachCenter, state.Ground, reach))
@@ -318,7 +368,7 @@ public sealed class TargetAcquisition
 		}
 		if (!unit.Target.IsValid && IsScanTick(unit.Unit, tick))
 		{
-			float radius = unit.Stance == UnitStance.Aggressive && unit.AcquisitionRadius > 0f ? unit.AcquisitionRadius : profile.Range;
+			float radius = stance == UnitStance.Aggressive && unit.AcquisitionRadius > 0f ? unit.AcquisitionRadius : profile.Range;
 			var found = Scan(unit.Unit, attacker, profile, radius, reachCenter, reach);
 			if (found.IsValid)
 			{
@@ -342,18 +392,20 @@ public sealed class TargetAcquisition
 			: new StanceDecision(EntityId.Invalid, StanceAction.Idle, attacker.Ground);
 	}
 
-	private static float Reach(UnitStanceState unit, in AttackProfile profile) => unit.Stance switch
+	private static float Reach(UnitStanceState unit, UnitStance stance, in AttackProfile profile) => stance switch
 	{
 		UnitStance.Aggressive => MathF.Max(unit.Leash, 0f) + profile.Range,
 		UnitStance.Defensive => MathF.Max(unit.DefensiveLeash, 0f) + profile.Range,
 		_ => profile.Range,
 	};
 
-	// A dropped chase walks home; Hold never moved, so it has nothing to return from.
-	private static void Drop(UnitStanceState unit, in AttackerState attacker)
+	// A dropped chase walks home; Hold never moved, so it has nothing to return from, and an attack-move goes on
+	// with its route instead.
+	private static void Drop(UnitStanceState unit, UnitStance stance, in AttackerState attacker)
 	{
 		unit.Target = EntityId.Invalid;
-		unit.Returning = unit.Stance != UnitStance.Hold && !Within(attacker.Ground, unit.Anchor, unit.ReturnTolerance);
+		unit.Returning = stance != UnitStance.Hold && unit.OrderMode != UnitOrderMode.AttackMove
+			&& !Within(attacker.Ground, unit.Anchor, unit.ReturnTolerance);
 	}
 
 	private static bool Within(Vec2 a, Vec2 b, float distance)

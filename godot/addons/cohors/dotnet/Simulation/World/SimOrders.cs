@@ -6,7 +6,7 @@ using RTSFramework.Core;
 using RTSFramework.Movement;
 
 /// <summary>
-/// How a new Move or Wander order meets the orders a unit already holds (M8-02). Stop is its own
+/// How a new Move, Wander, AttackMove or Hold order meets the orders a unit already holds (M8-02, #340). Stop is its own
 /// <see cref="SimCommandKind"/>: it cancels the active order and every pending one.
 /// </summary>
 public enum OrderPolicy : byte
@@ -65,6 +65,8 @@ public static class OrderReasons
 	public const string QueueFull = "queue_full";
 	public const string StaleRecipient = "stale_recipient";
 	public const string InvalidOrder = "invalid_order";
+	/// <summary>An Engage for a unit whose active order is not an AttackMove (#340).</summary>
+	public const string NotAttackMoving = "not_attack_moving";
 }
 
 /// <summary>One lifecycle event. <see cref="Sequence"/> is the world-wide index of the command that created the order.</summary>

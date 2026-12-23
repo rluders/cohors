@@ -15,6 +15,13 @@ enum Stance { AGGRESSIVE = 0, DEFENSIVE = 1, HOLD = 2, PASSIVE = 3 }
 enum Action { IDLE = 0, ATTACK = 1, CHASE = 2, RETURN = 3 }
 
 
+## The order a unit carries out (#340), the C# UnitOrderMode; set with TargetAcquisitionBridge.set_order_mode.
+## NONE: the stance decides. ATTACK_MOVE: acquire aggressively whatever the stance; the leash is measured from
+## where the unit left its route and IDLE means "go on with the route" (no RETURN). HOLD: act as the HOLD stance
+## until the next order.
+enum Order { NONE = 0, ATTACK_MOVE = 1, HOLD = 2 }
+
+
 ## The stance name ("aggressive", ...) of a Stance value, or "" for an unknown one.
 static func name_of(stance: int) -> String:
 	return Stance.find_key(stance).to_lower() if Stance.values().has(stance) else ""

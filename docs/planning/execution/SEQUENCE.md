@@ -549,7 +549,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/crowd/` | 1,000 units through a choke point, C# vs C++ steering | M3-09 |
 | `demo/presentation/` | a node-based visual bound to an `EntityId`, driven by a fake snapshot | M4-04 |
 | `demo/multimesh/` | 1,000 units rendered from snapshots through one MultiMesh | M4-05 |
-| `demo/simulation/` | 5,000 units from snapshots, MultiMesh, selection by ID and batched orders | M4-09 |
+| `demo/simulation/` | 5,000 units from snapshots, MultiMesh, selection by ID and batched orders; waypoints, attack-move (A + right click) and hold (H) | M4-09, #311, #340 |
 | `demo/vision/` | grid fog, walls, facing cone, explored vs visible cells, overlay | M5-03 → M5-05 |
 | `demo/projectiles/` | instant, travelling and arcing projectiles resolved in 3D in the simulation, against a ground target and an aircraft | M6-03; own folder #318; #353 |
 | `demo/base_builder/` | place a building, harvest, queue a unit and produce it; a population counter that holds the third unit; exit cell and rally point | M6-07, #343, #344 |

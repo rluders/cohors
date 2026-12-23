@@ -14,6 +14,25 @@ public enum SimCommandKind : byte
 	Stop = 2,
 	/// <summary>Walk to a random point within <see cref="SimCommand.Radius"/> of the target, drawn from the world RNG (M4-07).</summary>
 	Wander = 3,
+	/// <summary>
+	/// Walk to <see cref="SimCommand.Target"/> like <see cref="Move"/>, engaging enemies met on the way (#340): while it is
+	/// the active order, <see cref="Engage"/> suspends it and <see cref="Resume"/> continues it from where the unit stands.
+	/// </summary>
+	AttackMove = 4,
+	/// <summary>
+	/// Hold position (#340): stop where the unit stands and keep the order active until the next one. It never completes
+	/// on its own; an appended order ends it (completed) and starts. The target is unused.
+	/// </summary>
+	Hold = 5,
+	/// <summary>
+	/// Suspend the recipient's active <see cref="AttackMove"/> and walk to <see cref="SimCommand.Target"/> instead (the
+	/// engaged enemy to chase, or the unit's own position to stand and fire). The order stays active and does not
+	/// complete while engaged; it is not an order and takes no policy. A recipient without an active AttackMove is
+	/// rejected (<see cref="OrderReasons.NotAttackMoving"/>).
+	/// </summary>
+	Engage = 6,
+	/// <summary>End an <see cref="Engage"/>: the active AttackMove is planned again from the unit's current position. A no-op for a unit that is not engaged.</summary>
+	Resume = 7,
 }
 
 /// <summary>
@@ -61,7 +80,7 @@ public readonly record struct SimUnitProfile(SimDomain Domain = SimDomain.Ground
 /// the command is applied: a stale or unknown ID is rejected on its own (counted in
 /// <see cref="SimulationWorld.RejectedCommands"/>) and never affects the other recipients. The array is
 /// read when the command is applied, so callers must not change it after submitting. Targets are
-/// ground-plane world units (3D callers use x, z). <see cref="Policy"/> says how a Move or Wander meets the
+/// ground-plane world units (3D callers use x, z). <see cref="Policy"/> says how a Move, Wander, AttackMove or Hold meets the
 /// orders a unit already has (M8-02); Replace, the default, is the immediate order of M4-06.
 /// </summary>
 public readonly record struct SimCommand(SimCommandKind Kind, EntityId[] Recipients, Vec2 Target, float Radius = 0f,
@@ -70,6 +89,12 @@ public readonly record struct SimCommand(SimCommandKind Kind, EntityId[] Recipie
 	public static SimCommand Move(EntityId[] recipients, Vec2 target, OrderPolicy policy = OrderPolicy.Replace) =>
 		new(SimCommandKind.Move, recipients, target, 0f, policy);
 	public static SimCommand Stop(EntityId[] recipients) => new(SimCommandKind.Stop, recipients, Vec2.Zero);
+	public static SimCommand AttackMove(EntityId[] recipients, Vec2 target, OrderPolicy policy = OrderPolicy.Replace) =>
+		new(SimCommandKind.AttackMove, recipients, target, 0f, policy);
+	public static SimCommand Hold(EntityId[] recipients, OrderPolicy policy = OrderPolicy.Replace) =>
+		new(SimCommandKind.Hold, recipients, Vec2.Zero, 0f, policy);
+	public static SimCommand Engage(EntityId[] recipients, Vec2 approach) => new(SimCommandKind.Engage, recipients, approach);
+	public static SimCommand Resume(EntityId[] recipients) => new(SimCommandKind.Resume, recipients, Vec2.Zero);
 	public static SimCommand Wander(EntityId unit, Vec2 center, float radius, OrderPolicy policy = OrderPolicy.Replace) =>
 		new(SimCommandKind.Wander, new[] { unit }, center, radius, policy);
 	public static SimCommand Move(EntityId unit, Vec2 target, OrderPolicy policy = OrderPolicy.Replace) => Move(new[] { unit }, target, policy);

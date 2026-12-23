@@ -78,8 +78,8 @@ The world owns a spatial hash (`SimulationWorld.SpatialIndex`, C-10) rebuilt onc
   every selected ID; a per-slot formation order is one command per slot with one recipient. `CommandManager`
   validates against `EntityRegistryView`, which also answers for simulated units (`is_simulated`,
   `prefetch`, `simulated_positions`: one call per recipient list), then sends everything one dispatch accepts
-  through `SimulationFacade.submit_move_orders(ids, offsets, targets, policies)`: one call, one row per command
-  (`policies` holds the queue policy of each row, see [orders.md](orders.md)). Each
+  through `SimulationFacade.submit_move_orders(ids, offsets, targets, policies, kinds)`: one call, one row per command
+  (`policies` holds the queue policy of each row, `kinds` its order kind: Move, AttackMove or Hold, see [orders.md](orders.md)). Each
   recipient is checked when the world applies the command; a stale ID is counted in `RejectedCommands` and
   skipped, the others still apply. `ORDER_ISSUED` / `ORDER_FAILED` are emitted as before (E-03).
 - **Special Node entities** keep the registry and `_on_command_issued`. They share the command path: the same
