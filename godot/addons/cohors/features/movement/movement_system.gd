@@ -71,7 +71,9 @@ var _movers: Array[UnitMover] = []
 var _backends: Dictionary = {}
 var _warned_profiles: Dictionary = {}
 ## The bound attribute set and attribute IDs (bind_attributes()); -1 keeps that limit on the profile.
-var _attributes: AttributeBridge
+## Typed RefCounted, not AttributeBridge: this script loads with the editor plugin (through the debug dock),
+## and a fresh project parses it before the C# global classes exist (clean-install check).
+var _attributes: RefCounted
 var _max_speed_attribute := -1
 var _max_acceleration_attribute := -1
 ## Resolved speed limits per group: MovementProfile -> domain -> {revision, registrations, movers, limits,
@@ -131,7 +133,7 @@ func get_mover_count() -> int:
 ## multiply halves the speed and a x0 multiply roots the unit. Null unbinds. Returns "" or the error name
 ## ("NotConfigured", "UnknownAttribute"); on error the previous binding is kept. Keys are resolved here,
 ## once, not per tick.
-func bind_attributes(attributes: AttributeBridge, max_speed_key: String, max_acceleration_key := "") -> String:
+func bind_attributes(attributes: RefCounted, max_speed_key: String, max_acceleration_key := "") -> String:
 	var speed := -1
 	var acceleration := -1
 	if attributes != null:
@@ -155,7 +157,7 @@ func bind_attributes(attributes: AttributeBridge, max_speed_key: String, max_acc
 
 
 ## The bound attribute set, or null.
-func get_attributes() -> AttributeBridge:
+func get_attributes() -> RefCounted:
 	return _attributes
 
 
