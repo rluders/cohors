@@ -63,6 +63,11 @@ jobs:
       - name: Import project headless
         run: tools/ci/godot-import.sh godot
 
+      # A fresh project has no class cache: the editor plugin's scripts parse before the C# global
+      # classes register (#371). Same check as the release job, without native binaries.
+      - name: Clean install imports and boots the demo
+        run: tools/ci/clean-import-check.sh godot
+
       - name: Run GDScript and C# tests
         run: tools/ci/run-tests.sh godot
 

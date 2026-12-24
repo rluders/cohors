@@ -100,7 +100,8 @@ toolchain updates.
 
 **Clean-install check.** `tools/release/clean-install-check.sh <zip>` creates an empty project,
 installs the package, builds the C# assembly, imports headless, and runs the demo launcher; the
-release job runs it before exporting.
+release job runs it before exporting. Pull request CI runs the same check on the committed addon without
+native binaries (`tools/ci/clean-import-check.sh`, see [ci.md](ci.md)).
 
 ## The native extension, per platform
 

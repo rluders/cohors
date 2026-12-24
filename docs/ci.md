@@ -9,9 +9,10 @@ toolchain (ADR-015). It runs on every pull request to
 
 | File | Role |
 |---|---|
-| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → legacy-wiring gate → headless import → tests (GdUnit4 and GdUnit4Net) → module validation → test summary and `test-reports` artifact → export Linux and Windows → check the exported launcher discovers every demo → upload `build-Linux` and `build-Windows` artifacts. |
+| [`.github/workflows/godot-ci.yml`](../.github/workflows/godot-ci.yml) | One job: install toolchain → `dotnet build` → legacy-wiring gate → headless import → clean-install import → tests (GdUnit4 and GdUnit4Net) → module validation → test summary and `test-reports` artifact → export Linux and Windows → check the exported launcher discovers every demo → upload `build-Linux` and `build-Windows` artifacts. |
 | [`tools/ci/setup-toolchain.sh`](../tools/ci/setup-toolchain.sh) | Downloads and installs the Godot 4.8-stable .NET editor, its .NET export templates, and the .NET SDK 10.0.405. Every archive is checked against a pinned SHA-256 (Godot, from ADR-015) or SHA-512 (.NET, from Microsoft's release metadata) on every run, cached or not. |
 | [`tools/ci/godot-import.sh`](../tools/ci/godot-import.sh) | Runs `godot --headless --import` and fails on a non-zero exit code or on any `ERROR:`, `SCRIPT ERROR:`, or `USER ERROR:` line. |
+| [`tools/ci/clean-import-check.sh`](../tools/ci/clean-import-check.sh) | Packs the committed addon (`git archive` of `HEAD`, no native binaries, so the C# kernels run) into an empty project and runs the release [clean-install check](release.md) on it: Release C# build, headless import, demo boot, failing on any error line. The project import above reuses `godot/.godot/`; a fresh project parses the editor plugin's scripts before the C# global classes are registered, so a GDScript reachable from `plugin.gd` that is typed with a `[GlobalClass]` C# type fails only here (#371). |
 | [`tools/ci/run-tests.sh`](../tools/ci/run-tests.sh) | Builds Debug, runs the GDScript suites (GdUnit4) and the C# suites (GdUnit4Net via `dotnet test`), and fails if either fails. See [testing.md](testing.md). |
 | [`tools/ci/check-legacy-patterns.sh`](../tools/ci/check-legacy-patterns.sh) | Fails when `addons/cohors` or `demo` code uses `call_group` dispatch or references the deleted `Signals` autoload (M1-11), or has a `NavigationAgent2D` / `NavigationAgent3D` node or code (M3-09; the benchmark-only baseline actor is outside the checked folders); cross-module wiring goes through `EventChannel` and `EntityId`. |
 | [`tools/ci/godot-export.sh`](../tools/ci/godot-export.sh) | Exports one preset and fails on a non-zero exit code or any error line. Godot can exit 0 when the .NET part of an export fails (for example without `RTSFramework.sln`), so the log is checked. |
@@ -40,6 +41,7 @@ export DOTNET_ROOT=~/.local/cohors-toolchain/dotnet PATH=~/.local/cohors-toolcha
 
 dotnet build godot/RTSFramework.csproj
 tools/ci/godot-import.sh godot
+tools/ci/clean-import-check.sh godot  # imports committed HEAD into an empty project
 tools/ci/run-tests.sh godot
 tools/ci/godot-export.sh Linux build/linux/game.x86_64 godot      # writes godot/build/linux/
 tools/ci/godot-export.sh Windows build/windows/game.exe godot
