@@ -553,7 +553,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/vision/` | grid fog, walls, facing cone, explored vs visible cells, overlay | M5-03 → M5-05 |
 | `demo/projectiles/` | instant, travelling and arcing projectiles resolved in 3D in the simulation, against a ground target and an aircraft | M6-03; own folder #318; #353 |
 | `demo/base_builder/` | place a building, harvest, queue a unit and produce it; a population counter that holds the third unit; exit cell and rally point | M6-07, #343, #344 |
-| `demo/combat/` | squads, attacks, projectiles, abilities; an arcing shell with area damage; idle units that acquire targets by stance | M6-08, #341, #339 |
+| `demo/combat/` | squads, attacks, projectiles, abilities; an arcing shell with area damage; idle units that acquire targets by stance; debris and ground marks where units fall | M6-08, #341, #339, #377 |
 | `demo/harvesting/` | collectors gather from nodes and deliver to drop-offs as harvest tasks | M8-03 (#292) |
 | `demo/construction/` | placement preview/commit, builder work, cancellation, host-spawned buildings; C&C build sidebar with ghost placement | M8-04 (#283), #14 |
 | `demo/line_of_fire/` | a wall blocks a shot until it is destroyed; batched line-of-fire queries | M8-08; own folder M6-08 |

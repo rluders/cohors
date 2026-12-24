@@ -25,6 +25,9 @@ extends Node
 ##   One `step` per tick decides for every red unit; hits are reported with `notify_attacked` (return fire).
 ## - CombatFx2D / CombatFx3D (#314): pooled muzzle flashes, tracers, impacts, destruction bursts and
 ##   damage smoke, played from the combat channel and the attack calls; presentation only.
+## - BattlefieldMarks2D / BattlefieldMarks3D (#377): a fallen unit throws pooled debris that lands and fades,
+##   and leaves a scorch mark; the target leaves bigger red chunks and a crater. Each unit's DebrisProfile says
+##   what; presentation only, from the same combat channel.
 ## The script itself only moves units toward their order and picks the next scripted phase.
 
 const CombatUnit := preload("res://demo/combat/combat_unit.gd")
@@ -67,6 +70,8 @@ signal scenario_completed()
 @export var autoplay := true
 ## Plays the pooled combat effects (CombatFx2D / CombatFx3D).
 @export var effects := true
+## Leaves debris and ground marks where units fall (BattlefieldMarks2D / BattlefieldMarks3D).
+@export var marks := true
 
 var squads := SquadRegistryBridge.new()
 ## Melee squad.
@@ -84,6 +89,11 @@ var sentry_id := EntityId.INVALID
 var presenter: ProjectilePresenter
 ## CombatFx2D or CombatFx3D, or null when `effects` is off.
 var fx: Node
+## BattlefieldMarks2D or BattlefieldMarks3D, or null when `marks` is off.
+var battlefield: Node
+## What a fallen unit leaves, and what the destroyed target leaves (#377).
+var unit_debris := DebrisProfile.new()
+var target_debris := DebrisProfile.new()
 var abilities := AbilityLibraryBridge.new()
 var bolt := AbilityBridge.new()
 var combat_channel := EventChannel.new()
@@ -138,6 +148,7 @@ func _ready() -> void:
 	_setup_projectiles()
 	_setup_bolt()
 	_setup_fx()
+	_setup_marks()
 	_setup_match()
 	alpha = squads.create_squad(1)
 	bravo = squads.create_squad(2)
@@ -159,6 +170,7 @@ func _ready() -> void:
 	assert(failures.is_empty(), "squad setup failed: %s" % [failures])
 	target_id = _spawn(RED, TARGET_POS, 200, 0.0, 0, 0.0, Color(0.85, 0.2, 0.2), 2.0, HEAVY,
 			PackedStringArray([HQ_TAG]))
+	(units[target_id] as CombatUnit).debris_profile = target_debris
 	acquisition.reveal_all()
 	for offset: Vector2 in [Vector2(-2, -2), Vector2(-2, 2)]:
 		var guard := _spawn(RED, TARGET_POS + offset, 40, 2.5, 4, 0.8, Color(0.9, 0.5, 0.2))
@@ -490,6 +502,33 @@ func _setup_fx() -> void:
 		fx.on_attack(caster, target, true))
 
 
+# A fallen unit throws a few grey chunks and leaves a scorch; the target, bigger red chunks and a crater. The
+# marks sit under the effects and the projectiles, at the same ground positions as the effects.
+func _setup_marks() -> void:
+	unit_debris.count = 6
+	unit_debris.size = 0.2
+	unit_debris.speed = 4.0
+	unit_debris.mark_size = 1.6
+	target_debris.count = 12
+	target_debris.size = 0.4
+	target_debris.speed = 6.0
+	target_debris.color = Color(0.55, 0.15, 0.12)
+	var red := StandardMaterial3D.new()
+	red.albedo_color = target_debris.color
+	target_debris.material = red
+	target_debris.mark_size = 4.0
+	target_debris.mark_color = Color(0.05, 0.04, 0.03, 0.9)
+	if not marks:
+		return
+	battlefield = BattlefieldMarks3D.new() if dimension == 3 else BattlefieldMarks2D.new()
+	battlefield.combat_channel = combat_channel
+	_world_root.add_child(battlefield)
+	_world_root.move_child(battlefield, 0)
+	battlefield.core.random_seed = 377
+	battlefield.core.resolve = func(id: int) -> Object: return units.get(id)
+	battlefield.core.position_of = func(unit: CombatUnit) -> Variant: return Vector3(unit.pos.x, 0.5, unit.pos.y)
+
+
 # Blue (alliance 0) loses by elimination, red (alliance 1) when its headquarters falls. The banner is the only
 # match UI: a centered text, no menus.
 func _setup_match() -> void:
@@ -536,6 +575,7 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 	var id := EntityId.pack(_next, 1)
 	_next += 1
 	unit.setup(id, team, pos, hp, combat_channel, damage_types, armor)
+	unit.debris_profile = unit_debris
 	unit.mobile = team == BLUE
 	unit.attack.configure(reach, dmg, cooldown, -1.0, TargetLayers.ALL, false)
 	add_child(unit)

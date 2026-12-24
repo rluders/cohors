@@ -77,7 +77,53 @@ Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/combat
 
 - **Properties:** `max_bursts`, `max_smoke`, `smoke_threshold`, `local_team`, `vision`, `resolve`, `registry`, `position_of`
 
-- **Methods:** `ramp(colors) -> Gradient` and `soft_disc() -> GradientTexture2D` (static), `bind_channel(channel) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `play(kind, team, at, to) -> int`, `on_attack(attacker_id, target_id, hitscan) -> void`, `on_event(event) -> void`, `on_projectile_effect(outcome, at, event) -> void`, `start_smoke(entity_id) -> int`, `stop_smoke(entity_id) -> void`, `advance(delta) -> void`, `refresh_visibility() -> void`, `clear() -> void`, `release() -> void`, `pool_size(kind) -> int`, `active_count(kind) -> int`, `is_active(kind, index) -> bool`, `is_shown(kind, index) -> bool`, `last_played(kind) -> int`, `smoke_slot_of(entity_id) -> int`
+- **Methods:** `ramp(colors) -> Gradient`, `soft_disc() -> GradientTexture2D`, `find_entity(resolve, registry, id) -> Node`, `place_entity(position_of, entity) -> Variant` and `team_of(entity) -> int` (static), `bind_channel(channel) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `play(kind, team, at, to) -> int`, `on_attack(attacker_id, target_id, hitscan) -> void`, `on_event(event) -> void`, `on_projectile_effect(outcome, at, event) -> void`, `start_smoke(entity_id) -> int`, `stop_smoke(entity_id) -> void`, `advance(delta) -> void`, `refresh_visibility() -> void`, `clear() -> void`, `release() -> void`, `pool_size(kind) -> int`, `active_count(kind) -> int`, `is_active(kind, index) -> bool`, `is_shown(kind, index) -> bool`, `last_played(kind) -> int`, `smoke_slot_of(entity_id) -> int`
+### `CombatFxFog`
+
+The fog rule of the combat presenters, shared by `CombatFxCore` and `BattlefieldMarksCore`: an effect sits on the vision cell under its position and belongs to a team; the local team is `vision.observing_team`. Each check is one O(1) `VisionGrid` lookup; without a vision manager (or its backend) everything shows.
+
+Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/combat_fx_fog.gd`.
+
+- **Methods (static):** `is_seen(vision, team, at) -> bool` (the cell is visible, or the effect is the local team's), `is_explored(vision, team, at) -> bool`, `cell_of(vision, at) -> Vector2i`
+
+### `BattlefieldMarks3D`
+
+What destroyed entities leave on a 3D battlefield: debris pieces that fly out, land on the ground and fade, and ground marks (scorch, crater, stain) drawn as `Decal` nodes that fade much later. Each entity's `DebrisProfile` says what it leaves; an entity without one leaves nothing. Pure presentation: no physics bodies, nothing that reaches navigation, vision or the simulation. Every node is preallocated (`max_debris` bursts of `max_pieces` pieces, `max_marks` marks); a full pool reuses its oldest slot. Same fog rule as `CombatFx3D` (`CombatFxFog`): debris and marks that start in a cell the local team does not see are hidden; a mark, once seen, stays while its cell is explored. Marks are decals, so they need the Forward+ or Mobile renderer.
+
+Extends `Node3D`. Contracts and events: E-04, E-07. Source: `addons/cohors/features/combat/presentation/battlefield_marks_3d.gd`.
+
+- **Exports:** `combat_channel`, `vision`, `registry`, `max_debris` (24), `max_pieces` (12), `max_marks` (64), `ground_y`, `mark_depth`, `mark_cull_mask`
+
+- **Properties:** `core` (the `BattlefieldMarksCore`)
+
+### `BattlefieldMarks2D`
+
+The 2D counterpart of `BattlefieldMarks3D`: debris and marks are `Sprite2D`s, the marks under the debris. A simulation position (x, height, z) is drawn at local (x, z), and a flying piece is lifted up the screen by its height above the ground; `effect_scale` sizes pieces and marks per world unit.
+
+Extends `Node2D`. Contracts and events: E-04, E-07. Source: `addons/cohors/features/combat/presentation/battlefield_marks_2d.gd`.
+
+- **Exports:** `combat_channel`, `vision`, `registry`, `max_debris`, `max_pieces`, `max_marks`, `effect_scale`
+
+- **Properties:** `core` (the `BattlefieldMarksCore`)
+
+### `BattlefieldMarksCore`
+
+The dimension-free half of `BattlefieldMarks2D` and `BattlefieldMarks3D`: pools, the piece motion (its own `RandomNumberGenerator`, never the global one), fades, `ENTITY_DESTROYED` handling and fog checks. Profiles are found with `profile_of` (entity to `DebrisProfile`; defaults to the entity's `debris_profile` property), entities with `resolve` and placed with `position_of` (as in `CombatFxCore`), the ground with `ground_height` (defaults to `ground_y`).
+
+Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/battlefield_marks_core.gd`.
+
+- **Properties:** `max_debris`, `max_pieces`, `max_marks`, `gravity`, `ground_y`, `ground_height`, `profile_of`, `vision`, `resolve`, `registry`, `position_of`, `random_seed`
+
+- **Methods:** `bind_channel(channel) -> void`, `on_event(event) -> void`, `burst(profile, team, at) -> int`, `mark(profile, team, at) -> int`, `advance(delta) -> void`, `refresh_visibility() -> void`, `clear() -> void`, `release() -> void`, `pool_size(kind) -> int`, `active_count(kind) -> int`, `is_active(kind, index) -> bool`, `is_shown(kind, index) -> bool`, `last_played(kind) -> int`, `flying_count(index) -> int`, `piece_position(index, piece) -> Vector3`
+
+### `DebrisProfile`
+
+What a destroyed entity leaves: its pieces (`meshes` in 3D, `textures` in 2D, used in turn; a box or a square when empty), their `material` (3D) or `color` (2D), `count`, `size`, `speed`, how long they lie (`debris_seconds`) and fade (`debris_fade_seconds`), and its ground mark (`mark_texture`, `mark_color`, `mark_size`, `mark_seconds`, `mark_fade_seconds`). A `count` of 0 leaves no pieces, a `mark_size` of 0 no mark. Share one profile per entity kind.
+
+Extends `Resource`. Source: `addons/cohors/features/combat/presentation/debris_profile.gd`.
+
+- **Exports:** `meshes`, `textures`, `material`, `color`, `count` (8), `size` (0.3), `speed` (5), `debris_seconds` (4), `debris_fade_seconds` (1.5), `mark_texture`, `mark_color`, `mark_size` (2), `mark_seconds` (30), `mark_fade_seconds` (8)
+
 ### `ConstructionSidebar`
 
 A Command & Conquer style build sidebar (`PanelContainer`): click a building to queue it, click it again when ready to place it; a ghost follows the cursor, tinted by `ConstructionBridge.preview()`; left click commits, right click or Escape returns it to ready, and right click on a button cancels. The queue is a C# `ProductionModel` (C-18) that holds while a building is ready; a placed site gets its whole `RequiredWork` at once, so `site_completed` reaches your spawn handler. Your game draws the ghost and maps the cursor to the ground (`screen_to_ground`).

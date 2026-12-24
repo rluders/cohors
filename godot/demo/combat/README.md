@@ -70,6 +70,11 @@ looping smoke on any unit below 35% health until it dies. Bravo's shots get a mu
 flash and a tracer, and a projectile that misses a puff where it ended. Every emitter is preallocated; turn
 them off with the scene's `effects` export to compare frame times.
 
+**Battlefield marks.** A `BattlefieldMarks2D` or `BattlefieldMarks3D` (#377) listens on the same channel. When
+the target falls it throws 12 red chunks that land and fade after 4 s, and leaves a crater; a fallen unit
+throws 6 grey chunks and leaves a scorch. Each `CombatUnit` holds its `DebrisProfile` in `debris_profile`.
+The marks fade after 30 s. Turn them off with the scene's `marks` export; the scenario plays out the same.
+
 ## Mapping to the genre references (plan/09 §4)
 
 These are mechanics references only; the demo ships no content from them.
@@ -87,6 +92,8 @@ Cover, suppression, morale, directional armour, shields, damage over time and AI
 
 `tests/gdscript/test_combat_demo.gd` runs the scenario headless in 2D and 3D: squad orders, all four damage
 paths (the shell's splash hits the target and both guards and no blue unit), the heavy target's damage multipliers, the ability's cooldown gaps, leader succession, the overlay texts, and the destroyed target, the victory banner, a defeat when every blue unit is destroyed, and red's stances: the sentry acquires a blue unit, hits it, stays within its leash and returns to its post; the guards never move.
+It also plays the scenario with the battlefield marks on and off and checks that every tick, position, health,
+damage total and event is the same.
 `tests/gdscript/test_genre_demos.gd` checks that the scripts here touch no private framework member.
 
 The projectile demo (M6-03) lives in `demo/projectiles/`; the line-of-fire demo (M8-08) lives in `demo/line_of_fire/`.

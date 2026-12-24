@@ -64,6 +64,11 @@ flowchart LR
 - **Combat effects are presentation too.** `CombatFx2D` / `CombatFx3D` play muzzle flashes, tracers,
   impacts, destruction bursts and damage smoke from E-04 and attack signals, from preallocated pools, and hide
   effects at cells the local team does not see. See [the API reference](../reference/api/gameplay#combatfx3d).
+- **The battlefield keeps a record.** `BattlefieldMarks2D` / `BattlefieldMarks3D` listen on the same channel:
+  a destroyed entity throws pooled debris that lands and fades, and leaves a fading scorch, crater or stain.
+  Its `DebrisProfile` says what; an entity without one leaves nothing. No physics bodies, no effect on
+  navigation, vision or the simulation; the same fog rule, and a mark once seen stays in explored cells. See
+  [the API reference](../reference/api/gameplay#battlefieldmarks3d).
 
 ## Economy and production
 

@@ -8,9 +8,10 @@ const SCENES := {2: "res://demo/combat/combat_2d.tscn", 3: "res://demo/combat/co
 const MAX_STEPS := 1800
 
 
-func _boot(dimension: int) -> Node:
+func _boot(dimension: int, marks := true) -> Node:
 	var scene: Node = (load(SCENES[dimension]) as PackedScene).instantiate()
 	scene.autoplay = false
+	scene.marks = marks
 	add_child(scene)
 	return auto_free(scene)
 
@@ -60,6 +61,9 @@ func test_scenario_completes(dimension: int, _name: String, test_parameters := [
 	# The combat effects (#314) played every kind the scenario triggers.
 	for kind in [CombatFxCore.Kind.MUZZLE, CombatFxCore.Kind.TRACER, CombatFxCore.Kind.IMPACT, CombatFxCore.Kind.DESTRUCTION]:
 		assert_int(demo.fx.core.last_played(kind)).override_failure_message("no %s effect" % CombatFxCore.Kind.keys()[kind]).is_not_equal(-1)
+	# #377: the destroyed target left its debris and its crater.
+	assert_int(demo.battlefield.core.last_played(BattlefieldMarksCore.Kind.DEBRIS)).is_not_equal(-1)
+	assert_int(demo.battlefield.core.last_played(BattlefieldMarksCore.Kind.MARK)).is_not_equal(-1)
 	# The ability was refused while cooling down, and accepted uses are at least a cooldown apart.
 	assert_int(demo.bolt_ticks.size()).is_greater(1)
 	assert_int(demo.bolt_refusals.get("on_cooldown", 0)).is_greater(0)
@@ -70,6 +74,28 @@ func test_scenario_completes(dimension: int, _name: String, test_parameters := [
 	for squad: SquadBridge in [demo.alpha, demo.bravo]:
 		for id in squad.get_members():
 			assert_bool(demo.is_alive(id)).is_true()
+
+
+# #377: the battlefield marks are presentation only. The scenario plays out the same, tick for tick, with them
+# on and off.
+func test_battlefield_marks_change_no_simulation_result(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var results := []
+	for marks in [true, false]:
+		var demo := _boot(dimension, marks)
+		assert_bool(demo.battlefield != null).is_equal(marks)
+		var steps := 0
+		while demo.phase != demo.Phase.DONE and steps < MAX_STEPS:
+			demo.step()
+			steps += 1
+		var units := {}
+		for id: int in demo.units:
+			var unit: Node = demo.units[id]
+			units[id] = [unit.pos, unit.health.current_health, unit.is_alive()]
+		results.append({"ticks": demo.ticks, "units": units, "damage": demo.damage_by_kind.duplicate(),
+			"area": demo.area_damage_by_target.duplicate(), "bolts": demo.bolt_ticks.duplicate(),
+			"combat": demo.log_combat.duplicate(), "match": demo.match_events.duplicate(true)})
+	assert_int(results[0]["ticks"]).is_greater(0)
+	assert_dict(results[0]).is_equal(results[1])
 
 
 func test_losing_every_blue_unit_is_a_defeat(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:

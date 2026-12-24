@@ -381,6 +381,46 @@ The shared logic is `CombatFxCore`.
 
 Demo: `demo/combat/` (its `effects` export turns them off). Tests: `tests/gdscript/test_combat_fx.gd`.
 
+## Battlefield marks (#377)
+
+`BattlefieldMarks3D` and `BattlefieldMarks2D` (`features/combat/presentation/`) show what happened on the
+battlefield after the combat effects are gone: a destroyed entity throws debris that flies out, lands and
+fades, and leaves a ground mark (scorch, crater, stain) that fades much later. The shared logic is
+`BattlefieldMarksCore`. The concept follows the reviewed asset-store addons (pre-baked pieces, one burst per
+object, scorch decals); none of their code is used, because they rely on rigid bodies and on creating and
+freeing nodes per event.
+
+- **Presentation only.** No physics bodies and no collision: pieces follow a ballistic path computed by the
+  core and stop on the ground height (`ground_y`, or `core.ground_height` for terrain). Nothing reaches
+  navigation, vision or the simulation, and the piece motion has its own `RandomNumberGenerator`, so the global
+  one is not consumed. The combat demo plays tick for tick the same with the marks on and off
+  (`test_combat_demo.gd`).
+- **Driven by `ENTITY_DESTROYED`** on the same E-04 channel as `CombatFx*`. `core.burst(profile, team, at)`
+  and `core.mark(profile, team, at)` play one directly.
+- **`DebrisProfile`.** One Resource per entity kind: piece meshes (3D) or textures (2D), used in turn, their
+  material or tint, count, size, speed, how long they lie and fade, and the mark's texture, colour, size and
+  lifetime. The core finds it with `core.profile_of`, by default the entity's `debris_profile` property. An
+  entity without one leaves nothing; `count` 0 leaves no pieces and `mark_size` 0 no mark.
+- **Pooled.** Every node is made in `_ready`: `max_debris` (24) bursts of `max_pieces` (12) pieces, and
+  `max_marks` (64) marks; the piece states are packed arrays of the same size. A new burst or mark takes a free
+  slot or the oldest one. Pieces on the ground and marks before their fade cost nothing per frame.
+- **Fog.** The rule is `CombatFxFog`, now shared with `CombatFxCore` (`is_seen`: the cell is visible or the
+  effect is the local team's). New debris and marks in a hidden cell are not shown; live debris is re-checked
+  on `vision_changed` like any combat effect. A mark, once seen, stays shown while its cell is explored
+  (`is_explored`), so the ground keeps its history under the fog; a mark made in the fog shows the first time
+  its cell is seen.
+- **Drawing.** 3D: `MeshInstance3D` pieces (a box when the profile has no mesh) faded with
+  `GeometryInstance3D.transparency`, and `Decal` marks that project onto what lies within `mark_depth` of the
+  ground, limited to `mark_cull_mask`, so they need the Forward+ or Mobile renderer. 2D: `Sprite2D` pieces,
+  lifted up the screen by their height while they fly, over `Sprite2D` marks; the default mark texture is
+  `CombatFxCore.soft_disc()` tinted by `mark_color`.
+- **Cost.** With 50 deaths every second and full pools, about 0.43 ms (3D) and 0.49 ms (2D) of CPU per 1/60 s
+  tick at p50 on the shared VM, headless; see [performance/battlefield-marks](performance/battlefield-marks/report.md).
+
+Out of scope: real mesh fracture, rubble that blocks movement, salvageable wrecks (`AddSalvage` covers the
+economy side). Demo: `demo/combat/` (its `marks` export turns them off). Tests:
+`tests/gdscript/test_battlefield_marks.gd`.
+
 # Squads and abilities (C-19, M6-06, M9-01)
 
 `SquadRegistry` and `Ability` (`addons/cohors/dotnet/Gameplay/`) are a grouping layer and a

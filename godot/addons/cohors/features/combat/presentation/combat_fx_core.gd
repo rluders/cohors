@@ -11,7 +11,7 @@ extends RefCounted
 ## Fog: with `vision` set, an effect is placed on one vision cell. It is shown when the effect belongs
 ## to the local team (`vision.observing_team`) or the cell is visible to that team. The check is one
 ## O(1) VisionGrid lookup when the effect starts, and again for live effects when the vision reports a
-## change for the local team; never per frame.
+## change for the local team; never per frame. The rule is CombatFxFog's, shared with BattlefieldMarksCore.
 ##
 ## The view (CombatFx2D or CombatFx3D) implements: `_fx_make(kind: int, index: int)`,
 ## `_fx_play(kind: int, index: int, at: Vector3, to: Vector3)`, `_fx_stop(kind: int, index: int)`,
@@ -356,18 +356,8 @@ func _start(kind: int, index: int, team: int, at: Vector3, to: Vector3) -> void:
 
 func _apply_shown(kind: int, index: int) -> void:
 	var slot: Slot = _slots[kind][index]
-	slot.shown = _visible_to_local(slot.team, slot.at)
+	slot.shown = CombatFxFog.is_seen(vision, slot.team, slot.at)
 	_view._fx_show(kind, index, slot.shown)
-
-
-func _visible_to_local(team: int, at: Vector3) -> bool:
-	if vision == null:
-		return true
-	var grid := vision.get_vision_grid()
-	if grid == null or team == vision.observing_team:
-		return true
-	var size := vision.grid_cell_size
-	return grid.is_visible(vision.observing_team, Vector2i(floori(at.x / size), floori(at.z / size)))
 
 
 func _on_vision_changed(batch: Dictionary) -> void:
@@ -376,6 +366,20 @@ func _on_vision_changed(batch: Dictionary) -> void:
 
 
 func _resolve(id: int) -> Node:
+	return find_entity(resolve, registry, id)
+
+
+func _position(entity: Node) -> Variant:
+	return place_entity(position_of, entity)
+
+
+func _team_of(entity: Node) -> int:
+	return team_of(entity)
+
+
+## The entity node of `id` through `resolve` (EntityId -> node), else `registry`; null when it is gone.
+## Shared with BattlefieldMarksCore.
+static func find_entity(resolve: Callable, registry: EntityRegistry, id: int) -> Node:
 	if not EntityId.is_valid(id):
 		return null
 	var found: Object = null
@@ -386,7 +390,9 @@ func _resolve(id: int) -> Node:
 	return found as Node if is_instance_valid(found) else null
 
 
-func _position(entity: Node) -> Variant:
+## The simulation position of `entity` through `position_of`, else its global position (Node2D as
+## (x, 0, y)); null when it cannot be placed. Shared with BattlefieldMarksCore.
+static func place_entity(position_of: Callable, entity: Node) -> Variant:
 	if entity == null:
 		return null
 	if position_of.is_valid():
@@ -399,7 +405,8 @@ func _position(entity: Node) -> Variant:
 	return null
 
 
-func _team_of(entity: Node) -> int:
+## The `team` of `entity`, or -1.
+static func team_of(entity: Node) -> int:
 	return int(entity.get("team")) if entity != null and entity.get("team") != null else -1
 
 

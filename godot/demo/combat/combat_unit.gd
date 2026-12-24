@@ -25,6 +25,8 @@ var attack := AttackBridge.new()
 var damage_type := &""
 ## Fired instead of a melee strike when set.
 var projectile: ProjectileData
+## What the unit leaves when it is destroyed (BattlefieldMarks2D / BattlefieldMarks3D, #377).
+var debris_profile: DebrisProfile
 var health: DamageableComponent
 var visual: Node
 
