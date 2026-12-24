@@ -1,11 +1,12 @@
 ---
 title: Estado do protótipo
-description: O que o protótipo atual em GDScript contém e qual marco substitui cada parte.
+description: Registro do protótipo inicial em GDScript e de qual tarefa substituiu cada parte.
 ---
 
-O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, não migrado**: cada parte
-é removida pela tarefa que introduz sua substituta, sem camada de compatibilidade. Esta página é a
-única documentação do comportamento do protótipo; não há referência de API para ele.
+Esta página é um registro. As primeiras versões do addon eram um protótipo em GDScript, que foi
+**substituído, não migrado**: cada parte foi removida pela tarefa que introduziu sua substituta, sem camada
+de compatibilidade. Todas as linhas abaixo foram substituídas; a [referência de API](./reference/api)
+documenta o que a `0.1.0` entrega, e as [notas de migração](./reference/migration) mapeiam os caminhos antigos.
 
 | Parte do protótipo | Local | Problemas conhecidos | Substituída por |
 |---|---|---|---|
@@ -15,7 +16,7 @@ O addon em `main` é um protótipo inicial em GDScript. Ele é **substituído, n
 | Seleção | `features/selection/` | substituída pela seleção por ID (M1-08); consultas espaciais ainda por entidade | M4-06 |
 | Comandos | `features/command/` | substituídos pela fila de comandos e pelo validador (M1-09); execução ainda por Node | M4-01, M4-06 |
 | Movimento | `entities/unit_entity.gd`, `MoveState` da demo | substituído: um único `MovementSystem` move todas as unidades, sem `NavigationAgent` (M3-02); o `MoveState` da demo apenas inicia, para e observa ordens (M3-08) | — |
-| Combate | `features/combat/` | substituído pelos módulos C# de dano, ataque e projétil (M6-01 a M6-03); acertos de projéteis não causam dano até o host ligar um destino de dano com `set_damage_sink`, e nada o liga ainda ao `DamageableComponent` | — |
+| Combate | `features/combat/` | substituído pelos módulos C# de dano, ataque e projétil (M6-01 a M6-03); o host liga os acertos de projéteis ao `DamageableComponent` com `set_damage_sink`, como fazem as demonstrações de combate e de projéteis | — |
 | Recursos | `features/resource/` | substituídos pelo módulo de economia (M6-04) | — |
 | Fila de construção | `features/construction/` | substituída pelo `ProductionComponent` e pelo módulo de produção (M6-05) | — |
 | Visão e minimapa | `features/vision/` | substituídos pelo backend de visão (M5-01 a M5-05); o caminho por unidade e a flag `legacy_vision` foram removidos | — |

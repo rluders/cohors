@@ -26,146 +26,7 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ## [Unreleased]
 
-### Added
-
-- Attack-move and hold position (#340): `Command.ATTACK_MOVE` (move to a point, engaging enemies met on the way,
-  then go on) and `Command.HOLD` (stop and hold until the next order), validated like MOVE (attack-move) and STOP
-  (hold), queueable with Shift and carried to simulated units in the same order batch (`SimulationFacade.submit_move_orders`
-  takes one `kinds` entry per row). The world gets `SimCommandKind.AttackMove` and `Hold` orders and the `Engage` /
-  `Resume` commands, which suspend an active attack-move and continue it from where the unit stands; all go through
-  the command log, so a replay repeats them. `UnitStanceState.OrderMode` (`UnitOrderMode`) overrides the stance for
-  the order's life; `AttackMoveDriver` turns acquisition decisions of attack-moving simulated units into engagements,
-  and `TargetAcquisitionBridge.set_order_mode` (`UnitStances.Order`) is the GDScript face. Input: the `attack_move`
-  (A, held during a right click) and `hold_position` (H) InputMap actions (`CommandManager.attack_move_action`,
-  `hold_action`). Route markers draw attack-move legs in their own colour. The simulation demo takes both orders
-  (select-all moves to Ctrl + A). See `docs/orders.md`.
-- Match rules (#345): `MatchRules` holds teams in alliances and one `IDefeatCondition` per team
-  (`KeyEntitiesDestroyed(tag)`, `AllEntitiesDestroyed`). Deaths reported with `ReportDestroyed` are applied at
-  `Commit(tick)`, which checks only the teams that lost an entity and emits `TeamDefeated` and, once,
-  `MatchEnded(winners)`; the last alliances falling on the same tick are a draw. `MatchRulesBridge` is the
-  GDScript face; the combat demo shows victory or defeat. See `docs/match-rules.md`.
-- Movement reads attributes (#342): `MovementSystem.bind_attributes(attributes, max_speed_key,
-  max_acceleration_key)` makes each unit's `MovementProfile` `max_speed` (and optionally `max_acceleration`)
-  the base for its modifiers in an `AttributeBridge`, read once per tick per unit, so slows, roots (speed 0,
-  the order is kept) and speed buffs work without game wiring. `MovementAttributes` (C#) resolves the limits;
-  `MovementBackend.bind_attributes`, `resolve_limits` and `integrate_limited_2d` / `integrate_limited_3d`
-  carry them; `UnitMover.max_speed` is the effective speed. Units without attributes are unchanged. The
-  movement demo gets a slow (S) and a root (R). See `docs/movement.md` ("Speed modifiers").
-- Damage types and armor classes (#337): one damage resolver for every damage path. `DamageSystem.Apply(in
-  DamageRequest)` (attacker, target, raw amount, `DamageTypeId`, `DamageSourceKind`) calls the optional
-  `DamageSystem.Resolver` (`IDamageResolver`) once, before the damage model, for attacks, projectile hits,
-  abilities and area damage. `DamageTypeMatrix` / `DamageTypeMatrixResolver` is the shipped table
-  (multiplier per damage type and armor class, one rounding, minimum damage), `DamageTypeMatrixResource` its
-  GDScript form. Armor classes live in `DamageSystem` (`Register(..., armor)`, `SetArmorClass`).
-  `AttackProfile.DamageType`, `ProjectileSpec.DamageType`, `AttackComponent.damage_type`,
-  `ProjectileData.damage_type`, `DamageableComponent.damage_types` / `armor_class`,
-  `AbilityDefinition.DamageType` (used by `DamageBoltEffect`). Without a resolver,
-  damage is unchanged. See `docs/combat.md`.
-- Target-layer masks (#338): a weapon only engages the layers in `AttackProfile.TargetLayers`
-  (`TargetLayerMask`: ground, water, air, structure, game layers 8-31; all by default) and an entity target
-  outside it fails with `AttackFailure.TargetLayer` (`target_layer`), before range. `TargetState.Layer`
-  carries the target's `TargetLayer` (ground by default); Node entities report it through `TargetLayers.of`
-  (a unit's `NavigationProfile.domain`, `structure` for buildings). `AttackComponent.target_layers`,
-  `AbilityDefinition.TargetLayers`, `AbilitySpec.TargetLayers` and the `target_layers` ability definition key
-  apply the same check to projectile launches and abilities. See `docs/combat.md`.
-- Population capacity (#343): `PopulationLedger` (`PopulationModule` in GDScript) counts per team the capacity
-  its entities provide (capped at a hard maximum, 200 by default) and the population they cost. Production
-  checks it when an item would start, not when it is queued: an item that does not fit holds the queue as
-  `ProductionStatus.PopulationBlocked` (`Blocked` event, `production_blocked`, `GameEvents.PRODUCTION_BLOCKED`)
-  until it fits; it reserves on start and releases on cancel. `ProductionItem.Population`,
-  `ProductionQueue`/`ProductionSystem` ledger arguments, `ProductionComponent.use_population(module, team)` and
-  `request(..., population)`, `population_changed` and `GameEvents.POPULATION_CHANGED`. The base-builder demo
-  shows the counter. See `docs/production.md`.
-- Production rally points and exit positions (#344): `ProductionComponent` holds a rally point (a ground
-  position or an entity target: `set_rally_point`, `set_rally_target`, `clear_rally`, `get_rally`,
-  `rally_changed`) and finds the first free cell around its `footprint_size` through `placement_world` (the
-  placement adapter). A selected `BuildingEntity` takes its rally from the `command` action (right-click)
-  through `CommandManager`; `RouteMarkers.set_rally` draws it with the waypoint marker. The base-builder demo
-  spawns on the exit cell and sends units to the rally. See `docs/production.md`.
-- Area damage (#341): `AreaDamage.Apply(in AreaDamageRequest)` damages the entities in a circle around a
-  point (edge inclusive) with a falloff (`None`, `Linear`, or an `AreaFalloffCurve`), a team filter
-  (`EnemiesOnly` / `All`), target layers and a maximum number of targets (the nearest). Targets are damaged
-  in `EntityId` order, each through one `Area` `DamageRequest` (so the damage resolver runs once per target),
-  and the hits are returned as `AreaDamageHit` events. Candidates come from an `IAreaTargetSource`
-  (`AreaTargetTable` is the plain form). `ProjectileSpec.Blast` makes a projectile splash on impact through
-  the simulation's `IAreaDamageSink` (`ProjectileSimulation(targets, damage, area)`, `Spawn(..., sourceTeam)`);
-  `AreaDamageEffect` is the ability effect. GDScript: `AreaDamageBridge`, `ProjectileData.blast_*`,
-  `ProjectileSimulationBridge.set_area_damage` / `spawn_blast`. The combat demo fires an arcing shell with
-  splash. See `docs/combat.md`.
-- Height in the simulation (#350): each `SimulationWorld` unit has a height above the plane, set by its
-  `SimUnitProfile` (`SimDomain` ground, water or air, and an air `Altitude`) in
-  `CreateUnits(positions, profiles)`. Air units keep their altitude; ground and water units follow the
-  navigation grid's elevation. `TryGetHeight`, `SimulationSnapshot.Heights`, the state hash and
-  `SimulationReplay.Run(config, units, profiles, log, ticks)` include it. `SimulationFacade.create_units(positions,
-  domain, altitude)`, `SimulationSnapshot.get_heights()` (GDScript), and `SnapshotBufferPresentation` (a
-  `PresentationSnapshot` over `MultiMeshFeed.get_presentation_states()`) so Node adapters place 3D units at
-  their height. See `docs/simulation.md` and `docs/simulation-snapshot.md`.
-- Projectiles hit in 3D (#353): a travelling projectile moves in a straight 3D line to the target and an
-  arcing shell keeps its arc in the simulation (launch height to target height, plus `ArcHeight`). A hit is
-  the step's path coming within `HitRadius` of the target's position, height included: shots climb to
-  aircraft at altitude, a shot under an aircraft does not hit it, and a shell hits where its arc comes down.
-  Projectiles carry the weapon's target-layer mask (`ProjectileSpec.TargetLayers`, #338); a target outside it
-  ends the flight as `ProjectileOutcome.TargetLayer` (`"target_layer"`) without damage. Area damage measures
-  distance in 3D (`AreaDamageRequest.Height`, `TargetState.Height`): a blast centres on the impact point, so
-  an air burst hits aircraft and a ground blast does not reach them. The projectiles demo adds an aircraft.
-  See `docs/projectiles.md`.
-- Target acquisition and unit stances (#339): `TargetAcquisition` picks a target for a unit without an order:
-  the live enemies within a radius from the spatial index (`ISpatialIndex.QueryRadius`, uncapped), on a layer of
-  the weapon's `TargetLayers`, that the unit's team sees (`ITeamVisibility`; `VisionBackendVisibility`,
-  `TeamVisibility.All`), ranked by an `ITargetPriority` (default `NearestTargetPriority`: nearest, ties by
-  `EntityId`). `UnitStanceState` holds a stance (`Aggressive`, `Defensive`, `Hold`, `Passive`), the acquisition
-  radius, leashes and an anchor; `Update` keeps a valid target, re-scans only on the unit's scan ticks
-  (`ScanIntervalTicks`, 10 by default), returns fire on `NotifyAttacked`, and returns a `StanceDecision`
-  (`Idle`, `Attack`, `Chase`, `Return`). GDScript: `TargetAcquisitionBridge` (one `step` per tick for every unit;
-  visibility fails closed until `reveal_all` or `set_vision`) and `UnitStances`. Node units: `AttackComponent.stance`
-  (passive by default), `acquisition_radius`, `leash`, `defensive_leash` and `acquisition` (a `TargetAcquisitionFeed`,
-  one `step(entities, tick)` per tick); the component attacks what it acquires and emits
-  `acquisition_move_requested` / `acquisition_stopped` for the host's movement, and a hit unit returns fire. The combat demo's red guards
-  hold and a sentry acquires and chases Bravo. Local benchmark `target_acquisition` (2,000 units). See
-  `docs/combat.md`.
-
-### Changed
-
-- **Breaking:** snapshot schema v2 (#350): `SnapshotBuffer` appends `height` and `prev_height`;
-  `SnapshotEntity` gains a trailing `Height` (default 0), `SnapshotView.Interpolate` returns `(X, Y, Height)`,
-  and the 3D MultiMesh origin y is the interpolated height (it was 0). `MultiMeshFeed.set_units` takes a
-  seventh `heights` array (pass an empty one for height 0), and `SimulationDriver.create_units` takes `domain`
-  and `altitude`. No schema v1 reader is kept.
-
-- **Breaking:** `ProductionComponent.production_completed` is now `(scene, exit: Vector2, rally: Dictionary)`
-  and the `PRODUCTION_COMPLETED` payload adds `exit_position` and `rally` (#344). Add the two parameters to
-  connected handlers.
-
-- **Breaking:** `IProjectileDamageSink.Apply(target, amount, source)` is now `Apply(in DamageRequest)`.
-  Implement the new signature, or pass a `DamageSystem` (it implements the sink).
-- **Breaking:** the `ProjectileSimulationBridge` damage sink callable takes a fourth argument,
-  `damage_type: StringName` (`&""` for untyped). Add the parameter to your sink and pass it to
-  `DamageableComponent.apply_damage(amount, source, damage_type, DamageableComponent.DamageSource.PROJECTILE)`.
-- `ProjectileSimulationBridge.spawn` and `DamageModelBridge.apply_damage` are unchanged and untyped; the
-  typed forms are the new `spawn_typed` and `apply_typed_damage`. `DamageableComponent.apply_damage` gains
-  optional `damage_type` and `kind` arguments.
-- **Breaking:** `DamageSystem.Apply(target, amount[, source])` is replaced by `Apply(in DamageRequest)`.
-- **Breaking:** `AbilityLibraryBridge.effect_requested` gains a last `damage_type: int` argument
-  (`AbilityDefinition.DamageType`); add it to connected handlers.
-- **Breaking:** `AttackBridge.configure` takes a fifth argument, the target-layer mask
-  (`TargetLayers.ALL` keeps the old behaviour), and `AttackBridge.check` a last one, the target's layer id
-  (`TargetLayers.of(target)`).
-- **Breaking:** `AbilityRuntimeBridge.set_target_states` takes six floats per target; the sixth is the
-  target-layer id (`TargetLayers.of(node)`, `TargetLayers.GROUND` for the old behaviour).
-- **Breaking:** `IProjectileTargetView.TryGetPosition(id, out position)` is now
-  `TryGetTarget(id, out position, out layer)`; return `TargetLayer.Ground` for the old behaviour (#353).
-- **Breaking:** `ProjectileSimulationBridge.set_targets` takes a third argument, the `TargetLayers` ids
-  (`PackedInt32Array()` for all ground), and `spawn_typed` / `spawn_blast` a last one, the target-layer mask
-  (`TargetLayers.ALL` for the old behaviour). `ProjectileData.spawn` gains an optional `target_layers`.
-- **Breaking:** `AreaDamageBridge.set_targets` takes a fifth argument, the heights (`PackedFloat32Array()` for
-  all 0), and `apply` takes the centre's height after `center` (`0.0` in 2D) (#353).
-- `ProjectileSpec.Speed` is along the 3D path for travelling projectiles; `HitRadius` is a 3D distance. In 2D,
-  or a flat 3D world where launcher and target share one height, travelling projectiles resolve as before;
-  arcing shells now hit where their arc comes down instead of within `HitRadius` on the ground.
-- `ProductionQueue.IsProducing` (and `is_producing()`) is true only while the head item has started; a
-  population-blocked queue holds items but is not producing. Without a population ledger nothing changes.
-
-## [0.1.0] - 2026-12-23
+## [0.1.0] - 2026-12-24
 
 First tagged release. Nothing was released before it, so there are no compatibility shims (ADR-027). Where the old `components/`, `managers/`, and `states/`
 scripts live now is in the [migration notes](website/content/docs/reference/migration.mdx).
@@ -176,6 +37,9 @@ scripts live now is in the [migration notes](website/content/docs/reference/migr
   fixed-tick simulation with snapshots, fog of war, combat, economy, construction, selection and
   commands, built from catalogued contracts and modules you can replace one at a time.
 - A C++20 native extension for the hot paths, with the C# implementations as the fallback.
+- Gameplay rules a game needs on top: typed damage and armor classes, target layers, area damage, line
+  of fire, target acquisition with unit stances, attack-move and hold, population caps, rally points,
+  match rules (victory and defeat), and units with height in 3D (air, water and ground domains).
 - 5,000 units within the tick budget on the shared build VM (headless).
 - An API reference, runnable tutorials, and a launcher of 2D and 3D feature demos.
 
@@ -310,6 +174,101 @@ Release:
 - Release package `cohors-0.1.0.zip` and Windows, Linux, and macOS demo builds.
 - A rolling **development build** (`dev` pre-release, `<version>-dev.<N>`) after every merge to `main`
   that changes the addon or the demos. See [docs/release.md](docs/release.md#two-channels).
+- Attack-move and hold position (#340): `Command.ATTACK_MOVE` (move to a point, engaging enemies met on the way,
+  then go on) and `Command.HOLD` (stop and hold until the next order), validated like MOVE (attack-move) and STOP
+  (hold), queueable with Shift and carried to simulated units in the same order batch (`SimulationFacade.submit_move_orders`
+  takes one `kinds` entry per row). The world gets `SimCommandKind.AttackMove` and `Hold` orders and the `Engage` /
+  `Resume` commands, which suspend an active attack-move and continue it from where the unit stands; all go through
+  the command log, so a replay repeats them. `UnitStanceState.OrderMode` (`UnitOrderMode`) overrides the stance for
+  the order's life; `AttackMoveDriver` turns acquisition decisions of attack-moving simulated units into engagements,
+  and `TargetAcquisitionBridge.set_order_mode` (`UnitStances.Order`) is the GDScript face. Input: the `attack_move`
+  (A, held during a right click) and `hold_position` (H) InputMap actions (`CommandManager.attack_move_action`,
+  `hold_action`). Route markers draw attack-move legs in their own colour. The simulation demo takes both orders
+  (select-all moves to Ctrl + A). See `docs/orders.md`.
+- Match rules (#345): `MatchRules` holds teams in alliances and one `IDefeatCondition` per team
+  (`KeyEntitiesDestroyed(tag)`, `AllEntitiesDestroyed`). Deaths reported with `ReportDestroyed` are applied at
+  `Commit(tick)`, which checks only the teams that lost an entity and emits `TeamDefeated` and, once,
+  `MatchEnded(winners)`; the last alliances falling on the same tick are a draw. `MatchRulesBridge` is the
+  GDScript face; the combat demo shows victory or defeat. See `docs/match-rules.md`.
+- Movement reads attributes (#342): `MovementSystem.bind_attributes(attributes, max_speed_key,
+  max_acceleration_key)` makes each unit's `MovementProfile` `max_speed` (and optionally `max_acceleration`)
+  the base for its modifiers in an `AttributeBridge`, read once per tick per unit, so slows, roots (speed 0,
+  the order is kept) and speed buffs work without game wiring. `MovementAttributes` (C#) resolves the limits;
+  `MovementBackend.bind_attributes`, `resolve_limits` and `integrate_limited_2d` / `integrate_limited_3d`
+  carry them; `UnitMover.max_speed` is the effective speed. Units without attributes are unchanged. The
+  movement demo gets a slow (S) and a root (R). See `docs/movement.md` ("Speed modifiers").
+- Damage types and armor classes (#337): one damage resolver for every damage path. `DamageSystem.Apply(in
+  DamageRequest)` (attacker, target, raw amount, `DamageTypeId`, `DamageSourceKind`) calls the optional
+  `DamageSystem.Resolver` (`IDamageResolver`) once, before the damage model, for attacks, projectile hits,
+  abilities and area damage. `DamageTypeMatrix` / `DamageTypeMatrixResolver` is the shipped table
+  (multiplier per damage type and armor class, one rounding, minimum damage), `DamageTypeMatrixResource` its
+  GDScript form. Armor classes live in `DamageSystem` (`Register(..., armor)`, `SetArmorClass`).
+  `AttackProfile.DamageType`, `ProjectileSpec.DamageType`, `AttackComponent.damage_type`,
+  `ProjectileData.damage_type`, `DamageableComponent.damage_types` / `armor_class`,
+  `AbilityDefinition.DamageType` (used by `DamageBoltEffect`). Without a resolver,
+  damage is unchanged. See `docs/combat.md`.
+- Target-layer masks (#338): a weapon only engages the layers in `AttackProfile.TargetLayers`
+  (`TargetLayerMask`: ground, water, air, structure, game layers 8-31; all by default) and an entity target
+  outside it fails with `AttackFailure.TargetLayer` (`target_layer`), before range. `TargetState.Layer`
+  carries the target's `TargetLayer` (ground by default); Node entities report it through `TargetLayers.of`
+  (a unit's `NavigationProfile.domain`, `structure` for buildings). `AttackComponent.target_layers`,
+  `AbilityDefinition.TargetLayers`, `AbilitySpec.TargetLayers` and the `target_layers` ability definition key
+  apply the same check to projectile launches and abilities. See `docs/combat.md`.
+- Population capacity (#343): `PopulationLedger` (`PopulationModule` in GDScript) counts per team the capacity
+  its entities provide (capped at a hard maximum, 200 by default) and the population they cost. Production
+  checks it when an item would start, not when it is queued: an item that does not fit holds the queue as
+  `ProductionStatus.PopulationBlocked` (`Blocked` event, `production_blocked`, `GameEvents.PRODUCTION_BLOCKED`)
+  until it fits; it reserves on start and releases on cancel. `ProductionItem.Population`,
+  `ProductionQueue`/`ProductionSystem` ledger arguments, `ProductionComponent.use_population(module, team)` and
+  `request(..., population)`, `population_changed` and `GameEvents.POPULATION_CHANGED`. The base-builder demo
+  shows the counter. See `docs/production.md`.
+- Production rally points and exit positions (#344): `ProductionComponent` holds a rally point (a ground
+  position or an entity target: `set_rally_point`, `set_rally_target`, `clear_rally`, `get_rally`,
+  `rally_changed`) and finds the first free cell around its `footprint_size` through `placement_world` (the
+  placement adapter). A selected `BuildingEntity` takes its rally from the `command` action (right-click)
+  through `CommandManager`; `RouteMarkers.set_rally` draws it with the waypoint marker. The base-builder demo
+  spawns on the exit cell and sends units to the rally. See `docs/production.md`.
+- Area damage (#341): `AreaDamage.Apply(in AreaDamageRequest)` damages the entities in a circle around a
+  point (edge inclusive) with a falloff (`None`, `Linear`, or an `AreaFalloffCurve`), a team filter
+  (`EnemiesOnly` / `All`), target layers and a maximum number of targets (the nearest). Targets are damaged
+  in `EntityId` order, each through one `Area` `DamageRequest` (so the damage resolver runs once per target),
+  and the hits are returned as `AreaDamageHit` events. Candidates come from an `IAreaTargetSource`
+  (`AreaTargetTable` is the plain form). `ProjectileSpec.Blast` makes a projectile splash on impact through
+  the simulation's `IAreaDamageSink` (`ProjectileSimulation(targets, damage, area)`, `Spawn(..., sourceTeam)`);
+  `AreaDamageEffect` is the ability effect. GDScript: `AreaDamageBridge`, `ProjectileData.blast_*`,
+  `ProjectileSimulationBridge.set_area_damage` / `spawn_blast`. The combat demo fires an arcing shell with
+  splash. See `docs/combat.md`.
+- Height in the simulation (#350): each `SimulationWorld` unit has a height above the plane, set by its
+  `SimUnitProfile` (`SimDomain` ground, water or air, and an air `Altitude`) in
+  `CreateUnits(positions, profiles)`. Air units keep their altitude; ground and water units follow the
+  navigation grid's elevation. `TryGetHeight`, `SimulationSnapshot.Heights`, the state hash and
+  `SimulationReplay.Run(config, units, profiles, log, ticks)` include it. `SimulationFacade.create_units(positions,
+  domain, altitude)`, `SimulationSnapshot.get_heights()` (GDScript), and `SnapshotBufferPresentation` (a
+  `PresentationSnapshot` over `MultiMeshFeed.get_presentation_states()`) so Node adapters place 3D units at
+  their height. See `docs/simulation.md` and `docs/simulation-snapshot.md`.
+- Projectiles hit in 3D (#353): a travelling projectile moves in a straight 3D line to the target and an
+  arcing shell keeps its arc in the simulation (launch height to target height, plus `ArcHeight`). A hit is
+  the step's path coming within `HitRadius` of the target's position, height included: shots climb to
+  aircraft at altitude, a shot under an aircraft does not hit it, and a shell hits where its arc comes down.
+  Projectiles carry the weapon's target-layer mask (`ProjectileSpec.TargetLayers`, #338); a target outside it
+  ends the flight as `ProjectileOutcome.TargetLayer` (`"target_layer"`) without damage. Area damage measures
+  distance in 3D (`AreaDamageRequest.Height`, `TargetState.Height`): a blast centres on the impact point, so
+  an air burst hits aircraft and a ground blast does not reach them. The projectiles demo adds an aircraft.
+  See `docs/projectiles.md`.
+- Target acquisition and unit stances (#339): `TargetAcquisition` picks a target for a unit without an order:
+  the live enemies within a radius from the spatial index (`ISpatialIndex.QueryRadius`, uncapped), on a layer of
+  the weapon's `TargetLayers`, that the unit's team sees (`ITeamVisibility`; `VisionBackendVisibility`,
+  `TeamVisibility.All`), ranked by an `ITargetPriority` (default `NearestTargetPriority`: nearest, ties by
+  `EntityId`). `UnitStanceState` holds a stance (`Aggressive`, `Defensive`, `Hold`, `Passive`), the acquisition
+  radius, leashes and an anchor; `Update` keeps a valid target, re-scans only on the unit's scan ticks
+  (`ScanIntervalTicks`, 10 by default), returns fire on `NotifyAttacked`, and returns a `StanceDecision`
+  (`Idle`, `Attack`, `Chase`, `Return`). GDScript: `TargetAcquisitionBridge` (one `step` per tick for every unit;
+  visibility fails closed until `reveal_all` or `set_vision`) and `UnitStances`. Node units: `AttackComponent.stance`
+  (passive by default), `acquisition_radius`, `leash`, `defensive_leash` and `acquisition` (a `TargetAcquisitionFeed`,
+  one `step(entities, tick)` per tick); the component attacks what it acquires and emits
+  `acquisition_move_requested` / `acquisition_stopped` for the host's movement, and a hit unit returns fire. The combat demo's red guards
+  hold and a sentry acquires and chases Bravo. Local benchmark `target_acquisition` (2,000 units). See
+  `docs/combat.md`.
 
 ### Changed
 
@@ -326,6 +285,44 @@ Release:
 - The prototype `components/`, `managers/`, and `states/` scripts are replaced by the core, entity,
   and feature modules; the [migration notes](website/content/docs/reference/migration.mdx) map each
   old path to its replacement.
+- **Breaking:** snapshot schema v2 (#350): `SnapshotBuffer` appends `height` and `prev_height`;
+  `SnapshotEntity` gains a trailing `Height` (default 0), `SnapshotView.Interpolate` returns `(X, Y, Height)`,
+  and the 3D MultiMesh origin y is the interpolated height (it was 0). `MultiMeshFeed.set_units` takes a
+  seventh `heights` array (pass an empty one for height 0), and `SimulationDriver.create_units` takes `domain`
+  and `altitude`. No schema v1 reader is kept.
+
+- **Breaking:** `ProductionComponent.production_completed` is now `(scene, exit: Vector2, rally: Dictionary)`
+  and the `PRODUCTION_COMPLETED` payload adds `exit_position` and `rally` (#344). Add the two parameters to
+  connected handlers.
+
+- **Breaking:** `IProjectileDamageSink.Apply(target, amount, source)` is now `Apply(in DamageRequest)`.
+  Implement the new signature, or pass a `DamageSystem` (it implements the sink).
+- **Breaking:** the `ProjectileSimulationBridge` damage sink callable takes a fourth argument,
+  `damage_type: StringName` (`&""` for untyped). Add the parameter to your sink and pass it to
+  `DamageableComponent.apply_damage(amount, source, damage_type, DamageableComponent.DamageSource.PROJECTILE)`.
+- `ProjectileSimulationBridge.spawn` and `DamageModelBridge.apply_damage` are unchanged and untyped; the
+  typed forms are the new `spawn_typed` and `apply_typed_damage`. `DamageableComponent.apply_damage` gains
+  optional `damage_type` and `kind` arguments.
+- **Breaking:** `DamageSystem.Apply(target, amount[, source])` is replaced by `Apply(in DamageRequest)`.
+- **Breaking:** `AbilityLibraryBridge.effect_requested` gains a last `damage_type: int` argument
+  (`AbilityDefinition.DamageType`); add it to connected handlers.
+- **Breaking:** `AttackBridge.configure` takes a fifth argument, the target-layer mask
+  (`TargetLayers.ALL` keeps the old behaviour), and `AttackBridge.check` a last one, the target's layer id
+  (`TargetLayers.of(target)`).
+- **Breaking:** `AbilityRuntimeBridge.set_target_states` takes six floats per target; the sixth is the
+  target-layer id (`TargetLayers.of(node)`, `TargetLayers.GROUND` for the old behaviour).
+- **Breaking:** `IProjectileTargetView.TryGetPosition(id, out position)` is now
+  `TryGetTarget(id, out position, out layer)`; return `TargetLayer.Ground` for the old behaviour (#353).
+- **Breaking:** `ProjectileSimulationBridge.set_targets` takes a third argument, the `TargetLayers` ids
+  (`PackedInt32Array()` for all ground), and `spawn_typed` / `spawn_blast` a last one, the target-layer mask
+  (`TargetLayers.ALL` for the old behaviour). `ProjectileData.spawn` gains an optional `target_layers`.
+- **Breaking:** `AreaDamageBridge.set_targets` takes a fifth argument, the heights (`PackedFloat32Array()` for
+  all 0), and `apply` takes the centre's height after `center` (`0.0` in 2D) (#353).
+- `ProjectileSpec.Speed` is along the 3D path for travelling projectiles; `HitRadius` is a 3D distance. In 2D,
+  or a flat 3D world where launcher and target share one height, travelling projectiles resolve as before;
+  arcing shells now hit where their arc comes down instead of within `HitRadius` on the ground.
+- `ProductionQueue.IsProducing` (and `is_producing()`) is true only while the head item has started; a
+  population-blocked queue holds items but is not producing. Without a population ledger nothing changes.
 
 ### Removed
 

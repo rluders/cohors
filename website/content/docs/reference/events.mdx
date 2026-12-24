@@ -39,11 +39,12 @@ requirement the channel enforces is rejected. The enforced checks are the valid 
 | `ORDER_QUEUED`, `ORDER_STARTED`, `ORDER_CANCELLED` | `order_queued`, `order_started`, `order_cancelled` | valid `subject`; `payload.order_id`, `payload.sequence`; CANCELLED also `payload.reason` |
 | `ORDER_EXECUTION_FAILED` | `order_execution_failed` | valid `subject`; `payload.reason`: String; an accepted order that could not run |
 | `ORDER_FAILED` | `order_failed` | `payload.reason`: String; `subject` when the order had a recipient |
-| `DAMAGE_APPLIED` | `damage_applied` | valid `subject` (the target); `payload.amount`: int; `other` is the source |
+| `DAMAGE_APPLIED` | `damage_applied` | valid `subject` (the target); `payload.amount`: int health removed (after the damage resolver), plus `payload.overkill` and `payload.remaining`; `other` is the source |
 | `ENTITY_DESTROYED` | `entity_destroyed` | valid `subject`; `other` is the killer |
 | `RESOURCE_COLLECTED` | `resource_collected` | valid `subject` (the node); `payload.resource_type`: String; `payload.amount`: int greater than 0; `payload.remaining`: int; `other` is the collector or invalid |
 | `RESOURCE_DEPLETED` | `resource_depleted` | valid `subject`; `payload.resource_type`: String |
-| `PRODUCTION_QUEUED`, `PRODUCTION_STARTED`, `PRODUCTION_PROGRESS`, `PRODUCTION_COMPLETED` | `production_queued`, `production_started`, `production_progress`, `production_completed` | valid `subject` (the producer); `payload.kind`; queued adds `index`, progress adds `progress` (0 to 1), completed adds `scene`, `exit_position` (`Vector2.INF` when no cell is free) and `rally` (`kind`, `position`, `target`) |
+| `PRODUCTION_QUEUED`, `PRODUCTION_STARTED`, `PRODUCTION_PROGRESS`, `PRODUCTION_COMPLETED`, `PRODUCTION_BLOCKED` | `production_queued`, `production_started`, `production_progress`, `production_completed`, `production_blocked` | valid `subject` (the producer); `payload.kind`; queued adds `index`, progress adds `progress` (0 to 1), completed adds `scene`, `exit_position` (`Vector2.INF` when no cell is free) and `rally` (`kind`, `position`, `target`); blocked means the head item waits for population capacity, and `PRODUCTION_STARTED` follows when it fits |
+| `POPULATION_CHANGED` | `population_changed` | no subject; `payload.team`, `used`, `capacity`: `int`; forwarded from `PopulationModule.population_changed` |
 | `OWNERSHIP_CHANGED` | `ownership_changed` | valid `subject` (the entity); `payload.previous_owner`, `new_owner`, `tick`, `revision`: `int`; one per accepted transfer, after the write |
 | `VISION_CHANGED`, `ENTITY_REVEALED`, `ENTITY_HIDDEN` | `vision_changed`, `entity_revealed`, `entity_hidden` | `payload.tick`: int and `payload.team`: int; no subject; one event per team and tick |
 | `MODULE_REGISTERED` | `module_registered` | `payload.module`: String |

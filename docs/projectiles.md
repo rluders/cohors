@@ -64,9 +64,12 @@ projectile bindings, not next to unit IDs.
 
 Projectile hit resolution does not consult obstruction. A direct-fire weapon is validated before launch by
 the line-of-fire query (see [combat.md](combat.md#direct-fire-line-of-fire-m8-08)); that clear answer is a
-launch-time check, not an impact rule. `AttackSystem` runs it for attacks; `ProjectileAttackComponent.launch`
-and `AttackBridge.check` do not, so the host must call `LineOfFire` and reject non-clear results before it
-spawns a direct-fire projectile. Presentation never calls it and never applies damage.
+launch-time check, not an impact rule. `AttackSystem` runs it for attacks. On the node path (#351),
+`ProjectileAttackComponent.launch` checks its `AttackTarget` with `check_attack_target`, which applies the
+component's `requires_line_of_fire` against `line_of_fire_geometry` (failing closed with
+`line_of_fire_unavailable` when no geometry is bound), and `AttackBridge.check` applies the same rule when it is
+configured with `requiresLineOfFire`. A host that spawns projectiles directly through `ProjectileSimulationBridge`
+still calls `LineOfFire` itself. Presentation never calls it and never applies damage.
 
 ## Presentation
 

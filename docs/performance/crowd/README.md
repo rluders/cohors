@@ -18,6 +18,12 @@ M4-02 / M4-04 / M4-05 (see [Budget miss](#budget-miss-and-the-follow-up)).
 The bound attribute variant and the 2,000-unit crowd (#357) are under
 [Bound variant and 2,000 units](#bound-variant-and-2000-units-357).
 
+**On the reference hardware (2026-12-24), the 1k tick budget passes**: after the M4 snapshot and
+MultiMesh work and the #357 fix, tick p95 at 1,000 units is 6.77–6.84 ms in 2D and 7.30–7.73 ms in 3D
+against 8 ms, bound and unbound. At 2,000 units 2D passes (14.86–16.01 ms against 16.6) and 3D misses by
+0.5–1.5 ms (17.12–18.06 ms). See [Reference hardware rerun](#reference-hardware-rerun-2026-12-24). The VM
+numbers below are kept as the M3 record.
+
 ## The workload
 
 Defined in `godot/demo/crowd/crowd_world.gd` (`CrowdWorld`, `WORKLOAD_VERSION` 1). It is fixed: a
@@ -235,6 +241,31 @@ follow-up is the one under [Budget miss and the follow-up](#budget-miss-and-the-
 Binding attributes no longer adds a measurable share to it. A reference-hardware run is still needed for the
 budget verdict. Benchmarks never run in CI (M0.5-04); `test_crowd_world.gd` covers the bound variant and the
 two-lane build at smoke size.
+
+## Reference hardware rerun (2026-12-24)
+
+The same crowd workload (version 1, one lane at 1k, two lanes at 2k), rerun on the
+[reference hardware](../reference-hardware.md) (Ryzen 9 5900X, RX 7900 XTX) at commit `dc9ba35`: Godot
+4.8-stable .NET, Debug C#, native steering, seed 1, 30 warm-up and 2,800 measured frames, 2 runs per
+process, headless, one process at a time. Raw reports: [`runs/reference-2026-12-24/`](runs/reference-2026-12-24/).
+
+| Dim | Units | Variant | Tick p50 | Tick p95 | Gather p95 | Apply p95 | Budget (tick p95) | Verdict |
+|---|---:|---|---:|---:|---:|---:|---:|---|
+| 2D | 1,000 | unbound | 5.58 | 6.84 | 1.53 | 2.46 | 8 ms | pass |
+| 2D | 1,000 | bound | 5.69 | 6.77 | 1.57 | 2.42 | 8 ms | pass |
+| 3D | 1,000 | unbound | 6.51 | 7.30 | 1.46 | 2.65 | 8 ms | pass |
+| 3D | 1,000 | bound | 6.60 | 7.73 | 1.58 | 2.79 | 8 ms | pass |
+| 2D | 2,000 | unbound | 11.77 | 16.01 | 3.84 | 5.90 | 16.6 ms | pass |
+| 2D | 2,000 | bound | 11.61 | 14.86 | 3.42 | 5.51 | 16.6 ms | pass |
+| 3D | 2,000 | unbound | 13.46 | 18.06 | 3.83 | 6.82 | 16.6 ms | **miss** by 1.5 ms |
+| 3D | 2,000 | bound | 13.48 | 17.12 | 3.64 | 6.17 | 16.6 ms | **miss** by 0.5 ms |
+
+Every run finished both legs with every unit. RSS peak is 238–241 MiB at 1k and 245–257 MiB at 2k (budgets
+512 MB / 1 GB: pass). Binding the attribute costs nothing measurable here (the bound runs are within run
+noise of unbound, two of four faster). The 3D 2k miss is the same per-unit node layer as the M3 miss, at
+twice the units: `gather` + `apply` are 10–11 ms of p95. Node-per-unit crowds above 1k should use the
+snapshot and MultiMesh path (the [5k simulation demo report](../simulation-demo/README.md)); the frame series is still
+headless and gives no frame verdict (see [Frame](#frame-and-the-headless-caveat)).
 
 ## A deadlock this run found
 

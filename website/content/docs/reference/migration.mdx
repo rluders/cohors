@@ -1,6 +1,6 @@
 ---
 title: Migration notes
-description: Where the scripts that used to live under components/, managers/, and states/ are now, and the bridge members renamed to snake_case.
+description: Where the scripts that used to live under components/, managers/, and states/ are now, the bridge members renamed to snake_case, and the gameplay signatures that changed before 0.1.0.
 ---
 
 Early prototypes of the addon (`addons/rts_framework/`) kept scripts in `components/`, `managers/`, and
@@ -54,3 +54,26 @@ calls the same snake_case members. Exported inspector properties (`SimulationDri
 
 For example, `damage.ApplyDamage(10)` becomes `damage.apply_damage(10)`, and
 `model.connect(&"Queued", _on_queued)` becomes `model.connect(&"queued", _on_queued)`.
+
+## Breaking changes: gameplay signatures before `0.1.0`
+
+Code written against `main` before the `0.1.0` gap work (#337 to #357) needs these changes. None of them keeps
+an overload or alias (ADR-027). The full list, with the reason for each, is in the `0.1.0` *Changed* section
+of the [changelog](https://github.com/rluders/cohors/blob/main/CHANGELOG.md).
+
+| Member | Change |
+|---|---|
+| Snapshot schema | v2: `SnapshotBuffer` appends `height` and `prev_height`, `SnapshotView.Interpolate` returns `(X, Y, Height)`; no v1 reader |
+| `MultiMeshFeed.set_units` | a seventh `heights` array (empty for height 0) |
+| `SimulationDriver.create_units` | takes `domain` and `altitude` |
+| `ProductionComponent.production_completed` | now `(scene, exit: Vector2, rally: Dictionary)` |
+| `DamageSystem.Apply`, `IProjectileDamageSink.Apply` | take one `in DamageRequest` |
+| `ProjectileSimulationBridge` damage sink callable | a fourth argument, `damage_type: StringName` (`&""` for untyped) |
+| `ProjectileSimulationBridge.set_targets` | a third argument, the target-layer ids (`PackedInt32Array()` for all ground) |
+| `ProjectileSimulationBridge.spawn_typed`, `spawn_blast` | a last argument, the target-layer mask (`TargetLayers.ALL`) |
+| `IProjectileTargetView.TryGetPosition` | now `TryGetTarget(id, out position, out layer)` |
+| `AreaDamageBridge.set_targets`, `apply` | `set_targets` takes heights; `apply` takes the centre's height after `center` |
+| `AbilityLibraryBridge.effect_requested` | a last `damage_type: int` argument |
+| `AbilityRuntimeBridge.set_target_states` | six floats per target; the sixth is the target-layer id |
+| `AttackBridge.configure`, `check` | `configure` takes the target-layer mask, `check` the target's layer id |
+| `ProductionQueue.IsProducing` | false while the queue is blocked by population |

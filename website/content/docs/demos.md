@@ -12,19 +12,25 @@ controls. A launcher scene lists them.
 | Sandbox | camera, input, 2D/3D spatial adapter | M0 |
 | Selection | click and box selection, ID-based orders | M1 |
 | Navigation | grid bake, costs, A* paths, flow fields, debug overlays | M2 |
-| Movement | steering, arrival, formations | M3 |
+| Movement | steering, arrival, formations; S slows every unit and R roots one through the `movement_speed` attribute (#342) | M3 |
 | Crowd | 1,000 units through a choke point | M3 |
 | Simulation | 5,000 units drawn from snapshots | M4 |
 | Vision | grid fog of war, reveal, minimap | M5 |
-| Base builder | place a building, harvest, queue and produce a unit | M6 |
-| Combat and squads | two squads in formation take squad orders; melee, projectiles and a cooldown-bound ability destroy a target; debug overlay (M6-08) | M6 |
-| Projectiles | instant, travelling and arcing projectiles resolved by the simulation, hitting a moving target (M6-03) | M6 |
+| Base builder | place a building, harvest, queue and produce a unit; a population counter that holds the queue when full (#343); new units leave by a free exit cell and walk to the rally point (#344) | M6 |
+| Combat and squads | two squads in formation take squad orders; melee, projectiles and a cooldown-bound ability destroy a target (M6-08); typed damage against armor classes (#337), an arcing shell with splash (#341), red units that pick their own targets by stance (#339), and a VICTORY / DEFEAT banner from the match rules (#345); debug overlay | M6 |
+| Projectiles | instant, travelling and arcing projectiles resolved by the simulation (M6-03), hitting a ground target and an aircraft at altitude in 3D (#353) | M6 |
 | Line of fire | a wall blocks a shot until it is destroyed (M8-08) | M8 |
 | Harvesting | collectors gather and deliver as tasks, game-owned policies, cancel and reassign (M8-03) | M8 |
 | Squads | two squads and individual units on one squad registry: squad orders, transfer, despawn, dissolve (M9-01) | M9 |
 | Team modifiers | two teams with a doctrine each: passive modifier and strategic ability (M10-04) | M10 |
 | Construction | placement preview and commit, builder work, cancellation, the host spawning the building (M8-04) | M8 |
 | Path scatter | fence posts and seeded trees placed along `Path3D`s by `PathScatter3D`, snapped to the ground (#46) | — |
+| Formation layouts | line, grid, wedge and circle `FormationLayout` slots from their preview descriptions (M3-06) | M3 |
+| Presentation adapters | one node unit bound to an `EntityId`, driven by a snapshot with explicit interpolation (M4-04) | M4 |
+| MultiMesh crowd | 1,000 units drawn from snapshots through one `MultiMesh`, no per-unit nodes (M4-05) | M4 |
+| Cover and terrain | directional cover queries with light and heavy walls and terrain tags; a demo-owned policy turns the facts into a multiplier (M8-09) | M8 |
+| Control points | two squads capture, contest and neutralize three control points through the ownership service (M11-02) | M9 |
+| Movement domains | a ground, a water and an air unit on their own backends, with a ridge, a lake and a structure; line of fire and height-aware vision between them (M11-01, #346, #351, #352) | M11 |
 
 The first piece of the Sandbox is in: `godot/demo/sandbox/sandbox_2d.tscn` shows one unit on a grid,
 placed through the 2D spatial adapter, with a `CameraController2D` that pans (arrow keys, screen edges)
