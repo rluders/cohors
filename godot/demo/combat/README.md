@@ -71,7 +71,8 @@ flash and a tracer, and a projectile that misses a puff where it ended. Every em
 them off with the scene's `effects` export to compare frame times.
 
 **Battlefield marks.** A `BattlefieldMarks2D` or `BattlefieldMarks3D` (#377) listens on the same channel. When
-the target falls it throws 12 red chunks that land and fade after 4 s, and leaves a crater; a fallen unit
+the target falls it throws 12 red chunks from its whole footprint and height (`spread` 1, `start_height` 1.5) that
+land and fade after 4 s, and leaves a crater; a fallen unit
 throws 6 grey chunks and leaves a scorch. Each `CombatUnit` holds its `DebrisProfile` in `debris_profile`.
 The marks fade after 30 s. Turn them off with the scene's `marks` export; the scenario plays out the same.
 

@@ -30,8 +30,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 - **Battlefield marks (#377).** `BattlefieldMarks2D` and `BattlefieldMarks3D`: a destroyed entity throws
   pooled debris (meshes or sprites, no physics bodies) that lands on the ground and fades, and leaves a fading
-  ground mark (a decal in 3D). A `DebrisProfile` per entity kind sets the pieces, their count, size, speed and
-  material, and the mark; an entity without one leaves nothing. Fed by `ENTITY_DESTROYED` on the combat
+  ground mark (a decal in 3D). A `DebrisProfile` per entity kind sets the pieces, their count, size, speed,
+  start area (`spread`, `start_height`) and material, and the mark; an entity without one leaves nothing. Fed by `ENTITY_DESTROYED` on the combat
   channel; every node is built with the pools and the oldest burst or mark is reused. The fog rule of
   `CombatFxCore` moved to `CombatFxFog` and is shared: new debris and marks in a hidden cell are not shown,
   and a mark once seen stays in explored cells. The combat demo uses them (`marks` export).

@@ -8,10 +8,16 @@ const Kind := BattlefieldMarksCore.Kind
 class Unit extends BaseEntity:
 	var debris_profile: DebrisProfile
 
+class Wreck2D extends Node2D:
+	var team := 1
+	var debris_profile: DebrisProfile
+
 var registry: EntityRegistry
 var channel: EventChannel
 var marks: BattlefieldMarks3D
 var profile: DebrisProfile
+# Every node a test adds under the suite, freed before the registry.
+var _fixtures: Array[Node] = []
 
 
 func before_test() -> void:
@@ -34,6 +40,10 @@ func before_test() -> void:
 func after_test() -> void:
 	if is_instance_valid(marks):
 		marks.free()
+	for node in _fixtures:
+		if is_instance_valid(node):
+			node.free()
+	_fixtures.clear()
 	registry.free()
 
 
@@ -64,6 +74,7 @@ func _unit(team: int, at: Vector3, with_profile := true, sight := 0) -> Unit:
 	components.add_child(health)
 	health.owner = unit
 	add_child(unit)
+	_fixtures.append(unit)
 	return unit
 
 
@@ -165,8 +176,11 @@ func test_debris_flies_out_lands_on_the_ground_and_fades() -> void:
 		assert_float(at.y).override_failure_message("piece %d is not on the ground" % p).is_between(2.0, 2.0 + profile.size)
 	var pieces := (marks.get_node("Debris%d" % index) as Node3D).get_children()
 	assert_float((pieces[0] as MeshInstance3D).transparency).is_equal(0.0)
+	var rest_scale := (pieces[0] as MeshInstance3D).transform.basis.get_scale().x
 	_advance(0.9)  # 2.5 s: half way through the fade
 	assert_float((pieces[0] as MeshInstance3D).transparency).is_between(0.3, 0.7)
+	# The pieces also shrink as they fade, which the Mobile renderer shows (it ignores transparency).
+	assert_float((pieces[0] as MeshInstance3D).transform.basis.get_scale().x / rest_scale).is_between(0.3, 0.7)
 	_advance(0.6)
 	assert_bool(marks.core.is_active(Kind.DEBRIS, index)).is_false()
 	assert_bool((marks.get_node("Debris%d" % index) as Node3D).visible).is_false()
@@ -221,6 +235,66 @@ func test_fog_hides_new_effects_and_seen_marks_stay_in_explored_cells() -> void:
 	# Live debris follows the vision like any combat effect: it hides when its cell is no longer seen.
 	assert_bool(marks.core.is_shown(Kind.DEBRIS, seen_debris)).is_false()
 	manager.free()
+
+
+# A mark's history is per observing team: switching the observer re-checks every live effect, and a team
+# that explored the cell before the wreck fell, but never saw the wreck, does not see its mark.
+func test_switching_the_observing_team_rechecks_marks_with_its_own_history() -> void:
+	var manager: VisionManager = load(MANAGER_SCENE).instantiate()
+	manager.fog_size = Vector2i(40, 40)
+	manager.team_count = 3
+	add_child(manager)
+	_fixtures.append(manager)
+	var blue := _unit(0, Vector3(5.5, 0, 5.5), false, 3)
+	var red := _unit(1, Vector3(6.5, 0, 5.5), false, 3)
+	var wreck := _unit(2, Vector3(6.5, 0, 6.5))
+	manager.step_backend()
+	red.position = Vector3(30.5, 0, 30.5)
+	manager.step_backend()
+	assert_bool(manager.get_vision_grid().is_explored(1, Vector2i(6, 6))).is_true()
+	assert_bool(manager.get_vision_grid().is_visible(1, Vector2i(6, 6))).is_false()
+	_marks3d(4, 4, 4, manager)
+	_destroy(wreck)
+	var mark := marks.core.last_played(Kind.MARK)
+	var debris := marks.core.last_played(Kind.DEBRIS)
+	assert_bool(marks.core.is_shown(Kind.MARK, mark)).is_true()
+	manager.observing_team = 1
+	marks.core.advance(0.016)
+	assert_bool(marks.core.is_shown(Kind.MARK, mark)).override_failure_message("red never saw this wreck").is_false()
+	assert_bool(marks.core.is_shown(Kind.DEBRIS, debris)).is_false()
+	assert_bool((marks.get_node("Mark%d" % mark) as Decal).visible).is_false()
+	manager.observing_team = 0
+	marks.core.advance(0.016)
+	assert_bool(marks.core.is_shown(Kind.MARK, mark)).is_true()
+	assert_object(blue).is_not_null()
+
+
+# #377 review: a building's debris starts from its footprint and its height, not from one point.
+func test_spread_and_start_height_set_the_start_area() -> void:
+	_marks3d(2, 12, 2)
+	profile.count = 12
+	profile.spread = 3.0
+	profile.start_height = 2.0
+	var index := marks.core.burst(profile, 1, Vector3(10, 0.5, 10))
+	var farthest := 0.0
+	var highest := 0.0
+	for p in 12:
+		var at := marks.core.piece_position(index, p)
+		var away := Vector2(at.x - 10, at.z - 10).length()
+		farthest = maxf(farthest, away)
+		highest = maxf(highest, at.y)
+		assert_float(away).override_failure_message("piece %d starts outside the spread" % p).is_less_equal(3.0 + profile.size)
+		assert_float(at.y).is_between(0.5, 0.5 + 2.0)
+	assert_float(farthest).override_failure_message("every piece starts at the centre").is_greater(1.0)
+	assert_float(highest).is_greater(1.0)
+	# Without a spread, every piece starts within one piece size of the position.
+	profile.spread = 0.0
+	profile.start_height = 0.0
+	index = marks.core.burst(profile, 1, Vector3(10, 0.5, 10))
+	for p in 12:
+		var at := marks.core.piece_position(index, p)
+		assert_float(Vector2(at.x - 10, at.z - 10).length()).is_less_equal(profile.size)
+		assert_float(at.y).is_equal_approx(0.5, 0.0001)
 
 
 func test_marks_are_presentation_only() -> void:
@@ -282,3 +356,35 @@ func test_2d_presenter_draws_marks_under_debris_and_unsubscribes_on_exit() -> vo
 	marks2d.free()
 	unit.free()
 	assert_bool(channel.is_subscribed(core.on_event)).is_false()
+
+
+# #377 review: by default a 2D presenter places an entity's global position in its own space, so effects
+# sit on the entity under a scaled parent; a null texture in a profile falls back to the default square.
+func test_2d_presenter_places_entities_under_a_scaled_parent() -> void:
+	var world := Node2D.new()
+	world.position = Vector2(100, 50)
+	world.scale = Vector2(24, 24)
+	add_child(world)
+	_fixtures.append(world)
+	var marks2d := BattlefieldMarks2D.new()
+	marks2d.combat_channel = channel
+	marks2d.registry = registry
+	marks2d.max_debris = 2
+	marks2d.max_pieces = 3
+	marks2d.max_marks = 2
+	world.add_child(marks2d)
+	var wreck := Wreck2D.new()
+	wreck.debris_profile = profile
+	profile.count = 3
+	profile.textures = [null] as Array[Texture2D]
+	wreck.position = Vector2(2, 3)
+	world.add_child(wreck)
+	var id := EntityId.pack(77, 1)
+	marks2d.core.resolve = func(asked: int) -> Object: return wreck if asked == id else null
+	channel.emit(GameEvent.create(GameEvents.ENTITY_DESTROYED, id))
+	var mark := marks2d.get_node("Marks/Mark%d" % marks2d.core.last_played(Kind.MARK)) as Sprite2D
+	assert_vector(mark.position).is_equal(Vector2(2, 3))
+	var piece := marks2d.get_node("Debris%d" % marks2d.core.last_played(Kind.DEBRIS)).get_child(0) as Sprite2D
+	assert_object(piece.texture).is_not_null()
+	marks2d.core.advance(0.016)
+	assert_float(Vector2(piece.position.x - 2, piece.position.y - 3).length()).is_less(1.0)

@@ -88,7 +88,7 @@ Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/combat
 
 ### `BattlefieldMarks3D`
 
-What destroyed entities leave on a 3D battlefield: debris pieces that fly out, land on the ground and fade, and ground marks (scorch, crater, stain) drawn as `Decal` nodes that fade much later. Each entity's `DebrisProfile` says what it leaves; an entity without one leaves nothing. Pure presentation: no physics bodies, nothing that reaches navigation, vision or the simulation. Every node is preallocated (`max_debris` bursts of `max_pieces` pieces, `max_marks` marks); a full pool reuses its oldest slot. Same fog rule as `CombatFx3D` (`CombatFxFog`): debris and marks that start in a cell the local team does not see are hidden; a mark, once seen, stays while its cell is explored. Marks are decals, so they need the Forward+ or Mobile renderer.
+What destroyed entities leave on a 3D battlefield: debris pieces that fly out, land on the ground and fade, and ground marks (scorch, crater, stain) drawn as `Decal` nodes that fade much later. Each entity's `DebrisProfile` says what it leaves; an entity without one leaves nothing. Pure presentation: no physics bodies, nothing that reaches navigation, vision or the simulation. Every node is preallocated (`max_debris` bursts of `max_pieces` pieces, `max_marks` marks); a full pool reuses its oldest slot. Same fog rule as `CombatFx3D` (`CombatFxFog`): debris and marks that start in a cell the local team does not see are hidden; a mark, once seen by the observing team, stays while that team's cell is explored, and switching `vision.observing_team` re-checks every live effect. Fading pieces also shrink, so they fade out on the Mobile renderer, which ignores `GeometryInstance3D.transparency`. Marks are decals, so they need the Forward+ or Mobile renderer.
 
 Extends `Node3D`. Contracts and events: E-04, E-07. Source: `addons/cohors/features/combat/presentation/battlefield_marks_3d.gd`.
 
@@ -98,7 +98,7 @@ Extends `Node3D`. Contracts and events: E-04, E-07. Source: `addons/cohors/featu
 
 ### `BattlefieldMarks2D`
 
-The 2D counterpart of `BattlefieldMarks3D`: debris and marks are `Sprite2D`s, the marks under the debris. A simulation position (x, height, z) is drawn at local (x, z), and a flying piece is lifted up the screen by its height above the ground; `effect_scale` sizes pieces and marks per world unit.
+The 2D counterpart of `BattlefieldMarks3D`: debris and marks are `Sprite2D`s, the marks under the debris. A simulation position (x, height, z) is drawn at local (x, z), and a flying piece is lifted up the screen by its height above the ground; `effect_scale` sizes pieces and marks per world unit. Unless `core.position_of` is set, an entity's global position is brought into the presenter's space, so effects stay on the entity under a scaled parent.
 
 Extends `Node2D`. Contracts and events: E-04, E-07. Source: `addons/cohors/features/combat/presentation/battlefield_marks_2d.gd`.
 
@@ -118,11 +118,11 @@ Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/battle
 
 ### `DebrisProfile`
 
-What a destroyed entity leaves: its pieces (`meshes` in 3D, `textures` in 2D, used in turn; a box or a square when empty), their `material` (3D) or `color` (2D), `count`, `size`, `speed`, how long they lie (`debris_seconds`) and fade (`debris_fade_seconds`), and its ground mark (`mark_texture`, `mark_color`, `mark_size`, `mark_seconds`, `mark_fade_seconds`). A `count` of 0 leaves no pieces, a `mark_size` of 0 no mark. Share one profile per entity kind.
+What a destroyed entity leaves: its pieces (`meshes` in 3D, `textures` in 2D, used in turn; a box or a square when empty), their `material` (3D) or `color` (2D), `count`, `size`, `speed`, the area they start from (`spread`, a radius, and `start_height`, for a building's footprint and height), how long they lie (`debris_seconds`) and fade (`debris_fade_seconds`), and its ground mark (`mark_texture`, `mark_color`, `mark_size`, `mark_seconds`, `mark_fade_seconds`). A `count` of 0 leaves no pieces, a `mark_size` of 0 no mark. Share one profile per entity kind.
 
 Extends `Resource`. Source: `addons/cohors/features/combat/presentation/debris_profile.gd`.
 
-- **Exports:** `meshes`, `textures`, `material`, `color`, `count` (8), `size` (0.3), `speed` (5), `debris_seconds` (4), `debris_fade_seconds` (1.5), `mark_texture`, `mark_color`, `mark_size` (2), `mark_seconds` (30), `mark_fade_seconds` (8)
+- **Exports:** `meshes`, `textures`, `material`, `color`, `count` (8), `size` (0.3), `spread` (0), `start_height` (0), `speed` (5), `debris_seconds` (4), `debris_fade_seconds` (1.5), `mark_texture`, `mark_color`, `mark_size` (2), `mark_seconds` (30), `mark_fade_seconds` (8)
 
 ### `ConstructionSidebar`
 

@@ -9,20 +9,20 @@
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:56:57Z |
-| Memory static / peak | 87.79 MiB / 91.89 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:12:27Z |
+| Memory static / peak | 87.91 MiB / 92.11 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.479 | 0.543 | 0.696 | 21229 |
-| Simulation tick | 0.428 | 0.480 | 0.593 | 21229 |
-| System: marks_events | 0.137 | 0.161 | 0.209 | 21229 |
-| System: marks_advance | 0.292 | 0.320 | 0.419 | 21229 |
-| System: marks_total | 0.426 | 0.477 | 0.589 | 21229 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 31491, "deaths": 26242, "nodes_before": 376, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
+| Frame | 0.514 | 0.560 | 0.610 | 20152 |
+| Simulation tick | 0.460 | 0.499 | 0.538 | 20152 |
+| System: marks_events | 0.147 | 0.170 | 0.193 | 20152 |
+| System: marks_advance | 0.309 | 0.339 | 0.365 | 20152 |
+| System: marks_total | 0.458 | 0.497 | 0.536 | 20152 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 30256, "deaths": 25213, "nodes_before": 376, "event_usec_per_death": 152.67, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
 == battlefield_marks_3d run 2
 # Benchmark: battlefield_marks_3d
 
@@ -34,20 +34,20 @@ manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burs
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:57:13Z |
-| Memory static / peak | 87.79 MiB / 91.89 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:12:43Z |
+| Memory static / peak | 87.91 MiB / 92.11 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.478 | 0.517 | 0.547 | 21658 |
-| Simulation tick | 0.427 | 0.461 | 0.485 | 21658 |
-| System: marks_events | 0.137 | 0.154 | 0.167 | 21658 |
-| System: marks_advance | 0.289 | 0.310 | 0.327 | 21658 |
-| System: marks_total | 0.425 | 0.458 | 0.482 | 21658 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 32431, "deaths": 27025, "nodes_before": 376, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
+| Frame | 0.521 | 0.619 | 1.242 | 18961 |
+| Simulation tick | 0.468 | 0.534 | 0.876 | 18961 |
+| System: marks_events | 0.146 | 0.182 | 0.468 | 18961 |
+| System: marks_advance | 0.321 | 0.353 | 0.460 | 18961 |
+| System: marks_total | 0.465 | 0.531 | 0.856 | 18961 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 28909, "deaths": 24090, "nodes_before": 376, "event_usec_per_death": 158.97, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
 == battlefield_marks_3d run 3
 # Benchmark: battlefield_marks_3d
 
@@ -59,20 +59,20 @@ manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burs
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:57:28Z |
-| Memory static / peak | 87.79 MiB / 91.89 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:12:59Z |
+| Memory static / peak | 87.91 MiB / 92.11 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.483 | 0.525 | 0.564 | 21439 |
-| Simulation tick | 0.432 | 0.468 | 0.498 | 21439 |
-| System: marks_events | 0.137 | 0.156 | 0.173 | 21439 |
-| System: marks_advance | 0.293 | 0.317 | 0.339 | 21439 |
-| System: marks_total | 0.430 | 0.466 | 0.495 | 21439 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 32244, "deaths": 26870, "nodes_before": 376, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
+| Frame | 0.515 | 0.563 | 0.631 | 20083 |
+| Simulation tick | 0.462 | 0.504 | 0.556 | 20083 |
+| System: marks_events | 0.144 | 0.170 | 0.195 | 20083 |
+| System: marks_advance | 0.315 | 0.346 | 0.378 | 20083 |
+| System: marks_total | 0.459 | 0.501 | 0.553 | 20083 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 30340, "deaths": 25283, "nodes_before": 376, "event_usec_per_death": 149.83, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 376, "active_debris": 24, "active_marks": 64}
 == battlefield_marks_2d run 1
 # Benchmark: battlefield_marks_2d
 
@@ -84,20 +84,20 @@ manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burs
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:57:44Z |
-| Memory static / peak | 90.06 MiB / 92.33 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:13:14Z |
+| Memory static / peak | 90.25 MiB / 92.58 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.515 | 0.551 | 0.585 | 20006 |
-| Simulation tick | 0.492 | 0.525 | 0.553 | 20006 |
-| System: marks_events | 0.126 | 0.140 | 0.154 | 20006 |
-| System: marks_advance | 0.366 | 0.390 | 0.415 | 20006 |
-| System: marks_total | 0.490 | 0.523 | 0.551 | 20006 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 30176, "deaths": 25146, "nodes_before": 377, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}
+| Frame | 0.524 | 0.580 | 0.638 | 19565 |
+| Simulation tick | 0.500 | 0.551 | 0.602 | 19565 |
+| System: marks_events | 0.129 | 0.153 | 0.172 | 19565 |
+| System: marks_advance | 0.370 | 0.407 | 0.442 | 19565 |
+| System: marks_total | 0.498 | 0.549 | 0.598 | 19565 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 29540, "deaths": 24616, "nodes_before": 377, "event_usec_per_death": 134.23, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}
 == battlefield_marks_2d run 2
 # Benchmark: battlefield_marks_2d
 
@@ -109,20 +109,20 @@ manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burs
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:58:00Z |
-| Memory static / peak | 90.06 MiB / 92.33 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:13:30Z |
+| Memory static / peak | 90.25 MiB / 92.58 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.533 | 0.608 | 0.961 | 19000 |
-| Simulation tick | 0.508 | 0.573 | 0.907 | 19000 |
-| System: marks_events | 0.130 | 0.156 | 0.231 | 19000 |
-| System: marks_advance | 0.377 | 0.423 | 0.682 | 19000 |
-| System: marks_total | 0.506 | 0.570 | 0.903 | 19000 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 28885, "deaths": 24070, "nodes_before": 377, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}
+| Frame | 0.538 | 0.573 | 0.660 | 19132 |
+| Simulation tick | 0.514 | 0.545 | 0.616 | 19132 |
+| System: marks_events | 0.134 | 0.153 | 0.181 | 19132 |
+| System: marks_advance | 0.377 | 0.405 | 0.455 | 19132 |
+| System: marks_total | 0.512 | 0.543 | 0.612 | 19132 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 28702, "deaths": 23918, "nodes_before": 377, "event_usec_per_death": 138.57, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}
 == battlefield_marks_2d run 3
 # Benchmark: battlefield_marks_2d
 
@@ -134,17 +134,17 @@ manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burs
 | Seed | 0 |
 | Warm-up / measured frames × runs | 120 / 600 × 1 |
 | Engine | 4.8-stable (official).mono (6b1d9928daae3867beddb1110a99468b4b09cf34) |
-| Commit | `f3296ae913c3fed08c46f71ac563c78ff9620fb2` |
-| Created (UTC) | 2026-12-24T16:58:15Z |
-| Memory static / peak | 90.06 MiB / 92.33 MiB |
+| Commit | `797bd9f0295b9d43cd306051987888d0a80dce9d` |
+| Created (UTC) | 2026-12-24T18:13:46Z |
+| Memory static / peak | 90.25 MiB / 92.58 MiB |
 
 Frame and simulation tick timings are measured separately and never summed.
 
 | Timing (ms) | p50 | p95 | p99 | samples |
 |---|---:|---:|---:|---:|
-| Frame | 0.509 | 0.542 | 0.573 | 20281 |
-| Simulation tick | 0.486 | 0.517 | 0.544 | 20281 |
-| System: marks_events | 0.123 | 0.136 | 0.145 | 20281 |
-| System: marks_advance | 0.362 | 0.385 | 0.403 | 20281 |
-| System: marks_total | 0.484 | 0.515 | 0.541 | 20281 |
-manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 30484, "deaths": 25403, "nodes_before": 377, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}
+| Frame | 0.544 | 0.582 | 0.644 | 18917 |
+| Simulation tick | 0.520 | 0.554 | 0.601 | 18917 |
+| System: marks_events | 0.137 | 0.157 | 0.177 | 18917 |
+| System: marks_advance | 0.380 | 0.409 | 0.440 | 18917 |
+| System: marks_total | 0.517 | 0.552 | 0.598 | 18917 |
+manifest: {"deaths_per_second": 50, "step": 0.0166666666666667, "pieces_per_burst": 12, "ticks": 28659, "deaths": 23882, "nodes_before": 377, "event_usec_per_death": 140.73, "max_debris": 24, "max_pieces": 12, "max_marks": 64, "nodes_after": 377, "active_debris": 24, "active_marks": 64}

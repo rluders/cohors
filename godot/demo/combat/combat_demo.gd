@@ -512,6 +512,9 @@ func _setup_marks() -> void:
 	target_debris.count = 12
 	target_debris.size = 0.4
 	target_debris.speed = 6.0
+	# The target is a 2-unit box: its chunks start from its whole footprint and height, not from its centre.
+	target_debris.spread = 1.0
+	target_debris.start_height = 1.5
 	target_debris.color = Color(0.55, 0.15, 0.12)
 	var red := StandardMaterial3D.new()
 	red.albedo_color = target_debris.color

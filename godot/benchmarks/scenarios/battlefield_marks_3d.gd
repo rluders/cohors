@@ -8,7 +8,9 @@ extends RefCounted
 ## Per tick (a fixed STEP of 1/60 s): marks_events (usec) is the ENTITY_DESTROYED emits of the tick through
 ## the channel (the presenter's on_event: debris start and mark start), marks_advance (usec) is one
 ## `core.advance(STEP)` (flying pieces, fades, ends), marks_total their sum. The manifest has the deaths, the
-## pool sizes and the node count before and after (it must not grow). Headless, so no GPU time. Local only.
+## pool sizes, the node count before and after (it must not grow), and `event_usec_per_death`: the summed
+## marks_events time divided by the deaths, over every tick of the run (warm-up included). Headless, so no GPU
+## time. Local only.
 
 const DEATHS_PER_SECOND := 50
 const STEP := 1.0 / 60.0
@@ -30,6 +32,7 @@ var _events: Array[GameEvent] = []
 var _rng := RandomNumberGenerator.new()
 var _acc := 0.0
 var _deaths := 0
+var _event_usec := 0
 var _tick := 0
 var _nodes_before := 0
 var _timings := {}
@@ -53,6 +56,7 @@ func setup(root: Node, seed: int) -> String:
 	_rng.seed = seed
 	_acc = 0.0
 	_deaths = 0
+	_event_usec = 0
 	_tick = 0
 	_manifest = {}
 	_channel = EventChannel.new()
@@ -87,6 +91,7 @@ func tick() -> String:
 		_channel.emit(_events[_deaths % _events.size()])
 		_deaths += 1
 	var emitted := Time.get_ticks_usec()
+	_event_usec += emitted - started
 	_presenter.core.advance(STEP)
 	var advanced := Time.get_ticks_usec()
 	_timings = {"marks_events": emitted - started, "marks_advance": advanced - emitted, "marks_total": advanced - started}
@@ -112,7 +117,8 @@ func teardown() -> void:
 
 func _build_manifest() -> Dictionary:
 	var manifest := {"deaths_per_second": DEATHS_PER_SECOND, "step": STEP, "pieces_per_burst": PIECES,
-		"ticks": _tick, "deaths": _deaths, "nodes_before": _nodes_before}
+		"ticks": _tick, "deaths": _deaths, "nodes_before": _nodes_before,
+		"event_usec_per_death": snappedf(float(_event_usec) / maxf(_deaths, 1), 0.01)}
 	if _presenter != null and is_instance_valid(_presenter):
 		manifest["max_debris"] = _presenter.max_debris
 		manifest["max_pieces"] = _presenter.max_pieces

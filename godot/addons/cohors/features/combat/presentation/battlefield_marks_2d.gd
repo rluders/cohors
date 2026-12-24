@@ -5,8 +5,10 @@ extends Node2D
 ## BattlefieldMarksCore. A simulation position (x, height, z) is drawn at local (x, z), and a flying
 ## piece is lifted up the screen by its height above the ground, so it hops out and lands. Place this node
 ## under the same transform as your entities (or a scaled root that maps world units to pixels, then set
-## `effect_scale` to 1), and below them in draw order: marks are ground decoration. With a VisionManager,
-## positions must be in its plane: leave this node untransformed.
+## `effect_scale` to 1), and below them in draw order: marks are ground decoration. Unless `core.position_of`
+## is set, an entity's position is its global position brought into this node's space and divided by
+## `effect_scale`, so effects land on the entity under any parent transform. With a VisionManager, positions
+## must be in its plane: leave this node untransformed.
 
 ## E-04 channel: ENTITY_DESTROYED leaves debris and a mark.
 @export var combat_channel: EventChannel
@@ -45,6 +47,7 @@ func _ready() -> void:
 	core.max_pieces = max_pieces
 	core.max_marks = max_marks
 	core.registry = registry
+	core.position_of = _entity_position
 	var image := Image.create(PIECE_TEXTURE_SIZE, PIECE_TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.WHITE)
 	_square = ImageTexture.create_from_image(image)
@@ -66,6 +69,14 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	if core != null:
 		core.release()
+
+
+# The default `core.position_of`: the entity's global position in this node's space, in world units.
+func _entity_position(entity: Node) -> Variant:
+	if not (entity is Node2D) or not entity.is_inside_tree():
+		return null
+	var local := to_local((entity as Node2D).global_position) / effect_scale
+	return Vector3(local.x, 0.0, local.y)
 
 
 # --- BattlefieldMarksCore view ----------------------------------------------------------------------
@@ -102,7 +113,8 @@ func _marks_debris_start(index: int, profile: DebrisProfile, count: int) -> void
 		piece.visible = p < count
 		if p >= count:
 			continue
-		piece.texture = textures[p % textures.size()] if not textures.is_empty() else _square
+		var texture: Texture2D = textures[p % textures.size()] if not textures.is_empty() else null
+		piece.texture = texture if texture != null else _square
 		piece.modulate = profile.color
 
 

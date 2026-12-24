@@ -9,7 +9,8 @@ extends Node3D
 ## Wire it with the same `combat_channel` (E-04) as CombatFx3D. Pieces sit at the entity's global position
 ## (or `core.position_of`) and land on `ground_y` (or `core.ground_height`); keep this node at the origin.
 ## Marks are decals, so they need the Forward+ or Mobile renderer; they project onto what lies within
-## `mark_depth` of the ground, limited to `mark_cull_mask`.
+## `mark_depth` of the ground, limited to `mark_cull_mask`. Fading pieces shrink as they fade, so they fade
+## out on the Mobile renderer too, where `GeometryInstance3D.transparency` has no effect.
 
 ## E-04 channel: ENTITY_DESTROYED leaves debris and a mark.
 @export var combat_channel: EventChannel
@@ -39,6 +40,8 @@ var _pieces: Array[Array] = []
 var _marks: Array[Decal] = []
 # The color of each mark, its alpha the full opacity.
 var _mark_colors := PackedColorArray()
+# The last pose of each piece (burst b's pieces from b * max_pieces); a fade scales it down.
+var _poses: Array[Transform3D] = []
 var _box: BoxMesh
 var _material: StandardMaterial3D
 var _soft_disc: GradientTexture2D
@@ -57,6 +60,7 @@ func _ready() -> void:
 	_material.roughness = 0.9
 	_soft_disc = CombatFxCore.soft_disc()
 	_mark_colors.resize(max_marks)
+	_poses.resize(max_debris * max_pieces)
 	core.make_pools()
 	core.vision = vision
 	if combat_channel != null:
@@ -107,14 +111,17 @@ func _marks_debris_start(index: int, profile: DebrisProfile, count: int) -> void
 		piece.visible = p < count
 		if p >= count:
 			continue
-		piece.mesh = meshes[p % meshes.size()] if not meshes.is_empty() else _box
+		var mesh: Mesh = meshes[p % meshes.size()] if not meshes.is_empty() else null
+		piece.mesh = mesh if mesh != null else _box
 		piece.material_override = profile.material if profile.material != null else _material
 		piece.transparency = 0.0
 
 
 func _marks_debris_pose(index: int, piece: int, at: Vector3, _height: float, axis: Vector3, angle: float,
 		size: float) -> void:
-	(_pieces[index][piece] as MeshInstance3D).transform = Transform3D(Basis(axis, angle).scaled(Vector3.ONE * size), at)
+	var pose := Transform3D(Basis(axis, angle).scaled(Vector3.ONE * size), at)
+	_poses[index * max_pieces + piece] = pose
+	(_pieces[index][piece] as MeshInstance3D).transform = pose
 
 
 func _marks_mark_start(index: int, at: Vector3, angle: float, size: float, profile: DebrisProfile) -> void:
@@ -133,8 +140,13 @@ func _marks_fade(kind: int, index: int, alpha: float) -> void:
 		color.a *= alpha
 		_marks[index].modulate = color
 		return
-	for piece: MeshInstance3D in _pieces[index]:
+	var pieces: Array = _pieces[index]
+	var shrink := maxf(alpha, 0.01)
+	for p in pieces.size():
+		var piece: MeshInstance3D = pieces[p]
 		if piece.visible:
+			var pose := _poses[index * max_pieces + p]
+			piece.transform = Transform3D(pose.basis * shrink, pose.origin)
 			piece.transparency = 1.0 - alpha
 
 

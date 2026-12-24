@@ -398,8 +398,9 @@ freeing nodes per event.
 - **Driven by `ENTITY_DESTROYED`** on the same E-04 channel as `CombatFx*`. `core.burst(profile, team, at)`
   and `core.mark(profile, team, at)` play one directly.
 - **`DebrisProfile`.** One Resource per entity kind: piece meshes (3D) or textures (2D), used in turn, their
-  material or tint, count, size, speed, how long they lie and fade, and the mark's texture, colour, size and
-  lifetime. The core finds it with `core.profile_of`, by default the entity's `debris_profile` property. An
+  material or tint, count, size, speed, the area they start from (`spread`, a radius around the entity, and
+  `start_height`, for a building's footprint and height; both 0 by default), how long they lie and fade, and
+  the mark's texture, colour, size and lifetime. The core finds it with `core.profile_of`, by default the entity's `debris_profile` property. An
   entity without one leaves nothing; `count` 0 leaves no pieces and `mark_size` 0 no mark.
 - **Pooled.** Every node is made in `_ready`: `max_debris` (24) bursts of `max_pieces` (12) pieces, and
   `max_marks` (64) marks; the piece states are packed arrays of the same size. A new burst or mark takes a free
@@ -408,14 +409,16 @@ freeing nodes per event.
   effect is the local team's). New debris and marks in a hidden cell are not shown; live debris is re-checked
   on `vision_changed` like any combat effect. A mark, once seen, stays shown while its cell is explored
   (`is_explored`), so the ground keeps its history under the fog; a mark made in the fog shows the first time
-  its cell is seen.
-- **Drawing.** 3D: `MeshInstance3D` pieces (a box when the profile has no mesh) faded with
-  `GeometryInstance3D.transparency`, and `Decal` marks that project onto what lies within `mark_depth` of the
+  its cell is seen. The history is kept per observing team, and a change of `vision.observing_team` (which
+  emits no `vision_changed`) re-checks every live burst and mark at the next frame.
+- **Drawing.** 3D: `MeshInstance3D` pieces (a box when the profile has no mesh) that fade with
+  `GeometryInstance3D.transparency` and shrink while they fade (the Mobile renderer ignores transparency), and `Decal` marks that project onto what lies within `mark_depth` of the
   ground, limited to `mark_cull_mask`, so they need the Forward+ or Mobile renderer. 2D: `Sprite2D` pieces,
-  lifted up the screen by their height while they fly, over `Sprite2D` marks; the default mark texture is
+  lifted up the screen by their height while they fly, over `Sprite2D` marks; by default an entity's global
+  position is brought into the presenter's space, so effects stay on the entity under a scaled parent; the default mark texture is
   `CombatFxCore.soft_disc()` tinted by `mark_color`.
-- **Cost.** With 50 deaths every second and full pools, about 0.43 ms (3D) and 0.49 ms (2D) of CPU per 1/60 s
-  tick at p50 on the shared VM, headless; see [performance/battlefield-marks](performance/battlefield-marks/report.md).
+- **Cost.** With 50 deaths every second and full pools, about 0.46 ms (3D) and 0.51 ms (2D) of CPU per 1/60 s
+  tick at p50 on the shared VM, headless, and about 0.15 ms per death on average; see [performance/battlefield-marks](performance/battlefield-marks/report.md).
 
 Out of scope: real mesh fracture, rubble that blocks movement, salvageable wrecks (`AddSalvage` covers the
 economy side). Demo: `demo/combat/` (its `marks` export turns them off). Tests:

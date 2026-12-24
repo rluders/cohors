@@ -16,7 +16,8 @@ extends RefCounted
 ## Fog: the rule is CombatFxFog's, as in CombatFxCore. Debris and marks that start in a cell the local team
 ## does not see are hidden, and live debris is re-checked when the vision changes. A mark, once seen, stays
 ## shown while its cell is explored, so the battlefield keeps its history under the fog; a mark made in the
-## fog shows the first time its cell is seen.
+## fog shows the first time its cell is seen. That history is kept per observing team (teams 0 to 63), and
+## every live burst and mark is re-checked when `vision.observing_team` changes.
 ##
 ## The view implements: `_marks_make(kind: int, index: int)`,
 ## `_marks_debris_start(index: int, profile: DebrisProfile, count: int)`,
@@ -75,8 +76,8 @@ class Slot:
 	var team := -1
 	var at := Vector3.ZERO
 	var shown := false
-	## Marks: shown once, so it stays while its cell is explored.
-	var seen := false
+	## Marks: bit t is set once team t saw it, so it stays for t while its cell is explored.
+	var seen_by := 0
 	## Effect time at which it starts to fade.
 	var fade_at := 0.0
 	var fade_seconds := 0.0
@@ -90,6 +91,8 @@ var _channel: EventChannel
 var _rng := RandomNumberGenerator.new()
 var _time := 0.0
 var _serial := 0
+# The observing team the shown flags were computed for; -1 without vision.
+var _observer := -1
 # kind -> Array of Slot, preallocated by make_pools.
 var _slots: Array[Array] = []
 var _last: Array[int] = [-1, -1]
@@ -209,8 +212,11 @@ func burst(profile: DebrisProfile, team: int, at: Vector3) -> int:
 		var speed := profile.speed * _rng.randf_range(0.5, 1.0)
 		_vel[i] = Vector3(cos(heading) * cos(climb), sin(climb), sin(heading) * cos(climb)) * speed
 		_size[i] = profile.size * _rng.randf_range(0.6, 1.0)
-		_pos[i] = Vector3(at.x + cos(heading) * _size[i], maxf(at.y, slot.ground + _size[i] * 0.5),
-				at.z + sin(heading) * _size[i])
+		# Uniform over the start disc of radius `spread`; pieces fly outward from where they start.
+		var offset := _size[i] + (profile.spread * sqrt(_rng.randf()) if profile.spread > 0.0 else 0.0)
+		var lift := _rng.randf() * profile.start_height if profile.start_height > 0.0 else 0.0
+		_pos[i] = Vector3(at.x + cos(heading) * offset, maxf(at.y, slot.ground + _size[i] * 0.5) + lift,
+				at.z + sin(heading) * offset)
 		_axis[i] = Vector3(_rng.randf() - 0.5, _rng.randf() - 0.5, _rng.randf() - 0.5).normalized()
 		if _axis[i] == Vector3.ZERO:
 			_axis[i] = Vector3.UP
@@ -231,7 +237,7 @@ func mark(profile: DebrisProfile, team: int, at: Vector3) -> int:
 	var slot: Slot = _slots[Kind.MARK][index]
 	var ground := Vector3(at.x, _ground(at), at.z)
 	_begin(slot, team, ground, profile.mark_seconds, profile.mark_fade_seconds)
-	slot.seen = false
+	slot.seen_by = 0
 	_view._marks_mark_start(index, ground, _rng.randf() * TAU, profile.mark_size * _rng.randf_range(0.85, 1.15),
 			profile)
 	_last[Kind.MARK] = index
@@ -243,6 +249,9 @@ func mark(profile: DebrisProfile, team: int, at: Vector3) -> int:
 ## ground and marks before their fade cost nothing.
 func advance(delta: float) -> void:
 	_time += delta
+	# VisionManager emits no vision_changed when only its observing team changes: one int compare per frame.
+	if vision != null and vision.observing_team != _observer:
+		refresh_visibility()
 	for kind in Kind.size():
 		var slots: Array = _slots[kind]
 		for index in slots.size():
@@ -261,6 +270,7 @@ func advance(delta: float) -> void:
 
 ## Re-checks every live burst and mark against the vision grid. Runs on vision changes of the local team.
 func refresh_visibility() -> void:
+	_observer = vision.observing_team if vision != null else -1
 	for kind in _slots.size():
 		for i in _slots[kind].size():
 			if is_active(kind, i):
@@ -329,8 +339,10 @@ func _apply_shown(kind: int, index: int) -> void:
 	var slot: Slot = _slots[kind][index]
 	var shown := CombatFxFog.is_seen(vision, slot.team, slot.at)
 	if kind == Kind.MARK:
-		shown = shown or (slot.seen and CombatFxFog.is_explored(vision, slot.team, slot.at))
-		slot.seen = slot.seen or shown
+		var bit := 1 << clampi(vision.observing_team if vision != null else 0, 0, 63)
+		shown = shown or ((slot.seen_by & bit) != 0 and CombatFxFog.is_explored(vision, slot.team, slot.at))
+		if shown:
+			slot.seen_by |= bit
 	slot.shown = shown
 	_view._marks_show(kind, index, shown)
 

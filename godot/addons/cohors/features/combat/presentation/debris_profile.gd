@@ -21,6 +21,11 @@ extends Resource
 @export_range(0, 64, 1) var count := 8
 ## Largest piece size in world units; each piece is 60% to 100% of it.
 @export_range(0.01, 10.0, 0.01, "or_greater") var size := 0.3
+## Radius in world units of the area the pieces start from, around the entity's position (a building's
+## footprint). 0: they all start at its position.
+@export_range(0.0, 50.0, 0.01, "or_greater") var spread := 0.0
+## Pieces start up to this many world units above the entity's position (the upper part of a building).
+@export_range(0.0, 50.0, 0.01, "or_greater") var start_height := 0.0
 ## Largest launch speed in world units per second; each piece is 50% to 100% of it.
 @export_range(0.0, 50.0, 0.1, "or_greater") var speed := 5.0
 ## Seconds from the burst until the pieces start to fade (they fly, land and lie still meanwhile).
