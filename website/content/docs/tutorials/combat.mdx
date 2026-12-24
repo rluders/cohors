@@ -1,0 +1,265 @@
+---
+title: Combat
+description: Give units health and a weapon, let them pick targets by stance, obey attack and attack-move orders, and show the shots.
+---
+
+Three parts make a unit fight:
+
+- `DamageableComponent` holds its health and reports damage and death on the combat channel (E-04).
+- `AttackComponent` is its weapon: range, damage, cooldown, and the rules for a valid target.
+- `TargetAcquisitionFeed` decides, once per tick for all units, whom a unit without an order attacks. The
+  weapon's `stance` says how eager it is.
+
+They never move a unit. The weapon asks for movement with a signal, and your code gives the move.
+
+## The units
+
+The player's orders now mean more than walking, so the units pass every order on to the world. Save both
+scripts in `res://tutorial/`.
+
+```gdscript title="combat_unit_2d.gd"
+extends UnitEntity2D
+## A 2D unit that passes its orders on.
+
+signal ordered(command: StringName, target: Variant)
+
+
+func _on_command_issued(command: String, target: Variant, _context: Dictionary) -> void:
+	ordered.emit(StringName(command), target)
+```
+
+```gdscript title="combat_unit_3d.gd"
+extends UnitEntity
+## A 3D unit that passes its orders on.
+
+signal ordered(command: StringName, target: Variant)
+
+
+func _on_command_issued(command: String, target: Variant, _context: Dictionary) -> void:
+	ordered.emit(StringName(command), target)
+```
+
+## The world
+
+Save as `res://tutorial/combat.gd`. It extends `vision.gd`: a unit only acquires enemies its team can see.
+
+```gdscript title="combat.gd"
+extends "res://tutorial/vision.gd"
+## Units with health and weapons, attack and attack-move orders, and combat effects.
+
+const CombatUnit2D := preload("res://tutorial/combat_unit_2d.gd")
+const CombatUnit3D := preload("res://tutorial/combat_unit_3d.gd")
+## Ticks between two paths to a target that moves.
+const REPATH_TICKS := 15
+## An attack-move is over this close to its destination; a group cannot stand on one point.
+const ARRIVED := 3.0
+
+var combat_events := EventChannel.new()
+var acquisition := TargetAcquisitionFeed.new()
+var effects: Node
+## The target of each unit with an attack order.
+var attack_orders := {}
+## The destination of each unit with an attack-move order.
+var routes := {}
+## Every E-04 event, as event names.
+var combat_log: Array[StringName] = []
+
+
+func _ready() -> void:
+	combat_events.domain = &"combat"
+	combat_events.warn_without_listeners = false
+	combat_events.subscribe(_on_combat_event)
+	super()
+	acquisition.set_vision(vision)
+	effects = CombatFx2D.new() if dimension == SpatialDimension.DIM_2D else CombatFx3D.new()
+	effects.combat_channel = combat_events
+	effects.registry = registry
+	add_child(effects)
+	for unit in fighters():
+		effects.watch(weapon_of(unit))
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)  # vision first: acquisition reads what each team sees now
+	acquisition.step(fighters(), tick)
+	for unit: Node in attack_orders.keys():
+		_follow_attack_order(unit)
+	for unit: Node in routes.keys():
+		_follow_route(unit)
+
+
+## Orders the current selection to attack everything on its way to a point.
+func order_attack_move(ground_position: Vector2) -> bool:
+	return commands.enqueue(Command.create(Command.ATTACK_MOVE, commands.team, commands.get_selection(), EntityId.INVALID, to_world(ground_position)))
+
+
+## Orders the current selection to attack one unit.
+func order_attack(target: Node) -> bool:
+	return commands.enqueue(Command.create(Command.ATTACK, commands.team, commands.get_selection(), target.entity_id))
+
+
+## Every live unit of both teams.
+func fighters() -> Array[Node]:
+	var found: Array[Node] = []
+	for id in registry.live_ids():
+		found.append(registry.resolve(id))
+	return found
+
+
+func weapon_of(unit: Node) -> AttackComponent:
+	return unit.get_component(AttackComponent)
+
+
+func health_of(unit: Node) -> DamageableComponent:
+	return unit.get_component(DamageableComponent)
+
+
+func _new_unit() -> Node:
+	if dimension == SpatialDimension.DIM_2D:
+		return CombatUnit2D.new()
+	return CombatUnit3D.new()
+
+
+func _decorate(unit: Node) -> void:
+	super(unit)
+	var components := unit.get_node("Components")
+	var health := DamageableComponent.new()
+	health.max_health = 100
+	health.event_channel = combat_events
+	components.add_child(health)
+	health.owner = unit  # a component acts for its owner
+	var weapon := AttackComponent.new()
+	weapon.attack_range = 5.0
+	weapon.damage = 10
+	weapon.cooldown = 0.5
+	weapon.stance = UnitStances.Stance.AGGRESSIVE
+	weapon.acquisition_radius = 7.0
+	weapon.leash = 6.0
+	weapon.acquisition = acquisition
+	components.add_child(weapon)
+	weapon.owner = unit
+	weapon.acquisition_move_requested.connect(func(ground: Vector2, _target: Node) -> void: move_unit(unit, ground))
+	weapon.acquisition_stopped.connect(func() -> void: unit.stop())
+	unit.ordered.connect(_on_ordered.bind(unit))
+	unit.movement_finished.connect(_on_arrived.bind(unit))
+
+
+func _on_ordered(command: StringName, target: Variant, unit: Node) -> void:
+	attack_orders.erase(unit)
+	routes.erase(unit)
+	# A passive unit leaves the feed, so nothing distracts it from a move or an attack order.
+	weapon_of(unit).stance = UnitStances.Stance.PASSIVE
+	match command:
+		Command.MOVE:
+			unit.move(target)
+		Command.ATTACK:
+			attack_orders[unit] = target
+		Command.ATTACK_MOVE:
+			routes[unit] = target if target is Vector2 else Vector2(target.x, target.z)
+			weapon_of(unit).stance = UnitStances.Stance.AGGRESSIVE
+
+
+## A finished move order makes the unit alert again; where it stands is its new anchor.
+func _on_arrived(unit: Node) -> void:
+	if not attack_orders.has(unit) and not routes.has(unit):
+		_stand_guard(unit)
+
+
+func _stand_guard(unit: Node) -> void:
+	var weapon := weapon_of(unit)
+	if weapon.stance == UnitStances.Stance.PASSIVE:
+		weapon.stance = UnitStances.Stance.AGGRESSIVE
+
+
+func _follow_attack_order(unit: Node) -> void:
+	var target: Variant = attack_orders[unit]
+	if not is_instance_valid(target) or not health_of(target).is_alive():
+		attack_orders.erase(unit)
+		_stand_guard(unit)
+		return
+	_close_in(unit, target)
+	if weapon_of(unit).check_target(target).is_empty():
+		weapon_of(unit).try_attack(target)
+
+
+func _follow_route(unit: Node) -> void:
+	# The feed knows a unit from its next step on, so the mode is set as soon as it accepts it.
+	if acquisition.bridge.get_order_mode(unit.entity_id) != UnitStances.Order.ATTACK_MOVE:
+		acquisition.bridge.set_order_mode(unit.entity_id, UnitStances.Order.ATTACK_MOVE)
+	var enemy_in_reach := weapon_of(unit).get_acquired_target()
+	if enemy_in_reach != null:
+		_close_in(unit, enemy_in_reach)  # the feed fires the weapon
+	elif unit.spatial.get_sim_position().distance_to(routes[unit]) < ARRIVED:
+		routes.erase(unit)
+		acquisition.bridge.set_order_mode(unit.entity_id, UnitStances.Order.NONE)
+		unit.stop()
+	elif not unit.is_moving():
+		move_unit(unit, routes[unit])
+
+
+## Stops in weapon range of `target`, or walks toward it.
+func _close_in(unit: Node, target: Node) -> void:
+	if weapon_of(unit).target_in_range(target):
+		unit.stop()
+	elif not unit.is_moving() or tick % REPATH_TICKS == 0:
+		move_unit(unit, target.spatial.get_sim_position())
+
+
+func _on_combat_event(event: GameEvent) -> void:
+	combat_log.append(event.name)
+	if event.name == GameEvents.ENTITY_DESTROYED:
+		_remove(registry.resolve(event.subject))
+
+
+func _remove(unit: Node) -> void:
+	attack_orders.erase(unit)
+	routes.erase(unit)
+	units.erase(unit)
+	unit.queue_free()
+```
+
+Run it, select the units, and right-click the enemy once it is in sight. For an attack-move, bind a key to
+the `attack_move` input action and hold it while you right-click, or call `order_attack_move()`.
+
+## What happened
+
+```mermaid
+flowchart LR
+    V[VisionGrid] -- what each team sees --> F[TargetAcquisitionFeed]
+    F -- attack --> W[AttackComponent]
+    F -- chase or return --> W
+    W -- acquisition_move_requested --> G[your code]
+    G -- move --> U[unit]
+    W -- damage --> D[DamageableComponent]
+    D -- E-04 --> C[combat channel]
+    C --> X[CombatFx]
+    C --> G
+```
+
+1. Every tick, `acquisition.step()` reads position, team, and health of all units, and gives each weapon in
+   the feed one decision. The weapon fires by itself when its target is in range.
+2. An aggressive unit chases a target up to `leash` plus its range from its **anchor**, then walks back. A
+   unit gets a new anchor when it joins the feed again. That is why a move order sets the stance to passive
+   and arriving sets it back.
+3. With the order mode `ATTACK_MOVE` the unit does not walk back. It has no target any more, so
+   `_follow_route` sends it on.
+4. `try_attack()` checks team, target layer, range, height, cooldown, and, if you ask for it, line of fire. It
+   returns the damage done, or 0 after `attack_failed` with the reason.
+5. Death is one event, `ENTITY_DESTROYED`. The world forgets the unit there and frees it.
+
+## Good to know
+
+- `acquisition_move_requested` fires when the decision changes, not every tick. To follow a target that
+  keeps moving, ask for a new path now and then, as `_close_in` does.
+- Nothing is acquired before `set_vision()` or `reveal_all()`: without either, every enemy counts as hidden.
+- Range is measured between the centers of attacker and target. For a building, measure to the edge of its
+  footprint in your own code.
+- `AttackComponent` counts its cooldown in `_process`. If your game advances its own ticks, call
+  `set_process(false)` on it and use `tick(seconds)`.
+- Changing `attack_range`, `damage`, or `cooldown` configures the weapon again and ends a running cooldown.
+- `DamageTypeMatrixResource` adds damage types and armor; `target_layers` makes a weapon ground-only or
+  anti-air. See [Gameplay modules](../systems/gameplay).
+- For projectiles, use `ProjectileAttackComponent`, and give the presenter to
+  `effects.bind_projectiles()`.
+
+Next: [Abilities](./abilities).

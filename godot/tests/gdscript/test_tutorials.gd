@@ -70,6 +70,16 @@ func _frames(count: int) -> void:
 		await get_tree().physics_frame
 
 
+## Like _frames, four times as fast: the ticks keep their length of 1/60 s of game time.
+func _run_ticks(count: int) -> void:
+	var ticks := Engine.physics_ticks_per_second
+	Engine.physics_ticks_per_second = ticks * 4
+	Engine.time_scale = 4.0
+	await _frames(count)
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = ticks
+
+
 func test_install_check_passes() -> void:
 	var root := Node.new()
 	root.set_script(ResourceLoader.load(TUTORIAL_DIR.path_join("install_check.gd"), "", ResourceLoader.CACHE_MODE_IGNORE))
@@ -143,6 +153,115 @@ func test_vision_reveals_and_hides_an_enemy(dimension: int, _name: String, test_
 	await _frames(3)
 	assert_bool(world.enemy.visible).is_false()
 	assert_int(world.hide_batches).is_greater(0)
+
+
+## Puts the enemy where nothing blocks the way, `distance` from the first unit.
+func _place_enemy(world: Node, distance: float) -> void:
+	world.enemy.position = world.to_world(world.units[0].spatial.get_sim_position() + Vector2(0, -distance))
+
+
+func test_combat_idle_units_attack_what_they_see(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("combat.gd", dimension)
+	await _run_ticks(10)
+	assert_array(world.combat_log).override_failure_message("the enemy is out of sight").is_empty()
+	_place_enemy(world, 6.0)
+	await _run_ticks(400)
+	assert_array(world.combat_log).contains([GameEvents.DAMAGE_APPLIED, GameEvents.ENTITY_DESTROYED])
+	assert_bool(is_instance_valid(world.enemy)).is_false()
+
+
+func test_combat_a_move_order_is_not_interrupted(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("combat.gd", dimension)
+	world.health_of(world.enemy).max_health = 100000
+	world.health_of(world.enemy)._ready()
+	world.weapon_of(world.enemy).stance = UnitStances.Stance.PASSIVE
+	var unit: Node = world.units[0]
+	world.selection.select_ids([unit.entity_id] as Array[int])
+	world.order_move(Vector2(10.5, 12.5))
+	await _frames(5)
+	_place_enemy(world, 5.0)
+	await _run_ticks(60)
+	assert_object(world.weapon_of(unit).get_acquired_target()).is_null()
+	assert_bool(unit.is_moving()).is_true()
+	await _run_ticks(300)
+	assert_bool(unit.is_moving()).is_false()
+	assert_int(world.weapon_of(unit).stance).is_equal(UnitStances.Stance.AGGRESSIVE)
+
+
+func test_combat_attack_order_chases_and_kills(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("combat.gd", dimension)
+	var unit: Node = world.units[0]
+	_place_enemy(world, 12.0)
+	world.weapon_of(world.enemy).stance = UnitStances.Stance.PASSIVE
+	world.selection.select_ids([unit.entity_id] as Array[int])
+	assert_bool(world.order_attack(world.enemy)).is_true()
+	await _frames(3)
+	assert_dict(world.attack_orders).contains_keys([unit])
+	await _run_ticks(600)
+	assert_bool(is_instance_valid(world.enemy)).is_false()
+	assert_dict(world.attack_orders).is_empty()
+	assert_int(world.weapon_of(unit).stance).is_equal(UnitStances.Stance.AGGRESSIVE)
+
+
+func test_combat_attack_move_fights_and_goes_on(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("combat.gd", dimension)
+	_place_enemy(world, 10.0)
+	var goal := Vector2(5.5, 4.5)
+	world.selection.select_ids(world.unit_ids())
+	assert_bool(world.order_attack_move(goal)).is_true()
+	await _run_ticks(720)
+	assert_bool(is_instance_valid(world.enemy)).is_false()
+	assert_dict(world.routes).is_empty()
+	for unit in world.units:
+		assert_float(unit.spatial.get_sim_position().distance_to(goal)).is_less(world.ARRIVED + 1.0)
+
+
+func test_abilities_sprint_is_fast_and_ends(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("abilities.gd", dimension)
+	var unit: Node = world.units[0]
+	var other: Node = world.units[2]
+	world.use_sprint(unit)
+	await _frames(2)
+	assert_array(world.ability_log).is_equal(["sprint Succeeded"])
+	assert_int(world.energy).is_equal(75)
+	assert_float(world.cooldown_of(unit, world.SPRINT_SLOT)).is_greater(9.0)
+	var starts := [unit.spatial.get_sim_position(), other.spatial.get_sim_position()]
+	for walker: Node in [unit, other]:
+		world.move_unit(walker, walker.spatial.get_sim_position() + Vector2(0, -18))
+	await _run_ticks(90)
+	var fast: float = unit.spatial.get_sim_position().distance_to(starts[0])
+	var normal: float = other.spatial.get_sim_position().distance_to(starts[1])
+	assert_float(fast / normal).is_between(1.3, 1.6)
+	# The boost has ended: on a free lane the unit walks at the speed of its profile again.
+	await _run_ticks(100)
+	world.move_unit(unit, unit.spatial.get_sim_position() + Vector2(7, 0))
+	await _run_ticks(40)
+	var from: Vector2 = unit.spatial.get_sim_position()
+	await _run_ticks(30)
+	assert_float(unit.spatial.get_sim_position().distance_to(from)).is_equal_approx(world.movement_profile.max_speed * 0.5, 0.1)
+	# A second use during the cooldown is refused and costs nothing.
+	world.use_sprint(unit)
+	await _frames(2)
+	assert_int(world.energy).is_equal(75)
+
+
+func test_abilities_strike_checks_range_and_energy(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("abilities.gd", dimension)
+	for unit: Node in world.fighters():
+		world.weapon_of(unit).stance = UnitStances.Stance.PASSIVE
+	world.use_strike(world.units[0], world.enemy)  # out of range
+	await _frames(2)
+	assert_int(world.energy).is_equal(100)
+	assert_int(world.health_of(world.enemy).current_health).is_equal(100)
+	_place_enemy(world, 5.0)
+	await _frames(2)
+	for unit: Node in world.units.slice(0, 3):
+		world.use_strike(unit, world.enemy)
+	await _frames(2)
+	# 100 energy pays for two strikes of 40; the third is refused.
+	assert_int(world.energy).is_equal(20)
+	assert_int(world.health_of(world.enemy).current_health).is_equal(20)
+	assert_int(world.ability_log.count("strike Succeeded")).is_equal(2)
 
 
 func test_economy_pays_for_and_produces_a_unit(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:

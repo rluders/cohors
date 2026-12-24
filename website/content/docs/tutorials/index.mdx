@@ -4,7 +4,7 @@ description: Build a small 2D or 3D prototype with Cohors, one runnable step at 
 ---
 
 These tutorials take you from an empty Godot project to a prototype with units, selection, orders,
-navigation, vision, and a small economy. Every step has a 2D and a 3D path that share one script: a
+navigation, vision, combat, abilities, and a small economy. Every step has a 2D and a 3D path that share one script: a
 single `dimension` property is the only difference.
 
 | Step | You build | Modules |
@@ -15,6 +15,8 @@ single `dimension` property is the only difference.
 | [Select and order](./select-and-order) | click or drag to select, right-click to move | `SelectionManager`, `CommandManager` (C-04, C-06; E-02, E-03) |
 | [Configure navigation](./navigation) | walls, costs, and a debug overlay | `NavigationProfile`, `NavigationGridResource`, overlays (C-07, C-08) |
 | [Configure vision](./vision) | fog of war per team | `VisionGrid` (C-15; E-07) |
+| [Combat](./combat) | weapons, attack orders, attack-move, combat effects | `AttackComponent`, `DamageableComponent`, `TargetAcquisitionFeed`, `CombatFx3D` (C-16; E-04) |
+| [Abilities](./abilities) | a sprint and a strike, with costs, cooldowns, and a timed speed boost | `AbilityRuntimeBridge`, `AttributeBridge` (C-19) |
 | [Economy and production](./economy-and-production) | harvest gold, queue a unit | `CollectableComponent`, `EconomyModule`, `ProductionComponent` (C-17, C-18; E-05, E-06) |
 
 Each page extends the script of the page before it with `extends "res://tutorial/<file>.gd"`, so keep

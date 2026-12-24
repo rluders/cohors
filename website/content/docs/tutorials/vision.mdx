@@ -23,7 +23,7 @@ sees it.
 
 ```gdscript title="vision.gd"
 extends "res://tutorial/navigation.gd"
-## Team 0 sees through a VisionGrid; a team 1 unit is hidden until it is in sight.
+## Every team sees through one VisionGrid; a team 1 unit is hidden until it is in sight.
 
 const TEAMS := 2
 const SIGHT_RADIUS := 8.0
@@ -64,11 +64,10 @@ func _physics_process(_delta: float) -> void:
 		var plane: Vector2 = entity.spatial.get_sim_position()
 		target_ids.append(id)
 		target_positions.append(plane)
-		if entity.team == 0:
-			ids.append(id)
-			teams.append(entity.team)
-			positions.append(plane)
-			radii.append(SIGHT_RADIUS)
+		ids.append(id)
+		teams.append(entity.team)
+		positions.append(plane)
+		radii.append(SIGHT_RADIUS)
 	# One batched call per kind, however many units there are.
 	vision.update_viewers(ids, teams, positions, radii)
 	vision.update_targets(target_ids, target_positions)
@@ -107,4 +106,4 @@ connects the same E-07 batches to the `vision_changed`, `entity_revealed`, and `
 [Grid vision backend](https://github.com/rluders/cohors/blob/main/docs/vision.md) for the rules (radius,
 line of sight, cones), the native switch, and the rounding rule at cell borders.
 
-Next: [Economy and production](./economy-and-production).
+Next: [Combat](./combat).
