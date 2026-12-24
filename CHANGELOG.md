@@ -57,6 +57,15 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `Requested` is the resolved amount that reached health; `DamageModelBridge.apply_typed_damage` adds `absorbed`
   and `layers` to its result. Results for entities without a layer are unchanged.
 
+### Fixed
+
+- **3D edge scrolling with a scaled interface (#381).** `CameraController` compared the mouse position (canvas
+  units) with the viewport size in pixels, so with a stretch mode or a content scale factor other than 1 it
+  scrolled too early or drifted all the time. It now uses the viewport's visible rectangle, through
+  `CameraEdgeScroll.direction`, the edge test it shares with `CameraController2D`. `CameraController` gains
+  `edge_direction(mouse_position, viewport_size)` and `edge_scroll_enabled`; its margin is now capped at a quarter
+  of the smaller viewport side, as in 2D.
+
 ## [0.1.0] - 2026-12-24
 
 First tagged release. Nothing was released before it, so there are no compatibility shims (ADR-027). Where the old `components/`, `managers/`, and `states/`
