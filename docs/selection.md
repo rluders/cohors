@@ -11,6 +11,10 @@
   - A box selects the registry's live entities whose screen position is inside the rectangle.
   - Mouse input calls `select_at(screen_position)` and `select_in_rect(rect)`; code can call them,
     `select_ids(ids)`, or `clear_selection()` directly.
+  - **Interface clicks (#383):** the `select` press is read in `_unhandled_input`, so a press a control
+    handled (a HUD button, a panel) starts nothing and the selection stays. After a press on the world,
+    `_input` reads the pointer motion and the release before the interface does: the box follows the
+    pointer over controls, and the release ends the drag over a control or outside the window.
 - **Filtering:** an ID is kept only when it resolves to a live entity whose own `team` equals the
   manager's `team` and which has a `SelectableComponent`. Stale or unknown IDs are dropped.
 - **Despawn:** when a selected entity leaves the tree, its ID is removed at once, with the events
@@ -36,4 +40,5 @@ Selection is dimension-agnostic. An entity is any registered node with a `team` 
 `SelectableComponent` under `Components`, so the 2D sandbox unit works the same way as a 3D
 `BaseEntity`. The picking seam does the projection: the canvas transform in 2D, the camera ray in 3D.
 
-Tests: `tests/gdscript/test_selection_by_id.gd` (3D) and `tests/gdscript/test_selection_2d.gd` (2D).
+Tests: `tests/gdscript/test_selection_by_id.gd` (3D), `tests/gdscript/test_selection_2d.gd` (2D), and
+`tests/gdscript/test_selection_input.gd` (real mouse events over a HUD button, 2D and 3D).

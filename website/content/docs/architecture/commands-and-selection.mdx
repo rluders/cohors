@@ -67,6 +67,10 @@ Order matters for command targeting.
 | `select_in_rect(rect)` | box: selects the registry's live entities whose screen position is inside |
 | `select_ids(ids)`, `clear_selection()` | set it from code |
 
+- **Interface clicks:** the `select` press is read in `_unhandled_input`, so a click a control handles
+  (a HUD button, a panel) leaves the selection alone. A drag that starts on the world keeps following the
+  pointer over the interface, and its release ends it wherever it happens, over a control or outside the
+  window. A drag that starts on a control does nothing.
 - **Filtering:** an ID is kept only when it resolves to a live entity whose own `team` equals the
   manager's `team` and which has a `SelectableComponent`. Stale or unknown IDs are dropped.
 - **Despawn:** when a selected entity leaves the tree, its ID is removed at once, with events.
@@ -182,7 +186,8 @@ produces `order_failed` with the reason, never a silent no-op.
 ## CommandManager
 
 - **Picking on input only:** it picks once when the `command` action is pressed (`issue_at`); it never
-  raycasts while the mouse is still.
+  raycasts while the mouse is still. The press is read in `_unhandled_input`, so a right click on a
+  control issues nothing.
 - **Building:** a ground hit gives MOVE, another team's entity gives ATTACK, an own entity gives
   FOLLOW. Recipients are the current selection, learned from `selection_changed` on
   `selection_events`.

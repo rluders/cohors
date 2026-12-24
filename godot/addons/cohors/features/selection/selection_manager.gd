@@ -97,16 +97,24 @@ func _exit_tree() -> void:
 		ownership_events.unsubscribe(_on_ownership_event)
 
 
-func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed("select"):
-		_start_selection(_get_mouse_position())
-	elif Input.is_action_just_released("select"):
-		_end_selection(_get_mouse_position())
-	if is_dragging:
-		_update_selection_box(_get_mouse_position())
+## While a drag is on, the pointer motion and the `select` release are read here, before the interface
+## sees them: the box follows the pointer over controls, and the release ends the drag wherever it
+## happens, over a control or outside the window.
+func _input(event: InputEvent) -> void:
+	if not is_dragging:
+		return
+	if event is InputEventMouseMotion:
+		_update_selection_box(event.position)
+	elif event.is_action_released("select"):
+		_end_selection(_event_position(event))
 
 
+## A `select` press starts a click or a box only when it reaches the world: a press a control handled
+## (a HUD button) never gets here, so it leaves the selection alone.
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("select"):
+		_start_selection(_event_position(event))
+		return
 	if not event is InputEventKey or not event.is_pressed() or event.is_echo():
 		return
 	for digit in ControlGroups.DIGIT_COUNT:
@@ -286,8 +294,8 @@ func _update_selection_box(current_pos: Vector2) -> void:
 		selection_box.size = rect.size
 
 
-func _get_mouse_position() -> Vector2:
-	return get_viewport().get_mouse_position()
+func _event_position(event: InputEvent) -> Vector2:
+	return event.position if event is InputEventMouse else get_viewport().get_mouse_position()
 
 
 func _ids_at(screen_position: Vector2) -> Array[int]:

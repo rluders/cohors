@@ -57,6 +57,14 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `Requested` is the resolved amount that reached health; `DamageModelBridge.apply_typed_damage` adds `absorbed`
   and `layers` to its result. Results for entities without a layer are unchanged.
 
+### Fixed
+
+- A click on the interface no longer changes the selection (#383). `SelectionManager` reads the `select`
+  press in `_unhandled_input` instead of polling `Input`, so a press a control handles is ignored. After a
+  press on the world, the box follows the pointer over controls and the release ends the drag over a
+  control or outside the window. Its `_process` is gone: a game that turned processing off to work around
+  this can drop that. `CommandManager` already read `command` in `_unhandled_input`; a test now covers it.
+
 ## [0.1.0] - 2026-12-24
 
 First tagged release. Nothing was released before it, so there are no compatibility shims (ADR-027). Where the old `components/`, `managers/`, and `states/`
