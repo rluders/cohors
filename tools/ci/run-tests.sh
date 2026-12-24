@@ -12,7 +12,7 @@ export GODOT_BIN="$godot"
 cd "$project_dir"
 
 echo "::group::C# build (Debug, with test packages)"
-dotnet build RTSFramework.csproj --configuration Debug
+dotnet build Cohors.csproj --configuration Debug
 build_status=$?
 echo "::endgroup::"
 if [[ $build_status -ne 0 ]]; then
@@ -30,7 +30,7 @@ echo "::endgroup::"
 
 echo "::group::C# tests (GdUnit4Net)"
 rm -rf TestResults
-dotnet test RTSFramework.csproj --configuration Debug --no-build --settings .runsettings
+dotnet test Cohors.csproj --configuration Debug --no-build --settings .runsettings
 csharp_status=$?
 echo "::endgroup::"
 

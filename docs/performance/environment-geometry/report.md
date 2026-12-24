@@ -1,7 +1,7 @@
 # Environment geometry cost (M8-10)
 
 Raw output: [raw.txt](raw.txt). Reproduce:
-`COHORS_ENV_BENCH=1 COHORS_ENV_BENCH_OUT=docs/performance/environment-geometry/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/RTSFramework.csproj --settings godot/.runsettings --filter "FullyQualifiedName~EnvironmentGeometryBenchmarkTest"`
+`COHORS_ENV_BENCH=1 COHORS_ENV_BENCH_OUT=docs/performance/environment-geometry/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/Cohors.csproj --settings godot/.runsettings --filter "FullyQualifiedName~EnvironmentGeometryBenchmarkTest"`
 (`godot/tests/csharp/EnvironmentGeometryBenchmarkTest.cs`).
 
 - Setup: .NET 10, Debug build (the test project config), Linux 7.3.7, 6 vCPUs on a shared VM, so absolute times are noisy.

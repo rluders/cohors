@@ -1,13 +1,13 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// The authored companion layer saved as a resource (M8-10): per-cell occlusion and terrain tags for
-/// one <see cref="RTSFramework.Navigation.NavigationGridResource"/> layout. <see cref="Data"/> holds
+/// one <see cref="Cohors.Navigation.NavigationGridResource"/> layout. <see cref="Data"/> holds
 /// the versioned binary format (magic CEGM); it never alters the CNWG data. GDScript fills it with
 /// <see cref="set_cells"/> and wires it into an <see cref="EnvironmentGeometryRuntime"/>.
 /// </summary>

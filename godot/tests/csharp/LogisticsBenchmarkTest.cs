@@ -1,4 +1,4 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
@@ -7,8 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Logistics;
+using Cohors.Core;
+using Cohors.Logistics;
 using static GdUnit4.Assertions;
 
 /// <summary>
@@ -79,8 +79,8 @@ public class LogisticsBenchmarkTest
 	[TestCase]
 	public void ModuleDoesNotReferenceEconomyOrNavigation()
 	{
-		var forbidden = new[] { "RTSFramework.Economy", "RTSFramework.Navigation" };
-		var types = typeof(LogisticsGraph).Assembly.GetTypes().Where(t => t.Namespace == "RTSFramework.Logistics").ToList();
+		var forbidden = new[] { "Cohors.Economy", "Cohors.Navigation" };
+		var types = typeof(LogisticsGraph).Assembly.GetTypes().Where(t => t.Namespace == "Cohors.Logistics").ToList();
 		AssertThat(types.Count).IsGreater(0);
 		const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 		foreach (var t in types)

@@ -1,9 +1,9 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Economy;
+using Cohors.Core;
+using Cohors.Economy;
 
-namespace RTSFramework.Production;
+namespace Cohors.Production;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="ProductionQueue"/> (C-18, M6-05). Items are opaque

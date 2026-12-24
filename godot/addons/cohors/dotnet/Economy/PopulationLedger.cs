@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Economy;
+namespace Cohors.Economy;
 
 /// <summary>
 /// E-05 population: one team's numbers changed. <see cref="Used"/> counts living consumers and the

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RTSFramework.Core;
+namespace Cohors.Core;
 
 /// <summary>
 /// Minimal C# node that proves the GDScript to C# interop path (M0-02).

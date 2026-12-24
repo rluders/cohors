@@ -1,9 +1,9 @@
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Vision;
+namespace Cohors.Vision;
 
 /// <summary>
 /// GDScript handle for the <c>vision_grid</c> benchmark (M5-01): a walled grid, two teams, and N

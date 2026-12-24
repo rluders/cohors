@@ -1,11 +1,11 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Simulation;
-using RTSFramework.Simulation.Hosting;
+using Cohors.Core;
+using Cohors.Simulation;
+using Cohors.Simulation.Hosting;
 
-namespace RTSFramework.Presentation;
+namespace Cohors.Presentation;
 
 /// <summary>
 /// GDScript handle between a <see cref="SnapshotBuffer"/> (C-13) and the MultiMesh backends (M4-05).

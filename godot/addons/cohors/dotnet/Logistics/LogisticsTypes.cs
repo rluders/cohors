@@ -1,9 +1,9 @@
-namespace RTSFramework.Logistics;
+namespace Cohors.Logistics;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>Stable node identity. Issued from a counter starting at 1 and never reused, so a removed node's ID stays stale. 0 is invalid.</summary>
 public readonly record struct NodeId(ulong Value)

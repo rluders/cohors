@@ -5,7 +5,7 @@ description: Valide uma área ocupada, reserve-a de forma atômica, construa o c
 
 <Status state="done" milestone="M8-04" />
 
-`RTSFramework.Construction` trata o posicionamento como uma transação no mundo. Uma **prévia** só lê; uma
+`Cohors.Construction` trata o posicionamento como uma transação no mundo. Uma **prévia** só lê; uma
 **confirmação** valida de novo contra o mundo atual e reserva a área ocupada de forma atômica; o posicionamento aceito
 vira um **canteiro de obras** que construtores ou o tick da simulação avançam com trabalho inteiro. O Cohors nunca cria
 o edifício: na conclusão ele entrega ao seu jogo o token da reserva, e o seu jogo instancia a cena.

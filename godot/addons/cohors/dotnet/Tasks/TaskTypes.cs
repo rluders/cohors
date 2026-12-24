@@ -1,7 +1,7 @@
-namespace RTSFramework.Tasks;
+namespace Cohors.Tasks;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Stable identity of a task for its whole life and after it ends. Issued by <see cref="TaskScheduler"/> from

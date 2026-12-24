@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Production;
+using Cohors.Core;
+using Cohors.Production;
 using static GdUnit4.Assertions;
 
 /// <summary>M6-05: ProductionQueue and ProductionSystem (C-18, E-06).</summary>

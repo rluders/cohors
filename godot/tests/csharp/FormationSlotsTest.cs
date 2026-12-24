@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Formation;
+using Cohors.Formation;
 using static GdUnit4.Assertions;
 
 /// <summary>M3-06: FormationSlots, the C# slot generator behind FormationLayout (C-11).</summary>

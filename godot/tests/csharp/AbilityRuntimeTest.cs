@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-02: the tick-owned ability runtime (extends C-19).</summary>

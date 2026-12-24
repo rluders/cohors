@@ -65,7 +65,7 @@ Names are snake_case in both languages, because GDScript calls C# methods by the
 - **Long paths** keep their first `max_path_points` points; re-query to continue.
 - **Synchronous.** `find_paths` is the batching seam: collect queries and submit them once per tick,
   within `query_budget`. Nothing is called per entity per frame.
-- **C#:** extend `RTSFramework.Navigation.NavigationBackend` and override `FindPath3D` and/or
+- **C#:** extend `Cohors.Navigation.NavigationBackend` and override `FindPath3D` and/or
   `FindPath2D`; the base binds the profile, applies the point cap, and provides the batch and
   next-position forms. **GDScript:** a `Node` with the same eight methods.
 - `NavigationBackendContract.missing_methods(node)` / `implements(node)` check a backend. GDScript
@@ -152,7 +152,7 @@ The **chunked grid** is the primary representation for group navigation and for 
   </Boundary>
 </Diagram>
 
-`RTSFramework.Navigation.Grid.NavigationWorld` is **plain C# with no Godot types**, so the native port
+`Cohors.Navigation.Grid.NavigationWorld` is **plain C# with no Godot types**, so the native port
 can share the model. In 3D the grid plane is (x, z).
 
 - **Frozen conventions** (changing them breaks baked maps): world → cell floors, so negative

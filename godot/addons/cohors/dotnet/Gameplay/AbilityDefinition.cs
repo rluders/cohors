@@ -1,8 +1,8 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using Godot;
-using RTSFramework.Combat;
+using Cohors.Combat;
 
 /// <summary>
 /// An ability's data (C-19, M6-06): authored in the editor, no logic. <see cref="EffectId"/> names the

@@ -2,7 +2,7 @@
 
 using Godot;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>2D backend over a NavigationServer2D map.</summary>
 [GlobalClass]

@@ -1,12 +1,12 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Vision;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Navigation.Grid;
+using Cohors.Vision;
 
 /// <summary>
 /// Targeting adapter (M9-02): an <see cref="ITargetSource"/> that hides contained entities. A target inside a

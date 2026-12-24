@@ -1,12 +1,12 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
+using Cohors.Spatial;
 
 /// <summary>
 /// The simulation facade (C-12, M4-01): creates units, accepts batched commands, advances one fixed

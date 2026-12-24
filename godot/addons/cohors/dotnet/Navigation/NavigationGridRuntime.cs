@@ -1,9 +1,9 @@
 #pragma warning disable IDE1006 // Contract method and signal names are snake_case so GDScript can use them.
 using System;
 using Godot;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>
 /// The runtime grid (M2-05): owns a working copy of a baked <see cref="NavigationGridResource"/>

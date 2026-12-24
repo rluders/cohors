@@ -1,9 +1,9 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Economy;
+namespace Cohors.Economy;
 
 /// <summary>
 /// The Godot face of <see cref="ResourceEconomy"/> (C-17, M6-04). GDScript (CollectableComponent) creates

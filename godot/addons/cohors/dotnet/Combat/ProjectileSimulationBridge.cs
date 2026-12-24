@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
+using Cohors.Core;
 using NumVector3 = System.Numerics.Vector3;
 
 /// <summary>

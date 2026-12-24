@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>#342: the movement consumer of the attribute system. The profile's max speed and acceleration are

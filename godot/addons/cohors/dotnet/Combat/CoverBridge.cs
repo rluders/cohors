@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Environment;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 
 /// <summary>
 /// GDScript-facing handle on the cover and terrain queries (M8-09): the same contract as

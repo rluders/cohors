@@ -2,7 +2,7 @@
 using System;
 using Godot;
 
-namespace RTSFramework.Spatial;
+namespace Cohors.Spatial;
 
 /// <summary>
 /// GDScript facade over an <see cref="ISpatialIndex"/> backend (C-10, M3-03): the C++

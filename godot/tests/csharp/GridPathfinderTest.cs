@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 using static GdUnit4.Assertions;
 
 /// <summary>M2-06: A* and Dijkstra over NavigationWorld on hand-built grids.</summary>

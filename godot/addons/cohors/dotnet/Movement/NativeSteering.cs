@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RTSFramework.Movement;
+namespace Cohors.Movement;
 
 /// <summary>Which steering implementation <see cref="MovementBackend"/> uses (M3-05).</summary>
 public enum SteeringImplementation

@@ -1,11 +1,11 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Vision;
+namespace Cohors.Vision;
 
 /// <summary>
 /// GDScript facade over <see cref="IVisionBackend"/> (C-15, M5-03). It owns one backend and its own

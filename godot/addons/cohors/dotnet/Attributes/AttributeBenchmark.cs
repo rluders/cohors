@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Attributes;
+namespace Cohors.Attributes;
 
 /// <summary>
 /// GDScript handle for the <c>attribute_evaluation</c> benchmark (M10-01): an <see cref="AttributeSet"/> of

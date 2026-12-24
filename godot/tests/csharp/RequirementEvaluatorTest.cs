@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Production;
-using RTSFramework.Requirements;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Production;
+using Cohors.Requirements;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-05: composable, pure requirement evaluation.</summary>

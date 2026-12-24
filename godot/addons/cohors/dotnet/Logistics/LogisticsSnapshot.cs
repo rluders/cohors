@@ -1,9 +1,9 @@
-namespace RTSFramework.Logistics;
+namespace Cohors.Logistics;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>
 /// An immutable view of the graph at one revision, and the home of every query. Queries are pure: they read

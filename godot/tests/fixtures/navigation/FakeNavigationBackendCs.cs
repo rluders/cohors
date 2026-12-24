@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Navigation;
+using Cohors.Navigation;
 
-namespace RTSFramework.Tests.Fixtures;
+namespace Cohors.Tests.Fixtures;
 
 /// <summary>
 /// C# fake for the C-07 conformance suite (M2-01): the same straight-line, blocked-rectangle rules as

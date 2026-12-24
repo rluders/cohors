@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// The authored form of one absorption layer (#378): an energy shield, plating or a temporary barrier that

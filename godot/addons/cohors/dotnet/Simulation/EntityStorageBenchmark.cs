@@ -1,7 +1,7 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
 using Godot;
 
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 /// <summary>
 /// GDScript handle for the <c>entity_storage</c> benchmark (M4-02): fills an <see cref="EntityStorage"/>

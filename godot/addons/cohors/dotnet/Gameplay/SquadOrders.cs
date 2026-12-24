@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Formation;
+using Cohors.Core;
+using Cohors.Formation;
 
 /// <summary>Where a squad delivers one member's share of an order (the command layer, C-06, or a test double).</summary>
 public interface ISquadOrderSink

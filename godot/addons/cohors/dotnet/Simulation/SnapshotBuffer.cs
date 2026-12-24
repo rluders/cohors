@@ -1,7 +1,7 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// One entity's presentation state (snapshot schema v2). Positions are simulation-plane (x, y); <see cref="Height"/>

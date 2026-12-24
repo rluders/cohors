@@ -1,12 +1,12 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
 using System.Diagnostics;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Simulation.Hosting;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Simulation.Hosting;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 /// <summary>
 /// GDScript handle for the <c>simulation_tick</c> benchmark (M4-08): one <see cref="SimulationWorld"/> over a

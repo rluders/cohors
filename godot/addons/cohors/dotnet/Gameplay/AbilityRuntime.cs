@@ -1,10 +1,10 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>What an ability aims at (M10-02). Area abilities are a <see cref="GroundPoint"/> plus a payload radius.</summary>
 public enum AbilityTargetKind : byte

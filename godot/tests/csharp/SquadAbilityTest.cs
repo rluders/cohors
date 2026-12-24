@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Formation;
-using RTSFramework.Gameplay;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Formation;
+using Cohors.Gameplay;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>M6-06: abilities (C-19) over damage (C-16). Squad membership is covered by SquadRegistryTest (M9-01).</summary>

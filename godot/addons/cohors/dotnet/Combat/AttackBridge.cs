@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
+using Cohors.Environment;
+using Cohors.Movement;
 
 /// <summary>
 /// GDScript-facing handle on the attack rules (M6-02). The AttackComponent facade owns one: it passes

@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Movement;
 
 /// <summary>Why an attack was refused (C-16, M6-02). <see cref="AttackRules.Reason"/> gives the E-03 string.</summary>
 public enum AttackFailure : byte

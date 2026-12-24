@@ -18,10 +18,10 @@ unzip -q "$zip" -d "$proj" || exit 1
 [[ -f "$proj/addons/cohors/plugin.cfg" ]] || { echo "::error::package has no addons/cohors/plugin.cfg"; exit 1; }
 # Only the addon and what a user writes themselves: the demo, a project file, and the C# project.
 cp -R "$src/demo" "$proj/demo"
-cp "$src/RTSFramework.csproj" "$src/RTSFramework.sln" "$src/icon.svg" "$src/icon.svg.import" "$proj/"
+cp "$src/Cohors.csproj" "$src/Cohors.sln" "$src/icon.svg" "$src/icon.svg.import" "$proj/"
 cp "$src/project.godot" "$proj/project.godot"
 # The shared csproj compiles tests only in Debug; build Release like a user's export would.
-(cd "$proj" && dotnet build RTSFramework.csproj --configuration Release) || exit 1
+(cd "$proj" && dotnet build Cohors.csproj --configuration Release) || exit 1
 
 check_log() { # <label> <log>
 	if grep -E '^(ERROR|SCRIPT ERROR|USER ERROR):' "$2" >/dev/null; then

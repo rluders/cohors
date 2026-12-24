@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Attributes;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Attributes;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-01: attribute definitions, modifier evaluation order, removal, batches and the combat consumer.</summary>

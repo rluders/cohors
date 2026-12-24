@@ -1,7 +1,7 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using GdUnit4;
-using RTSFramework.Core;
+using Cohors.Core;
 using static GdUnit4.Assertions;
 
 /// <summary>M0-04 C# smoke test: the interop probe's pure logic.</summary>

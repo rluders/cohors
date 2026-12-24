@@ -1,10 +1,10 @@
-namespace RTSFramework.Attributes;
+namespace Cohors.Attributes;
 
 using System;
 using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="AttributeSet"/> (M10-01). GDScript authors the definitions as

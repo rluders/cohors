@@ -1,4 +1,4 @@
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
 using System.Collections.Generic;
 using Godot;

@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>M6-02: attack, targeting and range rules (C-16) over the damage model, with E-03/E-04 events.</summary>

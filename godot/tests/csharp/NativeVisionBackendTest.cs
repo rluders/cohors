@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Vision;
+using Cohors.Core;
+using Cohors.Navigation.Grid;
+using Cohors.Vision;
 using static GdUnit4.Assertions;
 
 /// <summary>

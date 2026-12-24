@@ -1,8 +1,8 @@
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Read-only placement validation. Checks the request, the owner, the footprint against the world

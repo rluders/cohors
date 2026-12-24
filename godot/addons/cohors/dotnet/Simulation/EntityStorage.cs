@@ -1,7 +1,7 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>Where a unit is on its path (M4-02). The navigation stage owns the meaning of the index.</summary>
 public enum PathStatus : byte

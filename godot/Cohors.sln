@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio 2012
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RTSFramework", "RTSFramework.csproj", "{036467B3-BC98-4E52-92CC-687F28A402BA}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cohors", "Cohors.csproj", "{036467B3-BC98-4E52-92CC-687F28A402BA}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

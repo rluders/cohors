@@ -1,8 +1,8 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>A stable effect definition key (M10-03). The game authors the number and keeps it across versions and saves.</summary>
 public readonly record struct EffectDefinitionId(int Value)

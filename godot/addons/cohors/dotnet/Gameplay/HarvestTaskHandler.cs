@@ -1,10 +1,10 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Tasks;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Tasks;
 
 /// <summary>
 /// Plugs <see cref="HarvestWorkflow"/> into the task scheduler (C-23, M8-03). Register it for a task kind; the task's

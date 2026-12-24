@@ -1,7 +1,7 @@
 class_name NavigationBackendContract
 extends RefCounted
 ## INavigationBackend (C-07, M2-01): the method set every navigation backend implements, in GDScript
-## or in C# (RTSFramework.Navigation.NavigationBackend). It is a method-level contract, not a base
+## or in C# (Cohors.Navigation.NavigationBackend). It is a method-level contract, not a base
 ## script, so C# can implement it; the names are snake_case in both languages because GDScript calls
 ## C# methods by their declared names.
 ##

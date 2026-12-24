@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
 using Godot.Collections;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="DamageModel"/> (M6-01). Node entities' DamageableComponent

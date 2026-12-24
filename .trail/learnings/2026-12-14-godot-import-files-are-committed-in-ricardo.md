@@ -24,7 +24,7 @@ touches:
 ## Decided
 - M0-12 moved the Godot project into `godot/` and committed the 14 `.import` files in the format Godot 4.8 writes (new compress/mipmap keys). A headless import should no longer rewrite tracked `.import` files. If one changes, find out why before committing.
 - `website/` is outside the Godot project now, so the editor no longer creates `website/public/*.import` and exports no longer pack `website/node_modules` JSON (the `.pck` went from 14.5 MB to 1.5 MB).
-- `godot/RTSFramework.csproj` targets `net10.0` because GodotSharp 4.8.0 ships only `lib/net10.0`. The system .NET 8 SDK cannot build it.
+- `godot/Cohors.csproj` targets `net10.0` because GodotSharp 4.8.0 ships only `lib/net10.0`. The system .NET 8 SDK cannot build it.
 
 ## Watch out
-- Godot 4.8 exits 0 when the .NET part of an export fails (for example a missing `RTSFramework.sln`). `tools/ci/godot-export.sh` checks the log for `ERROR:` lines; keep that check.
+- Godot 4.8 exits 0 when the .NET part of an export fails (for example a missing `Cohors.sln`). `tools/ci/godot-export.sh` checks the log for `ERROR:` lines; keep that check.

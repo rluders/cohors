@@ -1,13 +1,13 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Linq;
 using System.Reflection;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
+using Cohors.Simulation;
 using static GdUnit4.Assertions;
 
 /// <summary>M4-01: the SimulationWorld facade, its fixed-step accumulator, the pipeline, and its isolation from the SceneTree.</summary>
@@ -395,7 +395,7 @@ public class SimulationWorldTest
 	public void TheWorldTypesReferenceNoGodotTypes()
 	{
 		var types = typeof(SimulationWorld).Assembly.GetTypes()
-			.Where(t => t.Namespace == "RTSFramework.Simulation" && (t.BaseType == null || !IsGodot(t.BaseType)) && t.Name != "GodotInternal" && !t.Name.StartsWith("<", StringComparison.Ordinal)) // Godot-derived hosts and generated glue are allowed
+			.Where(t => t.Namespace == "Cohors.Simulation" && (t.BaseType == null || !IsGodot(t.BaseType)) && t.Name != "GodotInternal" && !t.Name.StartsWith("<", StringComparison.Ordinal)) // Godot-derived hosts and generated glue are allowed
 			.ToArray();
 		AssertThat(types.Length > 0).IsTrue();
 		const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;

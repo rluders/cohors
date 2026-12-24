@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// A squad's identity (C-19, M9-01): slot index plus generation, so an ID of a dissolved squad never

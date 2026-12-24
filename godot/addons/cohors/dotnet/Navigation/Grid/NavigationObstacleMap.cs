@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 /// <summary>What an obstacle update does to each overlapped cell.</summary>
 public enum ObstacleOp

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Formation;
+namespace Cohors.Formation;
 
 /// <summary>A world point on the movement plane: (x, y) in 2D, (x, z) in 3D.</summary>
 public readonly record struct PlanePoint(float X, float Y);

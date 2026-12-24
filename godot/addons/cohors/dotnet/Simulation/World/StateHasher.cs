@@ -1,7 +1,7 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Movement;
+using Cohors.Movement;
 
 /// <summary>
 /// FNV-1a 64-bit over the raw bits of authoritative state (M4-07). Cheap, order-sensitive, and free of

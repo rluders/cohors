@@ -26,7 +26,7 @@ frames or worlds.
 
 ## C#
 
-`addons/cohors/dotnet/Core/EntityId.cs` (`RTSFramework.Core.EntityId`): a `readonly struct` with
+`addons/cohors/dotnet/Core/EntityId.cs` (`Cohors.Core.EntityId`): a `readonly struct` with
 `Index`, `Generation`, `Packed` (`ulong`), `IsValid`, `NextGeneration`, `ToString`, `ToHex`, and value
 equality and hashing. `ToGodot()` and `FromGodot(long)` convert to and from the GDScript `int`; the
 bits are the same. `default(EntityId)` (index 0, generation 0) is invalid.

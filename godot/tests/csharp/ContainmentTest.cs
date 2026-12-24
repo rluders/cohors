@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
+using Cohors.Core;
+using Cohors.Gameplay;
 using static GdUnit4.Assertions;
 
 /// <summary>M9-02: generic containment and garrison relationships, independent of squads and the SceneTree.</summary>

@@ -1,8 +1,8 @@
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Building placement and construction-site lifecycle. Plain C#: no Godot types, no scenes, no clock.

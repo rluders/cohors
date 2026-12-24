@@ -1,7 +1,7 @@
 # SoA entity storage (C-12, M4-02)
 
 Simulation entities live in packed arrays indexed by `EntityId.Index`, not in objects. The storage
-is `RTSFramework.Simulation.EntityStorage`
+is `Cohors.Simulation.EntityStorage`
 ([EntityStorage.cs](../godot/addons/cohors/dotnet/Simulation/EntityStorage.cs)); the ID authority under
 it is `EntityIdAllocator`
 ([EntityIdAllocator.cs](../godot/addons/cohors/dotnet/Simulation/EntityIdAllocator.cs)).

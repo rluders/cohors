@@ -1,15 +1,15 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Vision;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
+using Cohors.Vision;
 using static GdUnit4.Assertions;
 
 /// <summary>M9-02 follow-up (#268): targeting, vision, transport and garrison adapters over <see cref="ContainmentRegistry"/>.</summary>

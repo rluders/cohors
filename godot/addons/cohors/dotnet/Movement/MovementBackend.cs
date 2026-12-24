@@ -1,11 +1,11 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Spatial;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Spatial;
 
-namespace RTSFramework.Movement;
+namespace Cohors.Movement;
 
 /// <summary>
 /// The GDScript-facing movement backend (C-09, M3-01): one call computes the desired velocities of a

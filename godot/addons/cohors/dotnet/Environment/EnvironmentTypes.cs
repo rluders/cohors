@@ -1,6 +1,6 @@
 using System;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// What is known about whether a cell occludes. <see cref="Unknown"/> is the absence of data: it is

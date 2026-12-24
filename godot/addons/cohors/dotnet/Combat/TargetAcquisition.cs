@@ -1,11 +1,11 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Spatial;
-using RTSFramework.Vision;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Spatial;
+using Cohors.Vision;
 
 /// <summary>
 /// How a unit without an order picks and follows targets (#339). Saved data refers to the value: never renumber.

@@ -13,7 +13,7 @@ the listed tasks · **External** waiting on something outside the repository (se
 - Done:
   - M0-01: engine pinned to Godot 4.8 .NET (PR #124).
   - M0-06: this documentation consolidation.
-  - M0-02: `RTSFramework.csproj` (`net10.0`) and the C# interop probe.
+  - M0-02: `Cohors.csproj` (`net10.0`) and the C# interop probe.
   - M0-03: CI on the pinned toolchain (.NET build, headless import, Windows and Linux exports; see
     `docs/ci.md`).
   - M0-12: the Godot project lives in `godot/`, the addon is `addons/cohors/` (ADR-024 amended).

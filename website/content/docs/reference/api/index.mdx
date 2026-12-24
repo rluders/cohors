@@ -12,7 +12,7 @@ How to read it:
 - **GDScript types** have a section each. *Exports* are the properties you set in the inspector or in code,
   *Signals* are node-local, and *Methods* are the public (non-underscore) functions.
 - **C# types** come in two groups. *Types you use from GDScript* are Godot classes (`Node`, `RefCounted`,
-  `Resource`) you create with `load("res://addons/cohors/dotnet/<path>.cs").new()` and call with the snake_case method and signal names as declared (exported properties keep their C# names). The rest are plain C# types for gameplay code in the `RTSFramework` assembly.
+  `Resource`) you create with `load("res://addons/cohors/dotnet/<path>.cs").new()` and call with the snake_case method and signal names as declared (exported properties keep their C# names). The rest are plain C# types for gameplay code in the `Cohors` assembly.
 - Names that start with an underscore are private and are not documented.
 - Types in the C# tables that carry E-xx IDs are the event payloads of that module.
 

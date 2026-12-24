@@ -1,4 +1,4 @@
-namespace RTSFramework.Unlocks;
+namespace Cohors.Unlocks;
 
 using System;
 

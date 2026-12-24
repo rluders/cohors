@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Vision;
+namespace Cohors.Vision;
 
 /// <summary>
 /// A unit that sees (C-15, M5-01). Position is in world units on the grid plane ((x, z) in 3D);

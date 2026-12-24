@@ -1,13 +1,13 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Vision;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Navigation.Grid;
+using Cohors.Vision;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-07: the opt-in height-aware 2.5D policy of the grid vision backend, reading the shared M8-10 environment snapshot. Pure C#, no Godot types.</summary>

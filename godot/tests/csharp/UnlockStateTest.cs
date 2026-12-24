@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Unlocks;
+using Cohors.Unlocks;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-06: owner-scoped unlock state.</summary>

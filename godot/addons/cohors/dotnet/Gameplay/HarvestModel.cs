@@ -1,11 +1,11 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Tasks;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Tasks;
 
 /// <summary>
 /// GDScript face of the harvest task (M8-03): a <see cref="HarvestTaskHandler"/> over the economy of an

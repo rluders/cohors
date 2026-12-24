@@ -1,4 +1,4 @@
-namespace RTSFramework.Logistics;
+namespace Cohors.Logistics;
 
 using System.Collections.Generic;
 

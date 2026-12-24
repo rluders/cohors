@@ -1,7 +1,7 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
-using RTSFramework.Environment;
-using RTSFramework.Movement;
+using Cohors.Environment;
+using Cohors.Movement;
 
 /// <summary>
 /// Cover classification of an attacker-target pair (M8-09). A descriptor of geometry only: the

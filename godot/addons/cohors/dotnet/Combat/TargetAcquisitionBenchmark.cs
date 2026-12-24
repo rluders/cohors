@@ -1,11 +1,11 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Spatial;
 
 /// <summary>
 /// GDScript handle for the <c>target_acquisition</c> benchmark (#339): N units, half blue and half red, scattered

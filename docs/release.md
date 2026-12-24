@@ -53,7 +53,7 @@ install guide.
 SemVer with `0.x` until `1.0.0` (ADR-023, [CHANGELOG.md](../CHANGELOG.md)): breaking changes are
 allowed in minor versions and listed in the changelog. The version lives in
 `godot/addons/cohors/plugin.cfg`; `godot/project.godot` (`config/version`),
-`godot/RTSFramework.csproj` (`<Version>`), the macOS `application/short_version` and
+`godot/Cohors.csproj` (`<Version>`), the macOS `application/short_version` and
 `application/version` in `godot/export_presets.cfg`, and the `## [version]` heading in `CHANGELOG.md`
 must equal it. `native/CMakeLists.txt` (`project(... VERSION)`) takes only numeric components, so it
 carries the numeric core (`0.1.0` for `0.1.0-rc.1`). The tag is `v<version>`. A suffix such as

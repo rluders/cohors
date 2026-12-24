@@ -1,14 +1,14 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Attributes;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Teams;
-using RTSFramework.Unlocks;
+using Cohors.Attributes;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Teams;
+using Cohors.Unlocks;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-04: team-scoped modifiers and capability slots, staged at the tick boundary.</summary>

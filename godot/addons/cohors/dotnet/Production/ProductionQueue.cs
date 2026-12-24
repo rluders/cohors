@@ -1,9 +1,9 @@
-namespace RTSFramework.Production;
+namespace Cohors.Production;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Economy;
+using Cohors.Core;
+using Cohors.Economy;
 
 /// <summary>
 /// One producer's queue (C-18, M6-05): ordered items, one in progress at a time, progress that only

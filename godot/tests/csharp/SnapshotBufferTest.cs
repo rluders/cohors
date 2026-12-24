@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Simulation;
 using static GdUnit4.Assertions;
 
 /// <summary>M4-03: SnapshotBuffer (C-13) swap, consistency, dirty IDs, despawn reporting and events (E-09).</summary>

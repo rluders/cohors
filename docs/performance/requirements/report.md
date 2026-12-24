@@ -1,7 +1,7 @@
 # Requirement evaluation cost (M8-05)
 
 Raw output: [raw.txt](raw.txt). Reproduce:
-`COHORS_REQ_BENCH=1 COHORS_REQ_BENCH_OUT=$PWD/docs/performance/requirements/raw.txt dotnet test godot/RTSFramework.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~RequirementBenchmarkTest"`
+`COHORS_REQ_BENCH=1 COHORS_REQ_BENCH_OUT=$PWD/docs/performance/requirements/raw.txt dotnet test godot/Cohors.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~RequirementBenchmarkTest"`
 (`godot/tests/csharp/RequirementBenchmarkTest.cs`).
 
 - Environment: .NET 10, Debug build (the test project config), Linux, 6 vCPUs on a shared VM; absolute times are noisy.

@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Formation;
-using RTSFramework.Gameplay;
+using Cohors.Core;
+using Cohors.Formation;
+using Cohors.Gameplay;
 using static GdUnit4.Assertions;
 
 /// <summary>M9-01: logical squads and group membership (C-19): lifecycle, invariants, batches, orders.</summary>

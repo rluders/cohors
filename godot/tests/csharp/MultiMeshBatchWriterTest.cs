@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Presentation;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Presentation;
+using Cohors.Simulation;
 using static GdUnit4.Assertions;
 
 /// <summary>M4-05: the MultiMesh batch writer packs a committed snapshot into the raw buffer layout.</summary>

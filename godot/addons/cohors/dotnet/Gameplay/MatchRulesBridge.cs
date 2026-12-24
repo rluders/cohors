@@ -1,10 +1,10 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>
 /// GDScript-facing handle on <see cref="MatchRules"/> (#345): teams, alliances, defeat conditions, the

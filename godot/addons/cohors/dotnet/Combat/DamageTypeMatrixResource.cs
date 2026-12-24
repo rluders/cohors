@@ -1,4 +1,4 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using Godot;

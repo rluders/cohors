@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Spatial;
 using static GdUnit4.Assertions;
 
 /// <summary>M11-02: discrete control points and capture progress over the ownership authority (M9-03).</summary>

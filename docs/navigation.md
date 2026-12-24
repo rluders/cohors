@@ -29,7 +29,7 @@ checks a node.
   queries and submit them once per tick, within `query_budget`. Nothing is called per entity per
   frame.
 
-**C#:** extend `RTSFramework.Navigation.NavigationBackend` (`addons/cohors/dotnet/Navigation/`) and
+**C#:** extend `Cohors.Navigation.NavigationBackend` (`addons/cohors/dotnet/Navigation/`) and
 override `FindPath3D` and/or `FindPath2D`, plus `get_revision` when needed. The base binds the
 profile, applies the point cap, and provides the batch and next-position forms. It also provides
 `clamp_moves` over `IsWalkablePoint`, which accepts everything by default. The grid backend overrides
@@ -165,7 +165,7 @@ Each "partly" or "no" is a missing contract for a follow-up issue; the demo does
 
 ## Grid world (C-08)
 
-`RTSFramework.Navigation.Grid.NavigationWorld` (`addons/cohors/dotnet/Navigation/Grid/`) is the grid
+`Cohors.Navigation.Grid.NavigationWorld` (`addons/cohors/dotnet/Navigation/Grid/`) is the grid
 that the grid backends (M2-06, M2-07) and the bake (M2-04) work on. It is plain C# with no Godot
 types, so the native port can share the model.
 

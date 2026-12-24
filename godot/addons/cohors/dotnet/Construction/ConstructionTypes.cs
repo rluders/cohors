@@ -1,6 +1,6 @@
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Reserved -> UnderConstruction -> Completed; Reserved and UnderConstruction may become Cancelled or

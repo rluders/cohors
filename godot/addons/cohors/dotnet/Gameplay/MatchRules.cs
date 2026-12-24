@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>
 /// What a defeat condition reads about one team: its registered entities, live and lost, in total and by

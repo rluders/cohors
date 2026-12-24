@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Tasks;
+using Cohors.Core;
+using Cohors.Tasks;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-01: task lifecycle and exclusive scheduling (C-19).</summary>

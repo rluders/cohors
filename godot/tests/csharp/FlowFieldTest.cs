@@ -1,8 +1,8 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using GdUnit4;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 using static GdUnit4.Assertions;
 
 /// <summary>M2-07: flow fields over NavigationWorld and their bounded, revision-keyed cache.</summary>

@@ -20,8 +20,8 @@ expect() { # <label> <actual>
 }
 expect "godot/project.godot config/version" \
 	"$(sed -n 's/^config\/version="\([^"]*\)"$/\1/p' "$root/godot/project.godot")"
-expect "godot/RTSFramework.csproj <Version>" \
-	"$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' "$root/godot/RTSFramework.csproj")"
+expect "godot/Cohors.csproj <Version>" \
+	"$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' "$root/godot/Cohors.csproj")"
 # CMake's project(VERSION) accepts only numeric components, so it carries the version core
 # (0.1.0 for 0.1.0-rc.1); the other files carry the full version.
 core="${version%%-*}"

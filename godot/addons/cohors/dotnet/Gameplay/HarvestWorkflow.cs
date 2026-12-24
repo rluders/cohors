@@ -1,8 +1,8 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Economy;
+using Cohors.Core;
+using Cohors.Economy;
 
 /// <summary>Where a harvest workflow is. Advances only inside <see cref="HarvestWorkflow.Step"/>.</summary>
 public enum HarvestPhase { Selecting, MovingToNode, Gathering, MovingToDropOff, Delivering, Done }

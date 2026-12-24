@@ -1,4 +1,4 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
 

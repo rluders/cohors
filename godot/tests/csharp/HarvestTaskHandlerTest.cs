@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Gameplay;
-using RTSFramework.Tasks;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Gameplay;
+using Cohors.Tasks;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-03: the harvest workflow run as a task through the task scheduler (C-23) with a test host and policy.</summary>

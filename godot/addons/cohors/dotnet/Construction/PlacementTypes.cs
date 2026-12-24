@@ -1,8 +1,8 @@
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// A point on the ground plane, in world units. 2D hosts map their XY to (X, Y); 3D hosts map their XZ

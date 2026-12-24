@@ -147,7 +147,7 @@ validated.
 - **What is known without access:** Godot does not ship console export in the open-source distribution;
   consoles go through third-party or vendor-licensed ports. The extension and the .NET runtime are the
   open points: ADR-022 requires per-console .NET and GDExtension validation.
-- **What the framework needs on a console:** the .NET runtime for the C# core (`RTSFramework`), the C++
+- **What the framework needs on a console:** the .NET runtime for the C# core (`Cohors`), the C++
   GDExtension rebuilt for the console toolchain (the native kernels are required, ADR-026, and the managed
   fallback is about 6–7× slower at 5k and 10k in the control run), and the simulation staying within the 33.3 ms tick.
 - **Exact requirements to move to "experimental"** (blocker, kind: access): (1) a console target and a

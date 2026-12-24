@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using GdUnit4;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 using static GdUnit4.Assertions;
 
 /// <summary>

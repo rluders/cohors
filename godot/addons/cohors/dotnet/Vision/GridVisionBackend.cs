@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Vision;
+namespace Cohors.Vision;
 
 /// <summary>Occlusion policy of <see cref="GridVisionBackend"/> (M8-07).</summary>
 public enum VisionPolicy

@@ -1,8 +1,8 @@
-namespace RTSFramework.Spatial;
+namespace Cohors.Spatial;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Uniform spatial hash (C-10, M3-03, ADR-007): the C# interim <see cref="ISpatialIndex"/>.

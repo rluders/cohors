@@ -1,10 +1,10 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Simulation;
 
 /// <summary>One unit's acquisition result for a tick of <see cref="AttackMoveDriver.Step"/>: the host fires on <see cref="StanceAction.Attack"/>.</summary>
 public readonly record struct AttackMoveDecision(EntityId Unit, UnitOrderMode Mode, StanceDecision Decision);

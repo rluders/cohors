@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace RTSFramework.Formation;
+namespace Cohors.Formation;
 
 /// <summary>
 /// The Godot face of <see cref="FormationSlots"/> (C-11, M3-06). FormationLayout (GDScript) loads it by

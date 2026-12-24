@@ -2,7 +2,7 @@ class_name EntityId
 extends RefCounted
 ## EntityId (C-01, M1-01): an entity's identity as one 64-bit int, index plus generation.
 ##
-## Layout (shared with C# RTSFramework.Core.EntityId and the future native core):
+## Layout (shared with C# Cohors.Core.EntityId and the future native core):
 ##   packed = (generation << 32) | index        index, generation: unsigned 32-bit
 ##   index 0xFFFFFFFF is the invalid sentinel; generation 0 is invalid; the first live generation is 1.
 ##   EntityId.INVALID = index 0xFFFFFFFF, generation 0.

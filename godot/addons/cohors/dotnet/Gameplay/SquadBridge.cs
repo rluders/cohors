@@ -1,9 +1,9 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Formation;
+using Cohors.Core;
+using Cohors.Formation;
 
 /// <summary>
 /// GDScript-facing handle on one squad of a <see cref="SquadRegistry"/> (C-19, issue #211). Membership, leader

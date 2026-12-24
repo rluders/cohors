@@ -1,12 +1,12 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-08: authoritative direct-fire queries over the shared environment geometry snapshot, and their AttackSystem integration.</summary>

@@ -1,7 +1,7 @@
 # Direct-fire line of fire cost (M8-08)
 
 Raw output: [raw.txt](raw.txt). Reproduce:
-`COHORS_LOF_BENCH=1 COHORS_LOF_BENCH_OUT=docs/performance/line-of-fire/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/RTSFramework.csproj --settings godot/.runsettings --filter "FullyQualifiedName~LineOfFireBenchmarkTest"`
+`COHORS_LOF_BENCH=1 COHORS_LOF_BENCH_OUT=docs/performance/line-of-fire/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/Cohors.csproj --settings godot/.runsettings --filter "FullyQualifiedName~LineOfFireBenchmarkTest"`
 (`godot/tests/csharp/LineOfFireBenchmarkTest.cs`).
 
 - Setup: .NET 10, Debug build (the test project config), Linux 7.3.7, 6 vCPUs on a shared VM, so absolute times are noisy.

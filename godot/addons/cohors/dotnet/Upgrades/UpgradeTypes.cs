@@ -1,10 +1,10 @@
-namespace RTSFramework.Upgrades;
+namespace Cohors.Upgrades;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>Stable, game-authored identity of one upgrade. Empty is invalid.</summary>
 public readonly record struct UpgradeId(string Value)

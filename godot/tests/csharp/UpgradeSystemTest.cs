@@ -1,16 +1,16 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Production;
-using RTSFramework.Requirements;
-using RTSFramework.Unlocks;
-using RTSFramework.Upgrades;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Production;
+using Cohors.Requirements;
+using Cohors.Unlocks;
+using Cohors.Upgrades;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-07: transactional upgrade application over a fake economy, the M10-01 attribute set and a C-18 queue.</summary>

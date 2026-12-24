@@ -1,12 +1,12 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>One submitted batch: the tick it was submitted at (applied by the next step) and its commands in order.</summary>
 public sealed record CommandBatch(ulong Tick, SimCommand[] Commands);

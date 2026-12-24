@@ -1,7 +1,7 @@
 using System;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// An immutable, committed view of the environment geometry (M8-10). Holding a reference is the whole

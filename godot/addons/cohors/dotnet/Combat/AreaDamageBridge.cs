@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="AreaDamage"/> (#341). The host pushes the target table as data

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
 
-namespace RTSFramework.Requirements;
+namespace Cohors.Requirements;
 
 /// <summary>
 /// The Godot face of the requirement evaluator (M8-05). GDScript authors definitions as plain Dictionaries

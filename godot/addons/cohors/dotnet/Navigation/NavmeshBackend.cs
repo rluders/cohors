@@ -2,7 +2,7 @@
 
 using Godot;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>
 /// Navigation backends over Godot's NavigationServer maps (C-07, M2-02). They query a bound map

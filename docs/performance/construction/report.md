@@ -1,7 +1,7 @@
 # Placement batches and construction-site work (M8-04)
 
 Raw output: [raw.txt](raw.txt). Reproduce (local only, not part of CI):
-`COHORS_CONSTRUCTION_BENCH=1 COHORS_CONSTRUCTION_BENCH_OUT=$PWD/docs/performance/construction/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/RTSFramework.csproj --settings godot/.runsettings --filter "FullyQualifiedName~ConstructionBenchmarkTest"`
+`COHORS_CONSTRUCTION_BENCH=1 COHORS_CONSTRUCTION_BENCH_OUT=$PWD/docs/performance/construction/raw.txt GODOT=/usr/local/bin/godot dotnet test godot/Cohors.csproj --settings godot/.runsettings --filter "FullyQualifiedName~ConstructionBenchmarkTest"`
 (`godot/tests/csharp/ConstructionBenchmarkTest.cs`).
 
 - Setup: .NET 10.0.405, Debug build (the test project config), Linux 7.3.7, 6 vCPUs on a shared build VM, so absolute

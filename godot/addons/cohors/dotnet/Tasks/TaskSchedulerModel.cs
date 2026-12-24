@@ -2,9 +2,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Tasks;
+namespace Cohors.Tasks;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="TaskScheduler"/> (C-23, M8-01). GDScript supplies task kinds as

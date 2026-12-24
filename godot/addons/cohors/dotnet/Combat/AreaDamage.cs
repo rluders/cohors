@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>The shape of an area effect (#341). Only a circle so far.</summary>
 public enum AreaShape : byte

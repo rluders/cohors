@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Unlocks;
 using static GdUnit4.Assertions;
 
 /// <summary>#345: match rules, defeat conditions, alliances and the match end.</summary>

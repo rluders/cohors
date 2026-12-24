@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
+using Cohors.Core;
+using Cohors.Gameplay;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-03: StatusEffectSystem lifecycle, stacking, ordering and modifier hygiene.</summary>

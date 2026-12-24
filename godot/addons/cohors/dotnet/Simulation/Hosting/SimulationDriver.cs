@@ -1,13 +1,13 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Simulation.Hosting;
-using RTSFramework.Movement;
-using RTSFramework.Simulation;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Simulation.Hosting;
+using Cohors.Movement;
+using Cohors.Simulation;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Simulation.Hosting;
+namespace Cohors.Simulation.Hosting;
 
 /// <summary>
 /// The Node that hosts a <see cref="SimulationWorld"/> (C-12, M4-01) and the only place that knows

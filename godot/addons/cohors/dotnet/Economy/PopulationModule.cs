@@ -1,8 +1,8 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Economy;
+namespace Cohors.Economy;
 
 /// <summary>
 /// The Godot face of <see cref="PopulationLedger"/> (#343). GDScript creates one by path, keeps it in step with

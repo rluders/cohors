@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>
 /// A native flow field (M2-10): a CohorsFlowField built by the C++ core, with the managed cache

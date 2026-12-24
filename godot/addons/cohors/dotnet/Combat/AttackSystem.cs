@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Environment;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Environment;
 
 /// <summary>An attack passed validation and started. Melee resolves in the same call, so a completion follows.</summary>
 public readonly record struct AttackStarted(EntityId Attacker, EntityId Target);

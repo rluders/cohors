@@ -1,8 +1,8 @@
 using System;
 using Godot;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>Which grid search implementation <see cref="GridNavigationBackend"/> uses (M2-09).</summary>
 public enum GridPathfinderImplementation

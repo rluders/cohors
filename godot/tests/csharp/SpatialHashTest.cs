@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Spatial;
 using static GdUnit4.Assertions;
 
 /// <summary>M3-03: the uniform spatial hash (C-10) against a brute-force reference.</summary>

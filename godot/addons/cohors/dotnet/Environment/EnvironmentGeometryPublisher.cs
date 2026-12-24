@@ -1,7 +1,7 @@
 using System;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// Builds and publishes <see cref="EnvironmentGeometrySnapshot"/>s from a <see cref="NavigationWorld"/>

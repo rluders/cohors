@@ -1,7 +1,7 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// The EntityId allocator (C-01, M4-02): stable index, generation bump on free, invalid sentinel, and a

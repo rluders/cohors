@@ -1,10 +1,10 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Construction;
+namespace Cohors.Construction;
 
 using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="ConstructionSystem"/> (M8-04). The C# core owns validation, the

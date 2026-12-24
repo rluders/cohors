@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// Which attributes (M10-01) feed an attacker's <see cref="AttackProfile"/>: the first consumer of the

@@ -1,8 +1,8 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using GdUnit4;
-using RTSFramework.Movement;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>M3-01: the pure steering stages, the stage order, integration, and the path cursor.</summary>

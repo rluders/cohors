@@ -1,4 +1,4 @@
-namespace RTSFramework.Spatial;
+namespace Cohors.Spatial;
 
 using System;
 

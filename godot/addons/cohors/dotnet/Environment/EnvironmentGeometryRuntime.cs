@@ -1,10 +1,10 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
 using Godot;
-using RTSFramework.Navigation;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// The host wiring for the environment geometry (M8-10): binds a <see cref="NavigationGridRuntime"/>

@@ -1,9 +1,9 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>
 /// How a new Move, Wander, AttackMove or Hold order meets the orders a unit already holds (M8-02, #340). Stop is its own

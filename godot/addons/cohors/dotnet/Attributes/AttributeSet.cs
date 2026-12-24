@@ -1,8 +1,8 @@
-namespace RTSFramework.Attributes;
+namespace Cohors.Attributes;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>The result of one batch read: every value in the batch was evaluated at <see cref="Revision"/>.</summary>
 public readonly record struct AttributeBatchResult(long Revision, int Missing, AttributeError Error);

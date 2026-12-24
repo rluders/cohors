@@ -1,10 +1,10 @@
-namespace RTSFramework.Logistics;
+namespace Cohors.Logistics;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>
 /// The explicit directed logistics graph (M11-05). Plain C#: no Node, no SceneTree scan, no navigation, no

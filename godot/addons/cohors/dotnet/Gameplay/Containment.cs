@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>What the host wants a contained entity to be while inside. The core only reports it; it never removes the entity from the simulation.</summary>
 public enum OccupantMode

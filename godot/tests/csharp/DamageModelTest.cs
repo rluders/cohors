@@ -1,8 +1,8 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
+using Cohors.Combat;
+using Cohors.Core;
 using static GdUnit4.Assertions;
 
 /// <summary>M6-01: the damage model (C-16) and the simulation damage path with E-04 events.</summary>

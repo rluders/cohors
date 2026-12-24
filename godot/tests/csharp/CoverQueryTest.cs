@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Combat;
+using Cohors.Environment;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-09: directional cover and terrain facts over a grid, and game-owned policies on top.</summary>

@@ -1,10 +1,10 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Combat;
-using RTSFramework.Core;
+using Cohors.Combat;
+using Cohors.Core;
 
 /// <summary>Who an ability may target, relative to the caster's team.</summary>
 public enum AbilityTargetRule : byte

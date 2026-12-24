@@ -1,8 +1,8 @@
-namespace RTSFramework.Movement;
+namespace Cohors.Movement;
 
 using System;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// Which attributes (M10-01) feed a unit's speed limits (#342), like <see cref="Combat.AttackAttributes"/>

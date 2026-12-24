@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 /// <summary>
 /// NavigationWorld (C-08, M2-03): a deterministic, chunked 2D grid of navigation cells. The grid is

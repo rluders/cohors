@@ -1,7 +1,7 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// An opaque damage type (#337). The game picks the values; Cohors attaches no meaning to them.

@@ -23,7 +23,7 @@ window/size/viewport_height=1080
 
 [dotnet]
 
-project/assembly_name="RTSFramework"
+project/assembly_name="Cohors"
 
 [editor_plugins]
 

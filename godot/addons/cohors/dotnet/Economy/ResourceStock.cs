@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Economy;
+namespace Cohors.Economy;
 
 /// <summary>
 /// A stockpile or player wallet (C-17, M6-04): amounts per resource type behind an optional capacity.

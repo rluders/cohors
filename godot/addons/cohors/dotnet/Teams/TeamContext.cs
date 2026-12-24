@@ -1,10 +1,10 @@
-namespace RTSFramework.Teams;
+namespace Cohors.Teams;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Unlocks;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Unlocks;
 
 /// <summary>
 /// Team-scoped modifiers and strategic capability slots (M10-04). The state is keyed by <see cref="TeamId"/>, the

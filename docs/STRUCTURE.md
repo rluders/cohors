@@ -13,7 +13,7 @@ Godot paths in docs and plans (`addons/`, `demo/`, `tests/`, `benchmarks/`) are 
 cohors/
 ├── godot/                        # the Godot project (development host, not shipped)
 │   ├── project.godot             # pinned to 4.8 .NET
-│   ├── RTSFramework.csproj/.sln  # C# assembly RTSFramework (net10.0)
+│   ├── Cohors.csproj/.sln  # C# assembly Cohors (net10.0)
 │   ├── export_presets.cfg        # Windows and Linux presets; exports go to godot/build/
 │   ├── addons/cohors/            # the framework addon, the only part that ships
 │   │   ├── core/                 # identity, events, modules, base component/manager, RTSController
@@ -63,7 +63,7 @@ created ahead of its task.
 ```text
 cohors/
 ├── godot/
-│   ├── project.godot  RTSFramework.csproj  RTSFramework.sln  export_presets.cfg
+│   ├── project.godot  Cohors.csproj  Cohors.sln  export_presets.cfg
 │   ├── addons/cohors/                      # the only shipped artifact
 │   │   ├── core/  spatial/ input/ events/ modules/   # (M0-08, M0-10, M1-04, M1-05)
 │   │   ├── entities/

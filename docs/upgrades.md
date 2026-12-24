@@ -1,6 +1,6 @@
 # Transactional upgrades (M10-07)
 
-`RTSFramework.Upgrades` (`godot/addons/cohors/dotnet/Upgrades/`) applies a game-authored upgrade to a team as one
+`Cohors.Upgrades` (`godot/addons/cohors/dotnet/Upgrades/`) applies a game-authored upgrade to a team as one
 transaction. It stores and executes; it defines no tech tree, era, resource name or balance value.
 
 ## Responsibilities
@@ -14,7 +14,7 @@ transaction. It stores and executes; it defines no tech tree, era, resource name
 
 `UpgradeDefinition` is immutable data: `UpgradeId`, `Revision`, `SourceKey` (the modifiers' owner key), allowed
 `UpgradeScope`s, `UpgradeRepeatPolicy` (+ `MaxApplications`, 0 = no cap), `ExclusiveGroup`, `Revocable`, cost lines
-and effects. Owner scope is `RTSFramework.Unlocks.TeamId` (shared with the #236 unlock state; an int wrapper, so a future PlayerId can be added without reinterpretation).
+and effects. Owner scope is `Cohors.Unlocks.TeamId` (shared with the #236 unlock state; an int wrapper, so a future PlayerId can be added without reinterpretation).
 
 ## Transaction
 

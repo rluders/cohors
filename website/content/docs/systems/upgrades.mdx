@@ -5,7 +5,7 @@ description: Apply a game-defined upgrade to a team as one validated, tick-bound
 
 <Status state="done" milestone="M10-07" />
 
-`RTSFramework.Upgrades` applies a game-authored upgrade to a team and a target scope as a single transaction:
+`Cohors.Upgrades` applies a game-authored upgrade to a team and a target scope as a single transaction:
 reserve the cost, install the effects, commit the cost. If an effect fails, the cost is released and nothing
 stays installed. The framework has no tech tree, era or balance values.
 

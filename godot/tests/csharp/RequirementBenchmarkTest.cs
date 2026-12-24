@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using GdUnit4;
-using RTSFramework.Requirements;
+using Cohors.Requirements;
 using static GdUnit4.Assertions;
 
 /// <summary>

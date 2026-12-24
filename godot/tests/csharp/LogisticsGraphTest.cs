@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Logistics;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Logistics;
+using Cohors.Unlocks;
 using static GdUnit4.Assertions;
 
 /// <summary>M11-05: revisioned graph mutations, directed connectivity, capacity feasibility, access and invalidation.</summary>

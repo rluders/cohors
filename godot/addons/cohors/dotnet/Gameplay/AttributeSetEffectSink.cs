@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// The M10-01 adapter for <see cref="IEffectModifierSink"/>: effect modifiers become <see cref="ModifierSpec"/> entries in an

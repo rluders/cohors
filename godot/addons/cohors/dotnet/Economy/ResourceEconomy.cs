@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RTSFramework.Core;
+using Cohors.Core;
 
-namespace RTSFramework.Economy;
+namespace Cohors.Economy;
 
 /// <summary>E-05: a collector took <see cref="Amount"/> from a node. Raised after the node changed.</summary>
 public readonly record struct ResourceCollected(EntityId Node, string Type, int Amount, int Remaining, EntityId Collector);

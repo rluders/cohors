@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 public enum GridSearchAlgorithm
 {

@@ -15,7 +15,7 @@ toolchain (ADR-015). It runs on every pull request to
 | [`tools/ci/clean-import-check.sh`](../tools/ci/clean-import-check.sh) | Packs the committed addon (`git archive` of `HEAD`, no native binaries, so the C# kernels run) into an empty project and runs the release [clean-install check](release.md) on it: Release C# build, headless import, demo boot, failing on any error line. The project import above reuses `godot/.godot/`; a fresh project parses the editor plugin's scripts before the C# global classes are registered, so a GDScript reachable from `plugin.gd` that is typed with a `[GlobalClass]` C# type fails only here (#371). |
 | [`tools/ci/run-tests.sh`](../tools/ci/run-tests.sh) | Builds Debug, runs the GDScript suites (GdUnit4) and the C# suites (GdUnit4Net via `dotnet test`), and fails if either fails. See [testing.md](testing.md). |
 | [`tools/ci/check-legacy-patterns.sh`](../tools/ci/check-legacy-patterns.sh) | Fails when `addons/cohors` or `demo` code uses `call_group` dispatch or references the deleted `Signals` autoload (M1-11), or has a `NavigationAgent2D` / `NavigationAgent3D` node or code (M3-09; the benchmark-only baseline actor is outside the checked folders); cross-module wiring goes through `EventChannel` and `EntityId`. |
-| [`tools/ci/godot-export.sh`](../tools/ci/godot-export.sh) | Exports one preset and fails on a non-zero exit code or any error line. Godot can exit 0 when the .NET part of an export fails (for example without `RTSFramework.sln`), so the log is checked. |
+| [`tools/ci/godot-export.sh`](../tools/ci/godot-export.sh) | Exports one preset and fails on a non-zero exit code or any error line. Godot can exit 0 when the .NET part of an export fails (for example without `Cohors.sln`), so the log is checked. |
 | [`tools/ci/check-exported-demos.sh`](../tools/ci/check-exported-demos.sh) | Runs `check-exported-demos.gd` inside an exported `.pck` (`--main-pack`) and fails unless `DemoCatalog.discover()` finds one entry per `demo/<feature>/demo_entry.tres` and every listed scene. The export turns the `.tres` into remapped binary resources, so this proves discovery works outside the editor (#300). |
 | [`.github/workflows/website-pages.yml`](../.github/workflows/website-pages.yml) | Builds and deploys the documentation website (separate from the Godot gate). |
 
@@ -39,7 +39,7 @@ tools/ci/setup-toolchain.sh
 export GODOT=~/.local/cohors-toolchain/godot/Godot_v4.8-stable_mono_linux_x86_64/Godot_v4.8-stable_mono_linux.x86_64
 export DOTNET_ROOT=~/.local/cohors-toolchain/dotnet PATH=~/.local/cohors-toolchain/dotnet:$PATH
 
-dotnet build godot/RTSFramework.csproj
+dotnet build godot/Cohors.csproj
 tools/ci/godot-import.sh godot
 tools/ci/clean-import-check.sh godot  # imports committed HEAD into an empty project
 tools/ci/run-tests.sh godot

@@ -19,4 +19,4 @@ touches:
 - These changes are reimport noise, not task output. Revert them (`git checkout -- '*.import'`, delete the website imports) unless the task is about reimporting assets.
 
 ## Decided
-- `RTSFramework.csproj` targets `net10.0` because GodotSharp 4.8.0 ships only `lib/net10.0` (checked in the nupkg). The host's system .NET 8 SDK cannot build it, so use a .NET 10 SDK.
+- `Cohors.csproj` targets `net10.0` because GodotSharp 4.8.0 ships only `lib/net10.0` (checked in the nupkg). The host's system .NET 8 SDK cannot build it, so use a .NET 10 SDK.

@@ -1,6 +1,6 @@
 using System;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 /// <summary>A cell coordinate in a <see cref="NavigationWorld"/>; (0, 0) is the cell at the origin.</summary>
 public readonly record struct CellCoord(int X, int Y)

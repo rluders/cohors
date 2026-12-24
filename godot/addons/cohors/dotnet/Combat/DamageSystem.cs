@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// E-04 <c>DamageApplied</c>: emitted once per application that removed health. <see cref="DamageType"/> and

@@ -179,7 +179,7 @@ jobs:
         run: tools/ci/setup-toolchain.sh
 
       - name: Build C# assembly
-        run: dotnet build godot/RTSFramework.csproj --configuration Debug
+        run: dotnet build godot/Cohors.csproj --configuration Debug
 
       - name: Reject legacy global wiring
         run: tools/ci/check-legacy-patterns.sh godot

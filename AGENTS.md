@@ -6,7 +6,7 @@ Overwriting rules or local runes are at [AGENTS.local.md](AGENTS.local.md)
 
 Cohors is a monorepo. Only `godot/` is a Godot project; nothing else is imported or exported (ADR-024):
 
-- godot/: the Godot project (project.godot, RTSFramework.csproj, export presets, tests).
+- godot/: the Godot project (project.godot, Cohors.csproj, export presets, tests).
 - godot/addons/cohors/: reusable framework addon — the only part that ships to users.
 - godot/demo/: technical feature demo scenes (2D and 3D per feature), not a game.
 - website/: Next.js/Fumadocs documentation website.

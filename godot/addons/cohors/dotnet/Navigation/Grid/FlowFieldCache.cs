@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 /// <summary>What <see cref="FlowFieldCache{TField}"/> needs from a field: managed or native (M2-10).</summary>
 public interface ICachedFlowField

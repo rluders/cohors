@@ -1,8 +1,8 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 using static GdUnit4.Assertions;
 
 /// <summary>M2-05: runtime per-chunk obstacle updates over a baked grid.</summary>

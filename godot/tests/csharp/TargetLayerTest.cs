@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Movement;
 using static GdUnit4.Assertions;
 
 /// <summary>#338: target-layer masks for attacks and abilities (ground, water, air, structure, game layers).</summary>

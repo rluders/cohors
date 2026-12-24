@@ -88,7 +88,7 @@ may offer to create one; decline here.
 - Add one root C# project using the exact `Godot.NET.Sdk` version selected in M0-01 and recorded in
   ADR-015, with the target framework required by that SDK
   (verify against the SDK documentation; do not guess).
-- Align the project file name and `project/assembly_name`; prefer `RTSFramework` without a space.
+- Align the project file name and `project/assembly_name`; prefer `Cohors` without a space.
 - Add one `[GlobalClass]` C# node (for example `FrameworkInteropProbe`) with one pure method that
   returns a deterministic value.
 - Add one GDScript test scene or script that instantiates the probe and asserts the value.
@@ -107,7 +107,7 @@ may offer to create one; decline here.
 
 **Contracts / events:** C# interop boundary only; no catalog ID.
 
-**Touchpoints:** `RTSFramework.csproj`, `addons/cohors/dotnet/` (probe and assembly sources),
+**Touchpoints:** `Cohors.csproj`, `addons/cohors/dotnet/` (probe and assembly sources),
 `tests/` (interop test), `.gitignore`, root `README.md`, `project.godot` (assembly name only).
 
 **Acceptance / tests**
@@ -135,7 +135,7 @@ Windows and Linux desktop builds.
 **In scope**
 - Replace the `barichello/godot-ci:4.3` job with a pinned .NET-capable toolchain.
 - Install the pinned Godot .NET editor, matching export templates, and the **.NET 10 SDK** (M0-02:
-  GodotSharp 4.8.0 ships only `net10.0`, so `RTSFramework.csproj` targets `net10.0`), with caching.
+  GodotSharp 4.8.0 ships only `net10.0`, so `Cohors.csproj` targets `net10.0`), with caching.
 - Run `dotnet build` before import.
 - Run a headless import (`--headless --editor --quit` or the pin's equivalent) and fail on errors.
 - Export the Windows and Linux presets; upload artifacts.
@@ -182,7 +182,7 @@ of guessing URLs. Cache keyed by engine version, template version, and SDK versi
 nobody gets them in their game and the editor never imports them.
 
 **In scope**
-- Move `project.godot`, `export_presets.cfg`, `RTSFramework.csproj`, `RTSFramework.sln`, `icon.svg`,
+- Move `project.godot`, `export_presets.cfg`, `Cohors.csproj`, `Cohors.sln`, `icon.svg`,
   `addons/`, and `demo/` into `godot/`. Move export outputs to `godot/build/`.
 - Rename `addons/rts_framework/` to `addons/cohors/` and update every `res://` path, `plugin.cfg`,
   autoloads, and `editor_plugins`. `.uid` sidecars move with their files; `uid://` references stay valid.
@@ -192,7 +192,7 @@ nobody gets them in their game and the editor never imports them.
 - Amend ADR-024 (repository layout and distribution: the release package is `addons/cohors/` only),
   and update `docs/STRUCTURE.md`, `docs/ci.md`, root `README.md`, `AGENTS.md`, `CLAUDE.md`, skills, the
   execution plans, and `website/content/docs/` that name the old paths.
-- Keep the C# assembly name `RTSFramework`.
+- Keep the C# assembly name `Cohors`.
 
 **Out of scope**
 - Release packaging (zip, tagged package, `addon` branch): M7.
@@ -212,7 +212,7 @@ docs listed above.
 - [ ] No `project.godot` at the repository root; the Godot project is `godot/`.
 - [ ] Headless import of `godot/` reports no missing dependency or script error, and imports nothing
       from `website/`.
-- [ ] `dotnet build godot/RTSFramework.csproj`, the interop check, and both exports pass in CI.
+- [ ] `dotnet build godot/Cohors.csproj`, the interop check, and both exports pass in CI.
 - [ ] `git grep rts_framework` returns only historical ADR text and changelog context.
 - [ ] `git archive HEAD` contains no `website/`, `docs/`, or `.github/`.
 

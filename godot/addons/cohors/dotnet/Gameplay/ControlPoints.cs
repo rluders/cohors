@@ -1,9 +1,9 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Spatial;
 
 /// <summary>Stable identity of one control point. Chosen by the host; never reused for another point.</summary>
 public readonly record struct ControlPointId(int Value);

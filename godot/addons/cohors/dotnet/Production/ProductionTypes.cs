@@ -1,7 +1,7 @@
-namespace RTSFramework.Production;
+namespace Cohors.Production;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// What a queue holds (C-18). The module never knows what an item is: <see cref="Handle"/> is the

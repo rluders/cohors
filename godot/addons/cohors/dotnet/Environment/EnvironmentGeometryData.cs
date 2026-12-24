@@ -1,9 +1,9 @@
 using System;
 using System.IO;
 using System.Text;
-using RTSFramework.Navigation.Grid;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Environment;
+namespace Cohors.Environment;
 
 /// <summary>
 /// The authored (baked) companion layer: per-cell occlusion and terrain tag, in the same chunk layout

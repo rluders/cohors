@@ -1,9 +1,9 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Environment;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 
 /// <summary>
 /// <see cref="ICoverGeometry"/> over one committed <see cref="EnvironmentGeometrySnapshot"/> (M8-10).

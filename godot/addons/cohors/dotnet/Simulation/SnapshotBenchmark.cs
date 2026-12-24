@@ -1,8 +1,8 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
 using System.Diagnostics;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>Result of <see cref="SnapshotBenchmark.Run"/>. Times are milliseconds per tick.</summary>
 public readonly record struct SnapshotBenchmarkResult(

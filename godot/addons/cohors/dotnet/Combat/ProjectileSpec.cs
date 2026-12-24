@@ -1,4 +1,4 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 /// <summary>How a projectile travels. One simulation handles every kind; the kind is data (M6-03).</summary>
 public enum ProjectileMotion

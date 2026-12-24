@@ -1,4 +1,4 @@
-namespace RTSFramework.Requirements;
+namespace Cohors.Requirements;
 
 using System;
 using System.Collections.Generic;

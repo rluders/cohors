@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Production;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Production;
 using static GdUnit4.Assertions;
 
 /// <summary>#343: PopulationLedger and production that waits for population capacity.</summary>

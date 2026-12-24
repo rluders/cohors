@@ -1,10 +1,10 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript face over one shared <see cref="SquadRegistry"/> (C-19, M9-01): every squad created here lives in the

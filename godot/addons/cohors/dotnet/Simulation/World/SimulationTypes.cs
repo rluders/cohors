@@ -1,10 +1,10 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
-using RTSFramework.Spatial;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
+using Cohors.Spatial;
 
 public enum SimCommandKind : byte
 {

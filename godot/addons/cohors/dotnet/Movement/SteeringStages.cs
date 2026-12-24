@@ -1,4 +1,4 @@
-namespace RTSFramework.Movement;
+namespace Cohors.Movement;
 
 using System;
 

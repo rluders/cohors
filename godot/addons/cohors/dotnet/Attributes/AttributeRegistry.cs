@@ -1,4 +1,4 @@
-namespace RTSFramework.Attributes;
+namespace Cohors.Attributes;
 
 using System.Collections.Generic;
 

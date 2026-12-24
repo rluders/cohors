@@ -1,14 +1,14 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
-namespace RTSFramework.Teams;
+namespace Cohors.Teams;
 
 using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Movement;
-using RTSFramework.Unlocks;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Movement;
+using Cohors.Unlocks;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="TeamContext"/> (M10-04). It reuses the M10-01 attribute registry of an

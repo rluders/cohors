@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Numerics;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
+using Cohors.Combat;
+using Cohors.Core;
 using static GdUnit4.Assertions;
 
 /// <summary>

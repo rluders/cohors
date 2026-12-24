@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Formation;
+using Cohors.Formation;
 using static GdUnit4.Assertions;
 
 /// <summary>M3-07: FormationAssignment, slot placement and unit-to-slot assignment (C-11).</summary>

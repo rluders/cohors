@@ -1,4 +1,4 @@
-namespace RTSFramework.Core;
+namespace Cohors.Core;
 
 using System;
 

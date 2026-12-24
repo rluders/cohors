@@ -1,8 +1,8 @@
-namespace RTSFramework.Presentation;
+namespace Cohors.Presentation;
 
 using System;
-using RTSFramework.Core;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Simulation;
 
 /// <summary>
 /// Packs one committed snapshot into the raw <c>MultiMesh.buffer</c> layout (C-14 MultiMesh backend, M4-05).

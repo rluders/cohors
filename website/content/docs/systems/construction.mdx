@@ -5,7 +5,7 @@ description: Validate a footprint, reserve it atomically, build the site with in
 
 <Status state="done" milestone="M8-04" />
 
-`RTSFramework.Construction` treats placement as a world transaction. A **preview** is read-only; a **commit**
+`Cohors.Construction` treats placement as a world transaction. A **preview** is read-only; a **commit**
 revalidates against the current world and reserves the footprint atomically; the accepted placement becomes a
 **construction site** that builders or the simulation tick advance with integer work. Cohors never spawns the
 building: on completion it hands your game the reservation token, and your game instantiates the scene.

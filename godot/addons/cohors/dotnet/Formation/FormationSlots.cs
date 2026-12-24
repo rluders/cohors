@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Formation;
+namespace Cohors.Formation;
 
 /// <summary>Formation shape; values match FormationLayout.Kind in GDScript.</summary>
 public enum FormationKind

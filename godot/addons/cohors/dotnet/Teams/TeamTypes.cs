@@ -1,9 +1,9 @@
-namespace RTSFramework.Teams;
+namespace Cohors.Teams;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Attributes;
-using RTSFramework.Unlocks;
+using Cohors.Attributes;
+using Cohors.Unlocks;
 
 /// <summary>One modifier of a <see cref="TeamGrant"/>. The attribute meaning (build speed, income...) is the game's.</summary>
 public readonly record struct TeamModifier(

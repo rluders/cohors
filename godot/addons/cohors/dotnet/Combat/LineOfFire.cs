@@ -1,10 +1,10 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Core;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Environment;
+using Cohors.Movement;
+using Cohors.Navigation.Grid;
 
 /// <summary>Outcome of one direct-fire query. Only <see cref="Clear"/> authorizes a shot.</summary>
 public enum LineOfFireOutcome : byte

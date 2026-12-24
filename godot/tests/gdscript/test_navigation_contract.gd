@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
 ## M2-01: NavigationProfile and the INavigationBackend conformance suite (C-07). Every case runs
-## against the GDScript fake and the C# fake (on the RTSFramework.Navigation.NavigationBackend base).
+## against the GDScript fake and the C# fake (on the Cohors.Navigation.NavigationBackend base).
 
 const FAKE_GD := "res://tests/fixtures/navigation/fake_navigation_backend.gd"
 const FAKE_CS := "res://tests/fixtures/navigation/FakeNavigationBackendCs.cs"

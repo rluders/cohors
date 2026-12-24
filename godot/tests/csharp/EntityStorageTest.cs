@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Simulation;
 using static GdUnit4.Assertions;
 
 /// <summary>M4-02: EntityIdAllocator (C-01) and the SoA EntityStorage.</summary>

@@ -1,10 +1,10 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using Godot;
 using Godot.Collections;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Movement;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Movement;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="AbilityRuntime"/> (M10-02). GDScript authors definitions (a

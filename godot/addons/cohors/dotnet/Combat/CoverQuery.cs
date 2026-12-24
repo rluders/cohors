@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
-using RTSFramework.Environment;
-using RTSFramework.Movement;
+using Cohors.Environment;
+using Cohors.Movement;
 
 /// <summary>
 /// Directional cover and terrain facts (M8-09). Pure, allocation-free kernels over an

@@ -1,10 +1,10 @@
 #pragma warning disable IDE1006 // Method names are snake_case so GDScript can call them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// The real <see cref="IControlPointOwnership"/> (M11-02 over M9-03): a point is owned by whoever owns its

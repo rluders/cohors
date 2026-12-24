@@ -16,7 +16,7 @@ if either fails. CI runs the same script and publishes a summary plus the `test-
 | Language | Runner | Version | Where |
 |---|---|---|---|
 | GDScript | GdUnit4 | 6.2.3 (vendored) | `godot/addons/gdUnit4/` — a test dependency, never shipped |
-| C# | GdUnit4Net: `gdUnit4.test.adapter` + `gdUnit4.api` via `dotnet test` | 3.2.0 + 5.1.0-rc7 | `PackageReference`s in `godot/RTSFramework.csproj`, Debug configuration only |
+| C# | GdUnit4Net: `gdUnit4.test.adapter` + `gdUnit4.api` via `dotnet test` | 3.2.0 + 5.1.0-rc7 | `PackageReference`s in `godot/Cohors.csproj`, Debug configuration only |
 | Engine / SDK | Godot .NET / .NET SDK | 4.8-stable / 10.0.405 | `tools/ci/setup-toolchain.sh` |
 
 `gdUnit4.test.adapter` 3.2.0 is the first stable adapter for `net10.0`; it requires the pre-release
@@ -51,7 +51,7 @@ cd godot
 "$GODOT" --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 \
   res://addons/gdUnit4/bin/GdUnitCmdTool.gd --add res://tests/gdscript --ignoreHeadlessMode -c
 # C#
-GODOT_BIN="$GODOT" dotnet test RTSFramework.csproj --settings .runsettings
+GODOT_BIN="$GODOT" dotnet test Cohors.csproj --settings .runsettings
 ```
 
 Reports: GDScript writes `godot/reports/` (JUnit XML and HTML), C# writes `godot/TestResults/` (TRX).

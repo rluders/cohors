@@ -1,7 +1,7 @@
 # Task scheduler cost (M8-01, C-23)
 
 Raw output: [raw.txt](raw.txt). Reproduce:
-`COHORS_TASK_BENCH=1 COHORS_TASK_BENCH_OUT=docs/performance/task-scheduler/raw.txt dotnet test godot/RTSFramework.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~TaskSchedulerBenchmarkTest"`
+`COHORS_TASK_BENCH=1 COHORS_TASK_BENCH_OUT=docs/performance/task-scheduler/raw.txt dotnet test godot/Cohors.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~TaskSchedulerBenchmarkTest"`
 (`godot/tests/csharp/TaskSchedulerBenchmarkTest.cs`).
 
 - Code: branch `amaru/214-m8-01-add-a-generic-task-lifecycle-and` on base `727e4ee` plus the review fixes; .NET 10, Debug build

@@ -1,8 +1,8 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using Godot;
-using RTSFramework.Environment;
-using RTSFramework.Navigation.Grid;
+using Cohors.Environment;
+using Cohors.Navigation.Grid;
 
 /// <summary>
 /// GDScript-facing handle on the direct-fire query (M8-08). It owns a small <see cref="NavigationWorld"/> and an

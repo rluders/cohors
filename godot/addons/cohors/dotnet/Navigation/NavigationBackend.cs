@@ -6,7 +6,7 @@ using System;
 using Godot;
 using GArray = Godot.Collections.Array;
 
-namespace RTSFramework.Navigation;
+namespace Cohors.Navigation;
 
 /// <summary>
 /// Base Node for C# navigation backends (C-07, M2-01). It implements the method-level contract

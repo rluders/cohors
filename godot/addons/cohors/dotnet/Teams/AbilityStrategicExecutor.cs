@@ -1,10 +1,10 @@
-namespace RTSFramework.Teams;
+namespace Cohors.Teams;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
-using RTSFramework.Unlocks;
+using Cohors.Core;
+using Cohors.Gameplay;
+using Cohors.Unlocks;
 
 /// <summary>
 /// The <see cref="IStrategicExecutor"/> over the M10-02 <see cref="AbilityRuntime"/>: a team capability ID is an

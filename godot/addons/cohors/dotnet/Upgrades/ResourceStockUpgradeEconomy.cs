@@ -1,9 +1,9 @@
-namespace RTSFramework.Upgrades;
+namespace Cohors.Upgrades;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Economy;
-using RTSFramework.Unlocks;
+using Cohors.Economy;
+using Cohors.Unlocks;
 
 /// <summary>
 /// <see cref="IUpgradeEconomy"/> over the public C-17 <see cref="ResourceStock"/>: one stock per team, cost lines

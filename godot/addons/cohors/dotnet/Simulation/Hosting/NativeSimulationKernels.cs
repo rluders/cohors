@@ -1,11 +1,11 @@
 using System;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Navigation;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Navigation;
+using Cohors.Navigation.Grid;
 
-namespace RTSFramework.Simulation.Hosting;
+namespace Cohors.Simulation.Hosting;
 
 /// <summary>
 /// Adapters from the Godot-free <see cref="SimulationWorld"/> to the C++ kernels (M4-08 follow-up): the batch

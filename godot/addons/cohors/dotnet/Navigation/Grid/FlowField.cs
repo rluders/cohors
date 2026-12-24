@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace RTSFramework.Navigation.Grid;
+namespace Cohors.Navigation.Grid;
 
 /// <summary>
 /// An integration field and a flow field towards one goal cell (M2-07, C# interim tier). Built by a

@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
-using RTSFramework.Gameplay;
+using Cohors.Attributes;
+using Cohors.Core;
+using Cohors.Gameplay;
 using static GdUnit4.Assertions;
 
 /// <summary>M10-03: status effects contribute to a real M10-01 <see cref="AttributeSet"/> and leave no modifier behind.</summary>

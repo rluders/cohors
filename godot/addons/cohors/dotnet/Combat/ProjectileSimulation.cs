@@ -1,11 +1,11 @@
-namespace RTSFramework.Combat;
+namespace Cohors.Combat;
 
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Simulation;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Simulation;
 
 /// <summary>
 /// Reads where a projectile's target is and which <see cref="TargetLayer"/> it is on (#338). Positions are

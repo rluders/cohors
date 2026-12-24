@@ -1,7 +1,7 @@
 # Logistics query cost (M11-05)
 
 Raw output: [raw.txt](raw.txt). Reproduce:
-`COHORS_LOGISTICS_BENCH=1 COHORS_LOGISTICS_BENCH_OUT=docs/performance/logistics/raw.txt dotnet test godot/RTSFramework.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~LogisticsBenchmarkTest"`
+`COHORS_LOGISTICS_BENCH=1 COHORS_LOGISTICS_BENCH_OUT=docs/performance/logistics/raw.txt dotnet test godot/Cohors.csproj --no-build --settings godot/.runsettings --filter "FullyQualifiedName~LogisticsBenchmarkTest"`
 (`godot/tests/csharp/LogisticsBenchmarkTest.cs`).
 
 - .NET 10, Debug build (the test project config), 6 vCPUs on a shared VM, so absolute times are noisy.

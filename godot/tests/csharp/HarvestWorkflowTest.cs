@@ -1,11 +1,11 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Economy;
-using RTSFramework.Gameplay;
+using Cohors.Core;
+using Cohors.Economy;
+using Cohors.Gameplay;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-03: the harvesting workflow over the economy (C-17) with a test host and policy.</summary>

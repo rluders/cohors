@@ -1,13 +1,13 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using System.Linq;
 using GdUnit4;
-using RTSFramework.Combat;
-using RTSFramework.Core;
-using RTSFramework.Movement;
-using RTSFramework.Simulation;
-using RTSFramework.Spatial;
+using Cohors.Combat;
+using Cohors.Core;
+using Cohors.Movement;
+using Cohors.Simulation;
+using Cohors.Spatial;
 using static GdUnit4.Assertions;
 
 /// <summary>

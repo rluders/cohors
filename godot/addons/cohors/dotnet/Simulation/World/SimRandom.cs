@@ -1,7 +1,7 @@
-namespace RTSFramework.Simulation;
+namespace Cohors.Simulation;
 
 using System;
-using RTSFramework.Movement;
+using Cohors.Movement;
 
 /// <summary>
 /// The seedable RNG owned by a <see cref="SimulationWorld"/> (M4-07): a single-state SplitMix64 stream.

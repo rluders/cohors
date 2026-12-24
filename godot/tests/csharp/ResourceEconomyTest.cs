@@ -1,9 +1,9 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Core;
-using RTSFramework.Economy;
+using Cohors.Core;
+using Cohors.Economy;
 using static GdUnit4.Assertions;
 
 /// <summary>M6-04: ResourceEconomy and ResourceStock (C-17) and the E-05 events.</summary>

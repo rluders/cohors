@@ -1,8 +1,8 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing effect registry (C-19, issue #211): <c>register_effect</c> reserves an

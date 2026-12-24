@@ -55,7 +55,7 @@ Requirements: Godot 4.8 .NET and the .NET 10 SDK. Clone the repository, build th
 open `godot/project.godot` and run the project:
 
 ```sh
-dotnet build godot/RTSFramework.csproj                                               # net10.0
+dotnet build godot/Cohors.csproj                                               # net10.0
 GODOT=$(command -v godot) tools/ci/run-tests.sh godot                               # GDScript + C# tests
 ```
 

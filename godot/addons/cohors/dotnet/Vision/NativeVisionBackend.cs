@@ -1,10 +1,10 @@
-namespace RTSFramework.Vision;
+namespace Cohors.Vision;
 
 using System;
 using System.Collections.Generic;
 using Godot;
-using RTSFramework.Core;
-using RTSFramework.Navigation.Grid;
+using Cohors.Core;
+using Cohors.Navigation.Grid;
 
 /// <summary>Which <see cref="IVisionBackend"/> <see cref="VisionBackends.Create"/> returns (M5-02).</summary>
 public enum VisionImplementation

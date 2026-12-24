@@ -1,9 +1,9 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System.Text;
 using Godot;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="ContainmentRegistry"/> (M9-02). Membership, capacity, exit validation

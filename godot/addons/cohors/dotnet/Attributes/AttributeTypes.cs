@@ -1,7 +1,7 @@
-namespace RTSFramework.Attributes;
+namespace Cohors.Attributes;
 
 using System;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// A stable attribute key (M10-01). The game authors the numeric value and keeps it across versions and

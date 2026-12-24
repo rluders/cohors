@@ -49,7 +49,7 @@ jobs:
         run: tools/ci/setup-toolchain.sh
 
       - name: Build C# assembly
-        run: dotnet build godot/RTSFramework.csproj --configuration Debug
+        run: dotnet build godot/Cohors.csproj --configuration Debug
 
       - name: Reject legacy global wiring
         run: tools/ci/check-legacy-patterns.sh godot
@@ -124,8 +124,8 @@ jobs:
           test -s godot/build/linux/game.pck
           test -s godot/build/windows/game.exe
           test -s godot/build/windows/game.pck
-          test -d godot/build/linux/data_RTSFramework_linuxbsd_x86_64
-          test -d godot/build/windows/data_RTSFramework_windows_x86_64
+          test -d godot/build/linux/data_Cohors_linuxbsd_x86_64
+          test -d godot/build/windows/data_Cohors_windows_x86_64
           ls -la godot/build/linux godot/build/windows
 
       - name: Check the exported launcher discovers every demo
@@ -189,7 +189,7 @@ jobs:
         run: tools/ci/setup-toolchain.sh
 
       - name: Build C# assembly
-        run: dotnet build godot/RTSFramework.csproj --configuration Debug
+        run: dotnet build godot/Cohors.csproj --configuration Debug
 
       - name: Import project headless with the extension
         run: tools/ci/godot-import.sh godot

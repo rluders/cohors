@@ -1,8 +1,8 @@
-namespace RTSFramework.Tasks;
+namespace Cohors.Tasks;
 
 using System;
 using System.Collections.Generic;
-using RTSFramework.Core;
+using Cohors.Core;
 
 /// <summary>
 /// Task lifecycle and exclusive assignment (C-23, M8-01). The scheduler owns task state and who holds which

@@ -1,10 +1,10 @@
-namespace RTSFramework.Tests;
+namespace Cohors.Tests;
 
 using System;
 using System.Collections.Generic;
 using GdUnit4;
-using RTSFramework.Construction;
-using RTSFramework.Core;
+using Cohors.Construction;
+using Cohors.Core;
 using static GdUnit4.Assertions;
 
 /// <summary>M8-04: placement validation, atomic reservation and the construction-site lifecycle.</summary>
