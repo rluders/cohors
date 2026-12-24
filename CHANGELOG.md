@@ -26,11 +26,6 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ## [Unreleased]
 
-### Fixed
-
-- `CombatFx3D` draws its particles at their own size. The billboard material dropped the particle scale, so
-  every particle was one metre wide.
-
 ## [0.1.0] - 2026-12-24
 
 First tagged release. Nothing was released before it, so there are no compatibility shims (ADR-027). Where the old `components/`, `managers/`, and `states/`
@@ -337,6 +332,8 @@ Release:
 
 ### Fixed
 
+- `CombatFx3D` draws its particles at their own size. The billboard material dropped the particle scale, so
+  every particle was one metre wide.
 - The first segment of a route marker stays attached to the moving unit (#323).
 - The 3D sandbox fog covers the whole ground and the soldiers see 10 m, so the fog no longer hides
   almost everything (#329).
