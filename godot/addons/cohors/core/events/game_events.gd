@@ -17,6 +17,11 @@ extends RefCounted
 ## E-04 combat             DAMAGE_APPLIED                                    subject (target) required;
 ##                                                                            payload.amount: int; other = source
 ##                          ENTITY_DESTROYED                                  subject required; other = killer
+##                          DAMAGE_ABSORBED (#378)                            subject (target) required; other =
+##                                                                            source; payload.amount, layer,
+##                                                                            remaining: int (one per layer hit)
+##                          SHIELD_BROKEN, SHIELD_RESTORED (#378)             subject required; payload.layer: int;
+##                                                                            BROKEN: other = source
 ## E-05 economy            RESOURCE_COLLECTED                                subject (the node) required;
 ##                                                                            other (the collector, or
 ##                                                                            INVALID); payload.amount: int
@@ -57,6 +62,10 @@ const ORDER_EXECUTION_FAILED := &"order_execution_failed"
 const ORDER_FAILED := &"order_failed"
 const DAMAGE_APPLIED := &"damage_applied"
 const ENTITY_DESTROYED := &"entity_destroyed"
+## An absorption layer (shield, barrier) took part of a hit. DAMAGE_APPLIED stays "health removed".
+const DAMAGE_ABSORBED := &"damage_absorbed"
+const SHIELD_BROKEN := &"shield_broken"
+const SHIELD_RESTORED := &"shield_restored"
 const RESOURCE_COLLECTED := &"resource_collected"
 const RESOURCE_DEPLETED := &"resource_depleted"
 const POPULATION_CHANGED := &"population_changed"
@@ -77,7 +86,7 @@ const DOMAINS := {
 	&"entity": [ENTITY_SPAWNED, ENTITY_DESPAWNED],
 	&"selection": [ENTITY_SELECTED, ENTITY_DESELECTED, SELECTION_CHANGED],
 	&"orders": [ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED],
-	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED],
+	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED],
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED, POPULATION_CHANGED],
 	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED],
 	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
@@ -88,6 +97,7 @@ const DOMAINS := {
 const _NEEDS_SUBJECT: Array[StringName] = [
 	ENTITY_SPAWNED, ENTITY_DESPAWNED, ENTITY_SELECTED, ENTITY_DESELECTED,
 	ORDER_ISSUED, ORDER_COMPLETED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED, DAMAGE_APPLIED, ENTITY_DESTROYED,
+	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED,
 	RESOURCE_COLLECTED, RESOURCE_DEPLETED,
 	PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED,
 	OWNERSHIP_CHANGED,
@@ -110,6 +120,11 @@ static func check_requirements(event: GameEvent) -> String:
 		return "%s needs payload.selected (Array of EntityId)" % event.name
 	if event.name == DAMAGE_APPLIED and not event.payload.get("amount") is int:
 		return "%s needs payload.amount (int)" % event.name
+	if event.name == DAMAGE_ABSORBED and not (event.payload.get("amount") is int
+			and event.payload.get("layer") is int and event.payload.get("remaining") is int):
+		return "%s needs payload.amount, layer and remaining (int)" % event.name
+	if event.name in [SHIELD_BROKEN, SHIELD_RESTORED] and not event.payload.get("layer") is int:
+		return "%s needs payload.layer (int)" % event.name
 	if event.name in [ORDER_FAILED, ORDER_EXECUTION_FAILED] and not event.payload.get("reason") is String:
 		return "%s needs payload.reason (String)" % event.name
 	if event.name in [RESOURCE_COLLECTED, RESOURCE_DEPLETED] and not event.payload.get("resource_type") is String:

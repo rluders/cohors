@@ -58,10 +58,19 @@ public readonly record struct DamageRequest(
 /// The one seam between raw damage and the damage model (#337): <see cref="DamageSystem"/> calls it once per
 /// request, for every source kind, before <see cref="DamageModel.Apply"/>. Return the amount to subtract.
 /// Without a resolver the raw amount is applied unchanged. Must be deterministic (no clocks, no randomness).
+/// A target with absorption layers (#378) also calls <see cref="ResolveAgainst"/> once per live layer the hit
+/// reaches, with the raw amount still left, and <see cref="Resolve"/> once for the rest that reaches health.
 /// </summary>
 public interface IDamageResolver
 {
 	int Resolve(in DamageRequest request);
+
+	/// <summary>
+	/// The damage <paramref name="request"/> does to an absorption layer of armor class <paramref name="layerArmor"/>
+	/// (#378). The default ignores the layer's class and returns <see cref="Resolve"/>; the matrix resolver
+	/// reads the class.
+	/// </summary>
+	int ResolveAgainst(in DamageRequest request, ArmorClassId layerArmor) => Resolve(request);
 }
 
 /// <summary>Where a resolver reads a target's armor class (<see cref="DamageSystem"/> is one).</summary>
@@ -197,4 +206,8 @@ public sealed class DamageTypeMatrixResolver : IDamageResolver
 
 	public int Resolve(in DamageRequest request) =>
 		_matrix.Apply(request.Amount, request.Type, _armor.ArmorClassOf(request.Target));
+
+	/// <summary>The matrix against the layer's own class (#378); <see cref="ArmorClassId.None"/> passes the raw amount.</summary>
+	public int ResolveAgainst(in DamageRequest request, ArmorClassId layerArmor) =>
+		_matrix.Apply(request.Amount, request.Type, layerArmor);
 }

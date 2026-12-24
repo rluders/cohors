@@ -1,6 +1,7 @@
 namespace RTSFramework.Combat;
 
 using System.Collections.Generic;
+using RTSFramework.Attributes;
 using RTSFramework.Core;
 
 /// <summary>E-04 <c>DamageApplied</c>: emitted once per application that removed health.</summary>
@@ -8,6 +9,15 @@ public readonly record struct DamageApplied(EntityId Target, EntityId Source, in
 
 /// <summary>E-04 <c>EntityDestroyed</c>: emitted once, by the application that took health to zero.</summary>
 public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer);
+
+/// <summary>#378: one absorption layer took part of a hit (<see cref="Amount"/> may be 0 when the layer was immune). <see cref="Remaining"/> is the layer's value after it.</summary>
+public readonly record struct DamageAbsorbed(EntityId Target, EntityId Source, int Layer, int Amount, int Remaining);
+
+/// <summary>#378: emitted once by the hit that took a layer to zero.</summary>
+public readonly record struct ShieldBroken(EntityId Target, EntityId Source, int Layer);
+
+/// <summary>#378: emitted once when a broken layer regenerates above zero.</summary>
+public readonly record struct ShieldRestored(EntityId Target, int Layer);
 
 /// <summary>
 /// How damage reaches a simulation entity (M6-01): simulation code calls
@@ -18,6 +28,9 @@ public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer);
 /// Every source (attack, projectile, ability, area) goes through <see cref="Apply"/> with a
 /// <see cref="DamageRequest"/>, so the optional <see cref="Resolver"/> (#337) runs exactly once per request.
 /// The system is also the armor-class registry: each registered entity has an <see cref="ArmorClassId"/>.
+/// Absorption layers (#378): <see cref="AddLayer"/> gives an entity a shield or a barrier, <see cref="Tick"/>
+/// regenerates them once per simulation tick, and hits record <see cref="DamageAbsorbed"/> and
+/// <see cref="ShieldBroken"/> before the E-04 events; <see cref="DamageApplied"/> keeps meaning "health removed".
 /// </summary>
 public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 {
@@ -25,6 +38,12 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	private readonly Dictionary<EntityId, ArmorClassId> _armor = new();
 	private readonly List<DamageApplied> _applied = new();
 	private readonly List<EntityDestroyed> _destroyed = new();
+	private readonly List<DamageAbsorbed> _absorbed = new();
+	private readonly List<ShieldBroken> _broken = new();
+	private readonly List<ShieldRestored> _restored = new();
+	// Entities with at least one layer, sorted by packed id: Tick walks them in a fixed order.
+	private readonly List<EntityId> _shielded = new();
+	private long _attributesRevision = -1;
 
 	public int Count => _models.Count;
 
@@ -34,11 +53,28 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	/// </summary>
 	public IDamageResolver? Resolver { get; set; }
 
-	/// <summary>Registers (or replaces) the model and armor class for <paramref name="id"/> and returns the model.</summary>
+	/// <summary>
+	/// The attribute set (M10-01) layers with <see cref="AbsorptionLayerSpec.Attributes"/> read their maximum and
+	/// regeneration from (#378). Read when a layer is added and by <see cref="Tick"/> when the set's revision changed.
+	/// </summary>
+	public AttributeSet? Attributes
+	{
+		get => _attributes;
+		set
+		{
+			_attributes = value;
+			_attributesRevision = -1;
+		}
+	}
+
+	private AttributeSet? _attributes;
+
+	/// <summary>Registers (or replaces) the model and armor class for <paramref name="id"/> and returns the model. A replaced model's layers are gone.</summary>
 	public DamageModel Register(EntityId id, int maxHealth, bool isRepairable = true, ArmorClassId armor = default)
 	{
 		var model = new DamageModel(maxHealth, isRepairable);
 		_models[id] = model;
+		RemoveShielded(id);
 		SetArmorClass(id, armor);
 		return model;
 	}
@@ -46,7 +82,80 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	public bool Unregister(EntityId id)
 	{
 		_armor.Remove(id);
+		RemoveShielded(id);
 		return _models.Remove(id);
+	}
+
+	/// <summary>
+	/// Adds a full absorption layer to a registered entity, or replaces its layer with the same key (#378).
+	/// False for an unknown entity or when it already holds <see cref="DamageModel.MaxLayers"/> other layers.
+	/// </summary>
+	public bool AddLayer(EntityId id, in AbsorptionLayerSpec spec)
+	{
+		if (!_models.TryGetValue(id, out var model) || !model.AddLayer(spec))
+		{
+			return false;
+		}
+		if (_attributes != null && !spec.Attributes.IsNone)
+		{
+			spec.Attributes.Apply(_attributes, id, model.FindLayer(spec.Key)!);
+		}
+		int at = _shielded.BinarySearch(id, IdOrder.Instance);
+		if (at < 0)
+		{
+			_shielded.Insert(~at, id);
+		}
+		return true;
+	}
+
+	/// <summary>Removes a layer (a barrier that expired). False when the entity or the layer is unknown.</summary>
+	public bool RemoveLayer(EntityId id, int key)
+	{
+		if (!_models.TryGetValue(id, out var model) || !model.RemoveLayer(key))
+		{
+			return false;
+		}
+		if (model.Layers.Count == 0)
+		{
+			RemoveShielded(id);
+		}
+		return true;
+	}
+
+	/// <summary>
+	/// Advances every layer by <paramref name="deltaSeconds"/> (#378), entities in packed <see cref="EntityId"/>
+	/// order, and records a <see cref="ShieldRestored"/> per layer that came back. Call it once per simulation
+	/// tick with the fixed step. Attribute-driven layers are refreshed first when <see cref="Attributes"/> changed.
+	/// </summary>
+	public void Tick(float deltaSeconds)
+	{
+		bool refresh = _attributes != null && _attributes.Revision != _attributesRevision;
+		foreach (var id in _shielded)
+		{
+			var model = _models[id];
+			if (refresh)
+			{
+				foreach (var layer in model.Layers)
+				{
+					if (!layer.Spec.Attributes.IsNone)
+					{
+						layer.Spec.Attributes.Apply(_attributes!, id, layer);
+					}
+				}
+			}
+			int restored = model.Tick(deltaSeconds);
+			for (int i = 0; restored != 0; i++, restored >>= 1)
+			{
+				if ((restored & 1) != 0)
+				{
+					_restored.Add(new ShieldRestored(id, model.Layers[i].Key));
+				}
+			}
+		}
+		if (refresh)
+		{
+			_attributesRevision = _attributes!.Revision;
+		}
 	}
 
 	/// <summary>Changes the armor class of a registered entity. Returns false for an unknown entity.</summary>
@@ -85,7 +194,15 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		}
 		var target = request.Target;
 		var source = request.Attacker;
-		var result = model.Apply(Resolver == null ? request.Amount : Resolver.Resolve(request));
+		var result = model.Apply(request, Resolver);
+		foreach (var hit in model.LastLayerHits)
+		{
+			_absorbed.Add(new DamageAbsorbed(target, source, hit.Key, hit.Absorbed, hit.Remaining));
+			if (hit.Broken)
+			{
+				_broken.Add(new ShieldBroken(target, source, hit.Key));
+			}
+		}
 		if (result.Applied > 0)
 		{
 			_applied.Add(new DamageApplied(target, source, result.Applied, result.Overkill, result.Remaining));
@@ -105,11 +222,33 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 
 	public IReadOnlyList<DamageApplied> AppliedEvents => _applied;
 	public IReadOnlyList<EntityDestroyed> DestroyedEvents => _destroyed;
+	public IReadOnlyList<DamageAbsorbed> AbsorbedEvents => _absorbed;
+	public IReadOnlyList<ShieldBroken> BrokenEvents => _broken;
+	public IReadOnlyList<ShieldRestored> RestoredEvents => _restored;
 
-	/// <summary>Clears both buffers once the host has delivered them.</summary>
+	/// <summary>Clears every buffer once the host has delivered them.</summary>
 	public void ClearEvents()
 	{
 		_applied.Clear();
 		_destroyed.Clear();
+		_absorbed.Clear();
+		_broken.Clear();
+		_restored.Clear();
+	}
+
+	private void RemoveShielded(EntityId id)
+	{
+		int at = _shielded.BinarySearch(id, IdOrder.Instance);
+		if (at >= 0)
+		{
+			_shielded.RemoveAt(at);
+		}
+	}
+
+	private sealed class IdOrder : IComparer<EntityId>
+	{
+		public static readonly IdOrder Instance = new();
+
+		public int Compare(EntityId a, EntityId b) => a.Packed.CompareTo(b.Packed);
 	}
 }

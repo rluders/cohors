@@ -148,7 +148,21 @@ Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohor
 
 - **Enums:** `DamageSource` (`ATTACK`, `PROJECTILE`, `ABILITY`, `AREA`)
 
-- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`), `repair(amount) -> int`, `is_alive() -> bool`
+- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`; absorption layers take it first and the result is the health removed), `repair(amount) -> int`, `is_alive() -> bool`, `add_shield(shield, spec) -> int`, `remove_shield(key)`, `tick_shield(key, delta) -> bool`, `get_shield(key) -> Dictionary`, `bind_shield_attributes(attributes)` (used by `ShieldComponent`)
+
+With a `ShieldComponent` on the entity, a hit publishes `damage_absorbed` per layer it reached and `shield_broken` for the layer it took to zero, before `damage_applied` (health removed).
+
+### `ShieldComponent`
+
+One absorption layer (#378): an energy shield, plating or a barrier that takes hits before health. It adds its layer to the entity's `DamageableComponent`, which owns every rule; this node holds the authored values, ticks its layer and gives presentation data (the fraction and the hit signals). How the shield looks belongs to the game.
+
+Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohors/features/combat/shield_component.gd`.
+
+- **Exports:** `max_shield`, `regeneration_per_second`, `regeneration_delay` (seconds without a hit before it regenerates), `armor_class` (a name in the damageable's `damage_types`; empty: raw damage), `stops_overflow` (the breaking hit ends at the layer), `order` (lower is hit first), `auto_tick`
+
+- **Signals:** `hit(absorbed, source)`, `broken(source)`, `restored()`
+
+- **Methods:** `tick(delta)`, `bind_attributes(attributes, max_key = "", regeneration_key = "") -> String` (buffs and upgrades through M10-01 attributes), `get_layer_key() -> int`, `get_current() -> int`, `get_maximum() -> int`, `get_fraction() -> float`, `is_broken() -> bool`
 
 ### `MeleeAttackComponent`
 
@@ -334,7 +348,7 @@ Source: `addons/cohors/dotnet/Combat/AttackBridge.cs`.
 The GDScript-facing handle on one damage model.
 Source: `addons/cohors/dotnet/Combat/DamageModelBridge.cs`.
 
-- **Methods:** `configure(maxHealth, isRepairable)`, `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`), `repair(amount) -> int`
+- **Methods:** `configure(maxHealth, isRepairable)`, `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`, `absorbed`, `layers`), `repair(amount) -> int`, `add_layer(spec: Dictionary) -> bool`, `remove_layer(key) -> bool`, `tick_layer(key, delta) -> bool`, `get_layer(key) -> Dictionary`, `bind_attributes(attributes, entity)`
 
 #### `DamageTypeMatrixResource`
 
@@ -498,6 +512,8 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `AreaDamageEffect` | class | An `IAbilityEffect` that applies `AbilityDefinition.Amount` of its `DamageType` as area damage around the ability's target, sparing the caster's team. | C-16 |
 | `AreaDamageHit` | record struct | One target hit by area damage: attacker, target, distance from the centre, raw amount after falloff, health removed. | C-16 |
 | `AreaDamageRequest` | record struct | One area damage application: attacker, attacker team, centre, raw damage, `DamageTypeId`, an `AreaEffect` and the centre's height. | C-16 |
+| `AbsorptionLayer` | class | The state of one absorption layer of a `DamageModel` (#378): `Current`, `Maximum`, `RegenerationPerSecond`, `IsBroken`, `Fraction`, `Armor`; `SetMaximum`, `SetRegeneration`. | C-16 |
+| `AbsorptionLayerSpec` | record struct | The authored form of a layer: `Key`, `Maximum`, `RegenerationPerSecond`, `RegenerationDelaySeconds`, `Armor`, `StopsOverflow`, `Order`, `Attributes`. | C-16 |
 | `AreaDamageResult` | record struct | What one `AreaDamage.Apply` did: targets hit and total health removed. | C-16 |
 | `AreaEffect` | record struct | The shape and filters of an area effect: `Radius` (0 = none), `Shape`, `Falloff`, `Curve`, `Teams`, `TargetLayers`, `MaxTargets`. Also `ProjectileSpec.Blast`. | C-16 |
 | `AreaFalloff` | enum | How area damage drops with distance: `None`, `Linear` (0 at the edge), `Curve`. | C-16 |
@@ -513,14 +529,15 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `AttackTarget` | class | A shared target handle for attackers: an entity or a fixed point, with `has_target()`. | C-16 |
 | `AttackerState` | record struct | An attacker's position on the ground plane (2D: x,y; 3D: x,z), its height (3D y; 0 in 2D) and team. |  |
 | `CancelResult` | record struct | The outcome of cancelling a production item, with the refund amount the policy allows. |  |
+| `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it. | E-04 |
 | `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health. | E-04 |
 | `DamageBoltEffect` | class | The minimal example effect: removes AbilityDefinition.Amount health from the target through DamageSystem (an `Ability` request of `AbilityDefinition.DamageType`), so it emits the usual E-04 events. | C-16, E-04 |
-| `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place. | C-16 |
-| `DamageResult` | record struct | What one DamageModel.Apply call did. | C-16 |
+| `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`). | C-16 |
+| `DamageResult` | record struct | What one DamageModel.Apply call did; `Absorbed` is what the layers took. | C-16 |
 | `DamageRequest` | record struct | One request to remove health before resolution: attacker, target, raw amount, `DamageTypeId` and `DamageSourceKind`. | C-16 |
 | `DamageRounding` | enum | How `DamageTypeMatrix` rounds the scaled amount: `HalfUp`, `Down`, `Up`. | C-16 |
 | `DamageSourceKind` | enum | Which path a damage request came from: `Attack`, `Projectile`, `Ability`, `Area`. | C-16 |
-| `DamageSystem` | class | How damage reaches a simulation entity: `Apply(in DamageRequest)` runs the optional `Resolver` once, looks up the target's DamageModel and appends E-04 events to a buffer the host drains after the tick (and forwards to the event channel). Also the armor-class registry (`Register(..., armor)`, `SetArmorClass`, `ArmorClassOf`) and an `IProjectileDamageSink`. | C-16, E-04 |
+| `DamageSystem` | class | How damage reaches a simulation entity: `Apply(in DamageRequest)` runs the optional `Resolver` once, looks up the target's DamageModel and appends E-04 events to a buffer the host drains after the tick (and forwards to the event channel). Also the armor-class registry (`Register(..., armor)`, `SetArmorClass`, `ArmorClassOf`), an `IProjectileDamageSink`, and the absorption layers of simulation entities (`AddLayer`, `RemoveLayer`, `Tick(delta)`, `Attributes`; `AbsorbedEvents`, `BrokenEvents`, `RestoredEvents`). | C-16, E-04 |
 | `DamageTypeId` | record struct | An opaque damage type; `DamageTypeMatrix` passes `Untyped` (0) through unchanged (a custom resolver decides for itself). | C-16 |
 | `DamageTypeMatrix` | class | Damage types × armor classes → multiplier; applies it once, rounds once and floors a positive hit at `MinimumDamage`. | C-16 |
 | `DamageTypeMatrixResolver` | class | The shipped `IDamageResolver`: the target's armor class from an `IArmorClassSource` and a `DamageTypeMatrix`. | C-16 |
@@ -531,11 +548,12 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `IAreaDamageSink` | interface | Where an area effect goes (`AreaDamage` is one); a projectile with a blast calls it on impact. | C-16 |
 | `IAreaTargetSource` | interface | Where area damage finds its targets: a broad-phase `CollectInCircle` plus `ITargetSource` for the state of each candidate. | C-16 |
 | `IArmorClassSource` | interface | Where a resolver reads a target's armor class (`DamageSystem` is one). | C-16 |
-| `IDamageResolver` | interface | The one seam between raw damage and the damage model: `Resolve(in DamageRequest) -> int`, called once per request by `DamageSystem`. | C-16 |
+| `IDamageResolver` | interface | The one seam between raw damage and the damage model: `Resolve(in DamageRequest) -> int`, called once per request by `DamageSystem`; `ResolveAgainst(request, layerArmor)` (default: `Resolve`) once per absorption layer a hit reaches. | C-16 |
 | `IProjectileDamageSink` | interface | Where a hit goes: the damage model, as one `Projectile` `DamageRequest`. | C-16 |
 | `IProjectileTargetView` | interface | Reads where a projectile's target is (3D position) and its target layer. |  |
 | `ISquadOrderSink` | interface | Where a squad delivers one member's share of an order (the command layer, C-06, or a test double). | C-06 |
 | `ITargetSource` | interface | Where the attack rules read target position, team, liveness and layer (the simulation, or a Node-side adapter). |  |
+| `LayerHit` | record struct | What one absorption layer did during one hit: key, absorbed, remaining, broken (`DamageModel.LastLayerHits`). | C-16 |
 | `ProductionEventSink` | delegate | Where a production queue sends E-06 events: called synchronously, in order, with each `ProductionEvent`. | E-06 |
 | `ProductionEvent` | record struct | One E-06 production event: kind, handle, queue index, and progress from 0 to 1. | E-06 |
 | `PopulationChanged` | record struct | One team's population numbers changed: team, used, capacity. | E-05 |
@@ -556,6 +574,9 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `EmptySquadPolicy` | enum | What a squad does when its last member leaves: stay empty (`Keep`) or dissolve at once. | C-19 |
 | `ISquadLeaderPolicy` | interface | Your extension point for choosing a squad's leader when the current one leaves or an election is requested. | C-19 |
 | `ResourceQuantity` | record struct | An amount of one resource type: a source's yield or a quantity it holds. Types are game-authored strings. | C-17 |
+| `ShieldAttributes` | record struct | Which attributes (M10-01) change an absorption layer's maximum and regeneration, applied over the spec's values. | C-16 |
+| `ShieldBroken` | record struct | A hit took an absorption layer to zero (once). | E-04 |
+| `ShieldRestored` | record struct | A broken absorption layer regenerated above zero (once). | E-04 |
 | `SquadBatchResult` | class | The outcome of a batch of squad changes. When `Applied` is false nothing changed and no event was produced; rejected changes are listed by index. | C-19 |
 | `SquadChange` | record struct | One membership change of a batch: `Add`, `Remove`, `Transfer`, or `SetLeader`, built with the static factories. | C-19 |
 | `SquadChangeFailure` | record struct | One rejected change of a batch: its index and a `SquadFailure`. | C-19 |

@@ -16,7 +16,7 @@ raised by the C# `SnapshotBuffer`, and E-08 is a node-local signal on `StateMach
 | E-01 | `EntitySpawned`, `EntityDespawned` | identity / registry | domain | M1 |
 | E-02 | `EntitySelected`, `EntityDeselected`, `SelectionChanged` | selection | domain | M1 |
 | E-03 | `OrderIssued`, `OrderCompleted`, `OrderFailed`, `OrderQueued`, `OrderStarted`, `OrderCancelled`, `OrderExecutionFailed` | commands | domain | M1 |
-| E-04 | `DamageApplied`, `EntityDestroyed` | combat | domain | M6 |
+| E-04 | `DamageApplied`, `EntityDestroyed`, `DamageAbsorbed`, `ShieldBroken`, `ShieldRestored` | combat | domain | M6, #378 |
 | E-05 | `ResourceCollected`, `ResourceDepleted` (once per resource entry that reaches zero) | economy | domain | M6 |
 | E-06 | `ProductionQueued`, `ProductionStarted`, `ProductionProgress`, `ProductionCompleted` | production | domain | M6 |
 | E-07 | `VisionChanged`, `EntityRevealed`, `EntityHidden` | vision | **batched** | M5 |
@@ -28,7 +28,7 @@ raised by the C# `SnapshotBuffer`, and E-08 is a node-local signal on `StateMach
 ## Implemented events
 
 Use the constants on `GameEvents`; their values are snake_case `StringName`s. An event that misses a
-requirement the channel enforces is rejected. The enforced checks are the valid `subject` where the table asks for one, `selected`, `amount` (`damage_applied`, and greater than 0 for `resource_collected`), `reason` (the failed-order events), `resource_type`, the vision `tick` and `team`, the ownership fields, and the module payload strings. Everything else in the table (`payload.order_id`, `sequence`, `remaining`, the production payload, `other`, and the batching rules) describes what the framework emits and is not checked by the channel, so do not rely on it for events you send yourself.
+requirement the channel enforces is rejected. The enforced checks are the valid `subject` where the table asks for one, `selected`, `amount` (`damage_applied`, and greater than 0 for `resource_collected`), `amount`, `layer` and `remaining` (`damage_absorbed`), `layer` (`shield_broken`, `shield_restored`), `reason` (the failed-order events), `resource_type`, the vision `tick` and `team`, the ownership fields, and the module payload strings. Everything else in the table (`payload.order_id`, `sequence`, `remaining`, the production payload, `other`, and the batching rules) describes what the framework emits and is not checked by the channel, so do not rely on it for events you send yourself.
 
 | Constant | Value | Requires or carries |
 |---|---|---|
@@ -41,6 +41,8 @@ requirement the channel enforces is rejected. The enforced checks are the valid 
 | `ORDER_FAILED` | `order_failed` | `payload.reason`: String; `subject` when the order had a recipient |
 | `DAMAGE_APPLIED` | `damage_applied` | valid `subject` (the target); `payload.amount`: int health removed (after the damage resolver), plus `payload.overkill` and `payload.remaining`; `other` is the source |
 | `ENTITY_DESTROYED` | `entity_destroyed` | valid `subject`; `other` is the killer |
+| `DAMAGE_ABSORBED` | `damage_absorbed` | valid `subject` (the target); `payload.amount`: int one absorption layer (shield, barrier) took, `payload.layer`: its key, `payload.remaining`: its value after the hit; `other` is the source. One per layer a hit reached, before that hit's `DAMAGE_APPLIED` |
+| `SHIELD_BROKEN`, `SHIELD_RESTORED` | `shield_broken`, `shield_restored` | valid `subject`; `payload.layer`: int; broken once by the hit that took the layer to zero (`other` is the source), restored once when it regenerates above zero |
 | `RESOURCE_COLLECTED` | `resource_collected` | valid `subject` (the node); `payload.resource_type`: String; `payload.amount`: int greater than 0; `payload.remaining`: int; `other` is the collector or invalid |
 | `RESOURCE_DEPLETED` | `resource_depleted` | valid `subject`; `payload.resource_type`: String |
 | `PRODUCTION_QUEUED`, `PRODUCTION_STARTED`, `PRODUCTION_PROGRESS`, `PRODUCTION_COMPLETED`, `PRODUCTION_BLOCKED` | `production_queued`, `production_started`, `production_progress`, `production_completed`, `production_blocked` | valid `subject` (the producer); `payload.kind`; queued adds `index`, progress adds `progress` (0 to 1), completed adds `scene`, `exit_position` (`Vector2.INF` when no cell is free) and `rally` (`kind`, `position`, `target`); blocked means the head item waits for population capacity, and `PRODUCTION_STARTED` follows when it fits |
@@ -57,7 +59,7 @@ Emitters, each to the channel in its export: `EntityRegistry` sends E-01 (`event
 sends E-02 (`selection_events`), `CommandManager` sends `order_issued` and `order_failed`
 (`order_events`), `CollectableComponent` sends E-05 and `ProductionComponent` sends E-06 (their `channel`),
 `VisionManager` sends E-07 (`events`), and `ModuleRegistry` sends E-10 (`events`). The C# combat systems
-buffer E-04 events (`DamageApplied`, `EntityDestroyed`) for the host to drain and forward; the
+buffer E-04 events (`DamageApplied`, `EntityDestroyed`, and `DamageAbsorbed`, `ShieldBroken`, `ShieldRestored` for absorption layers) for the host to drain and forward; the
 `DamageableComponent` forwards them to its `event_channel` for node entities. `SimulationFacade.emit_order_events` sends the simulation's order lifecycle events (`order_queued`, `order_started`, `order_completed`, `order_execution_failed`, `order_cancelled`, `order_failed`) to a channel you pass. See
 [Commands and selection](../architecture/commands-and-selection).
 

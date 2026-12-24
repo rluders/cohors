@@ -259,6 +259,10 @@ flowchart LR
 - Changing `attack_range`, `damage`, or `cooldown` configures the weapon again and ends a running cooldown.
 - `DamageTypeMatrixResource` adds damage types and armor; `target_layers` makes a weapon ground-only or
   anti-air. See [Gameplay modules](../systems/gameplay).
+- To give a unit an energy shield, add a `ShieldComponent` next to its `DamageableComponent` (`max_shield`,
+  `regeneration_per_second`, `regeneration_delay`). Hits drain it before health; `DAMAGE_APPLIED` still means
+  health removed, and the shield reports `damage_absorbed`, `shield_broken` and `shield_restored`. Draw it from
+  `get_fraction()` and the `hit` signal.
 - For projectiles, use `ProjectileAttackComponent`, and give the presenter to
   `effects.bind_projectiles()`.
 

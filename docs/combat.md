@@ -11,6 +11,8 @@ native port can mirror it.
 - `Destroyed` is true for the one call that takes health to zero. A dead model ignores damage, so
   death and its events happen once.
 - Zero and negative amounts change nothing.
+- Optional absorption layers (shields, barriers) take a hit before health and regenerate with the tick; see
+  [Absorption layers](#absorption-layers-shields-and-barriers-378).
 - `Repair(amount)` restores up to `MaxHealth`, returns the health restored, and does nothing for a
   dead model or when `IsRepairable` is false.
 - Damage types and armor classes do not live in the model: one resolver turns the raw amount into the
@@ -72,8 +74,87 @@ Types are in `addons/cohors/dotnet/Combat/DamageResolution.cs`.
   name; the projectile damage sink receives it as its fourth argument. C# code gets the matrix with
   `ToMatrix()` and the ids with `DamageTypeOf`/`ArmorClassOf`.
 
-Out of scope: shields and damage over time. Tests: `tests/csharp/DamageResolverTest.cs`,
+Out of scope: damage over time. Shields are absorption layers (next section). Tests: `tests/csharp/DamageResolverTest.cs`,
 `tests/gdscript/test_damage_types.gd`. Demo: the combat demo's red target is heavily armored.
+
+## Absorption layers: shields and barriers (#378)
+
+An energy shield, plating, or a temporary barrier from an ability takes damage before health. A shield has
+state (its value, a regeneration delay), so it cannot be an `IDamageResolver`, which is a pure function of the
+request. It lives in `DamageModel`, next to health. Types are in `addons/cohors/dotnet/Combat/AbsorptionLayer.cs`.
+
+**Decisions.**
+
+1. **Order of resolution.** A layer may have its own armor class (`AbsorptionLayerSpec.Armor`). The raw amount
+   is resolved against the first live layer's class; the layer absorbs what it can; the unabsorbed share of the
+   *raw* amount (`raw × (resolved − absorbed) / resolved`, rounded half away from zero once) goes on to the next
+   layer and finally to health, where it resolves against the entity's own armor as before. So an energy bolt
+   can be strong against a plasma shield and the rest still meets the heavy hull at the hull's multiplier. A layer
+   without a class (`ArmorClassId.None`) takes the raw amount (the matrix passes `None` through). A live layer that
+   the hit resolves to 0 against (a 0 cell with `MinimumDamage` 0) stops the hit: it is immune and nothing passes.
+2. **Overflow.** The hit that breaks a layer carries its rest on, to the next layer and then health. A layer with
+   `StopsOverflow` ends the breaking hit there instead (a barrier that "pops" and protects one last time).
+3. **Several layers.** An ordered list of at most `DamageModel.MaxLayers` (4), hit in ascending
+   `AbsorptionLayerSpec.Order` (equal orders: the layer added first). Each layer has an opaque `Key` the game picks;
+   adding a layer with a key that exists replaces it, full (casting a barrier again refreshes it). A broken layer
+   is skipped until it regenerates.
+
+**Rules.**
+
+- **State:** `Maximum` (and the starting value), `Current`, `RegenerationPerSecond`, `RegenerationDelaySeconds`.
+  Every accepted hit on the entity (amount > 0, alive), including one that only reached health, restarts the
+  delay of every layer and drops any partial regeneration. After the delay a layer regains
+  `RegenerationPerSecond` per second, in whole points (the fraction carries over between ticks), never above its
+  maximum. A dead model never regenerates. Repair restores health only.
+- **Tick:** time is the caller's delta, never a clock: `DamageSystem.Tick(delta)` (simulation entities, once per
+  tick with the fixed step, entities in packed `EntityId` order) or `ShieldComponent.tick(delta)` (node entities).
+  Only the part of a step after the delay regenerates. Same calls, same results: a replay repeats them.
+- **Broken and restored:** a layer is broken by the hit that takes it to zero (reported once) and restored when
+  it regenerates above zero again (reported once). `AbsorptionLayer.IsBroken` holds between the two.
+- **Attributes (M10-01):** `AbsorptionLayerSpec.Attributes` (`ShieldAttributes(Maximum, Regeneration)`) names the
+  attributes that change the maximum and the regeneration. The spec's values are the base and the entity's
+  modifiers apply over them (`AttributeSet.EvaluateOver`, as for movement speed), so a +50 % shield upgrade is a
+  multiply of 1.5. The maximum rounds half away from zero. A full layer stays full when its maximum changes,
+  otherwise its value is clamped. The values are read when the layer is added and on the next tick after the set's
+  revision changed.
+- **Results:** `DamageResult.Absorbed` is the total the layers took; `Requested`, `Applied`, `Overkill` and
+  `Remaining` keep describing health, so `Requested` is the resolved amount that reached it. `DamageModel.LastLayerHits`
+  lists each layer the last hit reached (`LayerHit`: key, absorbed, remaining, broken).
+- **Resolver calls:** without layers, `Resolve` runs once per request, exactly as before. With layers,
+  `IDamageResolver.ResolveAgainst(request, layerArmor)` runs once per live layer the hit reaches (with the raw
+  amount left) and `Resolve` once for what reaches health. `ResolveAgainst` has a default that ignores the layer's
+  class and calls `Resolve`, so existing resolvers keep compiling; `DamageTypeMatrixResolver` reads the class.
+- **Without a layer nothing changes:** the same results, the same single resolver call and no new events.
+
+**Events.** `DAMAGE_APPLIED` keeps meaning "health removed". A hit records, in order, one `DamageAbsorbed`
+(target, source, layer key, amount, the layer's value after it) per layer it reached, a `ShieldBroken` for the
+layer it took to zero, then `DamageApplied` and `EntityDestroyed` as before. `Tick` records `ShieldRestored`. On
+`DamageSystem` they are `AbsorbedEvents`, `BrokenEvents`, `RestoredEvents`, cleared by `ClearEvents()`. Node
+entities publish `GameEvents.DAMAGE_ABSORBED`, `SHIELD_BROKEN` and `SHIELD_RESTORED` on the
+`DamageableComponent`'s `event_channel` ([events.md](events.md)).
+
+**Entry points.**
+
+| Entity | Add a layer | Advance | Read |
+|---|---|---|---|
+| Simulation entity | `DamageSystem.AddLayer(id, spec)`, `RemoveLayer(id, key)`; `DamageSystem.Attributes` for attribute-driven layers | `DamageSystem.Tick(delta)` | `TryGetModel(id, out model)`, `model.Layers` / `FindLayer(key)` |
+| Node entity | a `ShieldComponent` next to the `DamageableComponent` (exports `max_shield`, `regeneration_per_second`, `regeneration_delay`, `armor_class` (a name in `damage_types`), `stops_overflow`, `order`); `bind_attributes(attributes, max_key, regeneration_key)` | `_physics_process` (`auto_tick`) or `tick(delta)` from a fixed-step host | `get_current()`, `get_maximum()`, `get_fraction()`, `is_broken()` |
+
+`ShieldComponent` holds no shield arithmetic: it adds its layer to the `DamageableComponent`, whose
+`DamageModelBridge` owns the model (`add_layer`, `tick_layer`, `get_layer`, `bind_attributes`). A temporary barrier
+is a layer the game adds and removes (`RemoveLayer`, or freeing the `ShieldComponent`); its duration belongs to the
+ability or status effect that grants it.
+
+**Presentation gets data only:** the fraction (`ShieldComponent.get_fraction()`, `AbsorptionLayer.Fraction`) and the
+event of a hit (`ShieldComponent.hit(absorbed, source)`, `broken(source)`, `restored()`, or the channel events).
+How a shield looks (impact ripples, collapse, regeneration glow) belongs to the game; the MIT
+[Energy Shield](https://store.godotengine.org/asset/nojoule/energy-shield/) shader is the kind of effect these drive.
+`CombatFx` plays impacts on `DAMAGE_APPLIED` only, so a hit the shield took entirely shows no hull spark.
+
+Tests: `tests/csharp/AbsorptionLayerTest.cs` (absorb, overflow and its stop, several layers in order, the
+regeneration delay, broken and restored once each, typed damage against the layer's class, area damage, attributes,
+replay equality, unchanged results without a layer), `tests/gdscript/test_shield_component.gd`. Demo: the combat
+demo's red target carries a plasma shield (2D and 3D).
 
 ## Area damage (#341)
 

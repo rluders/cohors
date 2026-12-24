@@ -5,6 +5,9 @@ class_name DamageableComponent
 ## death once, repair limits) lives in DamageModelBridge/DamageModel; this node only forwards calls
 ## and publishes the results as signals and E-04 events. The owner can be any 2D or 3D entity node that
 ## exposes `entity_id` and `team` (BaseEntity is one such node).
+## Absorption layers (#378): a ShieldComponent on the same entity adds a layer that takes hits before
+## health. A hit then publishes DAMAGE_ABSORBED per layer it reached and SHIELD_BROKEN for the layer it took
+## to zero, before DAMAGE_APPLIED (which keeps meaning "health removed").
 
 ## Which path a hit came from (the C# DamageSourceKind values). A damage type table may be read per path
 ## by a C# resolver; the shipped DamageTypeMatrixResource treats every path the same.
@@ -35,6 +38,9 @@ signal on_destroyed()
 		_configure_types()
 
 var _model := DamageModelBridge.new()
+# Layer key -> ShieldComponent (#378).
+var _shields: Dictionary = {}
+var _next_layer := 1
 
 var current_health : int :
 	get:
@@ -55,6 +61,16 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 		kind: DamageSource = DamageSource.ATTACK) -> int:
 	var result: Dictionary = _model.apply_typed_damage(amount, source, BaseComponent.entity_id_of(owner),
 		damage_type, kind)
+	for hit: Dictionary in result["layers"]:
+		var key: int = hit["layer"]
+		_publish(GameEvents.DAMAGE_ABSORBED, source, {
+			"amount": hit["absorbed"], "layer": key, "remaining": hit["remaining"],
+		})
+		if hit["broken"]:
+			_publish(GameEvents.SHIELD_BROKEN, source, {"layer": key})
+		var shield: Node = _shields.get(key)
+		if shield != null:
+			shield.notify_hit(hit["absorbed"], source, hit["broken"])
 	var applied: int = result["applied"]
 	if applied <= 0:
 		return 0
@@ -76,6 +92,48 @@ func repair(amount: int) -> int:
 
 func is_alive() -> bool:
 	return _model.is_alive()
+
+
+## Adds `shield`'s absorption layer (#378) and returns its layer key, or 0 when the entity already holds
+## the maximum number of layers (4). ShieldComponent calls this itself; `spec` is DamageModelBridge.add_layer's
+## dictionary.
+## A non-zero `spec.key` of a layer already added replaces that layer (full again).
+func add_shield(shield: Node, spec: Dictionary) -> int:
+	var key: int = spec.get("key", 0)
+	if not _shields.has(key):
+		key = _next_layer
+	var full := spec.duplicate()
+	full["key"] = key
+	if not _model.add_layer(full):
+		push_warning("DamageableComponent: %s holds the maximum number of absorption layers; %s is ignored." % [owner, shield])
+		return 0
+	if key == _next_layer:
+		_next_layer += 1
+	_shields[key] = shield
+	return key
+
+
+func remove_shield(key: int) -> void:
+	_shields.erase(key)
+	_model.remove_layer(key)
+
+
+## Advances one layer by `delta` seconds; publishes SHIELD_RESTORED and returns true when it came back.
+func tick_shield(key: int, delta: float) -> bool:
+	if not _model.tick_layer(key, delta):
+		return false
+	_publish(GameEvents.SHIELD_RESTORED, EntityId.INVALID, {"layer": key})
+	return true
+
+
+## One layer as data (current, maximum, fraction, regeneration, broken); empty for an unknown key.
+func get_shield(key: int) -> Dictionary:
+	return _model.get_layer(key)
+
+
+## Binds the attribute set (M10-01) layers with attribute keys read their maximum and regeneration from.
+func bind_shield_attributes(attributes: AttributeBridge) -> void:
+	_model.bind_attributes(attributes, BaseComponent.entity_id_of(owner))
 
 
 func _configure_types() -> void:

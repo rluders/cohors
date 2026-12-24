@@ -35,6 +35,23 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   channel; every node is built with the pools and the oldest burst or mark is reused. The fog rule of
   `CombatFxCore` moved to `CombatFxFog` and is shared: new debris and marks in a hidden cell are not shown,
   and a mark once seen stays in explored cells. The combat demo uses them (`marks` export).
+- **Absorption layers (#378):** shields, plating and barriers that take damage before health. `DamageModel`
+  holds up to four ordered layers (`AbsorptionLayerSpec`: maximum, regeneration per second, delay after the last
+  hit, an optional armor class of its own, stop-overflow, order), advanced deterministically by
+  `DamageSystem.Tick(delta)`. A hit resolves against each layer's armor class and the unabsorbed share goes on to
+  the entity's armor. `ShieldAttributes` lets M10-01 attributes change the maximum and the regeneration. Node
+  entities get a `ShieldComponent` with the shield fraction and `hit`, `broken` and `restored` signals. New E-04
+  events: `DamageAbsorbed`/`DAMAGE_ABSORBED`, `ShieldBroken`/`SHIELD_BROKEN`, `ShieldRestored`/`SHIELD_RESTORED`;
+  `DAMAGE_APPLIED` keeps meaning health removed. Entities without a layer behave exactly as before. The combat
+  demo's target carries an energy shield. See [docs/combat.md](docs/combat.md#absorption-layers-shields-and-barriers-378).
+- `IDamageResolver.ResolveAgainst(request, layerArmor)`, a default interface method (it calls `Resolve`), runs once
+  per absorption layer a hit reaches; `DamageTypeMatrixResolver` resolves it against the layer's class.
+
+### Changed
+
+- `DamageResult` has an `Absorbed` property, and `Ignored` is false for a hit a layer absorbed. With layers,
+  `Requested` is the resolved amount that reached health; `DamageModelBridge.apply_typed_damage` adds `absorbed`
+  and `layers` to its result. Results for entities without a layer are unchanged.
 
 ## [0.1.0] - 2026-12-24
 

@@ -49,6 +49,14 @@ flowchart LR
   and armor class, rounded once (half-up by default). A positive typed hit removes at least `MinimumDamage`
   (1 by default; 0 allows immunity); untyped damage, unlisted ids and amounts `<= 0` pass through unchanged.
   Abilities carry their type in `AbilityDefinition.DamageType`. Without a resolver, damage is raw.
+- **Absorption layers** (shields, plating, barriers) take a hit before health: up to four per entity, hit in
+  order, each with a maximum, a regeneration per second and a delay after the last hit, advanced by the tick.
+  A layer may have its own armor class: the hit resolves against the layer, and the share it did not absorb goes
+  on to the next layer and then to the entity's armor. The hit that breaks a layer carries its rest on, unless the
+  layer stops overflow. Attributes can change the maximum and the regeneration (upgrades, buffs). Add one with a
+  `ShieldComponent` on a node entity or `DamageSystem.AddLayer` for a simulation entity. `DamageApplied` keeps
+  meaning health removed; layers report `DamageAbsorbed`, `ShieldBroken` and `ShieldRestored`. Presentation gets the
+  shield fraction and the hit event; the look is yours. Entities without a layer are unchanged.
 - **Area damage** (`AreaDamage`, `AreaDamageBridge` for GDScript) finds the entities within a radius of a
   point, measured in 3D with heights (the edge is inside; an air burst reaches aircraft, a ground blast does not), keeps enemies only or every team (friendly fire), filters by target layer, scales
   the damage with a falloff (none, linear to 0 at the edge, or a curve), optionally keeps only the nearest

@@ -61,6 +61,8 @@ Use the constants; never write the names as raw strings.
 | E-03 | `ORDER_FAILED` | `payload.reason`: `String`; `subject` is the first recipient when there is one |
 | E-04 | `DAMAGE_APPLIED` | valid `subject` (the target); `payload.amount`: `int` health removed, plus `payload.overkill` and `payload.remaining`; `other` is the attacker |
 | E-04 | `ENTITY_DESTROYED` | valid `subject`; `other` is the killer; sent once, after the `DAMAGE_APPLIED` that killed it (see [combat.md](combat.md)) |
+| E-04 | `DAMAGE_ABSORBED` | valid `subject` (the target); `payload.amount`, `layer`, `remaining`: `int` (what one absorption layer took, its key and its value after the hit); `other` is the attacker; one per layer a hit reached, before the `DAMAGE_APPLIED` of the same hit (#378, see [combat.md](combat.md#absorption-layers-shields-and-barriers-378)) |
+| E-04 | `SHIELD_BROKEN`, `SHIELD_RESTORED` | valid `subject`; `payload.layer`: `int`; BROKEN once by the hit that took the layer to zero (`other` is the attacker), RESTORED once when it regenerates above zero (#378) |
 | E-11 | `OWNERSHIP_CHANGED` | `subject` (the entity), `other` (the actor or `INVALID`); `payload.previous_owner`, `new_owner`, `tick`, `revision`: `int` (sent by `OwnershipService`, see [ownership.md](ownership.md)) |
 | E-10 | `MODULE_REGISTERED` | `payload.module`: `String` (sent by `ModuleRegistry`, see [modules.md](modules.md)) |
 | E-10 | `MODULE_WARNING` | `payload.module`, `payload.message`: `String`; `payload.other` names the second module |

@@ -55,7 +55,7 @@ Where each contract (C-xx) lives. The [contract catalog](../contracts) has statu
 | C-13 | Snapshot buffer | `SnapshotBuffer`, `PresentationSnapshot` | [Simulation](./simulation) |
 | C-14 | Presentation adapters | `IPresentationAdapter`, `PresentationBindings`, MultiMesh backends | [Simulation](./simulation) |
 | C-15 | Vision | `IVisionBackend`, `VisionGrid`, `VisionManager` | [Vision](./vision) |
-| C-16 | Combat and damage | `DamageModel`, `IDamageResolver`, `DamageTypeMatrix`, `AreaDamage`, `AttackRules`, `TargetAcquisition`, `ProjectileSimulation`, `AttackAttributes`, components | [Gameplay](./gameplay) |
+| C-16 | Combat and damage | `DamageModel`, `AbsorptionLayer`, `IDamageResolver`, `DamageTypeMatrix`, `AreaDamage`, `AttackRules`, `TargetAcquisition`, `ProjectileSimulation`, `AttackAttributes`, components | [Gameplay](./gameplay) |
 | C-17 | Economy | `ResourceEconomy`, `ResourceStock`, `EconomyModule`, `CollectableComponent` | [Gameplay](./gameplay) |
 | C-18 | Production | `ProductionQueue`, `ProductionSystem`, `ProductionComponent` | [Gameplay](./gameplay) |
 | C-19 | Squads and abilities | `SquadRegistry`, `SquadOrders`, `IAbility`, `AbilityLibrary`, `AbilityDefinition` | [Gameplay](./gameplay) |
@@ -72,7 +72,7 @@ The event names are constants on `GameEvents`. E-08 is a node-local signal on `S
 | E-01 | `EntitySpawned`, `EntityDespawned` | `EntityRegistry`, `GameEvents` |
 | E-02 | `EntitySelected`, `EntityDeselected`, `SelectionChanged` | `SelectionManager` |
 | E-03 | `OrderIssued`, `OrderCompleted`, `OrderFailed` | `CommandManager`, `AttackFailed`, `AbilityFailed` |
-| E-04 | `DamageApplied`, `EntityDestroyed` | `DamageApplied`, `EntityDestroyed`, `DamageableComponent` |
+| E-04 | `DamageApplied`, `EntityDestroyed`, `DamageAbsorbed`, `ShieldBroken`, `ShieldRestored` | `DamageApplied`, `EntityDestroyed`, `DamageAbsorbed`, `ShieldBroken`, `ShieldRestored`, `DamageableComponent`, `ShieldComponent` |
 | E-05 | `ResourceCollected`, `ResourceDepleted` | `ResourceCollected`, `ResourceDepleted`, `CollectableComponent` |
 | E-06 | `ProductionQueued`, `ProductionStarted`, `ProductionProgress`, `ProductionCompleted` | `ProductionEvent`, `ProductionComponent` |
 | E-07 | `VisionChanged`, `EntityRevealed`, `EntityHidden` | `VisionChanged`, `EntityRevealed`, `EntityHidden`, `VisionManager` |
