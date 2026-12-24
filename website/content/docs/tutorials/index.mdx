@@ -19,7 +19,8 @@ single `dimension` property is the only difference.
 | [Abilities](./abilities) | a sprint and a strike, with costs, cooldowns, and a timed speed boost | `AbilityRuntimeBridge`, `AttributeBridge` (C-19) |
 | [Economy and production](./economy-and-production) | harvest gold, queue a unit | `CollectableComponent`, `EconomyModule`, `ProductionComponent` (C-17, C-18; E-05, E-06) |
 
-Each page extends the script of the page before it with `extends "res://tutorial/<file>.gd"`, so keep
+Each page extends the script of an earlier page with `extends "res://tutorial/<file>.gd"` (most extend the
+page just before; *Economy and production* starts again from the first scene, `world.gd`), so keep
 every script in a `res://tutorial/` folder, named exactly as the code block's title.
 
 <Callout title="Tested against main">
