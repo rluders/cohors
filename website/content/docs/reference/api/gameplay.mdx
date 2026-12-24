@@ -547,6 +547,7 @@ Choosing a target for a unit without an order (#339): `TargetAcquisition` scans 
 | `AttackMoveDriver` | class | Attack-move for simulated units (#340): each tick it sets the order mode of every tracked unit from its active world order, updates acquisition, and submits `Engage` (stand and fire, or chase) and `Resume` (go on with the route from where the unit stands) as one command batch, which the command log records. Returns every decision; firing is the host's. | C-16, C-12 |
 | `StanceAction` | enum | What to do this tick: `Idle`, `Attack`, `Chase`, `Return`. | C-16 |
 | `StanceDecision` | record struct | One unit's decision: target, action and where to move. | C-16 |
+| `AttackMoveDecision` | record struct | One unit's result for a tick of `AttackMoveDriver.Step` (#340): the unit, its `UnitOrderMode` and its `StanceDecision`. The host fires when the action is `Attack`. | C-16 |
 | `ITargetPriority` | interface | Your extension point for ranking candidates: a total order over `TargetCandidate`, ending in the `EntityId`. | C-16 |
 | `NearestTargetPriority` | class | The default priority: nearest on the ground plane, ties by packed `EntityId`. | C-16 |
 | `TargetCandidate` | record struct | A candidate that passed the filters: id, `TargetState` and squared distance. | C-16 |
