@@ -238,6 +238,7 @@ func test_emitters_share_one_soft_round_texture_and_fade_out() -> void:
 		assert_object(material.albedo_texture).is_same(disc)
 		assert_int(material.transparency).is_equal(BaseMaterial3D.TRANSPARENCY_ALPHA)
 		assert_int(material.billboard_mode).is_equal(BaseMaterial3D.BILLBOARD_PARTICLES)
+		assert_bool(material.billboard_keep_scale).override_failure_message("particles are drawn at mesh size, not at their own scale").is_true()
 		assert_float(p.color_ramp.sample(1.0).a).is_equal(0.0)
 
 	var fx2d := CombatFx2D.new()

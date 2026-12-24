@@ -158,6 +158,8 @@ func _make_resources() -> void:
 	_material.albedo_texture = _soft_disc
 	_material.vertex_color_use_as_albedo = true
 	_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Without this the billboard drops the particle's scale, and every particle is drawn one metre wide.
+	_material.billboard_keep_scale = true
 	_quad = QuadMesh.new()
 	_quad.material = _material
 	_tracer_mesh = BoxMesh.new()
