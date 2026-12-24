@@ -18,7 +18,7 @@ The launcher entry is "Combat and squads". The scene plays itself; there are no 
    cooldown) and the target's `DamageableComponent`. Bravo stays at range and fires travelling projectiles:
    `ProjectileSimulationBridge` resolves the hits at 30 Hz and applies them through one damage sink that calls
    the target's `DamageableComponent`; `ProjectilePresenter` only draws them. The two red guards hit back at
-   the nearest blue unit in their range (they hold their post, see step 9).
+   the nearest blue unit in their range (they hold their post, see step 10).
 4. **Ability with a cooldown.** Bravo's current leader casts "bolt" (`AbilityLibraryBridge` +
    `AbilityBridge`, 20 damage, range 9, 3 s cooldown) whenever the bridge accepts it. The bridge refuses it
    with `out_of_range` while Bravo approaches and `on_cooldown` between casts; the effect reaches the target
@@ -36,14 +36,21 @@ The launcher entry is "Combat and squads". The scene plays itself; there are no 
    its own sink (`DamageableComponent.apply_damage` with `DamageSource.AREA`): the target takes the full 8
    (6 after heavy armor), the guards about 2.8 away take 3. Alpha's melee units stand inside the blast but are
    blue, and an enemies-only blast spares them.
-7. **Destroyed target.** The target's `DamageableComponent` emits `ENTITY_DESTROYED` (E-04) once; the demo
+7. **Energy shield (#378).** The red target carries a `ShieldComponent` next to its `DamageableComponent`: 40
+   points in the `plasma` armor class, 5 per second after 3 s without a hit. Hits drain it before health. Against
+   plasma, blades do full value, arrows half (4 -> 2) and the energy bolt double (20 -> 40, enough to break it
+   alone). The hit that breaks it carries its unabsorbed share on to the heavy armor. Melee keeps hitting, so it
+   rarely comes back during the fight. The demo ticks the shield with its fixed step; the overlay draws a blue
+   shield bar from `get_fraction()` and the top label counts what it absorbed and how often it broke and came
+   back (`DAMAGE_ABSORBED`, `SHIELD_BROKEN`, `SHIELD_RESTORED` on the combat channel).
+8. **Destroyed target.** The target's `DamageableComponent` emits `ENTITY_DESTROYED` (E-04) once; the demo
    hides it and the scenario ends (`scenario_completed`). A fallen blue unit leaves its squad through
    `SquadRegistryBridge.notify_destroyed`.
-8. **Match end (#345).** A `MatchRulesBridge` holds the match: blue (alliance 0) is defeated by elimination, red
+9. **Match end (#345).** A `MatchRulesBridge` holds the match: blue (alliance 0) is defeated by elimination, red
    (alliance 1) when its key entity, the target tagged `hq`, is destroyed. Every `ENTITY_DESTROYED` is reported
    and one `commit` per step checks the teams that lost a unit. When the target falls a centered banner reads
    **VICTORY**; if every blue unit fell first it would read **DEFEAT**. No menus.
-9. **Idle units respond (#339).** Red has no orders: a `TargetAcquisitionBridge` picks its targets. The demo
+10. **Idle units respond (#339).** Red has no orders: a `TargetAcquisitionBridge` picks its targets. The demo
    pushes the live units with `set_targets` (the same table as the area damage) and calls `step` once per tick.
    The two guards stand in the `hold` stance: they fire at the nearest blue unit in weapon range and never move.
    A sentry (pink) stands `aggressive` at (3, 6) with a 6-unit acquisition radius and a 4-unit leash: when Bravo
@@ -53,7 +60,7 @@ The launcher entry is "Combat and squads". The scene plays itself; there are no 
 
 ## What to look at
 
-The debug overlay draws, for every live unit: a health bar and `hp` text, the attack cooldown (`atk`), the
+The debug overlay draws, for every live unit: a health bar and `hp` text (and the target's shield bar and text), the attack cooldown (`atk`), the
 attack range as a circle, red's stance (`hold`, `aggressive`), and a line to its current target (`-> UnitN`). Bravo's leader also shows the bolt
 cooldown. The top label shows the phase, squad sizes, the target's health and the damage dealt by each path
 (melee, projectile, ability) with the multiplier each type has against the heavy target, and the health the
@@ -87,12 +94,13 @@ These are mechanics references only; the demo ships no content from them.
 | League of Legends | an ability with range and cooldown, bound to one caster | `AbilityLibraryBridge`, `AbilityBridge` |
 | Command & Conquer | a guarded target destroyed by mixed melee and ranged fire | `DamageableComponent`, `ProjectileSimulationBridge` |
 
-Cover, suppression, morale, directional armour, shields, damage over time and AI opponents are out of scope.
+Cover, suppression, morale, directional armour, damage over time and AI opponents are out of scope. How a shield
+looks (ripples, collapse) belongs to a game; the demo only draws a bar.
 
 ## Smoke test
 
 `tests/gdscript/test_combat_demo.gd` runs the scenario headless in 2D and 3D: squad orders, all four damage
-paths (the shell's splash hits the target and both guards and no blue unit), the heavy target's damage multipliers, the ability's cooldown gaps, leader succession, the overlay texts, and the destroyed target, the victory banner, a defeat when every blue unit is destroyed, and red's stances: the sentry acquires a blue unit, hits it, stays within its leash and returns to its post; the guards never move.
+paths (the shell's splash hits the target and both guards and no blue unit), the heavy target's damage multipliers, the target's shield (absorb, break, regenerate after its delay), the ability's cooldown gaps, leader succession, the overlay texts, and the destroyed target, the victory banner, a defeat when every blue unit is destroyed, and red's stances: the sentry acquires a blue unit, hits it, stays within its leash and returns to its post; the guards never move.
 It also plays the scenario with the battlefield marks on and off and checks that every tick, position, health,
 damage total and event is the same.
 `tests/gdscript/test_genre_demos.gd` checks that the scripts here touch no private framework member.

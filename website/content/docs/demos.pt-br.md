@@ -17,7 +17,7 @@ lançadora lista todas.
 | Simulação | 5.000 unidades desenhadas a partir de snapshots | M4 |
 | Visão | névoa de guerra em grade, revelação, minimapa | M5 |
 | Construtor de base | posicionar um edifício, coletar, enfileirar e produzir uma unidade; um contador de população que segura a fila quando cheia (#343); novas unidades saem por uma célula livre e vão ao ponto de reunião (#344) | M6 |
-| Combate e esquadrões | dois esquadrões em formação recebem ordens de esquadrão; corpo a corpo, projéteis e uma habilidade com recarga destroem um alvo (M6-08); dano tipado contra classes de armadura (#337), um projétil em arco com dano em área (#341), unidades vermelhas que escolhem alvos pela postura (#339) e um aviso de VITÓRIA / DERROTA das regras da partida (#345); sobreposição de depuração | M6 |
+| Combate e esquadrões | dois esquadrões em formação recebem ordens de esquadrão; corpo a corpo, projéteis e uma habilidade com recarga destroem um alvo (M6-08); dano tipado contra classes de armadura (#337), um projétil em arco com dano em área (#341), um escudo de energia no alvo que absorve, quebra e se regenera (#378), unidades vermelhas que escolhem alvos pela postura (#339) e um aviso de VITÓRIA / DERROTA das regras da partida (#345); sobreposição de depuração | M6 |
 | Projéteis | projéteis instantâneos, em trajetória e em arco resolvidos pela simulação (M6-03), atingindo um alvo no chão e uma aeronave em altitude em 3D (#353) | M6 |
 | Linha de tiro | uma parede bloqueia um tiro até ser destruída (M8-08) | M8 |
 | Coleta | coletores coletam e entregam como tarefas, políticas do jogo, cancelar e reatribuir (M8-03) | M8 |

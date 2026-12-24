@@ -17,7 +17,7 @@ controls. A launcher scene lists them.
 | Simulation | 5,000 units drawn from snapshots | M4 |
 | Vision | grid fog of war, reveal, minimap | M5 |
 | Base builder | place a building, harvest, queue and produce a unit; a population counter that holds the queue when full (#343); new units leave by a free exit cell and walk to the rally point (#344) | M6 |
-| Combat and squads | two squads in formation take squad orders; melee, projectiles and a cooldown-bound ability destroy a target (M6-08); typed damage against armor classes (#337), an arcing shell with splash (#341), red units that pick their own targets by stance (#339), and a VICTORY / DEFEAT banner from the match rules (#345); debug overlay | M6 |
+| Combat and squads | two squads in formation take squad orders; melee, projectiles and a cooldown-bound ability destroy a target (M6-08); typed damage against armor classes (#337), an arcing shell with splash (#341), an energy shield on the target that absorbs, breaks and regenerates (#378), red units that pick their own targets by stance (#339), and a VICTORY / DEFEAT banner from the match rules (#345); debug overlay | M6 |
 | Projectiles | instant, travelling and arcing projectiles resolved by the simulation (M6-03), hitting a ground target and an aircraft at altitude in 3D (#353) | M6 |
 | Line of fire | a wall blocks a shot until it is destroyed (M8-08) | M8 |
 | Harvesting | collectors gather and deliver as tasks, game-owned policies, cancel and reassign (M8-03) | M8 |

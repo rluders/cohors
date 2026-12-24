@@ -28,6 +28,8 @@ var projectile: ProjectileData
 ## What the unit leaves when it is destroyed (BattlefieldMarks2D / BattlefieldMarks3D, #377).
 var debris_profile: DebrisProfile
 var health: DamageableComponent
+## The unit's absorption layer (#378), or null. The demo ticks it with the fixed step.
+var shield: ShieldComponent
 var visual: Node
 
 
@@ -50,6 +52,19 @@ func setup(id: int, unit_team: int, start: Vector2, max_health: int, channel: Ev
 	health.armor_class = armor_class
 	components.add_child(health)
 	health.owner = self
+
+
+## Gives the unit an energy shield (#378): a ShieldComponent next to the DamageableComponent. Call before the
+## unit enters the tree.
+func add_shield(max_shield: int, regeneration: float, delay: float, armor_class: StringName) -> void:
+	shield = ShieldComponent.new()
+	shield.max_shield = max_shield
+	shield.regeneration_per_second = regeneration
+	shield.regeneration_delay = delay
+	shield.armor_class = armor_class
+	shield.auto_tick = false
+	get_node(^"Components").add_child(shield)
+	shield.owner = self
 
 
 func is_alive() -> bool:

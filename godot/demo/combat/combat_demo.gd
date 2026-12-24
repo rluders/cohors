@@ -23,6 +23,9 @@ extends Node
 ##   visible blue unit in weapon range and never move) and a sentry stands aggressive: it acquires blue units
 ##   within its acquisition radius, chases them within its leash and walks back to its post when they leave.
 ##   One `step` per tick decides for every red unit; hits are reported with `notify_attacked` (return fire).
+## - ShieldComponent (#378): the red target carries an energy shield in the `plasma` armor class. Hits drain it
+##   before health (arrows do half against it, the energy bolt double), the hit that breaks it carries the rest to
+##   the heavy armor, and it regenerates after SHIELD_DELAY seconds without a hit. The demo ticks it with the step.
 ## - CombatFx2D / CombatFx3D (#314): pooled muzzle flashes, tracers, impacts, destruction bursts and
 ##   damage smoke, played from the combat channel and the attack calls; presentation only.
 ## - BattlefieldMarks2D / BattlefieldMarks3D (#377): a fallen unit throws pooled debris that lands and fades,
@@ -57,6 +60,12 @@ const KINETIC := &"kinetic"
 const ENERGY := &"energy"
 const LIGHT := &"light"
 const HEAVY := &"heavy"
+## The armor class of the target's energy shield (#378).
+const PLASMA := &"plasma"
+## The target's shield: value, regeneration per second and the delay after the last hit.
+const SHIELD_MAX := 40
+const SHIELD_REGEN := 5.0
+const SHIELD_DELAY := 3.0
 ## The tag of red's key entity (#345).
 const HQ_TAG := "hq"
 
@@ -107,6 +116,10 @@ var ticks := 0
 var damage_types := DamageTypeMatrixResource.new()
 ## Health removed per damage path: melee, projectile, ability, area (the shell's blast).
 var damage_by_kind := {"melee": 0, "projectile": 0, "ability": 0, "area": 0}
+## Damage the target's shield absorbed (#378), and how often it broke and came back.
+var shield_absorbed := 0
+var shield_breaks := 0
+var shield_restores := 0
 ## Health removed by blasts, per EntityId.
 var area_damage_by_target: Dictionary = {}
 ## The tick of every accepted bolt, and the bridge's refusals by reason.
@@ -169,7 +182,7 @@ func _ready() -> void:
 	var failures := squads.apply(batch)
 	assert(failures.is_empty(), "squad setup failed: %s" % [failures])
 	target_id = _spawn(RED, TARGET_POS, 200, 0.0, 0, 0.0, Color(0.85, 0.2, 0.2), 2.0, HEAVY,
-			PackedStringArray([HQ_TAG]))
+			PackedStringArray([HQ_TAG]), true)
 	(units[target_id] as CombatUnit).debris_profile = target_debris
 	acquisition.reveal_all()
 	for offset: Vector2 in [Vector2(-2, -2), Vector2(-2, 2)]:
@@ -227,6 +240,13 @@ func health_of(id: int) -> int:
 	return (units[id] as CombatUnit).health.current_health if units.has(id) else 0
 
 
+## The unit's shield value (#378); 0 without a shield.
+func shield_of(id: int) -> int:
+	if not units.has(id) or (units[id] as CombatUnit).shield == null:
+		return 0
+	return (units[id] as CombatUnit).shield.get_current()
+
+
 func is_formed() -> bool:
 	for squad: SquadBridge in [alpha, bravo]:
 		for id in squad.get_members():
@@ -243,7 +263,10 @@ func step() -> void:
 	var ids := units.keys()
 	ids.sort()
 	for id in ids:
-		(units[id] as CombatUnit).attack.tick(STEP)
+		var ticked: CombatUnit = units[id]
+		ticked.attack.tick(STEP)
+		if ticked.shield != null:
+			ticked.shield.tick(STEP)
 	bolt.tick(STEP)
 	for id in ids:
 		var unit: CombatUnit = units[id]
@@ -416,7 +439,14 @@ func _on_bolt_effect(effect_id: String, _ability: String, caster: int, target: i
 
 func _on_combat_event(event: GameEvent) -> void:
 	log_combat.append(event.name)
-	if event.name == GameEvents.DAMAGE_APPLIED and acquisition.has_unit(event.subject):
+	if event.subject == target_id:
+		if event.name == GameEvents.DAMAGE_ABSORBED:
+			shield_absorbed += event.payload["amount"]
+		elif event.name == GameEvents.SHIELD_BROKEN:
+			shield_breaks += 1
+		elif event.name == GameEvents.SHIELD_RESTORED:
+			shield_restores += 1
+	if event.name in [GameEvents.DAMAGE_APPLIED, GameEvents.DAMAGE_ABSORBED] and acquisition.has_unit(event.subject):
 		# Return fire (#339): a stance unit that is hit takes its attacker when it has no target.
 		acquisition.notify_attacked(event.subject, event.other)
 	if event.name != GameEvents.ENTITY_DESTROYED or not units.has(event.subject):
@@ -433,14 +463,15 @@ func _on_combat_event(event: GameEvent) -> void:
 
 
 
-# Rows are damage types, columns armor classes (light, heavy). Half-up rounding, at least 1 damage.
+# Rows are damage types, columns armor classes (light, heavy, plasma). Half-up rounding, at least 1 damage.
+# Plasma is the target's shield (#378): blades pass at full value, arrows at half, the energy bolt at double.
 func _setup_damage_types() -> void:
 	damage_types.DamageTypes = PackedStringArray([BLADE, KINETIC, ENERGY])
-	damage_types.ArmorClasses = PackedStringArray([LIGHT, HEAVY])
+	damage_types.ArmorClasses = PackedStringArray([LIGHT, HEAVY, PLASMA])
 	damage_types.Multipliers = PackedFloat32Array([
-		1.0, 0.5,   # blade: 5 -> 3 against heavy
-		1.0, 0.75,  # kinetic: 4 -> 3
-		1.0, 1.5,   # energy: 20 -> 30
+		1.0, 0.5, 1.0,   # blade: 5 -> 3 against heavy
+		1.0, 0.75, 0.5,  # kinetic: 4 -> 3
+		1.0, 1.5, 2.0,   # energy: 20 -> 30, and 40 against the shield
 	])
 
 
@@ -573,12 +604,14 @@ func _setup_bolt() -> void:
 
 
 func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: float, color: Color,
-		size := 0.9, armor := LIGHT, tags := PackedStringArray()) -> int:
+		size := 0.9, armor := LIGHT, tags := PackedStringArray(), shielded := false) -> int:
 	var unit := CombatUnit.new()
 	var id := EntityId.pack(_next, 1)
 	_next += 1
 	unit.setup(id, team, pos, hp, combat_channel, damage_types, armor)
 	unit.debris_profile = unit_debris
+	if shielded:
+		unit.add_shield(SHIELD_MAX, SHIELD_REGEN, SHIELD_DELAY, PLASMA)
 	unit.mobile = team == BLUE
 	unit.attack.configure(reach, dmg, cooldown, -1.0, TargetLayers.ALL, false)
 	add_child(unit)
@@ -591,7 +624,8 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 
 
 func _refresh() -> void:
-	_label.text = "%s | Alpha %d (melee) | Bravo %d (ranged) | target %d hp, heavy armor | bolt %s\ndamage: melee %d (blade x0.5), projectile %d (kinetic x0.75), ability %d (energy x1.5), shell splash %d" % [
+	_label.text = "%s | Alpha %d (melee) | Bravo %d (ranged) | target %d hp, heavy armor, shield %d | bolt %s\ndamage: melee %d (blade x0.5), projectile %d (kinetic x0.75), ability %d (energy x1.5), shell splash %d | shield absorbed %d, broken %d, restored %d" % [
 		["forming up", "attacking", "target destroyed"][phase], alpha.get_size(), bravo.get_size(),
-		health_of(target_id), "ready" if bolt.get_cooldown_remaining() <= 0.0 else "%.1f s" % bolt.get_cooldown_remaining(),
-		damage_by_kind["melee"], damage_by_kind["projectile"], damage_by_kind["ability"], damage_by_kind["area"]]
+		health_of(target_id), shield_of(target_id), "ready" if bolt.get_cooldown_remaining() <= 0.0 else "%.1f s" % bolt.get_cooldown_remaining(),
+		damage_by_kind["melee"], damage_by_kind["projectile"], damage_by_kind["ability"], damage_by_kind["area"],
+		shield_absorbed, shield_breaks, shield_restores]

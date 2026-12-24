@@ -52,6 +52,9 @@ func test_scenario_completes(dimension: int, _name: String, test_parameters := [
 	assert_int(splashed.filter(func(id: int) -> bool: return demo.units[id].team == demo.RED).size()).is_equal(3)
 	assert_array(splashed.filter(func(id: int) -> bool: return demo.units[id].team == demo.BLUE)).is_empty()
 	assert_array(demo.log_combat).contains([GameEvents.DAMAGE_APPLIED, GameEvents.ENTITY_DESTROYED])
+	# #378: the target's shield absorbed hits and broke before its health went.
+	assert_int(demo.shield_absorbed).is_greater_equal(demo.SHIELD_MAX)
+	assert_int(demo.shield_breaks).is_greater(0)
 	# The guards hit back: damage was taken on both sides.
 	var blue_hurt := false
 	for unit: Node in demo.units.values():
@@ -152,11 +155,38 @@ func test_the_target_is_heavily_armored(dimension: int, _name: String, test_para
 	var target: Node = demo.units[demo.target_id]
 	assert_str(target.health.armor_class).is_equal(demo.HEAVY)
 	var source: int = demo.bravo.get_leader()
+	# #378: the energy shield takes the first hit: 20 energy is 40 against plasma and breaks it exactly.
+	assert_int(target.health.apply_damage(20, source, demo.ENERGY, DamageableComponent.DamageSource.ABILITY)).is_equal(0)
+	assert_bool(target.shield.is_broken()).is_true()
 	assert_int(target.health.apply_damage(5, source, demo.BLADE)).is_equal(3)
 	assert_int(target.health.apply_damage(4, source, demo.KINETIC, DamageableComponent.DamageSource.PROJECTILE)).is_equal(3)
 	assert_int(target.health.apply_damage(20, source, demo.ENERGY, DamageableComponent.DamageSource.ABILITY)).is_equal(30)
 	var guard: Node = demo.units[EntityId.pack(EntityId.index_of(demo.target_id) + 1, 1)]
 	assert_int(guard.health.apply_damage(5, source, demo.BLADE)).is_equal(5)
+
+
+func test_the_target_has_a_regenerating_shield(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	# #378: arrows do half against the shield, the shield regenerates after its delay, and the events come once.
+	var demo := _boot(dimension)
+	var target: Node = demo.units[demo.target_id]
+	var source: int = demo.bravo.get_leader()
+	assert_int(demo.shield_of(demo.target_id)).is_equal(demo.SHIELD_MAX)
+	assert_int(target.health.apply_damage(4, source, demo.KINETIC, DamageableComponent.DamageSource.PROJECTILE)).is_equal(0)
+	assert_int(demo.shield_of(demo.target_id)).is_equal(demo.SHIELD_MAX - 2)
+	# 20 energy is 40 against the shield: it takes 38 and breaks, the rest (1 raw) is 1.5 -> 2 against heavy armor.
+	assert_int(target.health.apply_damage(20, source, demo.ENERGY, DamageableComponent.DamageSource.ABILITY)).is_equal(2)
+	assert_int(demo.shield_breaks).is_equal(1)
+	assert_int(demo.shield_absorbed).is_equal(demo.SHIELD_MAX)
+	target.shield.tick(demo.SHIELD_DELAY)
+	assert_int(demo.shield_of(demo.target_id)).is_equal(0)
+	target.shield.tick(1.0)
+	assert_int(demo.shield_of(demo.target_id)).is_equal(int(demo.SHIELD_REGEN))
+	target.shield.tick(10.0)
+	assert_int(demo.shield_of(demo.target_id)).is_equal(demo.SHIELD_MAX)
+	assert_int(demo.shield_restores).is_equal(1)
+	var overlay: Node = demo.get_children().filter(func(n: Node) -> bool: return "texts" in n)[0]
+	overlay.refresh()
+	assert_str(overlay.texts[demo.target_id]).contains("%d/%d shield" % [demo.SHIELD_MAX, demo.SHIELD_MAX])
 
 
 func test_the_bolt_is_an_energy_ability(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:

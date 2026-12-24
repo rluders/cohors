@@ -1,5 +1,5 @@
 extends Node
-## Debug overlay of the combat demo (M6-08): per live unit its health, attack cooldown, attack range,
+## Debug overlay of the combat demo (M6-08): per live unit its health, shield (#378), attack cooldown, attack range,
 ## stance (#339, red's units) and current target, plus the bolt cooldown on Bravo's leader. It only reads the demo's public state
 ## and the bridges' getters; refresh() redraws it. 2D draws on a canvas, 3D uses lines and Label3Ds.
 
@@ -51,6 +51,9 @@ func refresh() -> void:
 
 func _text_of(unit: CombatUnit) -> String:
 	var lines := PackedStringArray(["%d/%d hp" % [unit.health.current_health, unit.health.max_health]])
+	if unit.shield != null:
+		lines.append("%d/%d shield%s" % [unit.shield.get_current(), unit.shield.get_maximum(),
+				" (down)" if unit.shield.is_broken() else ""])
 	if unit.attack.get_damage() > 0:
 		lines.append("atk %.1f s" % unit.attack.get_cooldown_remaining() if unit.attack.get_cooldown_remaining() > 0.0 else "atk ready")
 	if unit.stance >= 0:
@@ -83,6 +86,11 @@ func _draw_2d() -> void:
 		var bar := Vector2(at.x - 14, at.y - 22)
 		_canvas.draw_rect(Rect2(bar, Vector2(28, 4)), Color(0.2, 0.2, 0.2))
 		_canvas.draw_rect(Rect2(bar, Vector2(28 * ratio, 4)), Color(0.3, 0.9, 0.3))
+		if unit.shield != null:
+			# The shield bar reads the presentation data only: the fraction.
+			var shield_bar := bar - Vector2(0, 6)
+			_canvas.draw_rect(Rect2(shield_bar, Vector2(28, 4)), Color(0.2, 0.2, 0.2))
+			_canvas.draw_rect(Rect2(shield_bar, Vector2(28 * unit.shield.get_fraction(), 4)), Color(0.4, 0.7, 1.0))
 		if texts.has(unit.entity_id):
 			_canvas.draw_multiline_string(font, at + Vector2(14, -8), texts[unit.entity_id], HORIZONTAL_ALIGNMENT_LEFT, -1, 10)
 
