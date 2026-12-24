@@ -70,6 +70,14 @@ func _frames(count: int) -> void:
 		await get_tree().physics_frame
 
 
+## Waits physics frames until `condition` holds, at most `max_count`.
+func _until(condition: Callable, max_count: int) -> void:
+	for i in max_count:
+		if condition.call():
+			return
+		await get_tree().physics_frame
+
+
 ## Like _frames, four times as fast: the ticks keep their length of 1/60 s of game time.
 func _run_ticks(count: int) -> void:
 	var ticks := Engine.physics_ticks_per_second
@@ -195,7 +203,8 @@ func test_combat_attack_order_chases_and_kills(dimension: int, _name: String, te
 	world.weapon_of(world.enemy).stance = UnitStances.Stance.PASSIVE
 	world.selection.select_ids([unit.entity_id] as Array[int])
 	assert_bool(world.order_attack(world.enemy)).is_true()
-	await _frames(3)
+	# CommandManager delivers the order in _process, so the number of physics frames before it arrives varies.
+	await _until(func() -> bool: return world.attack_orders.has(unit), 30)
 	assert_dict(world.attack_orders).contains_keys([unit])
 	await _run_ticks(600)
 	assert_bool(is_instance_valid(world.enemy)).is_false()
