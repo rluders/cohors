@@ -46,6 +46,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   demo's target carries an energy shield. See [docs/combat.md](docs/combat.md#absorption-layers-shields-and-barriers-378).
 - `IDamageResolver.ResolveAgainst(request, layerArmor)`, a default interface method (it calls `Resolve`), runs once
   per absorption layer a hit reaches; `DamageTypeMatrixResolver` resolves it against the layer's class.
+- Combat: `DAMAGE_APPLIED` and `ENTITY_DESTROYED` (E-04) carry `payload.damage_type` (`StringName`, empty
+  when untyped) and `payload.kind` (`DamageableComponent.DamageSource`), and the C# `DamageApplied` and
+  `EntityDestroyed` records carry `DamageType` and `Kind` from their `DamageRequest`, on every damage path,
+  so a presenter can play one impact per damage type and source (#375). Existing keys are unchanged.
 
 ### Changed
 

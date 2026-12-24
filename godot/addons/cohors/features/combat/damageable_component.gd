@@ -56,7 +56,8 @@ func _ready() -> void:
 ## Applies damage and returns the health actually removed. `amount` is the raw damage; `source` is the
 ## attacker's EntityId or EntityId.INVALID; `damage_type` a name in `damage_types` (empty = untyped) and
 ## `kind` the path it came from. With `damage_types` set the amount is resolved once (see the property).
-## Dead entities and resolved amounts <= 0 return 0 and emit nothing.
+## Dead entities and resolved amounts <= 0 return 0 and emit nothing. DAMAGE_APPLIED and ENTITY_DESTROYED
+## carry `damage_type` (as passed, empty = untyped) and `kind` in their payload (#375).
 func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: StringName = &"",
 		kind: DamageSource = DamageSource.ATTACK) -> int:
 	var result: Dictionary = _model.apply_typed_damage(amount, source, BaseComponent.entity_id_of(owner),
@@ -77,10 +78,11 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 	on_damage.emit(applied)
 	_publish(GameEvents.DAMAGE_APPLIED, source, {
 		"amount": applied, "overkill": result["overkill"], "remaining": result["remaining"],
+		"damage_type": damage_type, "kind": kind,
 	})
 	if result["destroyed"]:
 		on_destroyed.emit()
-		_publish(GameEvents.ENTITY_DESTROYED, source, {})
+		_publish(GameEvents.ENTITY_DESTROYED, source, {"damage_type": damage_type, "kind": kind})
 	return applied
 
 

@@ -530,7 +530,7 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `AttackerState` | record struct | An attacker's position on the ground plane (2D: x,y; 3D: x,z), its height (3D y; 0 in 2D) and team. |  |
 | `CancelResult` | record struct | The outcome of cancelling a production item, with the refund amount the policy allows. |  |
 | `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it. | E-04 |
-| `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health. | E-04 |
+| `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageBoltEffect` | class | The minimal example effect: removes AbilityDefinition.Amount health from the target through DamageSystem (an `Ability` request of `AbilityDefinition.DamageType`), so it emits the usual E-04 events. | C-16, E-04 |
 | `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`). | C-16 |
 | `DamageResult` | record struct | What one DamageModel.Apply call did; `Absorbed` is what the layers took. | C-16 |
@@ -542,7 +542,7 @@ Plain C# types for gameplay code in the `RTSFramework` assembly.
 | `DamageTypeMatrix` | class | Damage types × armor classes → multiplier; applies it once, rounds once and floors a positive hit at `MinimumDamage`. | C-16 |
 | `DamageTypeMatrixResolver` | class | The shipped `IDamageResolver`: the target's armor class from an `IArmorClassSource` and a `DamageTypeMatrix`. | C-16 |
 | `EnqueueStatus` | enum | The outcome of queueing a production item: accepted, full, or invalid item. |  |
-| `EntityDestroyed` | record struct | E-04 EntityDestroyed: emitted once, by the application that took health to zero. | E-04 |
+| `EntityDestroyed` | record struct | E-04 EntityDestroyed: emitted once, by the application that took health to zero; `DamageType` and `Kind` are those of the killing request. | E-04 |
 | `IAbility` | interface | An ability bound to one caster slot: definition, cooldown, target rule and effect hook. | C-19 |
 | `IAbilityEffect` | interface | The extension point for game-specific abilities: implement it with public contracts only (damage, economy, commands) and register it by id with AbilityLibrary. |  |
 | `IAreaDamageSink` | interface | Where an area effect goes (`AreaDamage` is one); a projectile with a blast calls it on impact. | C-16 |

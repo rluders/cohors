@@ -154,7 +154,7 @@ public class DamageResolverTest
 		AssertThat(damage.ArmorClassOf(Victim)).IsEqual(Heavy);
 		var r = damage.Apply(new DamageRequest(Attacker, Victim, 10, Siege, DamageSourceKind.Area));
 		AssertThat(r.Applied).IsEqual(15);
-		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 15, 0, 85));
+		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 15, 0, 85, Siege, DamageSourceKind.Area));
 		AssertThat(damage.SetArmorClass(Victim, Light)).IsTrue();
 		AssertThat(damage.Apply(new DamageRequest(Attacker, Victim, 10, Siege, DamageSourceKind.Area)).Applied).IsEqual(5);
 		AssertThat(damage.SetArmorClass(new EntityId(7, 1), Light)).IsFalse();
@@ -173,6 +173,7 @@ public class DamageResolverTest
 		AssertThat(resolver.Calls).ContainsExactly(new DamageRequest(Attacker, Victim, 10, Siege, DamageSourceKind.Attack));
 		AssertThat(Health(damage)).IsEqual(95);
 		AssertThat(attacks.CompletedEvents[0].Damage).IsEqual(5);
+		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 5, 0, 95, Siege, DamageSourceKind.Attack));
 	}
 
 	[TestCase]
@@ -200,6 +201,7 @@ public class DamageResolverTest
 		AssertThat(resolver.Calls).ContainsExactly(new DamageRequest(Attacker, Victim, 8, Kinetic, DamageSourceKind.Projectile));
 		AssertThat(Health(damage)).IsEqual(96);
 		AssertThat(sim.Events[0].Applied).IsEqual(4);
+		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 4, 0, 96, Kinetic, DamageSourceKind.Projectile));
 	}
 
 	[TestCase]
@@ -212,6 +214,8 @@ public class DamageResolverTest
 			.IsEqual(AbilityFailure.None);
 		AssertThat(resolver.Calls).ContainsExactly(new DamageRequest(Attacker, Victim, 6, DamageTypeId.Untyped, DamageSourceKind.Ability));
 		AssertThat(Health(damage)).IsEqual(97);
+		AssertThat(damage.AppliedEvents[0].DamageType).IsEqual(DamageTypeId.Untyped);
+		AssertThat(damage.AppliedEvents[0].Kind).IsEqual(DamageSourceKind.Ability);
 	}
 
 	[TestCase]
@@ -222,6 +226,19 @@ public class DamageResolverTest
 		var ability = new Ability(def, new DamageBoltEffect());
 		ability.TryUse(Attacker, new AttackerState(new Vec2(0, 0), 0f, 0), Victim, new Targets(), damage);
 		AssertThat(resolver.Calls).ContainsExactly(new DamageRequest(Attacker, Victim, 6, Siege, DamageSourceKind.Ability));
+		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 3, 0, 97, Siege, DamageSourceKind.Ability));
+	}
+
+	[TestCase]
+	public void TheKillingHitCarriesItsTypeAndSourceKind()
+	{
+		var (damage, _) = System(10);
+		damage.Apply(new DamageRequest(Attacker, Victim, 8, Kinetic, DamageSourceKind.Attack));
+		damage.Apply(new DamageRequest(Attacker, Victim, 40, Siege, DamageSourceKind.Projectile));
+		AssertThat(damage.AppliedEvents[0]).IsEqual(new DamageApplied(Victim, Attacker, 4, 0, 6, Kinetic, DamageSourceKind.Attack));
+		AssertThat(damage.AppliedEvents[1]).IsEqual(new DamageApplied(Victim, Attacker, 6, 14, 0, Siege, DamageSourceKind.Projectile));
+		AssertThat(damage.DestroyedEvents.Count).IsEqual(1);
+		AssertThat(damage.DestroyedEvents[0]).IsEqual(new EntityDestroyed(Victim, Attacker, Siege, DamageSourceKind.Projectile));
 	}
 
 	[TestCase]

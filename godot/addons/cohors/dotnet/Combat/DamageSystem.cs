@@ -4,11 +4,20 @@ using System.Collections.Generic;
 using RTSFramework.Attributes;
 using RTSFramework.Core;
 
-/// <summary>E-04 <c>DamageApplied</c>: emitted once per application that removed health.</summary>
-public readonly record struct DamageApplied(EntityId Target, EntityId Source, int Amount, int Overkill, int Remaining);
+/// <summary>
+/// E-04 <c>DamageApplied</c>: emitted once per application that removed health. <see cref="DamageType"/> and
+/// <see cref="Kind"/> are the <see cref="DamageRequest.Type"/> and <see cref="DamageRequest.Source"/> of the
+/// request, so a presenter can tell a bullet from a blast (#375).
+/// </summary>
+public readonly record struct DamageApplied(EntityId Target, EntityId Source, int Amount, int Overkill, int Remaining,
+	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
-/// <summary>E-04 <c>EntityDestroyed</c>: emitted once, by the application that took health to zero.</summary>
-public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer);
+/// <summary>
+/// E-04 <c>EntityDestroyed</c>: emitted once, by the application that took health to zero.
+/// <see cref="DamageType"/> and <see cref="Kind"/> are those of the killing request (#375).
+/// </summary>
+public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer,
+	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
 /// <summary>#378: one absorption layer took part of a hit (<see cref="Amount"/> may be 0 when the layer was immune). <see cref="Remaining"/> is the layer's value after it.</summary>
 public readonly record struct DamageAbsorbed(EntityId Target, EntityId Source, int Layer, int Amount, int Remaining);
@@ -184,7 +193,8 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	/// <summary>
 	/// Resolves <paramref name="request"/> through <see cref="Resolver"/> (once) and applies the result to
 	/// its target. Unknown targets are ignored (default result, the resolver is not called).
-	/// <see cref="DamageRequest.Attacker"/> becomes the source of the E-04 events.
+	/// <see cref="DamageRequest.Attacker"/> becomes the source of the E-04 events; its type and source kind
+	/// are copied onto them.
 	/// </summary>
 	public DamageResult Apply(in DamageRequest request)
 	{
@@ -205,11 +215,12 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		}
 		if (result.Applied > 0)
 		{
-			_applied.Add(new DamageApplied(target, source, result.Applied, result.Overkill, result.Remaining));
+			_applied.Add(new DamageApplied(target, source, result.Applied, result.Overkill, result.Remaining,
+				request.Type, request.Source));
 		}
 		if (result.Destroyed)
 		{
-			_destroyed.Add(new EntityDestroyed(target, source));
+			_destroyed.Add(new EntityDestroyed(target, source, request.Type, request.Source));
 		}
 		return result;
 	}

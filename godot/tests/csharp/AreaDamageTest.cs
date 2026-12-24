@@ -289,6 +289,12 @@ public class AreaDamageTest
 			new(Attacker, a, 12, type, DamageSourceKind.Area),
 			new(Attacker, b, 12, type, DamageSourceKind.Area),
 		});
+		foreach (var e in w.Damage.AppliedEvents)
+		{
+			AssertThat(e.DamageType).IsEqual(type);
+			AssertThat(e.Kind).IsEqual(DamageSourceKind.Area);
+		}
+		AssertThat(w.Damage.AppliedEvents.Count).IsEqual(2);
 		// The resolver's result is what the model subtracts.
 		var halved = new DamageSystem { Resolver = new DamageTypeMatrixResolver(Half(), new FixedArmor()) };
 		var targets = new AreaTargetTable();

@@ -25,6 +25,13 @@ native port can mirror it.
 | Simulation entity | `DamageSystem.Apply(in DamageRequest)` resolves the request (see below) and looks up the model by `EntityId` | `DamageApplied` and `EntityDestroyed` records, in call order, drained by the host with `ClearEvents()` and forwarded to the combat channel |
 | Node entity | `DamageableComponent.apply_damage(amount, source, damage_type, kind)` calls `DamageModelBridge`, which resolves the hit and wraps the same `DamageModel` | `GameEvents.DAMAGE_APPLIED` and `ENTITY_DESTROYED` on the component's optional `event_channel` (E-04, see [events.md](events.md)) |
 
+Both kinds of event say how the hit arrived (#375), so a presenter can pick one impact per damage type
+and source: the C# records carry `DamageType` (`DamageTypeId`) and `Kind` (`DamageSourceKind`) copied from
+the `DamageRequest`; the GDScript payloads carry `damage_type` (the `StringName` passed to `apply_damage`,
+`&""` when untyped) and `kind` (`DamageSource`). `ENTITY_DESTROYED`/`EntityDestroyed` carry those of the
+killing hit. Every path fills them: attacks, projectiles, abilities and area damage. The other keys are
+unchanged.
+
 `DamageableComponent` keeps the `on_damage(amount)` and `on_destroyed()` signals for one milestone.
 It holds no health arithmetic. Tests: `tests/csharp/DamageModelTest.cs`,
 `tests/gdscript/test_damageable_component.gd`.

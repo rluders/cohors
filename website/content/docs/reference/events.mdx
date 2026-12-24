@@ -39,8 +39,8 @@ requirement the channel enforces is rejected. The enforced checks are the valid 
 | `ORDER_QUEUED`, `ORDER_STARTED`, `ORDER_CANCELLED` | `order_queued`, `order_started`, `order_cancelled` | valid `subject`; `payload.order_id`, `payload.sequence`; CANCELLED also `payload.reason` |
 | `ORDER_EXECUTION_FAILED` | `order_execution_failed` | valid `subject`; `payload.reason`: String; an accepted order that could not run |
 | `ORDER_FAILED` | `order_failed` | `payload.reason`: String; `subject` when the order had a recipient |
-| `DAMAGE_APPLIED` | `damage_applied` | valid `subject` (the target); `payload.amount`: int health removed (after the damage resolver), plus `payload.overkill` and `payload.remaining`; `other` is the source |
-| `ENTITY_DESTROYED` | `entity_destroyed` | valid `subject`; `other` is the killer |
+| `DAMAGE_APPLIED` | `damage_applied` | valid `subject` (the target); `payload.amount`: int health removed (after the damage resolver), plus `payload.overkill`, `payload.remaining`, `payload.damage_type` (StringName, empty when untyped) and `payload.kind` (`DamageableComponent.DamageSource`: `ATTACK`, `PROJECTILE`, `ABILITY`, `AREA`); `other` is the source |
+| `ENTITY_DESTROYED` | `entity_destroyed` | valid `subject`; `other` is the killer; `payload.damage_type` and `payload.kind` of the killing hit |
 | `DAMAGE_ABSORBED` | `damage_absorbed` | valid `subject` (the target); `payload.amount`: int one absorption layer (shield, barrier) took, `payload.layer`: its key, `payload.remaining`: its value after the hit; `other` is the source. One per layer a hit reached, before that hit's `DAMAGE_APPLIED` |
 | `SHIELD_BROKEN`, `SHIELD_RESTORED` | `shield_broken`, `shield_restored` | valid `subject`; `payload.layer`: int; broken once by the hit that took the layer to zero (`other` is the source), restored once when it regenerates above zero |
 | `RESOURCE_COLLECTED` | `resource_collected` | valid `subject` (the node); `payload.resource_type`: String; `payload.amount`: int greater than 0; `payload.remaining`: int; `other` is the collector or invalid |

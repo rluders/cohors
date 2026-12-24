@@ -62,3 +62,48 @@ func test_zero_negative_and_repair() -> void:
 	damageable.apply_damage(3)
 	assert_int(damageable.repair(100)).is_equal(3)
 	assert_int(damageable.current_health).is_equal(10)
+
+
+func test_untyped_hit_reports_an_empty_damage_type_and_the_attack_kind() -> void:
+	damageable.apply_damage(3, EntityId.pack(9, 1))
+	assert_int(events.size()).is_equal(1)
+	assert_that(events[0].payload["damage_type"]).is_equal(&"")
+	assert_int(events[0].payload["kind"]).is_equal(DamageableComponent.DamageSource.ATTACK)
+
+
+func test_typed_hits_report_their_damage_type_and_each_source_kind() -> void:
+	var kinds := [
+		DamageableComponent.DamageSource.ATTACK, DamageableComponent.DamageSource.PROJECTILE,
+		DamageableComponent.DamageSource.ABILITY, DamageableComponent.DamageSource.AREA,
+	]
+	var types := [&"blade", &"bullet", &"bolt", &"blast"]
+	for i in kinds.size():
+		damageable.apply_damage(1, EntityId.pack(9, 1), types[i], kinds[i])
+	assert_int(events.size()).is_equal(4)
+	for i in kinds.size():
+		assert_str(events[i].name).is_equal(GameEvents.DAMAGE_APPLIED)
+		assert_that(events[i].payload["damage_type"]).is_equal(types[i])
+		assert_bool(events[i].payload["damage_type"] is StringName).is_true()
+		assert_int(events[i].payload["kind"]).is_equal(kinds[i])
+
+
+func test_entity_destroyed_carries_the_killing_hit() -> void:
+	damageable.apply_damage(4, EntityId.pack(9, 1), &"bullet", DamageableComponent.DamageSource.PROJECTILE)
+	damageable.apply_damage(50, EntityId.pack(9, 1), &"blast", DamageableComponent.DamageSource.AREA)
+	assert_int(events.size()).is_equal(3)
+	assert_str(events[2].name).is_equal(GameEvents.ENTITY_DESTROYED)
+	assert_int(events[2].other).is_equal(EntityId.pack(9, 1))
+	assert_that(events[2].payload["damage_type"]).is_equal(&"blast")
+	assert_int(events[2].payload["kind"]).is_equal(DamageableComponent.DamageSource.AREA)
+
+
+func test_a_listener_reading_only_the_old_keys_is_unaffected() -> void:
+	var seen: Array = []
+	channel.subscribe(func(event: GameEvent) -> void:
+		if event.name == GameEvents.DAMAGE_APPLIED:
+			seen.append([event.payload["amount"], event.payload["overkill"], event.payload["remaining"]]))
+	damageable.apply_damage(4, EntityId.pack(9, 1), &"bullet", DamageableComponent.DamageSource.PROJECTILE)
+	damageable.apply_damage(9)
+	assert_array(seen).is_equal([[4, 0, 6], [6, 3, 0]])
+	assert_str(GameEvents.check_requirements(events[0])).is_empty()
+	assert_str(GameEvents.check_requirements(events[2])).is_empty()

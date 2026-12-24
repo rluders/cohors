@@ -15,8 +15,12 @@ extends RefCounted
 ##                          ORDER_FAILED                                      payload.reason: String; subject
 ##                                                                            when the order had a recipient
 ## E-04 combat             DAMAGE_APPLIED                                    subject (target) required;
-##                                                                            payload.amount: int; other = source
-##                          ENTITY_DESTROYED                                  subject required; other = killer
+##                                                                            payload.amount: int; other = source;
+##                                                                            also overkill, remaining, damage_type
+##                                                                            (StringName, &"" = untyped), kind
+##                                                                            (DamageableComponent.DamageSource)
+##                          ENTITY_DESTROYED                                  subject required; other = killer;
+##                                                                            payload.damage_type, kind (killing hit)
 ##                          DAMAGE_ABSORBED (#378)                            subject (target) required; other =
 ##                                                                            source; payload.amount, layer,
 ##                                                                            remaining: int (one per layer hit)
