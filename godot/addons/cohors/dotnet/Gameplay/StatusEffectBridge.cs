@@ -328,7 +328,6 @@ public partial class StatusEffectBridge : RefCounted
 		{
 			EffectApplyOutcome.RejectedStacking => $"'{effectId}' is already on the target and its stacking rejects another",
 			EffectApplyOutcome.RejectedInvalidEntity => "the target or the source is invalid or destroyed",
-			EffectApplyOutcome.RejectedImmune => "the target is immune",
 			_ => "",
 		};
 		return ApplyResult(result.Outcome.ToString(), unchecked((long)result.Instance.Value), reason);
