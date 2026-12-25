@@ -16,6 +16,7 @@ extends RefCounted
 ## the group "surface". The default PickingProfile selects on layers 1 and 2 and commands on all of them,
 ## so a click picks an entity and a right click on the ground is a move.
 
+const PROJECTILE_DATA_SCRIPT := "res://addons/cohors/features/combat/projectile_data.gd"
 const MAP := &"map"
 const UNIT := &"unit"
 const BUILDING := &"building"
@@ -458,7 +459,9 @@ static func build_unit(params: Dictionary, movement_profile: MovementProfile) ->
 	var scale := CELL_2D if is_2d else 1.0
 	attack.set("attack_range", (8.0 if ranged else 1.5) * scale)
 	if ranged:
-		attack.set("projectile", ProjectileData.new())
+		# Loaded at run time, not named: ProjectileData names a C# type, and the plugin must load on a clean
+		# install before the assembly is built (#370).
+		attack.set("projectile", load(PROJECTILE_DATA_SCRIPT).new())
 	_add(components, attack)
 	return root
 
