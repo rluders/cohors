@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/resource_entity.svg")
 extends Node2D
 class_name ResourceEntity2D
 ## A 2D resource node (#396): the 2D variant of ResourceEntity. The amount lives in a CollectableComponent

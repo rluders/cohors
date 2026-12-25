@@ -26,6 +26,8 @@ const TYPES: Array[Dictionary] = [
 	{"name": "BuildingEntity", "base": "Node3D", "script": "res://addons/cohors/entities/building_entity.gd"},
 	{"name": "ResourceEntity", "base": "Node3D", "script": "res://addons/cohors/entities/resource_entity.gd"},
 	{"name": "UnitEntity2D", "base": "Node2D", "script": "res://addons/cohors/entities/unit_entity_2d.gd"},
+	{"name": "BuildingEntity2D", "base": "Node2D", "script": "res://addons/cohors/entities/building_entity_2d.gd"},
+	{"name": "ResourceEntity2D", "base": "Node2D", "script": "res://addons/cohors/entities/resource_entity_2d.gd"},
 	# Camera
 	{"name": "CameraController", "base": "Node3D", "script": "res://addons/cohors/features/camera/camera_controller.gd"},
 	{"name": "CameraController2D", "base": "Camera2D", "script": "res://addons/cohors/features/camera/camera_controller_2d.gd"},

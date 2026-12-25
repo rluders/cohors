@@ -34,7 +34,7 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   engine default, an optional folder layout, and script templates (unit, building, game module, editor module,
   ability effect handler, order handler) copied to `res://script_templates/`. It never overwrites a user value, so a
   second run plans no change; `validate_project.gd` reports the same items. `CohorsProjectSetup` holds the plan.
-- **The Cohors nodes in the Create Node dialog, with icons (#394).** `plugin_types.gd` lists the 52 public
+- **The Cohors nodes in the Create Node dialog, with icons (#394).** `plugin_types.gd` lists the 54 public
   nodes and 19 authorable Resources, grouped by module; each script declares an icon from the new
   `addons/cohors/icons/` set (`@icon` in GDScript, `[Icon]` in C#: one amber colour, readable on the light
   and dark editor themes) and a class description, so Create Node and the inspector's **New …** menu show

@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/building.svg")
 extends Node2D
 class_name BuildingEntity2D
 ## A 2D building (#396): the 2D variant of BuildingEntity, with the same exports, production and command
