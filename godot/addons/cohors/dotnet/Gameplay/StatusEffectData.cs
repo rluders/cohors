@@ -1,4 +1,4 @@
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using Godot;
 using Godot.Collections;

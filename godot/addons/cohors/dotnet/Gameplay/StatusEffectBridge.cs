@@ -1,12 +1,12 @@
 #pragma warning disable IDE1006 // Method and signal names are snake_case so GDScript can use them.
-namespace RTSFramework.Gameplay;
+namespace Cohors.Gameplay;
 
 using System;
 using System.Collections.Generic;
 using Godot;
 using Godot.Collections;
-using RTSFramework.Attributes;
-using RTSFramework.Core;
+using Cohors.Attributes;
+using Cohors.Core;
 
 /// <summary>
 /// GDScript-facing handle on one <see cref="StatusEffectSystem"/> (#389). Definitions are
