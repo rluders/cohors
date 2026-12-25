@@ -19,7 +19,7 @@ cohors/
 │   │   ├── core/                 # identity, events, modules, base component/manager, RTSController
 │   │   │   ├── events/  modules/ # EventChannel, GameEvent(s); ModuleSpec, ModuleRegistry
 │   │   │   └── spatial/          # spatial adapters (C-03) and the picking seam
-│   │   ├── entities/             # BaseEntity, UnitEntity, UnitEntity2D, BuildingEntity, ResourceEntity
+│   │   ├── entities/             # BaseEntity, UnitEntity(2D), BuildingEntity(2D), ResourceEntity(2D)
 │   │   ├── features/             # one folder per module, GDScript side:
 │   │   │                         # authoring, camera, catalog, combat, command, construction, formation, movement,
 │   │   │                         # navigation, presentation/{2d,3d}, resource, selection, simulation,
@@ -27,7 +27,7 @@ cohors/
 │   │   ├── dotnet/<Module>/      # C# side per module: Attributes, Combat, Construction, Core, Economy, Environment,
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,
 │   │   │                         # Requirements, Simulation, Spatial, Tasks, Teams, Unlocks, Upgrades, Vision
-│   │   ├── editor/  debug/       # editor modules, validation, debug dock; navigation overlays
+│   │   ├── editor/  debug/       # editor modules, validation, debug dock, scene templates; navigation overlays
 │   │   ├── native/               # the built GDExtension (not committed; tools/ci/build-native.sh)
 │   │   ├── plugin.cfg  plugin.gd # plugin entry
 │   │   └── plugin_types.gd       # the only list of registered node types (C-21)

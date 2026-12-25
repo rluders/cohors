@@ -1,9 +1,9 @@
 ---
 title: Editor, debug, and plugin
-description: Editor modules and validation, the debug dock, the navigation overlays, map authoring, and the plugin registration table.
+description: Editor modules and validation, scene templates, the debug dock, the navigation overlays, map authoring, and the plugin registration table.
 ---
 
-Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the debug dock, the navigation grid overlays, and the `PathScatter3D` and `AreaScatter3D` map-authoring nodes (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
+Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the scene templates, the debug dock, the navigation grid overlays, and the `PathScatter3D` and `AreaScatter3D` map-authoring nodes (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
 
 ## GDScript types
 
@@ -132,3 +132,19 @@ The warnings the inspector shows above a supported Resource.
 Extends `RefCounted`. Source: `addons/cohors/editor/modules/resource_warnings_panel.gd`.
 
 - **Methods:** `build(resource) -> Control`
+
+## Scene templates
+
+The **Project > Tools > Cohors** menu (#396): *New RTS map...*, *New unit...*, *New building...* and *New resource node...*, each in 2D or 3D. The editor module `scene_templates` (turn it off with the project setting `cohors/editor/scene_templates`) opens the parameters dialog and writes the files; what each template contains is on the [templates tutorial](../../tutorials/templates). These scripts are editor-only and have no `class_name`; load them by path.
+
+**Builder.** `res://addons/cohors/editor/templates/scene_templates.gd` (`RefCounted`, static).
+
+- **Constants:** `MAP`, `UNIT`, `BUILDING`, `RESOURCE_NODE` (the `KINDS`), `MELEE`, `RANGED`, `DEFAULTS` (the parameters: `name`, `folder`, `dimension`, `team`, `map_width`, `map_height` in cells, `attack`, `speed`, `health`), `CELL_3D` (1 m per navigation cell), `CELL_2D` (32 px), `ENTITY_LAYER` (2), `GROUND_LAYER` (layer 4, value 8), `INPUT_ACTIONS`
+
+- **Static methods:** `write(kind, params) -> Dictionary` (`error`, `scene`, `files`; refuses to replace an existing file), `validate(kind, params) -> String`, `planned_files(kind, params) -> PackedStringArray`, `resolve(params) -> Dictionary`, `build_map(params, selection_events, order_events, grid, placeholder_unit) -> Node`, `build_unit(params, movement_profile) -> Node`, `build_movement_profile(params) -> MovementProfile`, `build_building(params) -> Node`, `build_resource_node(params) -> Node`, `build_grid(width, height, cell_size, error) -> Resource`, `file_base(name) -> String`, `node_name(name) -> String`, `missing_input_actions() -> PackedStringArray`, `input_action_setting(action) -> Dictionary`
+
+**Dialog.** `res://addons/cohors/editor/templates/new_scene_dialog.gd` (`ConfirmationDialog`). It collects the parameters and disables **Create** while `validate` reports a problem.
+
+- **Signals:** `create_requested(kind, params)`
+
+- **Methods:** `open_for(template, folder) -> void`, `params() -> Dictionary`, `set_dimension(dimension) -> void`

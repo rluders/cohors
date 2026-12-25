@@ -27,7 +27,7 @@ description: Add Cohors to a Godot 4.8 .NET project and check that the C# side l
 5. Add the input actions the managers read. Open **Project Settings > Input Map** and add `select`
    (left mouse button), `command` (right mouse button), `zoom_in` and `zoom_out` (mouse wheel), and
    `camera_rotate` (middle mouse button). The [first scene](./first-scene) script adds the first two for
-   you when they are missing.
+   you when they are missing, and a [new RTS map](./templates) adds all five.
 
 To build the native kernels, run `tools/ci/build-native.sh` in the repository and copy the resulting
 `addons/cohors/native/` folder as well. The first build downloads and compiles godot-cpp and takes a

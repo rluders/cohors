@@ -63,7 +63,9 @@ Subclass it for game rules and call `super.validate()` first.
 - **Dispatch** (each frame while the queue is not empty):
   - accepted commands emit `ORDER_ISSUED` on `order_events`;
   - each recorded recipient that is still alive and owned gets
-    `_on_command_issued(type, target, context)`, where `target` is the position or the target entity;
+    `_on_command_issued(type, target, context)`, where `target` is the position or the target entity
+    (`UnitEntity` and `UnitEntity2D` move on MOVE and ATTACK_MOVE and stop on STOP and HOLD by default, #396;
+    `BuildingEntity` and `BuildingEntity2D` set their rally point);
   - rejected commands emit `ORDER_FAILED` with the reason and are never dispatched.
 - **Queued orders (M8-02):** MOVE carries a `policy` and `STOP` cancels the recipients' orders; both reach
   simulated units in the same batched call (one MOVE batch and one STOP batch per run, in queue order).

@@ -10,6 +10,7 @@ single `dimension` property is the only difference.
 | Step | You build | Modules |
 |---|---|---|
 | [Install the addon](./install) | a project that loads Cohors | plugin, C# assembly |
+| [Start from a template](./templates) | a map, a unit, a building, a resource node from **Cohors > New...** | the scene templates (#396) |
 | [Your first scene](./first-scene) | an empty 2D or 3D world | `EntityRegistry`, spatial adapters (C-02, C-03) |
 | [Add a unit](./units) | a unit that walks on a grid | `UnitEntity`, `UnitEntity2D`, `MovementSystem` (C-07, C-09) |
 | [Select and order](./select-and-order) | click or drag to select, right-click to move | `SelectionManager`, `CommandManager` (C-04, C-06; E-02, E-03) |
@@ -35,5 +36,3 @@ Things the tutorials work around by hand, because the framework has no public ex
 
 - The editor plugin registers no node types yet (`plugin_types.gd` is empty), so every tutorial builds
   nodes from script instead of the Add Node dialog.
-- A plain `UnitEntity` or `UnitEntity2D` does not act on commands by itself: the owner script defines
-  `_on_command_issued`, as the [orders tutorial](./select-and-order) does.

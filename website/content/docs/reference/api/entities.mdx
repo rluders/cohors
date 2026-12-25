@@ -1,6 +1,6 @@
 ---
 title: Entities, components, camera, state machines
-description: BaseEntity and the unit, building, and resource entities; BaseComponent and SelectableComponent; camera controllers; StateMachine.
+description: BaseEntity and the unit, building, and resource entities (2D and 3D); BaseComponent and SelectableComponent; camera controllers; StateMachine.
 ---
 
 The node-based entity layer (C-22 typed component access) and the camera controllers. Entities register with the `EntityRegistry` when they enter the tree. Components are found by script type under an entity's `Components` child, never by node name.
@@ -26,6 +26,16 @@ Extends `BaseEntity`. Source: `addons/cohors/entities/building_entity.gd`.
 - **Exports:** `building_type`, `production_time`
 
 - **Methods:** `start_production(scene, duration) -> bool`, `_on_command_issued(command, target, context) -> void`
+
+### `BuildingEntity2D`
+
+A 2D building (#396): the `Node2D` variant of `BuildingEntity`, with the same production and rally commands. It registers with the `EntityRegistry` and finds components under `Components` like `UnitEntity2D`. Its target layer is `TargetLayers.STRUCTURE`.
+
+Extends `Node2D`. Contracts and events: C-01, C-22. Source: `addons/cohors/entities/building_entity_2d.gd`.
+
+- **Exports:** `team`, `is_active`, `sight_range`, `target_radius`, `target_size`, `building_type`, `production_time`
+
+- **Methods:** `has_entity_id() -> bool`, `get_component(type) -> Node`, `has_component(type) -> bool`, `get_target_layer() -> int`, `start_production(scene, duration) -> bool`, `_on_command_issued(command, target, context) -> void`
 
 ### `CameraController`
 
@@ -65,6 +75,16 @@ Extends `BaseEntity`. Contracts and events: C-17. Source: `addons/cohors/entitie
 
 - **Methods:** `get_collectable() -> CollectableComponent`, `get_remaining_resources() -> int`, `collect_resources(amount, collector) -> int`
 
+### `ResourceEntity2D`
+
+A 2D resource node (#396): the `Node2D` variant of `ResourceEntity`. Its amount lives in a `CollectableComponent`, created when the scene has none. It registers with the `EntityRegistry` like `UnitEntity2D`.
+
+Extends `Node2D`. Contracts and events: C-01, C-17, C-22. Source: `addons/cohors/entities/resource_entity_2d.gd`.
+
+- **Exports:** `team`, `is_active`, `sight_range`, `target_radius`, `target_size`, `resource_type`, `resource_amount`, `is_collectable`
+
+- **Methods:** `has_entity_id() -> bool`, `get_component(type) -> Node`, `has_component(type) -> bool`, `get_collectable() -> CollectableComponent`, `get_remaining_resources() -> int`, `collect_resources(amount, collector) -> int`
+
 ### `State`
 
 A state of a `StateMachine`. Override its handlers; it emits `state_transitioned(state, new_state_name, data)` to ask for a change, and the optional `StateData` reaches its own `exit` and the next state's `enter`.
@@ -99,7 +119,7 @@ Extends `Node`. Contracts and events: E-08. Source: `addons/cohors/features/stat
 
 ### `UnitEntity`
 
-A 3D unit: movement goes through a `UnitMover` on the `(x, z)` plane and is stepped by the world's `MovementSystem`. Emits `movement_finished` or `movement_failed(reason)` per order.
+A 3D unit: movement goes through a `UnitMover` on the `(x, z)` plane and is stepped by the world's `MovementSystem`. Emits `movement_finished` or `movement_failed(reason)` per order. As a `CommandManager` recipient it walks to the point of a MOVE or ATTACK_MOVE and stands still on STOP or HOLD (#396); ATTACK and FOLLOW are ignored. A subclass with its own orders overrides `_on_command_issued`.
 
 Extends `BaseEntity`. Contracts and events: C-01, C-03, C-07, C-09. Source: `addons/cohors/entities/unit_entity.gd`.
 
@@ -107,11 +127,11 @@ Extends `BaseEntity`. Contracts and events: C-01, C-03, C-07, C-09. Source: `add
 
 - **Signals:** `movement_finished`, `movement_failed`, `passive_movement_started`, `passive_movement_finished`
 
-- **Methods:** `move(movement_target) -> void`, `stop() -> void`, `is_moving() -> bool`
+- **Methods:** `move(movement_target) -> void`, `stop() -> void`, `is_moving() -> bool`, `_on_command_issued(command, target, context) -> void`
 
 ### `UnitEntity2D`
 
-A 2D unit: the `Node2D` variant of `UnitEntity`, with the same mover, signals, and orders on the `(x, y)` plane.
+A 2D unit: the `Node2D` variant of `UnitEntity`, with the same mover, signals, orders and command handling on the `(x, y)` plane.
 
 Extends `Node2D`. Contracts and events: C-01, C-03, C-07, C-09. Source: `addons/cohors/entities/unit_entity_2d.gd`.
 
@@ -119,4 +139,4 @@ Extends `Node2D`. Contracts and events: C-01, C-03, C-07, C-09. Source: `addons/
 
 - **Signals:** `movement_finished`, `movement_failed`, `passive_movement_started`, `passive_movement_finished`
 
-- **Methods:** `has_entity_id() -> bool`, `get_component(type) -> Node`, `has_component(type) -> bool`, `move(movement_target) -> void`, `stop() -> void`, `is_moving() -> bool`
+- **Methods:** `has_entity_id() -> bool`, `get_component(type) -> Node`, `has_component(type) -> bool`, `move(movement_target) -> void`, `stop() -> void`, `is_moving() -> bool`, `_on_command_issued(command, target, context) -> void`
