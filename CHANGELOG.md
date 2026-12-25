@@ -28,6 +28,12 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **"Set up project" (#395).** **Project > Tools > Cohors: Set up project...** shows a plan, then adds only what is
+  missing: the InputMap actions the Cohors managers read (select, command, queue_order, attack_move,
+  hold_position, zoom, camera_rotate, control groups 0-9), the recommended physics tick rate when it is still the
+  engine default, an optional folder layout, and script templates (unit, building, game module, editor module,
+  ability effect handler, order handler) copied to `res://script_templates/`. It never overwrites a user value, so a
+  second run plans no change; `validate_project.gd` reports the same items. `CohorsProjectSetup` holds the plan.
 - **The Cohors nodes in the Create Node dialog, with icons (#394).** `plugin_types.gd` lists the 52 public
   nodes and 19 authorable Resources, grouped by module; each script declares an icon from the new
   `addons/cohors/icons/` set (`@icon` in GDScript, `[Icon]` in C#: one amber colour, readable on the light
