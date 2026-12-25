@@ -100,8 +100,17 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
 - **Inspector warnings** above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, and `MovementProfile`.
 - **Cohors Modules panel** (read-only): each module's inputs, outputs, dependencies, and backends, with
   missing dependencies, cycles, and disabled or unselected backends listed as problems.
-- **Headless validation** prints the same messages and exits `1` on an error, for CI:
+- **Set up project** (**Project > Tools > Cohors: Set up project...**): lists what it would change, then adds
+  the missing Cohors InputMap actions with default keys, sets the recommended project settings it lists with
+  their current values (physics ticks per second, the `dotnet` assembly name), says how to create or build the
+  C# project, and optionally creates `units/`, `buildings/`, `data/`, `maps/`, `ui/` and copies the Cohors
+  script templates (unit, 2D unit, order handler, building, ability effect handler, editor module, game
+  module) into `res://script_templates/`. It never overwrites an existing action, a setting you changed, or a
+  file, so a second run changes nothing.
+- **Headless validation** prints the same messages and exits `1` on an error, for CI. It also prints the
+  setup checks (a missing input action, a recommended setting not set, a missing or unbuilt C# project) as
+  warnings; `--require-setup` makes them errors:
 
 ```sh
-godot --headless --path godot --script res://addons/cohors/editor/validate_project.gd
+godot --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- --require-setup
 ```

@@ -37,6 +37,16 @@ Extends `RefCounted`. Source: `addons/cohors/editor/cohors_validation.gd`.
 
 - **Methods:** `validate_resource(resource) -> Array[Dictionary]`, `validate_module_specs(specs) -> Array[Dictionary]`, `has_errors(results) -> bool`, `format(result) -> String`, `messages(results) -> PackedStringArray`, `find_resource_paths(root) -> PackedStringArray`, `validate_paths(paths, extra_specs) -> Array[Dictionary]`, `is_supported(resource) -> bool`
 
+### `CohorsProjectSetup`
+
+What **Project > Tools > Cohors: Set up project...** changes, as a plan before it changes it: the Cohors InputMap actions with default keys, `physics/common/physics_ticks_per_second` (60) and `dotnet/project/assembly_name`, the C# project and build, and optionally the `units/`, `buildings/`, `data/`, `maps/`, `ui/` folders and the script templates copied to `res://script_templates/`. Each item has a status (`ADD`, `OK`, `KEEP`, `MANUAL`) and its current value. `apply` makes only the `ADD` items and never overwrites an existing action, a changed setting, or an existing file, so a second run changes nothing; it does not save `project.godot`. `problems` gives the same checks to the headless `validate_project.gd` command. The dialog emits `applied` after Apply, with the messages of the items that failed.
+
+Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/project_setup.gd`.
+
+- **Signals:** `applied(errors)` (on the dialog, `editor/modules/project_setup_dialog.gd`)
+
+- **Methods:** `default_actions() -> Dictionary`, `plan() -> Array[Dictionary]`, `changes(items) -> Array[Dictionary]`, `apply(items) -> PackedStringArray`, `problems(as_errors) -> Array[Dictionary]`, `describe(item) -> String`, `recommended_assembly_name() -> String`, `template_sources() -> PackedStringArray`
+
 ### `DebugDock`
 
 The editor debug dock: a read-only view of navigation, movement, vision, simulation, snapshot, and entity state, overlay toggles, and a rolling frame and tick graph.

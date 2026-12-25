@@ -27,7 +27,7 @@ cohors/
 │   │   ├── dotnet/<Module>/      # C# side per module: Attributes, Combat, Construction, Core, Economy, Environment,
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,
 │   │   │                         # Requirements, Simulation, Spatial, Tasks, Teams, Unlocks, Upgrades, Vision
-│   │   ├── editor/  debug/       # editor modules, validation, debug dock; navigation overlays
+│   │   ├── editor/  debug/       # editor modules, validation, project setup, script templates, debug dock; navigation overlays
 │   │   ├── native/               # the built GDExtension (not committed; tools/ci/build-native.sh)
 │   │   ├── plugin.cfg  plugin.gd # plugin entry
 │   │   └── plugin_types.gd       # the only list of registered node types (C-21)
