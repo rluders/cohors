@@ -77,7 +77,10 @@ component serves 2D and 3D. `combat_overlay.gd` only reads public state.
 on every `DAMAGE_APPLIED`, a destruction burst (with a short light flash in 3D) on `ENTITY_DESTROYED`, and
 looping smoke on any unit below 35% health until it dies. Bravo's shots get a muzzle flash, the bolt a muzzle
 flash and a tracer, and a projectile that misses a puff where it ended. Every emitter is preallocated; turn
-them off with the scene's `effects` export to compare frame times.
+them off with the scene's `effects` export to compare frame times. The destruction burst is the demo's own
+scene (#376), `effects/destruction_2d.tscn` / `effects/destruction_3d.tscn`: a blue-white plasma core and
+sparks made of plain particles, set as `destruction_scene` with a longer `durations` entry. The presenter
+instantiates it once per pool slot and restarts its particles on every kill.
 
 **Battlefield marks.** A `BattlefieldMarks2D` or `BattlefieldMarks3D` (#377) listens on the same channel. When
 the target falls it throws 12 red chunks from its whole footprint and height (`spread` 1, `start_height` 1.5) that

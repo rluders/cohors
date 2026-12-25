@@ -64,6 +64,10 @@ func test_scenario_completes(dimension: int, _name: String, test_parameters := [
 	# The combat effects (#314) played every kind the scenario triggers.
 	for kind in [CombatFxCore.Kind.MUZZLE, CombatFxCore.Kind.TRACER, CombatFxCore.Kind.IMPACT, CombatFxCore.Kind.DESTRUCTION]:
 		assert_int(demo.fx.core.last_played(kind)).override_failure_message("no %s effect" % CombatFxCore.Kind.keys()[kind]).is_not_equal(-1)
+	# #376: the destruction burst is the demo's own scene, one instance per slot, built with the pools.
+	var bursts: Array[Node] = demo.fx.find_children("Destruction", "Node", true, false)
+	assert_int(bursts.size()).is_equal(demo.fx.core.pool_size(CombatFxCore.Kind.DESTRUCTION))
+	assert_float(demo.fx.core.durations[CombatFxCore.Kind.DESTRUCTION]).is_equal(demo.DESTRUCTION_SECONDS)
 	# #377: the destroyed target left its debris and its crater.
 	assert_int(demo.battlefield.core.last_played(BattlefieldMarksCore.Kind.DEBRIS)).is_not_equal(-1)
 	assert_int(demo.battlefield.core.last_played(BattlefieldMarksCore.Kind.MARK)).is_not_equal(-1)

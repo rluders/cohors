@@ -6,6 +6,15 @@ extends Node2D
 ## node under the same transform as your entities (or a scaled root that maps world units to pixels,
 ## then set `effect_scale` to 1). With a VisionManager, positions must be in its plane: leave this
 ## node untransformed.
+##
+## Custom scenes (#376): set a kind's scene (`muzzle_scene` ... `smoke_scene`) to use a game's own effect
+## for it; empty keeps the built-in look. The root must be a Node2D, authored at the size of one world unit.
+## Each slot instantiates the scene once, when the pools are built (never during play), under a holder
+## placed at the effect and scaled by `effect_scale`. Playing calls the root's `play()` when it has one,
+## otherwise restarts every particle node (CPU or GPU) in the scene; stopping calls `stop()`, otherwise ends
+## their emission. A tracer scene is modelled one unit long along X and centred on the origin: it is placed
+## between the two ends, faces the target and is stretched to the distance. Set `durations` when a scene
+## runs longer than the built-in effect.
 
 ## E-04 channel: DAMAGE_APPLIED plays impacts (and smoke), ENTITY_DESTROYED a destruction burst.
 @export var combat_channel: EventChannel
@@ -24,10 +33,29 @@ extends Node2D
 ## Size of the effects in local units per world unit (24 for a 24 px/unit map drawn unscaled).
 @export_range(0.01, 1000.0, 0.01, "or_greater") var effect_scale := 1.0
 
+@export_group("Custom scenes")
+## Replaces the muzzle flash; empty keeps the built-in one. Root: Node2D (see the class description).
+@export var muzzle_scene: PackedScene
+## Replaces the hitscan tracer: one unit long along X, centred on the origin, stretched to the distance.
+@export var tracer_scene: PackedScene
+## Replaces the impact sparks.
+@export var impact_scene: PackedScene
+## Replaces the destruction burst.
+@export var destruction_scene: PackedScene
+## Replaces the looping damage smoke; it should emit until stopped.
+@export var smoke_scene: PackedScene
+## Seconds a slot of each burst kind (muzzle, tracer, impact, destruction) stays busy: raise one when a
+## custom scene runs longer than the built-in effect.
+@export var durations: Array[float] = CombatFxCore.DURATIONS.duplicate()
+@export_group("")
+
 var core: CombatFxCore
 
-# kind -> Array of the node per slot (CPUParticles2D, or Line2D for tracers).
+# kind -> Array of the node per slot (CPUParticles2D, Line2D for tracers, or the holder of a custom scene).
 var _nodes: Array[Array] = []
+# kind -> Array of the root of each slot's custom scene, and of its particle nodes; empty for built-in kinds.
+var _roots: Array[Array] = []
+var _particles: Array[Array] = []
 # The soft round texture every particle emitter shares.
 var _soft_disc: GradientTexture2D
 
@@ -39,9 +67,12 @@ func _ready() -> void:
 	core.smoke_threshold = smoke_threshold
 	core.local_team = local_team
 	core.registry = registry
+	core.durations = durations
 	_soft_disc = CombatFxCore.soft_disc()
 	for kind in CombatFxCore.Kind.size():
 		_nodes.append([])
+		_roots.append([])
+		_particles.append([])
 	core.make_pools()
 	core.vision = vision
 	if combat_channel != null:
@@ -72,11 +103,24 @@ func bind_projectiles(presenter: ProjectilePresenter) -> void:
 	core.bind_projectiles(presenter)
 
 
+## The custom scene of `kind` (a CombatFxCore.Kind), or null for the built-in look.
+func scene_of(kind: int) -> PackedScene:
+	return [muzzle_scene, tracer_scene, impact_scene, destruction_scene, smoke_scene][kind]
+
+
 # --- CombatFxCore view --------------------------------------------------------------------------
 
 func _fx_make(kind: int, index: int) -> void:
 	var node: Node2D
-	if kind == CombatFxCore.Kind.TRACER:
+	var root := _custom(kind)
+	if root != null:
+		node = Node2D.new()
+		node.visible = kind != CombatFxCore.Kind.TRACER
+		node.scale = Vector2.ONE * effect_scale
+		node.add_child(root)
+		_roots[kind].append(root)
+		_particles[kind].append(CombatFxCore.particles_in(root))
+	elif kind == CombatFxCore.Kind.TRACER:
 		var line := Line2D.new()
 		line.points = PackedVector2Array([Vector2.ZERO, Vector2.ZERO])
 		line.width = 0.06 * effect_scale
@@ -91,6 +135,17 @@ func _fx_make(kind: int, index: int) -> void:
 
 
 func _fx_play(kind: int, index: int, at: Vector3, to: Vector3) -> void:
+	if _is_custom(kind):
+		var holder: Node2D = _nodes[kind][index]
+		var from := Vector2(at.x, at.z)
+		if kind == CombatFxCore.Kind.TRACER:
+			var span := Vector2(to.x, to.z) - from
+			holder.transform = Transform2D(span.angle(), Vector2(maxf(span.length(), 0.001), effect_scale), 0.0,
+					from + span * 0.5)
+		else:
+			holder.position = from
+		CombatFxCore.play_scene(_roots[kind][index], _particles[kind][index])
+		return
 	if kind == CombatFxCore.Kind.TRACER:
 		var line: Line2D = _nodes[kind][index]
 		line.set_point_position(0, Vector2(at.x, at.z))
@@ -102,9 +157,11 @@ func _fx_play(kind: int, index: int, at: Vector3, to: Vector3) -> void:
 
 
 func _fx_stop(kind: int, index: int) -> void:
+	if _is_custom(kind):
+		CombatFxCore.stop_scene(_roots[kind][index], _particles[kind][index])
 	if kind == CombatFxCore.Kind.TRACER:
-		(_nodes[kind][index] as Line2D).visible = false
-	else:
+		(_nodes[kind][index] as Node2D).visible = false
+	elif not _is_custom(kind):
 		(_nodes[kind][index] as CPUParticles2D).emitting = false
 
 
@@ -114,6 +171,25 @@ func _fx_show(kind: int, index: int, shown: bool) -> void:
 
 func _fx_move(kind: int, index: int, at: Vector3) -> void:
 	(_nodes[kind][index] as Node2D).position = Vector2(at.x, at.z)
+
+
+# A new instance of the custom scene of `kind`, or null for the built-in look (also when its root is not a
+# Node2D, which is reported).
+func _custom(kind: int) -> Node2D:
+	var scene := scene_of(kind)
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	if root is Node2D:
+		return root
+	push_error("CombatFx2D: the %s scene's root must be a Node2D; using the built-in effect" %
+			CombatFxCore.Kind.keys()[kind].to_lower())
+	root.free()
+	return null
+
+
+func _is_custom(kind: int) -> bool:
+	return not _roots[kind].is_empty()
 
 
 # amount, lifetime, size, speed, colors, continuous (sizes and speeds in world units)

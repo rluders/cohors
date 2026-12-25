@@ -511,7 +511,55 @@ The shared logic is `CombatFxCore`.
   `CPUParticles2D` texture. The colour ramps tint it, and `CombatFxCore.ramp` forces the last colour's alpha to
   0, so particles fade out instead of popping.
 
-Demo: `demo/combat/` (its `effects` export turns them off). Tests: `tests/gdscript/test_combat_fx.gd`.
+- **Custom scenes (#376).** Each kind has an optional `PackedScene` export on both presenters:
+  `muzzle_scene`, `tracer_scene`, `impact_scene`, `destruction_scene`, `smoke_scene`. Empty keeps the
+  built-in look; a set scene replaces it for that kind and keeps the pools, the fog checks and the events.
+  Each slot instantiates the scene once, in `_ready` when the pools are built, under a holder node that is
+  placed at the effect, scaled by `effect_scale` and hidden in fog; nothing is instantiated during play.
+  The contract:
+  - The root is a `Node3D` (`CombatFx3D`) or `Node2D` (`CombatFx2D`). Another root is reported with
+    `push_error` and the kind keeps its built-in look.
+  - Playing calls the root's `play()` when it has one; otherwise every particle node in the scene
+    (`GPUParticles*`, `CPUParticles*`, the root included, collected once per slot) restarts.
+  - Stopping (the slot's duration ran out, or the smoke's entity healed, died or left) calls `stop()` when
+    the root has it; otherwise the particles stop emitting and the live ones finish.
+  - A tracer scene is modelled one unit long along Z (3D) or X (2D), centred on the origin: its holder sits
+    between the two ends, faces the target, is stretched to the distance and is `effect_scale` wide, and is
+    hidden when the tracer stops. A smoke scene should emit until it is stopped. A custom destruction scene
+    gets no built-in light flash.
+  - `durations` (the default is `CombatFxCore.DURATIONS`: 0.12, 0.08, 0.4 and 1.2 s) sets how long a slot
+    of each burst kind (muzzle, tracer, impact, destruction) stays busy, so a longer scene is not reused or
+    stopped early. A scene shorter than its duration simply ends; one longer is cut by the stop.
+  - `effect_scale` sizes the effects: 2D, as before, in local units per world unit; 3D (new, default 1) as a
+    factor on the built-in emitters and on the holder of a custom scene.
+
+  A scene with its own animation and lights, driven through `play()` and `stop()`:
+
+  ```gdscript
+  # big_explosion.gd, the root script of big_explosion.tscn (Node3D with an AnimationPlayer and particles)
+  extends Node3D
+
+  func play() -> void:
+  	$AnimationPlayer.stop()
+  	$AnimationPlayer.play(&"explode")  # restarts the particles and fades the light itself
+
+  func stop() -> void:
+  	$Smoke.emitting = false  # let the last smoke drift away
+  ```
+
+  ```gdscript
+  var fx := CombatFx3D.new()
+  fx.destruction_scene = preload("res://effects/big_explosion.tscn")
+  fx.durations[CombatFxCore.Kind.DESTRUCTION] = 2.5  # the animation runs 2.5 s
+  fx.impact_scene = preload("res://effects/sparks.tscn")  # plain particles: restarted on every hit
+  add_child(fx)  # every scene is instantiated here, max_bursts per kind
+  ```
+
+  A scene from an effect pack that is only particles needs no script. Picking a scene per event (for
+  example by `payload.damage_type`) is not part of this: one scene serves a kind.
+
+Demo: `demo/combat/` (its `effects` export turns them off; its destruction burst is its own scene,
+`demo/combat/effects/`). Tests: `tests/gdscript/test_combat_fx.gd`.
 
 ## Battlefield marks (#377)
 

@@ -17,16 +17,23 @@ extends RefCounted
 ## `_fx_play(kind: int, index: int, at: Vector3, to: Vector3)`, `_fx_stop(kind: int, index: int)`,
 ## `_fx_show(kind: int, index: int, shown: bool)` and `_fx_move(kind: int, index: int, at: Vector3)`.
 ## Positions are in simulation space: x and z are the ground plane, y is height.
+##
+## Custom scenes (#376): a view may build a kind's slots from a game's PackedScene instead of its built-in
+## look. The view instantiates it in `_fx_make` and drives it with `play_scene` / `stop_scene`; the pools,
+## the fog and the events stay here.
 
 enum Kind { MUZZLE, TRACER, IMPACT, DESTRUCTION, SMOKE }
 
 ## The pools that hold one-shot bursts, `max_bursts` slots each.
 const BURST_KINDS: Array[int] = [Kind.MUZZLE, Kind.TRACER, Kind.IMPACT, Kind.DESTRUCTION]
-## Seconds a burst slot stays busy (it is reused or re-checked for fog while busy).
+## Default seconds a burst slot stays busy (it is reused or re-checked for fog while busy), per burst kind.
+## Each presenter copies them into `durations`, which a game sets when its own scene runs longer.
 const DURATIONS: Array[float] = [0.12, 0.08, 0.4, 1.2]
 ## Side in pixels of the soft particle texture (see soft_disc).
 const SOFT_DISC_SIZE := 64
 
+## Seconds a burst slot of each burst kind stays busy, in BURST_KINDS order. Set before play.
+var durations: Array[float] = DURATIONS.duplicate()
 ## Slots per burst kind.
 var max_bursts := 48
 ## Damage smoke emitters.
@@ -84,6 +91,7 @@ func _init(view: Object) -> void:
 ## Preallocates every effect node through the view. Call once, before play.
 func make_pools() -> void:
 	assert(_slots.is_empty(), "CombatFxCore.make_pools runs once")
+	assert(durations.size() == BURST_KINDS.size(), "CombatFxCore.durations holds one value per burst kind")
 	_last.resize(Kind.size())
 	_last.fill(-1)
 	for kind in Kind.size():
@@ -159,7 +167,7 @@ func bind_projectiles(presenter: ProjectilePresenter) -> void:
 ## Plays one burst of `kind` at `at` (a tracer runs from `at` to `to`) for `team`. Returns the slot.
 func play(kind: int, team: int, at: Vector3, to: Vector3 = Vector3.ZERO) -> int:
 	var index := _take(kind)
-	(_slots[kind][index] as Slot).until = _time + DURATIONS[kind]
+	(_slots[kind][index] as Slot).until = _time + durations[kind]
 	_start(kind, index, team, at, to)
 	return index
 
@@ -331,6 +339,43 @@ static func soft_disc() -> GradientTexture2D:
 	texture.fill_from = Vector2(0.5, 0.5)
 	texture.fill_to = Vector2(1.0, 0.5)
 	return texture
+
+
+## The particle nodes (CPU or GPU, 2D or 3D) of a custom effect scene: `root` itself and everything below
+## it. A view collects them once, when it instantiates the scene for a slot, and passes them to
+## play_scene and stop_scene.
+static func particles_in(root: Node) -> Array[Node]:
+	var found: Array[Node] = []
+	if _is_particles(root):
+		found.append(root)
+	for node in root.find_children("*", "", true, false):
+		if _is_particles(node):
+			found.append(node)
+	return found
+
+
+## Plays a custom effect scene: `root.play()` when the root has it, otherwise every node of `particles`
+## restarts.
+static func play_scene(root: Node, particles: Array[Node]) -> void:
+	if root.has_method(&"play"):
+		root.call(&"play")
+		return
+	for node in particles:
+		node.call(&"restart")
+
+
+## Stops a custom effect scene: `root.stop()` when the root has it, otherwise every node of `particles`
+## stops emitting (live particles finish their life).
+static func stop_scene(root: Node, particles: Array[Node]) -> void:
+	if root.has_method(&"stop"):
+		root.call(&"stop")
+		return
+	for node in particles:
+		node.set(&"emitting", false)
+
+
+static func _is_particles(node: Node) -> bool:
+	return node is GPUParticles3D or node is CPUParticles3D or node is GPUParticles2D or node is CPUParticles2D
 
 
 func _take(kind: int) -> int:

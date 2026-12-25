@@ -47,27 +47,27 @@ Extends `BaseComponent`. Contracts and events: C-17, E-05. Source: `addons/cohor
 
 ### `CombatFx3D`
 
-Pooled, fog-aware combat effects in 3D: a muzzle flash, a tracer for hitscan attacks, impact sparks, a destruction burst with one 0.2 s light flash, and looping smoke on entities below `smoke_threshold` health. Pure presentation: it never touches health, damage or the simulation. Every emitter is preallocated (`max_bursts` per burst kind, `max_smoke` smoke) and restarted; a full pool reuses its oldest slot. With `vision` set, an effect at a cell the local team (`vision.observing_team`) does not see plays hidden, checked once when it starts and again on `vision_changed`; the local team's own effects always show. Sparks, fire and smoke are alpha-blended billboards of one soft round texture (`CombatFxCore.soft_disc()`, built with the pools), and each colour ramp fades to transparent.
+Pooled, fog-aware combat effects in 3D: a muzzle flash, a tracer for hitscan attacks, impact sparks, a destruction burst with one 0.2 s light flash, and looping smoke on entities below `smoke_threshold` health. Pure presentation: it never touches health, damage or the simulation. Every emitter is preallocated (`max_bursts` per burst kind, `max_smoke` smoke) and restarted; a full pool reuses its oldest slot. With `vision` set, an effect at a cell the local team (`vision.observing_team`) does not see plays hidden, checked once when it starts and again on `vision_changed`; the local team's own effects always show. Sparks, fire and smoke are alpha-blended billboards of one soft round texture (`CombatFxCore.soft_disc()`, built with the pools), and each colour ramp fades to transparent. `effect_scale` sizes every effect. A game replaces a kind's look with its own scene (`muzzle_scene`, `tracer_scene`, `impact_scene`, `destruction_scene`, `smoke_scene`; empty keeps the built-in one): the root is a `Node3D`, each slot instantiates it once with the pools, playing calls the root's `play()` or restarts its particle nodes, and stopping calls `stop()` or ends their emission (see `docs/combat.md`). `durations` sets how long each burst kind stays busy.
 
 Extends `Node3D`. Contracts and events: C-16, E-04, E-07. Source: `addons/cohors/features/combat/presentation/combat_fx_3d.gd`.
 
-- **Exports:** `combat_channel`, `vision`, `registry`, `local_team`, `max_bursts` (48), `max_smoke` (16), `smoke_threshold` (0.35), `flash_energy`
+- **Exports:** `combat_channel`, `vision`, `registry`, `local_team`, `max_bursts` (48), `max_smoke` (16), `smoke_threshold` (0.35), `flash_energy`, `effect_scale` (1), `muzzle_scene`, `tracer_scene`, `impact_scene`, `destruction_scene`, `smoke_scene`, `durations` (`CombatFxCore.DURATIONS`)
 
 - **Properties:** `core` (the `CombatFxCore`)
 
-- **Methods:** `on_attack(attacker_id, target_id, hitscan) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`
+- **Methods:** `on_attack(attacker_id, target_id, hitscan) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `scene_of(kind) -> PackedScene`
 
 ### `CombatFx2D`
 
-The lighter 2D counterpart of `CombatFx3D` (no light). A simulation position (x, height, z) is drawn at local (x, z); `effect_scale` sizes the effects per world unit. Its `CPUParticles2D` emitters share the same soft round texture.
+The lighter 2D counterpart of `CombatFx3D` (no light). A simulation position (x, height, z) is drawn at local (x, z); `effect_scale` sizes the effects per world unit. Its `CPUParticles2D` emitters share the same soft round texture. Custom scenes work as in `CombatFx3D`, with a `Node2D` root authored at one world unit.
 
 Extends `Node2D`. Contracts and events: C-16, E-04, E-07. Source: `addons/cohors/features/combat/presentation/combat_fx_2d.gd`.
 
-- **Exports:** `combat_channel`, `vision`, `registry`, `local_team`, `max_bursts`, `max_smoke`, `smoke_threshold`, `effect_scale`
+- **Exports:** `combat_channel`, `vision`, `registry`, `local_team`, `max_bursts`, `max_smoke`, `smoke_threshold`, `effect_scale`, `muzzle_scene`, `tracer_scene`, `impact_scene`, `destruction_scene`, `smoke_scene`, `durations`
 
 - **Properties:** `core` (the `CombatFxCore`)
 
-- **Methods:** `on_attack(attacker_id, target_id, hitscan) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`
+- **Methods:** `on_attack(attacker_id, target_id, hitscan) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `scene_of(kind) -> PackedScene`
 
 ### `CombatFxCore`
 
@@ -75,9 +75,11 @@ The dimension-free half of `CombatFx2D` and `CombatFx3D`: pools, E-04 handling, 
 
 Extends `RefCounted`. Source: `addons/cohors/features/combat/presentation/combat_fx_core.gd`.
 
-- **Properties:** `max_bursts`, `max_smoke`, `smoke_threshold`, `local_team`, `vision`, `resolve`, `registry`, `position_of`
+- **Constants:** `DURATIONS` (the default seconds per burst kind)
 
-- **Methods:** `ramp(colors) -> Gradient`, `soft_disc() -> GradientTexture2D`, `find_entity(resolve, registry, id) -> Node`, `place_entity(position_of, entity) -> Variant` and `team_of(entity) -> int` (static), `bind_channel(channel) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `play(kind, team, at, to) -> int`, `on_attack(attacker_id, target_id, hitscan) -> void`, `on_event(event) -> void`, `on_projectile_effect(outcome, at, event) -> void`, `start_smoke(entity_id) -> int`, `stop_smoke(entity_id) -> void`, `advance(delta) -> void`, `refresh_visibility() -> void`, `clear() -> void`, `release() -> void`, `pool_size(kind) -> int`, `active_count(kind) -> int`, `is_active(kind, index) -> bool`, `is_shown(kind, index) -> bool`, `last_played(kind) -> int`, `smoke_slot_of(entity_id) -> int`
+- **Properties:** `durations`, `max_bursts`, `max_smoke`, `smoke_threshold`, `local_team`, `vision`, `resolve`, `registry`, `position_of`
+
+- **Methods:** `ramp(colors) -> Gradient`, `soft_disc() -> GradientTexture2D`, `particles_in(root) -> Array[Node]`, `play_scene(root, particles) -> void` and `stop_scene(root, particles) -> void` (static, the custom-scene contract), `find_entity(resolve, registry, id) -> Node`, `place_entity(position_of, entity) -> Variant` and `team_of(entity) -> int` (static), `bind_channel(channel) -> void`, `watch(component) -> void`, `bind_projectiles(presenter) -> void`, `play(kind, team, at, to) -> int`, `on_attack(attacker_id, target_id, hitscan) -> void`, `on_event(event) -> void`, `on_projectile_effect(outcome, at, event) -> void`, `start_smoke(entity_id) -> int`, `stop_smoke(entity_id) -> void`, `advance(delta) -> void`, `refresh_visibility() -> void`, `clear() -> void`, `release() -> void`, `pool_size(kind) -> int`, `active_count(kind) -> int`, `is_active(kind, index) -> bool`, `is_shown(kind, index) -> bool`, `last_played(kind) -> int`, `smoke_slot_of(entity_id) -> int`
 ### `CombatFxFog`
 
 The fog rule of the combat presenters, shared by `CombatFxCore` and `BattlefieldMarksCore`: an effect sits on the vision cell under its position and belongs to a team; the local team is `vision.observing_team`. Each check is one O(1) `VisionGrid` lookup; without a vision manager (or its backend) everything shows.

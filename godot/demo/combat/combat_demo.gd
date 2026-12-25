@@ -30,6 +30,8 @@ extends Node
 ##   the heavy armor, and it regenerates after SHIELD_DELAY seconds without a hit. The demo ticks it with the step.
 ## - CombatFx2D / CombatFx3D (#314): pooled muzzle flashes, tracers, impacts, destruction bursts and
 ##   damage smoke, played from the combat channel and the attack calls; presentation only.
+##   The destruction burst is the demo's own scene (#376): `effects/destruction_2d.tscn` / `_3d.tscn`, plain
+##   particles the pool instantiates once per slot and restarts, kept busy DESTRUCTION_SECONDS.
 ## - BattlefieldMarks2D / BattlefieldMarks3D (#377): a fallen unit throws pooled debris that lands and fades,
 ##   and leaves a scorch mark; the target leaves bigger red chunks and a crater. Each unit's DebrisProfile says
 ##   what; presentation only, from the same combat channel.
@@ -37,6 +39,11 @@ extends Node
 
 const CombatUnit := preload("res://demo/combat/combat_unit.gd")
 const CombatOverlay := preload("res://demo/combat/combat_overlay.gd")
+## The demo's own destruction burst (#376), replacing the presenters' built-in one.
+const DESTRUCTION_2D := preload("res://demo/combat/effects/destruction_2d.tscn")
+const DESTRUCTION_3D := preload("res://demo/combat/effects/destruction_3d.tscn")
+## Its particles live 1.3 s, longer than the built-in burst's slot.
+const DESTRUCTION_SECONDS := 1.4
 
 const STEP := 1.0 / 30.0
 const SPEED := 4.0
@@ -536,6 +543,8 @@ func _setup_fx() -> void:
 		return
 	fx = CombatFx3D.new() if dimension == 3 else CombatFx2D.new()
 	fx.combat_channel = combat_channel
+	fx.destruction_scene = DESTRUCTION_3D if dimension == 3 else DESTRUCTION_2D
+	fx.durations[CombatFxCore.Kind.DESTRUCTION] = DESTRUCTION_SECONDS
 	_world_root.add_child(fx)
 	fx.core.resolve = func(id: int) -> Object: return units.get(id)
 	fx.core.position_of = func(unit: CombatUnit) -> Variant: return Vector3(unit.pos.x, 0.5, unit.pos.y)

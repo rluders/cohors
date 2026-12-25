@@ -28,6 +28,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Custom combat effect scenes (#376).** `CombatFx2D` and `CombatFx3D` take one optional `PackedScene` per
+  effect kind (`muzzle_scene`, `tracer_scene`, `impact_scene`, `destruction_scene`, `smoke_scene`); empty
+  keeps the built-in look. The scenes go into the same pools: each slot instantiates its scene once when the
+  pools are built, and the fog checks and events are unchanged. Playing calls the root's `play()`, or restarts
+  every particle node in the scene; stopping calls `stop()`, or ends their emission. `durations` sets how
+  long each burst kind stays busy (default `CombatFxCore.DURATIONS`), and `CombatFx3D` gains `effect_scale`.
+  The combat demo's destruction burst is now a scene of its own.
 - **One switch for automatic stepping (#387).** `VisionManager`, `AttackComponent` and `ProductionComponent`
   have `auto_step` (default `true`), with the meaning it has on `MovementSystem`: on, the node steps itself in
   `_physics_process`; off, nothing advances it and your fixed tick calls its public step (`step_backend()`,

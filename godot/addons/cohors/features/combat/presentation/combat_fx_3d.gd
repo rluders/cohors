@@ -8,6 +8,15 @@ extends Node3D
 ## Wire it with `combat_channel` (E-04), `watch(attack_component)` for attack signals,
 ## `bind_projectiles(presenter)` for projectile misses, or call `on_attack` from your own attack code.
 ## Effects sit at the entity's global position (or `core.position_of`); keep this node at the origin.
+##
+## Custom scenes (#376): set a kind's scene (`muzzle_scene` ... `smoke_scene`) to use a game's own effect
+## for it; empty keeps the built-in look. The root must be a Node3D. Each slot instantiates the scene once,
+## when the pools are built (never during play), under a holder placed at the effect and scaled by
+## `effect_scale`. Playing calls the root's `play()` when it has one, otherwise restarts every particle node
+## (CPU or GPU) in the scene; stopping calls `stop()`, otherwise ends their emission. A tracer scene is
+## modelled one unit long along Z and centred on the origin: it is placed between the two ends, faces the
+## target and is stretched to the distance. A custom destruction scene gets no built-in light flash. Set
+## `durations` when a scene runs longer than the built-in effect.
 
 ## E-04 channel: DAMAGE_APPLIED plays impacts (and smoke), ENTITY_DESTROYED a destruction burst.
 @export var combat_channel: EventChannel
@@ -25,14 +34,35 @@ extends Node3D
 @export_range(0.0, 1.0, 0.01) var smoke_threshold := 0.35
 ## Peak energy of the destruction light; it fades out in FLASH_SECONDS.
 @export_range(0.0, 16.0, 0.1) var flash_energy := 4.0
+## Size of every effect, built-in or custom, relative to its authored size (1 = as built).
+@export_range(0.01, 100.0, 0.01, "or_greater") var effect_scale := 1.0
+
+@export_group("Custom scenes")
+## Replaces the muzzle flash; empty keeps the built-in one. Root: Node3D (see the class description).
+@export var muzzle_scene: PackedScene
+## Replaces the hitscan tracer: one unit long along Z, centred on the origin, stretched to the distance.
+@export var tracer_scene: PackedScene
+## Replaces the impact sparks.
+@export var impact_scene: PackedScene
+## Replaces the destruction burst and its light flash.
+@export var destruction_scene: PackedScene
+## Replaces the looping damage smoke; it should emit until stopped.
+@export var smoke_scene: PackedScene
+## Seconds a slot of each burst kind (muzzle, tracer, impact, destruction) stays busy: raise one when a
+## custom scene runs longer than the built-in effect.
+@export var durations: Array[float] = CombatFxCore.DURATIONS.duplicate()
+@export_group("")
 
 const FLASH_SECONDS := 0.2
 
 var core: CombatFxCore
 
-# kind -> Array of the node placed per slot (holder), and of its emitter (CPUParticles3D or the tracer mesh).
+# kind -> Array of the node placed per slot (holder), and of its emitter (CPUParticles3D, the tracer mesh, or
+# the root of a custom scene).
 var _holders: Array[Array] = []
 var _emitters: Array[Array] = []
+# kind -> Array[Node] of the particle nodes of each slot's custom scene; empty for built-in kinds.
+var _particles: Array[Array] = []
 var _lights: Array[OmniLight3D] = []
 var _flash_left := PackedFloat32Array()
 var _material: StandardMaterial3D
@@ -48,11 +78,14 @@ func _ready() -> void:
 	core.smoke_threshold = smoke_threshold
 	core.local_team = local_team
 	core.registry = registry
+	core.durations = durations
 	_make_resources()
 	for kind in CombatFxCore.Kind.size():
 		_holders.append([])
 		_emitters.append([])
-	_flash_left.resize(max_bursts)
+		_particles.append([])
+	if destruction_scene == null:
+		_flash_left.resize(max_bursts)
 	core.make_pools()
 	core.vision = vision
 	if combat_channel != null:
@@ -88,13 +121,24 @@ func bind_projectiles(presenter: ProjectilePresenter) -> void:
 	core.bind_projectiles(presenter)
 
 
+## The custom scene of `kind` (a CombatFxCore.Kind), or null for the built-in look.
+func scene_of(kind: int) -> PackedScene:
+	return [muzzle_scene, tracer_scene, impact_scene, destruction_scene, smoke_scene][kind]
+
+
 # --- CombatFxCore view --------------------------------------------------------------------------
 
 func _fx_make(kind: int, index: int) -> void:
 	var holder := Node3D.new()
 	holder.name = "%s%d" % [CombatFxCore.Kind.keys()[kind].capitalize(), index]
-	var emitter: Node3D
-	if kind == CombatFxCore.Kind.TRACER:
+	var emitter: Node3D = _custom(kind)
+	var custom := emitter != null
+	if custom:
+		# A tracer's holder gets its width and length in _fx_play.
+		holder.scale = Vector3.ONE * effect_scale
+		_particles[kind].append(CombatFxCore.particles_in(emitter))
+		holder.visible = kind != CombatFxCore.Kind.TRACER
+	elif kind == CombatFxCore.Kind.TRACER:
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = _tracer_mesh
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -103,11 +147,11 @@ func _fx_make(kind: int, index: int) -> void:
 	else:
 		emitter = _emitter(kind)
 	holder.add_child(emitter)
-	if kind == CombatFxCore.Kind.DESTRUCTION:
+	if kind == CombatFxCore.Kind.DESTRUCTION and not custom:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.65, 0.3)
-		light.omni_range = 6.0
-		light.position = Vector3(0, 1, 0)
+		light.omni_range = 6.0 * effect_scale
+		light.position = Vector3(0, effect_scale, 0)
 		light.visible = false
 		holder.add_child(light)
 		_lights.append(light)
@@ -123,10 +167,16 @@ func _fx_play(kind: int, index: int, at: Vector3, to: Vector3) -> void:
 		var length := maxf(span.length(), 0.001)
 		var direction := span / length if span.length() > 0.001 else Vector3.FORWARD
 		var up := Vector3.UP if absf(direction.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-		var basis := Basis.looking_at(direction, up) * Basis.from_scale(Vector3(0.05, 0.05, length))
+		var width := effect_scale if _is_custom(kind) else 0.05 * effect_scale
+		var basis := Basis.looking_at(direction, up) * Basis.from_scale(Vector3(width, width, length))
 		holder.transform = Transform3D(basis, at + span * 0.5)
+		if _is_custom(kind):
+			CombatFxCore.play_scene(_emitters[kind][index], _particles[kind][index])
 		return
 	holder.position = at
+	if _is_custom(kind):
+		CombatFxCore.play_scene(_emitters[kind][index], _particles[kind][index])
+		return
 	(_emitters[kind][index] as CPUParticles3D).restart()
 	if kind == CombatFxCore.Kind.DESTRUCTION:
 		_flash_left[index] = FLASH_SECONDS
@@ -135,9 +185,11 @@ func _fx_play(kind: int, index: int, at: Vector3, to: Vector3) -> void:
 
 
 func _fx_stop(kind: int, index: int) -> void:
+	if _is_custom(kind):
+		CombatFxCore.stop_scene(_emitters[kind][index], _particles[kind][index])
 	if kind == CombatFxCore.Kind.TRACER:
 		(_holders[kind][index] as Node3D).visible = false
-	else:
+	elif not _is_custom(kind):
 		(_emitters[kind][index] as CPUParticles3D).emitting = false
 
 
@@ -147,6 +199,25 @@ func _fx_show(kind: int, index: int, shown: bool) -> void:
 
 func _fx_move(kind: int, index: int, at: Vector3) -> void:
 	(_holders[kind][index] as Node3D).position = at
+
+
+# A new instance of the custom scene of `kind`, or null for the built-in look (also when its root is not a
+# Node3D, which is reported).
+func _custom(kind: int) -> Node3D:
+	var scene := scene_of(kind)
+	if scene == null:
+		return null
+	var root := scene.instantiate()
+	if root is Node3D:
+		return root
+	push_error("CombatFx3D: the %s scene's root must be a Node3D; using the built-in effect" %
+			CombatFxCore.Kind.keys()[kind].to_lower())
+	root.free()
+	return null
+
+
+func _is_custom(kind: int) -> bool:
+	return not _particles[kind].is_empty()
 
 
 func _make_resources() -> void:
@@ -170,7 +241,7 @@ func _make_resources() -> void:
 	_tracer_mesh.material = tracer_material
 
 
-# amount, lifetime, size, speed, gravity, colors, continuous
+# amount, lifetime, size, speed, gravity, colors, continuous (sizes, speeds and gravity scale with effect_scale)
 func _emitter(kind: int) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	var spec: Array
@@ -184,18 +255,19 @@ func _emitter(kind: int) -> CPUParticles3D:
 				[Color(1, 1, 0.8), Color(1, 0.55, 0.15), Color(0.5, 0.15, 0.05), Color(0.15, 0.15, 0.15, 0)], false]
 		_:
 			spec = [12, 1.6, 0.6, 0.6, Vector3(0, 0.8, 0), [Color(0.4, 0.4, 0.4, 0.7), Color(0.2, 0.2, 0.2, 0)], true]
+	var size: float = spec[2] * effect_scale
 	p.amount = spec[0]
 	p.lifetime = spec[1]
 	p.mesh = _quad
-	p.scale_amount_min = spec[2] * 0.6
-	p.scale_amount_max = spec[2]
-	p.initial_velocity_min = spec[3] * 0.4
-	p.initial_velocity_max = spec[3]
-	p.gravity = spec[4]
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size
+	p.initial_velocity_min = spec[3] * effect_scale * 0.4
+	p.initial_velocity_max = spec[3] * effect_scale
+	p.gravity = spec[4] * effect_scale
 	p.direction = Vector3.UP
 	p.spread = 180.0 if not spec[6] else 15.0
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = spec[2] * 0.5
+	p.emission_sphere_radius = size * 0.5
 	p.one_shot = not spec[6]
 	p.explosiveness = 0.0 if spec[6] else 0.9
 	p.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH
