@@ -24,10 +24,13 @@ description: Add Cohors to a Godot 4.8 .NET project and check that the C# side l
 3. Build the C# assembly: press **Build** in the editor, or run `dotnet build` in the project folder.
    The addon's `.cs` files compile as part of your assembly.
 4. Open **Project > Project Settings > Plugins** and enable **Cohors**.
-5. Add the input actions the managers read. Open **Project Settings > Input Map** and add `select`
-   (left mouse button), `command` (right mouse button), `zoom_in` and `zoom_out` (mouse wheel), and
-   `camera_rotate` (middle mouse button). The [first scene](./first-scene) script adds the first two for
-   you when they are missing.
+5. Choose **Project > Tools > Cohors: Set up project...**. The dialog lists what it will change, then adds
+   the input actions the managers read (`select`, `command`, `queue_order`, `attack_move`, `hold_position`,
+   `zoom_in`, `zoom_out`, `camera_rotate`, and the control groups), sets the recommended project settings,
+   and tells you if the C# project still needs a build. Tick the boxes to also create the `units/`,
+   `buildings/`, `data/`, `maps/`, and `ui/` folders and copy the Cohors script templates into
+   `res://script_templates/`. It keeps every action and setting you already have, so you can run it again
+   at any time; a second run changes nothing.
 
 To build the native kernels, run `tools/ci/build-native.sh` in the repository and copy the resulting
 `addons/cohors/native/` folder as well. The first build downloads and compiles godot-cpp and takes a

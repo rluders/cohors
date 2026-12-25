@@ -66,6 +66,7 @@ project setting `cohors/editor/<id>` set to `false`.
 |---|---|
 | `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, and `MovementProfile` in the inspector. Nodes keep `_get_configuration_warnings`. |
 | `module_graph` | A read-only *Cohors Modules* bottom panel: inputs, outputs, dependencies (missing ones marked), backends (selected one in brackets), enabled state, and every problem. |
+| `project_setup` | **Project > Tools > Cohors: Set up project...** (#395): a dialog with the plan of `CohorsProjectSetup` (`editor/project_setup.gd`): the missing Cohors InputMap actions with default keys, the recommended settings with their current values, the C# project and build, and optionally the folder layout and the script templates in `editor/script_templates/<BaseClass>/`, copied to `res://script_templates/`. Apply adds only what is missing and saves `project.godot`. |
 
 The inspector, the panel, and the headless command all call `CohorsValidation` and read the same
 Resources the runtime uses; none of them instantiates a scene. Problems are the registry's own
@@ -74,13 +75,21 @@ that lists backends but selects none. `FormationLayout` is checked through its C
 reported as "not checked" on a build without .NET.
 
 ```sh
-"$GODOT" --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- [res://a.tres ...]
+"$GODOT" --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- [--require-setup] [res://a.tres ...]
 ```
 
 Without arguments it validates the built-in modules and every supported `.tres`/`.res` under `res://`
 (skipping `addons/` and dot-directories), prints the module graph and each problem in a stable order,
-and exits `1` on any error. `validate_modules.gd` stays as the module-only form and uses the same code.
-Tests: `tests/gdscript/test_editor_validation.gd`.
+and exits `1` on any error. It also prints the project setup checks of `CohorsProjectSetup.problems()`
+(a missing Cohors input action, a recommended setting still at the engine default, a missing or unbuilt
+C# project) as warnings, or as errors with `--require-setup`; it never changes the project.
+`validate_modules.gd` stays as the module-only form and uses the same code.
+Tests: `tests/gdscript/test_editor_validation.gd`, `tests/gdscript/test_project_setup.gd`.
+
+Setup rules: an action that exists is never touched, whatever its keys; a setting is set only while it
+still has the engine default (a different value is listed as *keep*); a folder or template file that
+exists is left alone; `apply` re-checks each item, so nothing that appeared after the plan is
+overwritten, and nothing is ever removed.
 
 ### Manual inspector check
 

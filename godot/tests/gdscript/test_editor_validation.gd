@@ -193,4 +193,8 @@ func test_headless_command_exit_codes() -> void:
 	var good := "user://good_spec.tres"
 	ResourceSaver.save(_spec(&"standalone"), good)
 	assert_int(OS.execute(godot, ["--headless", "--path", project, "--script", VALIDATE_PROJECT, "--", good], [])).is_equal(0)
+	# #395: this project is set up, so the setup checks pass also when they are errors.
+	var strict := []
+	assert_int(OS.execute(godot, ["--headless", "--path", project, "--script", VALIDATE_PROJECT, "--", "--require-setup", good], strict)).is_equal(0)
+	assert_str("\n".join(strict)).not_contains("[setup]")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(good))
