@@ -101,6 +101,18 @@ func move(movement_target: Vector2) -> void:
 	mover.request(movement_target)
 
 
+## CommandManager recipient (C-06, #396): MOVE and ATTACK_MOVE walk to the target point (an attack-move
+## walks like a move here; picking targets on the way is the AttackComponent's), STOP and HOLD stand still.
+## ATTACK and FOLLOW are ignored. A unit with its own orders (states, abilities) overrides this method.
+func _on_command_issued(command: String, target: Variant, _context: Dictionary) -> void:
+	match command:
+		"move", "attack_move":
+			if target is Vector2:
+				move(target)
+		"stop", "hold":
+			stop()
+
+
 func stop() -> void:
 	mover.stop()
 
