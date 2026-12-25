@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/damageable.svg")
 extends BaseComponent
 class_name DamageableComponent
 ## Node-entity facade over the C# damage model (C-16, M6-01). Every health rule (clamping, overkill,

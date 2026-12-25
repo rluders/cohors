@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/attack.svg")
 extends BaseComponent
 class_name AttackComponent
 ## Node-entity facade over the C# attack rules (C-16, M6-02). Target validation, the range check and the

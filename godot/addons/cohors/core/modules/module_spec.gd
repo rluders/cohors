@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/module_spec.svg")
 class_name ModuleSpec
 extends Resource
 ## ModuleSpec (C-05, M1-05): what a module consumes, produces, requires, and which backend it uses.

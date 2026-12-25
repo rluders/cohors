@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/battlefield_marks.svg")
 class_name BattlefieldMarks2D
 extends Node2D
 ## The 2D counterpart of BattlefieldMarks3D: debris sprites that fly out, land and fade, and fading ground

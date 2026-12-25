@@ -28,9 +28,10 @@ cohors/
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,
 │   │   │                         # Requirements, Simulation, Spatial, Tasks, Teams, Unlocks, Upgrades, Vision
 │   │   ├── editor/  debug/       # editor modules, validation, debug dock; navigation overlays
+│   │   ├── icons/                # editor icons of the public nodes and Resources (style, licence: README.md)
 │   │   ├── native/               # the built GDExtension (not committed; tools/ci/build-native.sh)
 │   │   ├── plugin.cfg  plugin.gd # plugin entry
-│   │   └── plugin_types.gd       # the only list of registered node types (C-21)
+│   │   └── plugin_types.gd       # the only list of public node and Resource types (C-21, #394)
 │   ├── demo/
 │   │   ├── launcher.tscn         # main scene: lists the demos it discovers from <feature>/demo_entry.tres
 │   │   ├── common/               # shared units, scripts, materials, genre view, launcher code

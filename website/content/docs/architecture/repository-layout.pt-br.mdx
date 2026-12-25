@@ -45,9 +45,10 @@ e seu jogo nunca o receba.
           <Folder name="entities" />
           <Folder name="features — camera, combat, command, …" />
           <Folder name="dotnet/Core — sonda de interoperabilidade C#" />
+          <Folder name="icons — ícones de editor dos nodes e Resources públicos" />
           <File name="plugin.cfg" />
           <File name="plugin.gd — entrada do plugin do editor" />
-          <File name="plugin_types.gd — a única lista de tipos de node registrados" />
+          <File name="plugin_types.gd — a única lista de tipos públicos de node e Resource" />
         </Folder>
         <Folder name="gdUnit4 — executor de testes (não distribuído)" />
       </Folder>
@@ -69,7 +70,7 @@ e seu jogo nunca o receba.
 | Regras C# de um módulo | `addons/cohors/dotnet/<Module>/` | Um assembly por módulo, para que jogos levem só o que usam |
 | Contratos transversais | `addons/cohors/core/` | Identidade, eventos, módulos, espacial, entrada |
 | Um kernel nativo | `native/rts_core/` (+ adaptador em `native/godot_extension/`) | O núcleo não tem tipos Godot; os binários vão para `addons/cohors/native/` |
-| Um tipo de node visível em *Adicionar Node* | uma linha em `plugin_types.gd` | Nada mais nomeia tipos registrados |
+| Um tipo de node ou Resource visível em *Criar Node* ou *Novo …* | uma linha em `plugin_types.gd`, um `@icon` / `[Icon]` de `addons/cohors/icons/` e uma descrição de classe `##` | Nada mais nomeia tipos registrados; `tests/gdscript/test_plugin_types.gd` verifica os três |
 | Uma demo | `demo/<feature>/` com `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos são cenas técnicas, não um jogo |
 | Uma carga de desempenho | `benchmarks/` | Benchmarks não são demos |
 

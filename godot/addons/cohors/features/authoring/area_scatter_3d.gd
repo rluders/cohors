@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/area_scatter.svg")
 class_name AreaScatter3D
 extends Node3D
 ## Scatters ground cover (grass, rocks, trees, debris) over an area with MultiMesh (#379).

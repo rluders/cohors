@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/area_scatter_layer.svg")
 class_name AreaScatterLayer
 extends Resource
 ## One layer of an AreaScatter3D (#379): which meshes to scatter, how densely, how far apart, with

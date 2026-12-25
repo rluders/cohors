@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/multimesh_presentation.svg")
 class_name MultiMeshPresentation2D
 extends MultiMeshInstance2D
 ## MultiMesh crowd backend for 2D (C-14, M4-05): same contract as MultiMeshPresentation3D.

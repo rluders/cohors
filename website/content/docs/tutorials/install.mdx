@@ -66,4 +66,32 @@ func _ready() -> void:
 
 If a `.cs` file does not load, the assembly is missing or stale. Build it again and reopen the project.
 
+## Find the nodes
+
+With the plugin enabled, the Cohors nodes are in the **Create Node** dialog (**Scene > Add Child Node**,
+or **Ctrl+A**), in 2D and 3D scenes alike. Each one sits under its built-in base class and has an amber
+Cohors icon, so it stands out from your own scripts:
+
+- under **Node**: `EntityRegistry`, `RTSController`, the managers (`SelectionManager`, `CommandManager`,
+  `VisionManager`, under `BaseManager`), the components (`SelectableComponent`, `AttackComponent`,
+  `DamageableComponent`, …, under `BaseComponent`), `MovementSystem`, `SimulationFacade`, and the
+  navigation backends;
+- under **Node3D** and **Node2D**: the entities (`UnitEntity`, `BuildingEntity`, `ResourceEntity` under
+  `BaseEntity`; `UnitEntity2D`), `CameraController`, the combat effects and marks, the route markers, the
+  debug overlays, and the map-authoring nodes `PathScatter3D` and `AreaScatter3D`;
+- under **Camera2D**, **TextureRect** and **MeshInstance3D**: `CameraController2D`, `Minimap` and
+  `FogOfWarManager`.
+
+The search box matches type names, so type part of one: `Entity`, `Selection`, `Command`, `Vision`,
+`Navigation`, `Camera`. Select a row to read its description at the bottom of the dialog; the editor's
+Help (**F1**, then the class name) shows the same text.
+
+The Resources (`FormationLayout`, `NavigationProfile`, `MovementProfile`, `DamageTypeMatrixResource`,
+`BuildingDefinition`, `AbilityDefinition`, `EventChannel`, …) show the same icons in an inspector
+property's **New …** menu and in **FileSystem > Create New > Resource**.
+
+Disabling the plugin removes the rows. The full list is
+[`addons/cohors/plugin_types.gd`](https://github.com/rluders/cohors/blob/main/godot/addons/cohors/plugin_types.gd);
+see [Editor workflow](../architecture/editor-workflow#node-type-registration).
+
 Next: [Your first scene](./first-scene).

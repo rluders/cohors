@@ -1,5 +1,8 @@
+@icon("res://addons/cohors/icons/building.svg")
 extends BaseEntity
 class_name BuildingEntity
+## A 3D building entity. It hosts a ProductionComponent and queues scenes on it; as a CommandManager
+## recipient, a command for the selected building sets or clears its rally point.
 
 @export var building_type: String = "default"
 @export var production_time: float = 5.0

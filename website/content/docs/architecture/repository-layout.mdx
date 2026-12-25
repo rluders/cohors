@@ -45,9 +45,10 @@ your game never receives it.
           <Folder name="entities" />
           <Folder name="features — camera, combat, command, …" />
           <Folder name="dotnet/Core — C# interop probe" />
+          <Folder name="icons — editor icons of the public nodes and Resources" />
           <File name="plugin.cfg" />
           <File name="plugin.gd — editor plugin entry" />
-          <File name="plugin_types.gd — the one list of registered node types" />
+          <File name="plugin_types.gd — the one list of public node and Resource types" />
         </Folder>
         <Folder name="gdUnit4 — test runner (not shipped)" />
       </Folder>
@@ -69,7 +70,7 @@ your game never receives it.
 | A module's C# rules | `addons/cohors/dotnet/<Module>/` | Separate assembly per module so games pull only what they use |
 | Cross-cutting contracts | `addons/cohors/core/` | Identity, events, modules, spatial, input |
 | A native kernel | `native/rts_core/` (+ adapter in `native/godot_extension/`) | Core has no Godot types; binaries land in `addons/cohors/native/` |
-| A node type visible in *Add Node* | one row in `plugin_types.gd` | Nothing else names registered types |
+| A node or Resource type visible in *Create Node* or *New …* | one row in `plugin_types.gd`, an `@icon` / `[Icon]` from `addons/cohors/icons/`, and a `##` class description | Nothing else names registered types; `tests/gdscript/test_plugin_types.gd` checks all three |
 | A demo | `demo/<feature>/` with `<feature>_2d.tscn`, `<feature>_3d.tscn`, `README.md` | Demos are technical scenes, not a game |
 | A performance workload | `benchmarks/` | Benchmarks are not demos |
 

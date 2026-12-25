@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/melee_attack.svg")
 extends AttackComponent
 class_name MeleeAttackComponent
 ## Melee facade (M6-02): attacks a target in `attack_range` through the shared C# rules.

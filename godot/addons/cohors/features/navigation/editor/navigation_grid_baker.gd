@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/navigation_grid_baker.svg")
 class_name NavigationGridBaker
 extends Node
 ## Bakes a NavigationWorld grid (C-08) from level geometry: collision shapes block cells and

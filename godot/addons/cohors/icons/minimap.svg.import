@@ -2,16 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://r4dxleouw52u"
-path="res://.godot/imported/base_manager_icon.svg-e79738167fbd1a237177cd8ededd675a.ctex"
+uid="uid://dxhr1c2o667hu"
+path="res://.godot/imported/minimap.svg-766cb602cab43e5e6d3d99605af38b27.ctex"
 metadata={
+"has_editor_variant": true,
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://addons/cohors/core/base_manager_icon.svg"
-dest_files=["res://.godot/imported/base_manager_icon.svg-e79738167fbd1a237177cd8ededd675a.ctex"]
+source_file="res://addons/cohors/icons/minimap.svg"
+dest_files=["res://.godot/imported/minimap.svg-766cb602cab43e5e6d3d99605af38b27.ctex"]
 
 [params]
 
@@ -42,5 +43,5 @@ process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
 svg/scale=1.0
-editor/scale_with_editor_scale=false
+editor/scale_with_editor_scale=true
 editor/convert_colors_with_editor_theme=false

@@ -1,5 +1,8 @@
+@icon("res://addons/cohors/icons/selectable.svg")
 extends BaseComponent
 class_name SelectableComponent
+## Marks an entity as selectable by the SelectionManager. Set `root_entity`, and optionally a
+## `selection_sprite` shown while the entity is selected. Emits `selected` and `deselected`.
 
 signal selected
 signal deselected

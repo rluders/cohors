@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/event_channel.svg")
 class_name EventChannel
 extends Resource
 ## EventChannel (C-04, M1-04): a Resource asset that unrelated nodes emit to and listen on, so

@@ -1,4 +1,4 @@
-@icon("res://addons/cohors/features/vision/minimap_icon.svg")
+@icon("res://addons/cohors/icons/minimap.svg")
 extends TextureRect
 ## Minimap: the fog of the main view plus one marker per entity the observing team can see (C-15).
 ##

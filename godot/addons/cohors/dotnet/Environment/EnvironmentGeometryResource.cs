@@ -12,6 +12,7 @@ namespace Cohors.Environment;
 /// <see cref="set_cells"/> and wires it into an <see cref="EnvironmentGeometryRuntime"/>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/environment_geometry.svg")]
 public partial class EnvironmentGeometryResource : Resource
 {
 	private byte[] _data = Array.Empty<byte>();

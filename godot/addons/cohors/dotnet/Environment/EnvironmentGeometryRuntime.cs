@@ -19,6 +19,7 @@ namespace Cohors.Environment;
 /// geometry so reads report no snapshot and staging is refused until a commit succeeds.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/environment_geometry.svg")]
 public partial class EnvironmentGeometryRuntime : Node
 {
 	private NavigationGridRuntime? _navigation;

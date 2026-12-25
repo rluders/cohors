@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/unit.svg")
 extends Node2D
 class_name UnitEntity2D
 ## A 2D unit (M3-02): the 2D variant of UnitEntity. Movement (C-09) goes through the same UnitMover,

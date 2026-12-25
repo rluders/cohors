@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/navigation_grid_overlay.svg")
 class_name NavigationGridOverlay2D
 extends Node2D
 ## 2D navigation debug overlay (M2-11): cell bounds, blocked cells, cost shading, chunk boundaries,

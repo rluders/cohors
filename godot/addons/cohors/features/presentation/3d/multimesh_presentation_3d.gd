@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/multimesh_presentation.svg")
 class_name MultiMeshPresentation3D
 extends MultiMeshInstance3D
 ## MultiMesh crowd backend for 3D (C-14, M4-05): thousands of units, one node, one batch per update.

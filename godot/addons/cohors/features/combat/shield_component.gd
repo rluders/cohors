@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/shield.svg")
 extends BaseComponent
 class_name ShieldComponent
 ## One absorption layer (#378) on a node entity: an energy shield, plating or a barrier that takes hits

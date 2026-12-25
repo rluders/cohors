@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/projectile_attack.svg")
 extends AttackComponent
 class_name ProjectileAttackComponent
 ## Ranged facade (M6-02): validates the target and cooldown through the shared C# rules, then spawns a

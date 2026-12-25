@@ -1,6 +1,10 @@
 @tool
+@icon("res://addons/cohors/icons/vision_manager.svg")
 extends BaseManager
 class_name VisionManager
+## Drives fog and visibility for the entities of a registry from a VisionGrid (C-15): uploads the fog texture
+## only when the observing team's vision changes, hides enemy nodes, and emits the E-07 batches as signals and
+## channel events.
 
 const DEFAULT_SIZE : Vector2i = Vector2i(100, 100)
 

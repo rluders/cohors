@@ -33,7 +33,5 @@ every script in a `res://tutorial/` folder, named exactly as the code block's ti
 
 Things the tutorials work around by hand, because the framework has no public extension point yet:
 
-- The editor plugin registers no node types yet (`plugin_types.gd` is empty), so every tutorial builds
-  nodes from script instead of the Add Node dialog.
 - A plain `UnitEntity` or `UnitEntity2D` does not act on commands by itself: the owner script defines
   `_on_command_issued`, as the [orders tutorial](./select-and-order) does.

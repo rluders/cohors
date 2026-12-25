@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/catalog_entry.svg")
 class_name CatalogEntry
 extends Resource
 ## One thing a game can make or do (#405): a unit, a building, an upgrade, an ability or an order.

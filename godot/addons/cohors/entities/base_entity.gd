@@ -1,5 +1,9 @@
+@icon("res://addons/cohors/icons/entity.svg")
 extends Node3D
 class_name BaseEntity
+## The 3D entity base class: `team`, `is_active`, `sight_range`, the `entity_id` the EntityRegistry
+## assigns, and typed component lookup under `Components`. Subclass it, or use UnitEntity, BuildingEntity
+## or ResourceEntity.
 
 @export var team: int = 0
 @export var is_active: bool = true

@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/vision_overlay.svg")
 class_name VisionOverlay2D
 extends Node2D
 ## 2D vision debug overlay (M5-05): the cells the observing team has not seen, explored, sees now, or

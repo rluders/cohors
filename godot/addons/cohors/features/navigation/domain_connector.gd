@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/domain_connector.svg")
 class_name DomainConnector
 extends Resource
 ## DomainConnector (M11-01): the only way a path may change movement domain. It joins one position in

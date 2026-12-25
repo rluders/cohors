@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/movement_domain.svg")
 class_name MovementDomain
 extends Resource
 ## MovementDomain (M11-01): a stable, registered identifier for one way of moving through the map

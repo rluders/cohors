@@ -16,6 +16,7 @@ namespace Cohors.Navigation;
 /// describe an empty map. Subclasses override <see cref="FindPath3D"/> and/or <see cref="FindPath2D"/>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/navigation_backend.svg")]
 public partial class NavigationBackend : Node
 {
 	/// <summary>Distance below which a path point counts as "at" the query start.</summary>

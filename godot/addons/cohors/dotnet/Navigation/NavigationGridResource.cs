@@ -11,6 +11,7 @@ namespace Cohors.Navigation;
 /// <see cref="set_cells"/> (the grid bake) and reads it through the query methods.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/navigation_grid_resource.svg")]
 public partial class NavigationGridResource : Resource
 {
 	private byte[] _data = Array.Empty<byte>();

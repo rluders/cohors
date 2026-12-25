@@ -1,5 +1,8 @@
+@icon("res://addons/cohors/icons/state_machine.svg")
 extends Node
 class_name StateMachine
+## A node-local state machine over its child State nodes. It emits `state_changed` (E-08) on each transition.
+## State names are the lowercased node names, matched case-insensitively.
 
 signal state_changed(new_state_name: String)
 

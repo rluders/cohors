@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/production.svg")
 extends BaseComponent
 class_name ProductionComponent
 ## Production queue of one building (C-18, M6-05). Replaces QueueComponent and ConstructionManager.

@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/vision_ray_debug.svg")
 extends Node3D
 class_name VisionRayDebug3D
 ## Debug overlay (M8-07): draws why one viewer cell does or does not see a target cell under the

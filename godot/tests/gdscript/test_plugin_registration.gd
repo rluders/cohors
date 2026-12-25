@@ -8,7 +8,6 @@ const SAMPLE_ROW := {
 	"name": "CohorsTestType",
 	"base": "Node",
 	"script": "res://addons/cohors/core/base_manager.gd",
-	"icon": "",
 }
 
 var _added: Array[String] = []
@@ -74,3 +73,10 @@ func test_invalid_rows_are_reported_and_skipped() -> void:
 	var errors := registrar.register_all([bad_base, bad_script, {"name": "Incomplete"}], _record_add)
 	assert_int(errors.size()).is_equal(3)
 	assert_array(_added).is_empty()
+
+
+func test_missing_classes_names_rows_not_in_the_class_cache() -> void:
+	assert_array(PluginTypeRegistrar.missing_classes(PluginTypes.TYPES)).is_empty()
+	var unknown := SAMPLE_ROW.duplicate()
+	unknown["name"] = "CohorsNoSuchClass"
+	assert_array(PluginTypeRegistrar.missing_classes([SAMPLE_ROW, unknown])).contains_exactly(["CohorsTestType", "CohorsNoSuchClass"])

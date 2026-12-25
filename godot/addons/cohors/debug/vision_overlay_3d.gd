@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/vision_overlay.svg")
 class_name VisionOverlay3D
 extends Node3D
 ## 3D vision debug overlay (M5-05): the same layers as VisionOverlay2D on the (x, z) grid plane at

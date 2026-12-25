@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/simulation.svg")
 class_name SimulationFacade
 extends Node
 ## GDScript facade over the C# SimulationDriver (C-12, M4-01). It owns one driver node, steps the

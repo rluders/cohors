@@ -6,6 +6,7 @@ namespace Cohors.Navigation;
 
 /// <summary>2D backend over a NavigationServer2D map.</summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/navmesh_backend.svg")]
 public partial class NavmeshBackend2D : NavigationBackend
 {
 	/// <summary>Navigation layers the path may use.</summary>

@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/movement_profile.svg")
 class_name MovementProfile
 extends Resource
 ## MovementProfile (C-09, M3-01): the steering configuration as data. Save it as a .tres and bind it to

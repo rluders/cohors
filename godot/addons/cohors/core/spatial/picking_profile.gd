@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/picking_profile.svg")
 class_name PickingProfile
 extends Resource
 ## Collision masks used by input picking (M0-10). Callers read masks from a profile instead of

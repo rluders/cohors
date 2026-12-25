@@ -11,6 +11,7 @@ using Godot.Collections;
 /// 2 override), <c>value</c> and an optional <c>priority</c>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/status_effect_data.svg")]
 public partial class StatusEffectData : Resource
 {
 	/// <summary>The stacking policy names <see cref="Stacking"/> accepts.</summary>

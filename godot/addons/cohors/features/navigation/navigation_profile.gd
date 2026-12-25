@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/navigation_profile.svg")
 class_name NavigationProfile
 extends Resource
 ## NavigationProfile (C-07, M2-01): the map assumptions a navigation backend works with. Save it as a

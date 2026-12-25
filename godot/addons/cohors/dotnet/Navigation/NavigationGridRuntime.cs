@@ -12,6 +12,7 @@ namespace Cohors.Navigation;
 /// Areas are on the grid plane: (x, y) in 2D, (x, z) in 3D. Main thread only in M2.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/navigation_grid_runtime.svg")]
 public partial class NavigationGridRuntime : Node
 {
 	[Signal]

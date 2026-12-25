@@ -10,7 +10,7 @@ connecting it. Debug overlays and gizmos are part of the product, not an afterth
 
 <Diagram>
   <Boundary title="In the Godot editor" columns={2}>
-    <Box title="Custom nodes" tone="gdscript" tech="Add Node dialog">
+    <Box title="Custom nodes" tone="gdscript" tech="Create Node dialog">
       Entities, components, managers, and modules appear with icons and inspector exports.
     </Box>
     <Box title="Definitions as Resources" tone="data" tech=".tres assets" planned milestone="M1–M7">
@@ -33,16 +33,16 @@ connecting it. Debug overlays and gizmos are part of the product, not an afterth
 
 ## Node type registration
 
-<Status state="done" milestone="M0-07" /> The editor plugin registers custom node types from **one table**,
+<Status state="done" milestone="M0-07, #394" /> The editor plugin registers the public node and Resource
+types from **one table**,
 [`addons/cohors/plugin_types.gd`](https://github.com/rluders/cohors/blob/main/godot/addons/cohors/plugin_types.gd).
-A task that adds a public node type appends one row; nothing else names registered types.
+A task that adds a public node or Resource appends one row; nothing else names registered types.
 
 | Row key | Type | Meaning |
 |---|---|---|
-| `name` | String | type name shown in *Add Node* |
-| `base` | String | built-in base class, e.g. `Node3D` |
+| `name` | String | global class name shown in *Create Node* and the inspector's *New …* menu |
+| `base` | String | built-in base class, e.g. `Node3D` or `Resource` |
 | `script` | String | `res://` path of the type's script |
-| `icon` | String | `res://` path of a `Texture2D`, or `""` |
 
 ```mermaid
 sequenceDiagram
@@ -61,8 +61,30 @@ sequenceDiagram
   Note over R: removes exactly what it registered
 ```
 
-The table is **empty today**: prototype types are not registered, and each replacing task (M1–M6) adds
-its own row.
+On a project's first start the plugin enters before the editor has scanned the addon's scripts, so it
+registers the table once every row's class is in the global class cache (`script_classes_updated`);
+loading the scripts earlier fails to parse them.
+
+The table lists 52 nodes (entities, components, managers, presenters, overlays, camera, minimap, map
+authoring, navigation backends) and 19 Resources, grouped by module. Each row's script is the global class
+of the same name, so Godot shows it **once**, under its built-in base, with:
+
+- the **icon** the script declares (`@icon` in GDScript, `[Icon]` in C#), drawn in one colour under
+  [`addons/cohors/icons/`](https://github.com/rluders/cohors/tree/main/godot/addons/cohors/icons) so the Cohors
+  rows stand out from your own scripts in the light and dark editor themes;
+- the **class description**: the `##` block of a GDScript class, shown in the dialog's description panel
+  and the editor's Help. C# types carry a `/// <summary>` instead, which Godot's Help does not show.
+
+Godot hides an addon's classes while its plugin is disabled, so disabling Cohors removes the rows.
+Internal nodes (the debug dock, the interop probe, and the `MovementBackend` and `SimulationDriver` that
+`MovementSystem` and `SimulationFacade` create for themselves) and Resources built by code (`GameEvent`,
+`Command`, `AttackTarget`, `StateData`) are not listed and get no icon.
+`tests/gdscript/test_plugin_types.gd` fails on a Node or Resource class that is in neither list, on a row
+without an icon or description, and on an icon that is not 16 px or too faint on either theme.
+
+The *Create Node* search matches type names only (not descriptions), so search for a module word in the
+name (`Selection`, `Command`, `Vision`, `Navigation`, `Camera`, `Entity`, `Combat`, `Formation`) or look
+for the Cohors icon under the base class.
 
 ## Validation in the editor
 

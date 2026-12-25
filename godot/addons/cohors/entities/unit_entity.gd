@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/unit.svg")
 extends BaseEntity
 class_name UnitEntity
 ## A 3D unit. Movement (C-09, M3-02) goes through a UnitMover on the (x, z) plane of a SpatialAdapter3D

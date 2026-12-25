@@ -1,6 +1,9 @@
 @tool
+@icon("res://addons/cohors/icons/fog_of_war.svg")
 extends MeshInstance3D
 class_name FogOfWarManager
+## Shows the VisionManager's fog on a mesh: a full-screen shader samples the fog texture at each pixel's world
+## position, rebuilt from the depth buffer, and fades the fog out past the map edge. Instance fog_of_war.tscn.
 
 @export var vision_manager : VisionManager:
 	set(value):

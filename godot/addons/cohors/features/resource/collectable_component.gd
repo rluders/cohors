@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/collectable.svg")
 extends BaseComponent
 class_name CollectableComponent
 ## A resource node on an entity (C-17, M6-04). The amounts live in the C# ResourceEconomy

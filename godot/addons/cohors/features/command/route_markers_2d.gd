@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/route_markers.svg")
 class_name RouteMarkers2D
 extends Node2D
 ## Draws the routes of the selected simulated units in 2D (#311, RouteMarkers): a line from each unit

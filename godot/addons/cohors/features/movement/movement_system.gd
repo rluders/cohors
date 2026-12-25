@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/movement_system.svg")
 class_name MovementSystem
 extends Node
 ## The single movement owner of a world (C-09, M3-02). Units (UnitEntity, UnitEntity2D) register their

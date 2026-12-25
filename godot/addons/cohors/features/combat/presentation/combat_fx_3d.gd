@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/combat_fx.svg")
 class_name CombatFx3D
 extends Node3D
 ## Pooled, fog-aware combat effects in 3D: a muzzle flash at the attacker, a tracer for hitscan attacks,

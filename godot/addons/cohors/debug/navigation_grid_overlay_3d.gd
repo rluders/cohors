@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/navigation_grid_overlay.svg")
 class_name NavigationGridOverlay3D
 extends Node3D
 ## 3D navigation debug overlay (M2-11): the same layers as NavigationGridOverlay2D, drawn on the

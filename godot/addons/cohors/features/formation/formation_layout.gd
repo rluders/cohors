@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/formation_layout.svg")
 class_name FormationLayout
 extends Resource
 ## FormationLayout (C-11, M3-06): an authorable formation shape. Save it as a .tres, edit it in the

@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/path_scatter.svg")
 class_name PathScatter3D
 extends Node3D
 ## Places copies of a scene along its parent Path3D (#46): fence posts, trees, rocks.

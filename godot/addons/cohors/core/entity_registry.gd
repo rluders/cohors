@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/entity_registry.svg")
 class_name EntityRegistry
 extends Node
 ## EntityRegistry (C-02, M1-02): the one identity service of a world. It assigns EntityIds (C-01),

@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/battlefield_marks.svg")
 class_name BattlefieldMarks3D
 extends Node3D
 ## What destroyed entities leave on a 3D battlefield: debris pieces that fly out, land on the ground and

@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/debris_profile.svg")
 class_name DebrisProfile
 extends Resource
 ## What a destroyed entity leaves on the battlefield (BattlefieldMarks2D / BattlefieldMarks3D): a burst of

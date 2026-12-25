@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/camera.svg")
 class_name CameraController2D
 extends Camera2D
 ## 2D RTS camera (M1-10): pans with the arrow keys (ui_* actions) and screen-edge scrolling, zooms with

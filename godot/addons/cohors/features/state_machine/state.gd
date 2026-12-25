@@ -1,5 +1,8 @@
+@icon("res://addons/cohors/icons/state.svg")
 extends Node
 class_name State
+## A state of a StateMachine: a child node whose handlers you override. It emits `state_transitioned` to ask
+## for a change; the optional StateData reaches its own exit() and the next state's enter().
 
 ## Emitted by the current state to ask its StateMachine for a change. `data` is optional; the machine
 ## passes it to this state's exit() and to the next state's enter().

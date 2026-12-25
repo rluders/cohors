@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/selection_manager.svg")
 extends BaseManager
 class_name SelectionManager
 ## Selection by EntityId (M1-08; C-01, C-02, C-03, C-04, E-02). The selection is an insertion-ordered

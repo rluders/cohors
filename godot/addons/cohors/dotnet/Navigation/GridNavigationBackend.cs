@@ -15,6 +15,7 @@ namespace Cohors.Navigation;
 /// the query goal. In 3D the grid plane is (x, z) and intermediate points take the cell elevation.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/grid_navigation_backend.svg")]
 public partial class GridNavigationBackend : NavigationBackend
 {
 	private readonly GridPathfinder _pathfinder = new();

@@ -28,6 +28,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **The Cohors nodes in the Create Node dialog, with icons (#394).** `plugin_types.gd` lists the 52 public
+  nodes and 19 authorable Resources, grouped by module; each script declares an icon from the new
+  `addons/cohors/icons/` set (`@icon` in GDScript, `[Icon]` in C#: one amber colour, readable on the light
+  and dark editor themes) and a class description, so Create Node and the inspector's **New …** menu show
+  them with icons and their Help text. Disabling the plugin removes the rows. The plugin table's rows lose
+  the `icon` key: the editor shows the icon the script declares. The Install tutorial says where to find
+  the nodes.
 - **Read APIs for a HUD (#407).** `SelectionManager.get_control_group(digit)` returns a control group's live
   members (the ones a recall selects) and `get_control_group_count(digit)` their number. The new signal
   `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node member leaves the

@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/projectile_data.svg")
 class_name ProjectileData
 extends Resource
 ## Data that defines a projectile (C-16, M6-03). Instant, travelling, and arcing projectiles are values

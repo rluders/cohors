@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/command_manager.svg")
 extends BaseManager
 class_name CommandManager
 ## Builds commands from player input, queues them per team, validates them, and dispatches each to

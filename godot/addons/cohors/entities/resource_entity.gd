@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/resource_entity.svg")
 extends BaseEntity
 class_name ResourceEntity
 ## A resource node entity (C-17, M6-04). The amount lives in a CollectableComponent under

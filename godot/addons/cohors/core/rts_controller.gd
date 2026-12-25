@@ -1,5 +1,5 @@
 @tool
-@icon("res://addons/cohors/core/rts_controller_icon.svg")
+@icon("res://addons/cohors/icons/rts_controller.svg")
 extends Node
 class_name RTSController
 ## A player's controller: owns the team and points at its selection and command managers. It reacts

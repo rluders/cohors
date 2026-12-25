@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/module_registry.svg")
 class_name ModuleRegistry
 extends Node
 ## ModuleRegistry (C-05, M1-05): registers ModuleSpecs and reports duplicates, missing dependencies,

@@ -11,6 +11,7 @@ using Godot;
 /// <see cref="Outline"/> is used as is; otherwise the footprint is a <see cref="Size"/> rectangle.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/building_definition.svg")]
 public partial class BuildingDefinition : Resource
 {
 	[Export] public string DefinitionKey { get; set; } = "";

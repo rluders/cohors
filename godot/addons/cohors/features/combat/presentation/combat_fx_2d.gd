@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/combat_fx.svg")
 class_name CombatFx2D
 extends Node2D
 ## The lighter 2D counterpart of CombatFx3D: pooled, fog-aware muzzle flashes, hitscan tracers, impact

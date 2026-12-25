@@ -9,6 +9,7 @@ using Cohors.Combat;
 /// <see cref="IAbilityEffect"/> a game registered; the framework never interprets it.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/ability_definition.svg")]
 public partial class AbilityDefinition : Resource
 {
 	[Export] public string Id { get; set; } = "";

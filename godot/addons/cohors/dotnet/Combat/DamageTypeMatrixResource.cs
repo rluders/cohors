@@ -12,6 +12,7 @@ using Godot;
 /// <see cref="ToMatrix"/> and hands the result to a <see cref="DamageTypeMatrixResolver"/>.
 /// </summary>
 [GlobalClass]
+[Icon("res://addons/cohors/icons/damage_type_matrix.svg")]
 public partial class DamageTypeMatrixResource : Resource
 {
 	private string[] _damageTypes = Array.Empty<string>();

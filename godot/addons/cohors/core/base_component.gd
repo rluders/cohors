@@ -1,6 +1,9 @@
 @tool
+@icon("res://addons/cohors/icons/component.svg")
 extends Node
 class_name BaseComponent
+## Base class for entity components, placed under an entity's `Components` child. `find_on(entity, Type)`
+## finds the first component of a script type under an entity, in scene order, for 2D and 3D entities.
 
 func _ready() -> void:
 	update_configuration_warnings()

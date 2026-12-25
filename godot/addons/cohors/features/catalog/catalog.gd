@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/catalog.svg")
 class_name Catalog
 extends Resource
 ## What a game can make and do (#405): an ordered list of CatalogEntry records, looked up by id and by

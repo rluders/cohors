@@ -1,3 +1,4 @@
+@icon("res://addons/cohors/icons/construction_sidebar.svg")
 extends PanelContainer
 class_name ConstructionSidebar
 ## Command & Conquer style build sidebar (#14): build first, place when ready.

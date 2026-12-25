@@ -1,5 +1,8 @@
+@icon("res://addons/cohors/icons/camera.svg")
 extends Node3D
 class_name CameraController
+## The 3D RTS camera rig: pan, edge scroll, zoom, rotate, and bounds, driven by the `zoom_in`, `zoom_out`,
+## and `camera_rotate` input actions. CameraController2D is the 2D counterpart.
 
 @export var camera: Camera3D
 @export var move_speed: float = 7.0  # Adjusted for smoother movement
