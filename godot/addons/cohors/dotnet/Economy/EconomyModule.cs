@@ -64,6 +64,24 @@ public partial class EconomyModule : RefCounted
 
 	public int stock_amount(int stock, string type) => Stock(stock)?.Amount(type) ?? 0;
 
+	/// <summary>The per-type capacity of a stock (2147483647 when unlimited), or -1 for an unknown handle.</summary>
+	public int stock_capacity(int stock) => Stock(stock)?.Capacity ?? -1;
+
+	/// <summary>
+	/// Changes a stock's capacity in place, so its handle stays valid. Shrinking below the content keeps it and
+	/// refuses deposits until there is room. Returns false, changing nothing, for a negative capacity or an
+	/// unknown handle; pass 2147483647 (`ResourceStock.Unlimited`) to remove the limit.
+	/// </summary>
+	public bool set_stock_capacity(int stock, int capacity)
+	{
+		if (capacity < 0 || Stock(stock) is not { } s)
+		{
+			return false;
+		}
+		s.SetCapacity(capacity);
+		return true;
+	}
+
 	public int deposit(int stock, string type, int amount) => Stock(stock)?.Deposit(type, amount) ?? 0;
 
 	public int withdraw(int stock, string type, int amount) => Stock(stock)?.Withdraw(type, amount) ?? 0;

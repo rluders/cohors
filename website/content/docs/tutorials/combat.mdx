@@ -256,7 +256,9 @@ flowchart LR
   footprint in your own code.
 - `AttackComponent` counts its cooldown in `_process`. If your game advances its own ticks, call
   `set_process(false)` on it and use `tick(seconds)`.
-- Changing `attack_range`, `damage`, or `cooldown` configures the weapon again and ends a running cooldown.
+- Changing `attack_range`, `damage`, or `cooldown` keeps a running cooldown, so a buff between two shots does
+  not let the unit fire at once. A new `cooldown` scales the time left by new / old (half waited stays half
+  waited); `reset_cooldown()` ends the cooldown on purpose.
 - `DamageTypeMatrixResource` adds damage types and armor; `target_layers` makes a weapon ground-only or
   anti-air. See [Gameplay modules](../systems/gameplay).
 - To give a unit an energy shield, add a `ShieldComponent` next to its `DamageableComponent` (`max_shield`,

@@ -77,7 +77,9 @@ entity, a priority and an optional `ExpiresAtTick`. Nothing expires on its own:
 `new AttackSystem(damage, targets, attributes, new AttackAttributes(damage, range, cooldown))`. The
 attacker's profile is the single authored source: `AttackAttributes.Seed` writes it into the set as base
 values, then modifiers layer on top. Damage rounds half away from zero and floors at 0; range and cooldown
-floor at 0. An attacker the set does not know keeps its static profile.
+floor at 0. An attacker the set does not know keeps its static profile. Tick attribute-bound attackers with
+`AttackSystem.Tick(attacker, model, delta)`: a cooldown attribute that changes during a cooldown rescales the
+remaining time by new / old, so the progress stays the same (#385); damage and range changes leave it alone.
 
 ## Movement consumer (#342)
 

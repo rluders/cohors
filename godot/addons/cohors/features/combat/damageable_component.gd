@@ -7,7 +7,8 @@ class_name DamageableComponent
 ## exposes `entity_id` and `team` (BaseEntity is one such node).
 ## Absorption layers (#378): a ShieldComponent on the same entity adds a layer that takes hits before
 ## health. A hit then publishes DAMAGE_ABSORBED per layer it reached and SHIELD_BROKEN for the layer it took
-## to zero, before DAMAGE_APPLIED (which keeps meaning "health removed").
+## to zero, before DAMAGE_APPLIED (which keeps meaning "health removed"). Both carry the hit's `damage_type`
+## and `kind` (#393), so a presenter can react to a hit the shield took whole.
 
 ## Which path a hit came from (the C# DamageSourceKind values). A damage type table may be read per path
 ## by a C# resolver; the shipped DamageTypeMatrixResource treats every path the same.
@@ -57,7 +58,8 @@ func _ready() -> void:
 ## attacker's EntityId or EntityId.INVALID; `damage_type` a name in `damage_types` (empty = untyped) and
 ## `kind` the path it came from. With `damage_types` set the amount is resolved once (see the property).
 ## Dead entities and resolved amounts <= 0 return 0 and emit nothing. DAMAGE_APPLIED and ENTITY_DESTROYED
-## carry `damage_type` (as passed, empty = untyped) and `kind` in their payload (#375).
+## carry `damage_type` (as passed, empty = untyped) and `kind` in their payload (#375), as do DAMAGE_ABSORBED
+## and SHIELD_BROKEN (#393).
 func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: StringName = &"",
 		kind: DamageSource = DamageSource.ATTACK) -> int:
 	var result: Dictionary = _model.apply_typed_damage(amount, source, BaseComponent.entity_id_of(owner),
@@ -66,9 +68,10 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 		var key: int = hit["layer"]
 		_publish(GameEvents.DAMAGE_ABSORBED, source, {
 			"amount": hit["absorbed"], "layer": key, "remaining": hit["remaining"],
+			"damage_type": damage_type, "kind": kind,
 		})
 		if hit["broken"]:
-			_publish(GameEvents.SHIELD_BROKEN, source, {"layer": key})
+			_publish(GameEvents.SHIELD_BROKEN, source, {"layer": key, "damage_type": damage_type, "kind": kind})
 		var shield: Node = _shields.get(key)
 		if shield != null:
 			shield.notify_hit(hit["absorbed"], source, hit["broken"])

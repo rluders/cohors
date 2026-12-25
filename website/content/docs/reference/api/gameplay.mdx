@@ -15,12 +15,12 @@ The node facade over the C# attack rules: range, cooldown, and target checks. Wo
 
 Extends `BaseComponent`. Contracts and events: C-16, E-03, E-04. Source: `addons/cohors/features/combat/attack_component.gd`.
 
-- **Exports:** `attack_range`, `damage`, `damage_type` (a name in the target's damage type table; empty is untyped), `cooldown`, `max_height_difference`, `target_layers` (a `TargetLayers` mask of the layers the weapon may engage; all by default, a target on another layer fails with `target_layer`), `requires_line_of_fire` (direct fire: the path to the target must be clear in `line_of_fire_geometry`, else `line_of_fire_blocked`, or `line_of_fire_unavailable` when it cannot be checked, including no geometry bound), `line_of_fire_plane_height` (2D only: the height both ends of a shot lie on), `event_channel`; target acquisition (#339): `stance` (`UnitStances.Stance`, passive by default: no acquisition), `acquisition_radius` (0 = `attack_range`), `leash`, `defensive_leash`
+- **Exports:** `attack_range`, `damage`, `damage_type` (a name in the target's damage type table; empty is untyped), `cooldown`, `max_height_difference`, `target_layers` (a `TargetLayers` mask of the layers the weapon may engage; all by default, a target on another layer fails with `target_layer`), `requires_line_of_fire` (direct fire: the path to the target must be clear in `line_of_fire_geometry`, else `line_of_fire_blocked`, or `line_of_fire_unavailable` when it cannot be checked, including no geometry bound), `line_of_fire_plane_height` (2D only: the height both ends of a shot lie on), `event_channel`; target acquisition (#339): `stance` (`UnitStances.Stance`, passive by default: no acquisition), `acquisition_radius` (0 = `attack_range`), `leash`, `defensive_leash`. Changing a weapon export keeps a running cooldown; a new `cooldown` scales the time left by new / old (#385)
 - **Properties:** `line_of_fire_geometry` (a `LineOfFireBridge` or an `EnvironmentGeometryRuntime`), `containment`, `acquisition` (a `TargetAcquisitionFeed`; with a stance other than passive the unit picks its own targets)
 
 - **Signals:** `attack_failed`, `attack_performed` (after a successful `try_attack`: target node and health removed), `target_acquired(target)` (null when lost), `acquisition_move_requested(ground: Vector2, target)` (chase `target`, or return to the anchor when it is null; on changes only), `acquisition_stopped()`
 
-- **Methods:** `tick(delta) -> void`, `get_cooldown_remaining() -> float`, `target_in_range(target) -> bool`, `surface_in_range(point) -> bool`, `in_range(target_ground) -> bool`, `check_target(target) -> String`, `check_attack_target(target) -> String`, `try_attack(target) -> int` (a hit unit whose component has an `acquisition` feed returns fire), `acquisition_settings() -> Dictionary`, `follow_acquisition(action, target, ground)` (called by the feed), `get_acquired_target() -> Node`
+- **Methods:** `tick(delta) -> void`, `get_cooldown_remaining() -> float`, `reset_cooldown() -> void` (ends the running cooldown on purpose), `target_in_range(target) -> bool`, `surface_in_range(point) -> bool`, `in_range(target_ground) -> bool`, `check_target(target) -> String`, `check_attack_target(target) -> String`, `try_attack(target) -> int` (a hit unit whose component has an `acquisition` feed returns fire), `acquisition_settings() -> Dictionary`, `follow_acquisition(action, target, ground)` (called by the feed), `get_acquired_target() -> Node`
 
 ### `AttackTarget`
 
@@ -358,7 +358,7 @@ Source: `addons/cohors/dotnet/Combat/TargetAcquisitionBridge.cs`. Contracts and 
 The GDScript-facing handle on the attack rules for simulation or Node entities.
 Source: `addons/cohors/dotnet/Combat/AttackBridge.cs`.
 
-- **Methods:** `configure(range, damage, cooldownSeconds, maxHeightDifference, targetLayers, requiresLineOfFire)`, `get_range()`, `get_damage()`, `get_target_layers()`, `get_requires_line_of_fire()`, `get_cooldown_remaining()`, `tick(deltaSeconds)`, `in_range(attackerGround, targetGround)`, `check(..., targetIsEntity, targetLayer, geometry)` (`geometry`: a `LineOfFireBridge`, an `EnvironmentGeometryRuntime` or null, read only when the profile requires line of fire), `start()`
+- **Methods:** `configure(range, damage, cooldownSeconds, maxHeightDifference, targetLayers, requiresLineOfFire)`, `get_range()`, `get_damage()`, `get_target_layers()`, `get_requires_line_of_fire()`, `get_cooldown_remaining()`, `tick(deltaSeconds)`, `reset_cooldown()`, `in_range(attackerGround, targetGround)`, `check(..., targetIsEntity, targetLayer, geometry)` (`geometry`: a `LineOfFireBridge`, an `EnvironmentGeometryRuntime` or null, read only when the profile requires line of fire), `start()`
 
 #### `DamageModelBridge`
 
@@ -381,7 +381,7 @@ Source: `addons/cohors/dotnet/Economy/EconomyModule.cs`. Contracts and events: C
 
 - **Signals:** `resource_collected`, `resource_depleted`
 
-- **Methods:** `add_node(id, type, amount)`, `remove_node(id)`, `has_node(id)`, `remaining(id)`, `type_of(id)`, `is_depleted(id)`, `collect(node, requested, collector)`, `deplete(node, collector)`, `create_stock(capacity)`, `stock_amount(stock, type)`, `deposit(stock, type, amount)`, `withdraw(stock, type, amount)`, `collect_into(node, stock, requested, collector)`
+- **Methods:** `add_node(id, type, amount)`, `remove_node(id)`, `has_node(id)`, `remaining(id)`, `type_of(id)`, `is_depleted(id)`, `collect(node, requested, collector)`, `deplete(node, collector)`, `create_stock(capacity)`, `stock_amount(stock, type)`, `stock_capacity(stock)`, `set_stock_capacity(stock, capacity) -> bool`, `deposit(stock, type, amount)`, `withdraw(stock, type, amount)`, `collect_into(node, stock, requested, collector)`
 
 #### `PopulationModule`
 
@@ -538,15 +538,15 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 | `AreaShape` | enum | The shape of an area effect: `Circle`. | C-16 |
 | `AreaTargetTable` | class | A plain `IAreaTargetSource`: a table of target states with a linear-scan circle query. | C-16 |
 | `AreaTeamFilter` | enum | Which teams an area effect damages: `EnemiesOnly` (default) or `All` (friendly fire). | C-16 |
-| `AttackModel` | class | The cooldown of one attacker. |  |
+| `AttackModel` | class | The cooldown of one attacker. Setting `Profile` keeps the running cooldown; a changed cooldown scales the remaining time by new / old. `Rescale` does the same for an evaluated cooldown, `ResetCooldown` ends it. |  |
 | `AttackProfile` | record struct | Tunable numbers of one attacker, including the `DamageType` of its hits (untyped by default) and the `TargetLayers` it may engage (all by default). |  |
 | `AttackRules` | class | The pure attack checks, shared by the simulation path (AttackSystem) and the Node path (AttackBridge). | C-16 |
 | `AttackStarted` | record struct | An attack passed validation and started. |  |
-| `AttackSystem` | class | The attack path for simulation entities: validate the shared AttackTarget, apply the profile's damage through DamageSystem (which emits E-04 `DamageApplied` and `EntityDestroyed`), start the cooldown, and buffer attack events in call order for the host to drain. | C-16, E-04 |
+| `AttackSystem` | class | The attack path for simulation entities: validate the shared AttackTarget, apply the profile's damage through DamageSystem (which emits E-04 `DamageApplied` and `EntityDestroyed`), start the cooldown, and buffer attack events in call order for the host to drain. `Tick(attacker, model, delta)` advances a cooldown and, with attributes, rescales it to the evaluated cooldown. | C-16, E-04 |
 | `AttackTarget` | class | A shared target handle for attackers: an entity or a fixed point, with `has_target()`. | C-16 |
 | `AttackerState` | record struct | An attacker's position on the ground plane (2D: x,y; 3D: x,z), its height (3D y; 0 in 2D) and team. |  |
 | `CancelResult` | record struct | The outcome of cancelling a production item, with the refund amount the policy allows. |  |
-| `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it. | E-04 |
+| `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageBoltEffect` | class | The minimal example effect: removes AbilityDefinition.Amount health from the target through DamageSystem (an `Ability` request of `AbilityDefinition.DamageType`), so it emits the usual E-04 events. | C-16, E-04 |
 | `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`). | C-16 |
@@ -592,7 +592,7 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 | `ISquadLeaderPolicy` | interface | Your extension point for choosing a squad's leader when the current one leaves or an election is requested. | C-19 |
 | `ResourceQuantity` | record struct | An amount of one resource type: a source's yield or a quantity it holds. Types are game-authored strings. | C-17 |
 | `ShieldAttributes` | record struct | Which attributes (M10-01) change an absorption layer's maximum and regeneration, applied over the spec's values. | C-16 |
-| `ShieldBroken` | record struct | A hit took an absorption layer to zero (once). | E-04 |
+| `ShieldBroken` | record struct | A hit took an absorption layer to zero (once); `DamageType` and `Kind` are those of the breaking request. | E-04 |
 | `ShieldRestored` | record struct | A broken absorption layer regenerated above zero (once). | E-04 |
 | `SquadBatchResult` | class | The outcome of a batch of squad changes. When `Applied` is false nothing changed and no event was produced; rejected changes are listed by index. | C-19 |
 | `SquadChange` | record struct | One membership change of a batch: `Add`, `Remove`, `Transfer`, or `SetLeader`, built with the static factories. | C-19 |

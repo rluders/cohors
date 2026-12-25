@@ -152,6 +152,85 @@ public class ResourceEconomyTest
 	}
 
 	[TestCase]
+	public void GrowingAStockLetsMoreIn()
+	{
+		var stock = new ResourceStock(50);
+		stock.Deposit("gold", 50);
+		AssertThat(stock.Deposit("gold", 10)).IsEqual(0);
+		stock.SetCapacity(80);
+		AssertThat(stock.Capacity).IsEqual(80);
+		AssertThat(stock.Room("gold")).IsEqual(30);
+		AssertThat(stock.Deposit("gold", 40)).IsEqual(30);
+		AssertThat(stock.Amount("gold")).IsEqual(80);
+	}
+
+	[TestCase]
+	public void ShrinkingAboveTheContentKeepsItAndLimitsDeposits()
+	{
+		var stock = new ResourceStock(100);
+		stock.Deposit("gold", 30);
+		stock.SetCapacity(40);
+		AssertThat(stock.Amount("gold")).IsEqual(30);
+		AssertThat(stock.Room("gold")).IsEqual(10);
+		AssertThat(stock.Deposit("gold", 25)).IsEqual(10);
+		AssertThat(stock.Withdraw("gold", 5)).IsEqual(5);
+		AssertThat(stock.Amount("gold")).IsEqual(35);
+	}
+
+	[TestCase]
+	public void ShrinkingBelowTheContentKeepsItAndRefusesDepositsUntilThereIsRoom()
+	{
+		var stock = new ResourceStock(100);
+		stock.Deposit("gold", 80);
+		stock.SetCapacity(50);
+		AssertThat(stock.Amount("gold")).IsEqual(80);
+		AssertThat(stock.Room("gold")).IsEqual(0);
+		AssertThat(stock.Deposit("gold", 10)).IsEqual(0);
+		AssertThat(stock.Amount("gold")).IsEqual(80);
+		AssertThat(stock.Withdraw("gold", 25)).IsEqual(25);
+		AssertThat(stock.Room("gold")).IsEqual(0);
+		AssertThat(stock.Deposit("gold", 1)).IsEqual(0);
+		AssertThat(stock.Withdraw("gold", 15)).IsEqual(15);
+		AssertThat(stock.Room("gold")).IsEqual(10);
+		AssertThat(stock.Deposit("gold", 20)).IsEqual(10);
+		AssertThat(stock.Amount("gold")).IsEqual(50);
+		AssertThat(stock.Deposit("wood", 70)).IsEqual(50);
+	}
+
+	[TestCase]
+	public void UnlimitedStockCanBeLimitedAndMadeUnlimitedAgain()
+	{
+		var stock = new ResourceStock();
+		stock.Deposit("gold", 1000);
+		stock.SetCapacity(200);
+		AssertThat(stock.Amount("gold")).IsEqual(1000);
+		AssertThat(stock.Deposit("gold", 1)).IsEqual(0);
+		stock.SetCapacity(ResourceStock.Unlimited);
+		AssertThat(stock.Capacity).IsEqual(ResourceStock.Unlimited);
+		AssertThat(stock.Deposit("gold", 500)).IsEqual(500);
+		AssertThat(stock.Amount("gold")).IsEqual(1500);
+	}
+
+	[TestCase]
+	public void NegativeCapacityIsRefusedAndLeavesTheStockAsItWas()
+	{
+		var stock = new ResourceStock(40);
+		stock.Deposit("gold", 10);
+		var refused = false;
+		try
+		{
+			stock.SetCapacity(-1);
+		}
+		catch (System.ArgumentOutOfRangeException)
+		{
+			refused = true;
+		}
+		AssertThat(refused).IsTrue();
+		AssertThat(stock.Capacity).IsEqual(40);
+		AssertThat(stock.Amount("gold")).IsEqual(10);
+	}
+
+	[TestCase]
 	public void CollectIntoOnlyRemovesWhatTheStockAccepts()
 	{
 		var economy = Make(100);

@@ -53,7 +53,7 @@ Nothing expires by itself. Call `ExpireDue(tick)` once per simulation tick; it r
 - **Reads:** `Evaluate`, `EvaluateBatch`, `TryGetBase`, `ModifiersOf`, `HasEntity`, `HasModifier`. Reads are pure; a read of a dirty entity is evaluated fresh.
 - **Cache:** `Recompute()` is the only writer of the cache.
 
-`AttackAttributes` rounds damage half away from zero and floors it at 0; range and cooldown floor at 0. An attacker the set does not know keeps its static profile. `MovementAttributes` floors at 0 (a root); an entity the set does not know keeps the profile.
+`AttackAttributes` rounds damage half away from zero and floors it at 0; range and cooldown floor at 0. An attacker the set does not know keeps its static profile. A cooldown attribute that changes during a cooldown rescales the remaining time by new / old, so the progress stays the same; tick attribute-bound attackers with `AttackSystem.Tick(attacker, model, delta)`. `MovementAttributes` floors at 0 (a root); an entity the set does not know keeps the profile.
 
 ### Types you use from GDScript
 

@@ -115,6 +115,109 @@ public class AttackSystemTest
 		AssertThat(health.CurrentHealth).IsEqual(6);
 	}
 
+	// ---- #385: a running cooldown survives a change of values ---------------------------------
+
+	[TestCase]
+	public void ChangingDamageOrRangeKeepsTheRunningCooldown()
+	{
+		var model = Setup(range: 5f, damage: 2, cooldown: 1f);
+		var target = AttackTarget.ForEntity(Victim);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, target)).IsEqual(AttackFailure.None);
+		model.Tick(0.25f);
+		model.Profile = model.Profile with { Damage = 3, Range = 8f };
+		AssertThat(model.CooldownRemaining).IsEqual(0.75f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, target)).IsEqual(AttackFailure.OnCooldown);
+		model.Tick(0.75f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, target)).IsEqual(AttackFailure.None);
+		_damage.TryGetModel(Victim, out var health);
+		AssertThat(health.CurrentHealth).IsEqual(5); // 10 - 2 - 3
+	}
+
+	[TestCase]
+	public void ChangingTheCooldownScalesTheRemainingTime()
+	{
+		var model = Setup(range: 10f, cooldown: 2f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.None);
+		model.Tick(0.5f); // a quarter waited, 1.5 s of 2 s left
+		model.Profile = model.Profile with { CooldownSeconds = 1f };
+		AssertThat(model.CooldownRemaining).IsEqual(0.75f); // still a quarter waited
+		AssertThat(model.CooldownDuration).IsEqual(1f);
+		model.Profile = model.Profile with { CooldownSeconds = 4f };
+		AssertThat(model.CooldownRemaining).IsEqual(3f);
+		model.Tick(3f);
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+	}
+
+	[TestCase]
+	public void ACooldownOfZeroMakesTheAttackerReadyAndAChangeWhileReadyStaysReady()
+	{
+		var model = Setup(range: 10f, cooldown: 1f);
+		model.Profile = model.Profile with { CooldownSeconds = 3f, Damage = 7 };
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.None);
+		AssertThat(model.CooldownRemaining).IsEqual(3f);
+		model.Profile = model.Profile with { CooldownSeconds = 0f };
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, AttackTarget.ForEntity(Victim))).IsEqual(AttackFailure.None);
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+		model.Profile = model.Profile with { CooldownSeconds = 2f }; // from 0: nothing is running
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+	}
+
+	[TestCase]
+	public void ResetCooldownEndsTheRunningCooldown()
+	{
+		var model = Setup(range: 10f, cooldown: 5f);
+		var target = AttackTarget.ForEntity(Victim);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, target)).IsEqual(AttackFailure.None);
+		model.ResetCooldown();
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+		AssertThat(_attacks.TryAttack(Attacker, At(0, 0), model, target)).IsEqual(AttackFailure.None);
+		AssertThat(model.CooldownRemaining).IsEqual(5f);
+	}
+
+	[TestCase]
+	public void BridgeConfigureKeepsTheRunningCooldown()
+	{
+		var bridge = new AttackBridge();
+		bridge.configure(5f, 4, 2f, -1f, -1, false);
+		bridge.start();
+		bridge.tick(1f);
+		bridge.configure(5f, 9, 2f, -1f, -1, false); // a damage buff between two shots
+		AssertThat(bridge.get_cooldown_remaining()).IsEqual(1f);
+		AssertThat(bridge.get_damage()).IsEqual(9);
+		bridge.configure(5f, 9, 1f, -1f, -1, false);
+		AssertThat(bridge.get_cooldown_remaining()).IsEqual(0.5f);
+		bridge.reset_cooldown();
+		AssertThat(bridge.get_cooldown_remaining()).IsEqual(0f);
+	}
+
+	[TestCase]
+	public void ProfileChangesDuringACooldownReplayIdentically()
+	{
+		float[] Run()
+		{
+			var model = new AttackModel(new AttackProfile(5f, 1, 1.3f));
+			var trace = new List<float>();
+			model.Start();
+			for (int i = 0; i < 40; i++)
+			{
+				if (i % 7 == 3)
+				{
+					model.Profile = model.Profile with { CooldownSeconds = 0.7f + (i % 5) * 0.37f, Damage = i };
+				}
+				model.Tick(1f / 30f);
+				if (model.CooldownRemaining == 0f)
+				{
+					model.Start();
+				}
+				trace.Add(model.CooldownRemaining);
+			}
+			return trace.ToArray();
+		}
+		AssertThat(Run()).IsEqual(Run());
+	}
+
 	[TestCase]
 	public void SharedTargetSeesTargetMoveAndDie()
 	{

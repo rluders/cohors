@@ -67,6 +67,10 @@ Order matters for command targeting.
 | `select_in_rect(rect)` | box: selects the registry's live entities whose screen position is inside |
 | `select_ids(ids)`, `clear_selection()` | set it from code |
 
+- **Interface clicks:** the `select` press is read in `_unhandled_input`, so a click a control handles
+  (a HUD button, a panel) leaves the selection alone. A drag that starts on the world keeps following the
+  pointer over the interface, and its release ends it wherever it happens, over a control or outside the
+  window. A drag that starts on a control does nothing.
 - **Filtering:** an ID is kept only when it resolves to a live entity whose own `team` equals the
   manager's `team` and which has a `SelectableComponent`. Stale or unknown IDs are dropped.
 - **Despawn:** when a selected entity leaves the tree, its ID is removed at once, with events.
@@ -118,7 +122,8 @@ Selection is **dimension-agnostic**. An entity is any registered node with a `te
 `BaseEntity`. The picking seam does the projection: the canvas transform in 2D, the camera ray in 3D.
 
 Both RTS cameras share the same input actions — `ui_left/right/up/down` to pan, screen edges to scroll,
-`zoom_in`/`zoom_out` (wheel) to zoom, and `camera_rotate` in 3D only.
+`zoom_in`/`zoom_out` (wheel) to zoom, and `camera_rotate` in 3D only. Edge scrolling is measured in canvas
+units, so it works the same with any stretch mode or content scale factor.
 
 | | 2D `CameraController2D` | 3D `CameraController` |
 |---|---|---|
@@ -126,7 +131,7 @@ Both RTS cameras share the same input actions — `ui_left/right/up/down` to pan
 | Pan | `pan_speed` px/s, divided by zoom so it feels the same on screen | world units per second |
 | Zoom | `zoom` between `min_zoom` and `max_zoom` in `zoom_step` steps | distance to the target |
 | Bounds | `map_bounds` (`Rect2`) clamps the centre and sets `limit_*`; empty = unbounded | — |
-| Edge scroll | `edge_scroll_margin` px, capped at a quarter of the smaller viewport side | yes |
+| Edge scroll | `edge_scroll_margin` px, capped at a quarter of the smaller viewport side; `edge_scroll_enabled` | the same (`CameraEdgeScroll`) |
 | Rotation | none | yes |
 
 From M4, selection queries the simulation's spatial index and snapshots, so a box over 5,000 units
@@ -182,7 +187,8 @@ produces `order_failed` with the reason, never a silent no-op.
 ## CommandManager
 
 - **Picking on input only:** it picks once when the `command` action is pressed (`issue_at`); it never
-  raycasts while the mouse is still.
+  raycasts while the mouse is still. The press is read in `_unhandled_input`, so a right click on a
+  control issues nothing.
 - **Building:** a ground hit gives MOVE, another team's entity gives ATTACK, an own entity gives
   FOLLOW. Recipients are the current selection, learned from `selection_changed` on
   `selection_events`.

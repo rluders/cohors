@@ -37,6 +37,15 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   the state is committed; requests made from a handler are queued and run after the current signals. Invalid
   data is refused with a readable reason. The abilities tutorial's Sprint is now a status effect, and the team
   modifiers demo's recon gives blue units a timed build-speed buff.
+- **Minimap background (#386).** `Minimap.background_texture` (optional) stretches a picture of the ground
+  over the map rectangle, below the fog and the markers, over `Minimap.background_color` (default: the old
+  red fill, so a minimap without a texture looks as before). Both can be changed at runtime. The background
+  `ColorRect` in `minimap.tscn` is now named `BackgroundColor`. The 3D sandbox shows its ground texture on
+  the minimap.
+- **Stock capacity can change (#384).** `ResourceStock.SetCapacity(capacity)`, and `set_stock_capacity(stock,
+  capacity)` and `stock_capacity(stock)` on `EconomyModule`, change the capacity of an existing stock in place, so
+  storage can grow and shrink with its buildings without opening a new stock. Shrinking below the content keeps
+  it and refuses deposits until there is room; `Room` is never negative. A negative capacity is refused.
 - **Battlefield marks (#377).** `BattlefieldMarks2D` and `BattlefieldMarks3D`: a destroyed entity throws
   pooled debris (meshes or sprites, no physics bodies) that lands on the ground and fades, and leaves a fading
   ground mark (a decal in 3D). A `DebrisProfile` per entity kind sets the pieces, their count, size, speed,
@@ -53,18 +62,52 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   events: `DamageAbsorbed`/`DAMAGE_ABSORBED`, `ShieldBroken`/`SHIELD_BROKEN`, `ShieldRestored`/`SHIELD_RESTORED`;
   `DAMAGE_APPLIED` keeps meaning health removed. Entities without a layer behave exactly as before. The combat
   demo's target carries an energy shield. See [docs/combat.md](docs/combat.md#absorption-layers-shields-and-barriers-378).
+- **Area scatter (#379).** `AreaScatter3D`, a map-authoring `@tool` node: seeded ground cover (grass, rocks,
+  trees, debris) over a rectangle or polygon, drawn as one `MultiMeshInstance3D` per layer, mesh and chunk so
+  large maps cull by chunk. `AreaScatterLayer` sets the meshes, density, least spacing, random yaw and scale,
+  seed, a mask texture with a threshold, and an optional filter on walkable or blocked `NavigationWorld` cells;
+  exclusion rectangles and circles grow by a margin. The instance count is capped (`max_instances`) and
+  reported (`instance_count()`, `is_capped()`, `generated`); `clear_area(rect)` removes the cover under a new
+  building at runtime, and **Bake** keeps the MultiMeshes as plain nodes. Demo: `demo/area_scatter/`. See
+  [Map authoring](website/content/docs/systems/map-authoring.mdx#area-scatter).
 - `IDamageResolver.ResolveAgainst(request, layerArmor)`, a default interface method (it calls `Resolve`), runs once
   per absorption layer a hit reaches; `DamageTypeMatrixResolver` resolves it against the layer's class.
 - Combat: `DAMAGE_APPLIED` and `ENTITY_DESTROYED` (E-04) carry `payload.damage_type` (`StringName`, empty
   when untyped) and `payload.kind` (`DamageableComponent.DamageSource`), and the C# `DamageApplied` and
   `EntityDestroyed` records carry `DamageType` and `Kind` from their `DamageRequest`, on every damage path,
   so a presenter can play one impact per damage type and source (#375). Existing keys are unchanged.
+- Combat: `DAMAGE_ABSORBED` and `SHIELD_BROKEN` carry `payload.damage_type` and `payload.kind` of the hit, and the
+  C# `DamageAbsorbed` and `ShieldBroken` records carry `DamageType` and `Kind` (trailing, with defaults), so a
+  shield presenter can tell hits apart also when the layers absorb the whole hit (#393). `SHIELD_RESTORED` is
+  unchanged; existing keys and positional arguments are unchanged.
 
 ### Changed
 
 - `DamageResult` has an `Absorbed` property, and `Ignored` is false for a hit a layer absorbed. With layers,
   `Requested` is the resolved amount that reached health; `DamageModelBridge.apply_typed_damage` adds `absorbed`
   and `layers` to its result. Results for entities without a layer are unchanged.
+
+### Fixed
+
+- **A weapon change keeps the running cooldown (#385).** Setting a weapon property of `AttackComponent`
+  (`damage`, `attack_range`, `cooldown`, ...) no longer makes the unit ready at once: `AttackBridge.configure`
+  keeps its `AttackModel`, and setting `AttackModel.Profile` keeps `CooldownRemaining`. When the cooldown value
+  itself changes, the remaining time is scaled by new / old, so the progress stays the same; a cooldown of 0
+  makes the attacker ready. Attribute-bound cooldowns follow the same rule: `AttackSystem.Tick(attacker, model,
+  delta)` (new) and `TryAttack` rescale the running cooldown to the evaluated value (`AttackModel.Rescale`).
+  `AttackModel.ResetCooldown()`, `AttackBridge.reset_cooldown()` and `AttackComponent.reset_cooldown()` end a
+  cooldown on purpose.
+- **3D edge scrolling with a scaled interface (#381).** `CameraController` compared the mouse position (canvas
+  units) with the viewport size in pixels, so with a stretch mode or a content scale factor other than 1 it
+  scrolled too early or drifted all the time. It now uses the viewport's visible rectangle, through
+  `CameraEdgeScroll.direction`, the edge test it shares with `CameraController2D`. `CameraController` gains
+  `edge_direction(mouse_position, viewport_size)` and `edge_scroll_enabled`; its margin is now capped at a quarter
+  of the smaller viewport side, as in 2D.
+- A click on the interface no longer changes the selection (#383). `SelectionManager` reads the `select`
+  press in `_unhandled_input` instead of polling `Input`, so a press a control handles is ignored. After a
+  press on the world, the box follows the pointer over controls and the release ends the drag over a
+  control or outside the window. Its `_process` is gone: a game that turned processing off to work around
+  this can drop that. `CommandManager` already read `command` in `_unhandled_input`; a test now covers it.
 
 ## [0.1.0] - 2026-12-24
 

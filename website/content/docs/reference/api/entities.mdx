@@ -33,9 +33,9 @@ The 3D RTS camera rig: pan, edge scroll, zoom, rotate, and bounds, driven by the
 
 Extends `Node3D`. Source: `addons/cohors/features/camera/camera_controller.gd`.
 
-- **Exports:** `camera`, `move_speed`, `zoom_speed`, `min_zoom`, `max_zoom`, `rotation_sensitivity`, `edge_scroll_margin`, `tween_duration`, `map_bounds`
+- **Exports:** `camera`, `move_speed`, `zoom_speed`, `min_zoom`, `max_zoom`, `rotation_sensitivity`, `edge_scroll_margin`, `edge_scroll_enabled`, `tween_duration`, `map_bounds`
 
-- **Methods:** `handle_movement(delta) -> void`, `clamp_to_map_bounds() -> void`, `handle_zoom(delta) -> void`, `zoom_to(target_zoom) -> void`, `handle_mouse_rotation(mouse_delta) -> void`, `move_to_position(target_position) -> void`, `center_on(point) -> void` (moves the rig so `point` is at the view centre), `centering_position(point) -> Vector3`
+- **Methods:** `handle_movement(delta) -> void`, `edge_direction(mouse_position, viewport_size) -> Vector2` (screen y maps to world z), `clamp_to_map_bounds() -> void`, `handle_zoom(delta) -> void`, `zoom_to(target_zoom) -> void`, `handle_mouse_rotation(mouse_delta) -> void`, `move_to_position(target_position) -> void`, `center_on(point) -> void` (moves the rig so `point` is at the view centre), `centering_position(point) -> Vector3`
 
 ### `CameraController2D`
 
@@ -46,6 +46,14 @@ Extends `Camera2D`. Source: `addons/cohors/features/camera/camera_controller_2d.
 - **Exports:** `pan_speed`, `edge_scroll_margin`, `edge_scroll_enabled`, `zoom_step`, `min_zoom`, `max_zoom`, `map_bounds`
 
 - **Methods:** `key_direction() -> Vector2`, `edge_direction(mouse_position, viewport_size) -> Vector2`, `pan(direction, delta) -> void`, `zoom_by(amount) -> void`, `center_on(point) -> void`, `clamp_to_bounds(point) -> Vector2`
+
+### `CameraEdgeScroll`
+
+The screen-edge scroll test shared by `CameraController` and `CameraController2D`. The mouse position and the view size are both in canvas units (`Viewport.get_mouse_position()` and `get_visible_rect().size`), so a stretch mode or `content_scale_factor` does not shift the edge bands.
+
+Extends `RefCounted`. Source: `addons/cohors/features/camera/camera_edge_scroll.gd`.
+
+- **Static methods:** `direction(mouse_position, viewport_size, margin) -> Vector2`: -1, 0 or 1 per axis (y down); `margin` is capped at a quarter of the smaller side
 
 ### `ResourceEntity`
 

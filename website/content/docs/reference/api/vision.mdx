@@ -21,7 +21,7 @@ A minimap: the fog plus one marker per entity the observing team can see, drawn 
 
 Extends `TextureRect`. Contracts and events: C-01, C-15, E-02. Source: `addons/cohors/features/vision/minimap.gd`.
 
-- **Exports:** `vision_manager`, `selection_manager`, `resolution`, `marker_size`, `selection_color`, `team_colors`, `camera` (a `CameraController` or `CameraController2D`; optional), `ground_height`, `footprint_color`, `footprint_width`
+- **Exports:** `vision_manager`, `selection_manager`, `resolution`, `marker_size`, `selection_color`, `team_colors`, `camera` (a `CameraController` or `CameraController2D`; optional), `ground_height`, `footprint_color`, `footprint_width`, `background_color`, `background_texture` (optional; a picture of the ground stretched over the map rectangle, below the fog and markers; can be changed at runtime)
 
 - **Signals:** `minimap_clicked(world_position, button)`: a mouse button (not the wheel) was pressed on the minimap; `world_position` is the map-plane point under the cursor.
 

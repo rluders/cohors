@@ -11,6 +11,10 @@ extends TextureRect
 ## Input: a left click or left drag centres `camera` on the point under the cursor, and any mouse button
 ## press emits `minimap_clicked` so a game can map, say, right click to a move order. With a `camera`
 ## set, its footprint (what the main view shows) is drawn as a closed outline.
+##
+## Background: `background_color` fills the map, and an optional `background_texture` (a picture of the
+## ground) is stretched over the whole map rectangle on top of it. Both sit below the fog and the
+## markers, and both can be changed at runtime.
 class_name Minimap
 
 ## A mouse button was pressed on the minimap; `world_position` is the map-plane point under the cursor
@@ -38,6 +42,19 @@ signal minimap_clicked(world_position : Vector2, button : int)
 @export var ground_height : float = 0.0
 @export var footprint_color : Color = Color("f0dbaf")
 @export_range(0.5, 8.0, 0.1, "suffix:px") var footprint_width : float = 1.2
+## Fills the map below the fog; shows through where `background_texture` is transparent or unset.
+@export var background_color : Color = Color(1, 0, 0, 1):
+	set(value):
+		background_color = value
+		if is_node_ready():
+			_apply_background()
+## Optional picture of the ground, stretched over the whole map rectangle (0..1 of `fog_size`), below
+## the fog and the markers. Null draws only `background_color`.
+@export var background_texture : Texture2D:
+	set(value):
+		background_texture = value
+		if is_node_ready():
+			_apply_background()
 
 var _registry : EntityRegistry
 ## Markers of the last refresh, parallel arrays: EntityId, minimap position (0..1 of the map), color.
@@ -63,6 +80,7 @@ var fog_texture : Texture2D :
 
 func _ready() -> void:
 	_apply_resolution()
+	_apply_background()
 	if vision_manager == null:
 		push_error("Minimap missing VisionManager – minimap will be disabled. Minimap Node Name: " + self.name)
 		set_physics_process(false)
@@ -249,6 +267,23 @@ func _apply_resolution() -> void:
 		fog_node.stretch_mode = TextureRect.STRETCH_SCALE
 		fog_node.position = Vector2.ZERO
 		fog_node.size = Vector2(resolution)
+	var background_node := find_child("BackgroundTexture") as TextureRect
+	if background_node != null:
+		background_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		background_node.stretch_mode = TextureRect.STRETCH_SCALE
+		background_node.position = Vector2.ZERO
+		background_node.size = Vector2(resolution)
+
+
+func _apply_background() -> void:
+	var color_node := find_child("BackgroundColor") as ColorRect
+	var background_node := find_child("BackgroundTexture") as TextureRect
+	if color_node == null or background_node == null:
+		push_error("Minimap background nodes not found. Minimap Node Name: " + self.name)
+		return
+	color_node.color = background_color
+	background_node.texture = background_texture
+	background_node.visible = background_texture != null
 
 
 # One canvas pass for every marker, over the fog-composed texture.

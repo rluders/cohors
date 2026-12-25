@@ -192,6 +192,9 @@ the mine is empty; `production_log` shows `production_queued`, `production_start
 
 - A collection returns what was actually taken: never more than requested, remaining, or what the stock
   accepts, and the node only loses what the stock took. `ResourceDepleted` fires once.
+- A stock's capacity can change with its storage: `economy.set_stock_capacity(stock, 500)` when a warehouse
+  is completed, a lower value when it is destroyed. The handle stays the same, and a stock shrunk below its
+  content keeps what it holds and accepts no deposit until there is room again.
 - Queue progress advances by the time you give it. `ProductionComponent` follows `_physics_process`
   by default; call `follow_simulation(driver)` to advance one fixed step per simulation tick, or call
   `advance(seconds)` yourself for deterministic tests.

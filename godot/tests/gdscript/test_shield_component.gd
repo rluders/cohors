@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## #378: absorption layers on the Node path. ShieldComponent adds a layer to the entity's DamageableComponent:
 ## it absorbs before health, its overflow reaches health (or not), it regenerates after a delay, it is broken and
 ## restored once each, typed hits resolve against its own armor class, attributes change its maximum, the events
-## reach the combat channel, and an entity without a shield is unchanged.
+## reach the combat channel, and an entity without a shield is unchanged. #393: DAMAGE_ABSORBED and SHIELD_BROKEN
+## carry the hit's damage_type and kind.
 
 const ENTITY := 0x1_0000_0007
 const ATTACKER := 0x1_0000_0009
@@ -167,3 +168,63 @@ func test_an_entity_without_a_shield_is_unchanged() -> void:
 	assert_int(_health(unit).apply_damage(15)).is_equal(15)
 	assert_int(_named(GameEvents.DAMAGE_ABSORBED).size()).is_equal(0)
 	assert_int(_named(GameEvents.DAMAGE_APPLIED).size()).is_equal(1)
+
+
+func test_a_fully_absorbed_typed_hit_reports_its_damage_type_and_kind() -> void:
+	var unit := _unit(30)
+	assert_int(_health(unit).apply_damage(12, ATTACKER, &"energy", DamageableComponent.DamageSource.PROJECTILE)) \
+			.is_equal(0)
+	assert_int(_named(GameEvents.DAMAGE_APPLIED).size()).is_equal(0)
+	var absorbed := _named(GameEvents.DAMAGE_ABSORBED)
+	assert_int(absorbed.size()).is_equal(1)
+	assert_that(absorbed[0].payload["damage_type"]).is_equal(&"energy")
+	assert_bool(absorbed[0].payload["damage_type"] is StringName).is_true()
+	assert_int(absorbed[0].payload["kind"]).is_equal(DamageableComponent.DamageSource.PROJECTILE)
+	assert_int(_named(GameEvents.SHIELD_BROKEN).size()).is_equal(0)
+
+
+func test_the_breaking_hit_reports_its_damage_type_and_kind() -> void:
+	var unit := _unit(10)
+	_health(unit).apply_damage(25, ATTACKER, &"kinetic", DamageableComponent.DamageSource.ABILITY)
+	var broken := _named(GameEvents.SHIELD_BROKEN)
+	assert_int(broken.size()).is_equal(1)
+	assert_int(broken[0].other).is_equal(ATTACKER)
+	assert_that(broken[0].payload["damage_type"]).is_equal(&"kinetic")
+	assert_int(broken[0].payload["kind"]).is_equal(DamageableComponent.DamageSource.ABILITY)
+	assert_str(broken[0].validate()).is_empty()
+	var absorbed := _named(GameEvents.DAMAGE_ABSORBED)
+	assert_that(absorbed[0].payload["damage_type"]).is_equal(&"kinetic")
+	assert_int(absorbed[0].payload["kind"]).is_equal(DamageableComponent.DamageSource.ABILITY)
+
+
+func test_each_source_kind_and_an_untyped_hit_reach_the_layer_events() -> void:
+	var kinds := [
+		DamageableComponent.DamageSource.ATTACK, DamageableComponent.DamageSource.PROJECTILE,
+		DamageableComponent.DamageSource.ABILITY, DamageableComponent.DamageSource.AREA,
+	]
+	var types := [&"", &"kinetic", &"energy", &"blast"]
+	for i in kinds.size():
+		_events.clear()
+		var unit := _unit(5)
+		_health(unit).apply_damage(5, ATTACKER, types[i], kinds[i])
+		for event_name: StringName in [GameEvents.DAMAGE_ABSORBED, GameEvents.SHIELD_BROKEN]:
+			var events := _named(event_name)
+			assert_int(events.size()).is_equal(1)
+			assert_that(events[0].payload["damage_type"]).is_equal(types[i])
+			assert_int(events[0].payload["kind"]).is_equal(kinds[i])
+
+
+func test_a_listener_reading_only_the_old_layer_keys_is_unaffected() -> void:
+	var unit := _unit(10)
+	var key := _shield(unit).get_layer_key()
+	var seen: Array = []
+	_channel.subscribe(func(event: GameEvent) -> void:
+		if event.name == GameEvents.DAMAGE_ABSORBED:
+			seen.append([event.payload["amount"], event.payload["layer"], event.payload["remaining"]])
+		elif event.name == GameEvents.SHIELD_BROKEN:
+			seen.append([event.payload["layer"]]))
+	_health(unit).apply_damage(4, ATTACKER, &"energy", DamageableComponent.DamageSource.AREA)
+	_health(unit).apply_damage(9)
+	assert_array(seen).is_equal([[4, key, 6], [6, key, 0], [key]])
+	for event: GameEvent in _events:
+		assert_str(GameEvents.check_requirements(event)).is_empty()

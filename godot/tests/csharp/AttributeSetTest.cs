@@ -464,6 +464,106 @@ public class AttributeSetTest
 		AssertThat(model.CooldownRemaining).IsEqual(2f);
 	}
 
+	// #385: attribute-bound values keep the running cooldown; a changed cooldown attribute keeps the progress.
+	private static (AttributeSet Set, AttackSystem Attacks, AttackModel Model, DamageSystem Damage) AttributeBoundAttacker(float cooldown)
+	{
+		var set = new AttributeSet(Registry());
+		var attributes = new AttackAttributes(Damage, Range, Cooldown);
+		var profile = new AttackProfile(10f, 4, cooldown);
+		attributes.Seed(set, A, profile);
+		var targets = new Targets();
+		targets.States[B] = new TargetState(new Vec2(3f, 0f), 0f, 1, true);
+		var damage = new DamageSystem();
+		damage.Register(B, 100);
+		return (set, new AttackSystem(damage, targets, set, attributes), new AttackModel(profile), damage);
+	}
+
+	private static readonly AttackerState Origin = new(new Vec2(0f, 0f), 0f, 0);
+
+	[TestCase]
+	public void AttributeBuffsKeepTheRunningCooldown()
+	{
+		var (set, attacks, model, damage) = AttributeBoundAttacker(2f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		attacks.Tick(A, model, 0.5f);
+		Add(set, A, Damage, ModifierOp.Multiply, 2f);
+		Add(set, A, Range, ModifierOp.Add, 5f);
+		attacks.Tick(A, model, 0.5f);
+		AssertThat(model.CooldownRemaining).IsEqual(1f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.OnCooldown);
+		attacks.Tick(A, model, 1f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		damage.TryGetModel(B, out var health);
+		AssertThat(health.CurrentHealth).IsEqual(88); // 100 - 4 - 8
+	}
+
+	[TestCase]
+	public void ACooldownAttributeChangeScalesTheRemainingTime()
+	{
+		var (set, attacks, model, _) = AttributeBoundAttacker(2f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		attacks.Tick(A, model, 1f); // half waited
+		var haste = Add(set, A, Cooldown, ModifierOp.Multiply, 0.5f);
+		attacks.Tick(A, model, 0f);
+		AssertThat(model.CooldownRemaining).IsEqual(0.5f); // half of 1 s
+		set.RemoveModifier(haste);
+		attacks.Tick(A, model, 0.5f); // back to 2 s: 1 s left, then 0.5 s passes
+		AssertThat(model.CooldownRemaining).IsEqual(0.5f);
+		Add(set, A, Cooldown, ModifierOp.Multiply, 0f); // cooldown 0: ready at once
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		AssertThat(model.CooldownRemaining).IsEqual(0f);
+	}
+
+	[TestCase]
+	public void ACooldownAttributeChangeAppliesToTheNextCheckBeforeATick()
+	{
+		var (set, attacks, model, _) = AttributeBoundAttacker(1f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		attacks.Tick(A, model, 0.5f);
+		Add(set, A, Cooldown, ModifierOp.Multiply, 0f);
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+	}
+
+	[TestCase]
+	public void AStaticProfileEditIsNotScaledTwiceWithBoundCooldown()
+	{
+		var (set, attacks, model, _) = AttributeBoundAttacker(2f);
+		Add(set, A, Cooldown, ModifierOp.Multiply, 0.5f); // evaluated 1 s
+		AssertThat(attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B))).IsEqual(AttackFailure.None);
+		attacks.Tick(A, model, 0.5f); // half of 1 s waited
+		model.Profile = model.Profile with { Damage = 9 }; // the static profile's cooldown is unchanged
+		attacks.Tick(A, model, 0f);
+		AssertThat(model.CooldownRemaining).IsEqual(0.5f);
+	}
+
+	[TestCase]
+	public void AttributeCooldownChangesReplayIdentically()
+	{
+		float[] Run()
+		{
+			var (set, attacks, model, _) = AttributeBoundAttacker(1.7f);
+			var trace = new List<float>();
+			var modifiers = new List<ModifierId>();
+			for (int i = 0; i < 60; i++)
+			{
+				if (i % 9 == 4)
+				{
+					modifiers.Add(Add(set, A, Cooldown, ModifierOp.Multiply, 0.6f + (i % 4) * 0.3f));
+				}
+				if (i % 13 == 12 && modifiers.Count > 0)
+				{
+					set.RemoveModifier(modifiers[0]);
+					modifiers.RemoveAt(0);
+				}
+				attacks.TryAttack(A, Origin, model, AttackTarget.ForEntity(B));
+				attacks.Tick(A, model, 1f / 30f);
+				trace.Add(model.CooldownRemaining);
+			}
+			return trace.ToArray();
+		}
+		AssertThat(Run()).IsEqual(Run());
+	}
+
 	[TestCase]
 	public void AttackDamageRoundsHalfAwayFromZeroAndFloorsAtZero()
 	{

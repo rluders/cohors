@@ -3,9 +3,31 @@ title: Editor, debug, and plugin
 description: Editor modules and validation, the debug dock, the navigation overlays, map authoring, and the plugin registration table.
 ---
 
-Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the debug dock, the navigation grid overlays, and the `PathScatter3D` map-authoring node (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
+Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the debug dock, the navigation grid overlays, and the `PathScatter3D` and `AreaScatter3D` map-authoring nodes (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
 
 ## GDScript types
+
+### `AreaScatter3D`
+
+A map-authoring node: seeded ground cover over a rectangle or polygon on its local XZ plane, as one `MultiMeshInstance3D` per layer, mesh and chunk. Exclusion rectangles and circles grow by a margin; layers can read walkable or blocked cells from a `NavigationGridResource` or a live `NavigationGridRuntime`. The instance count is capped by `max_instances` and reported; `clear_area(rect)` removes instances inside a world XZ rectangle at runtime; **Bake** keeps the MultiMeshes as plain nodes and removes the node as one undoable action. See [Map authoring](../../systems/map-authoring#area-scatter).
+
+Extends `Node3D`. Source: `addons/cohors/features/authoring/area_scatter_3d.gd`.
+
+- **Exports:** `regenerate_action`, `bake_action`, `shape`, `size`, `polygon`, `layers`, `chunk_size`, `max_instances`, `exclusion_rects`, `exclusion_circles`, `exclusion_margin`, `navigation_grid`, `navigation_runtime_path`
+
+- **Signals:** `generated`
+
+- **Methods:** `instance_count() -> int`, `is_capped() -> bool`, `area_bounds() -> Rect2`, `has_point(point) -> bool`, `is_excluded(point) -> bool`, `generated_nodes() -> Array[Node]`, `instance_transforms() -> Array[Transform3D]`, `regenerate() -> int`, `clear_area(rect) -> int`, `bake(undo_redo) -> Array[Node]`
+
+### `AreaScatterLayer`
+
+One layer of an `AreaScatter3D`: the meshes, the density per square metre, the least spacing, random yaw and scale, the seed, whether it casts shadows, a mask texture with a threshold, and a `NavigationFilter` (`ANY`, `WALKABLE`, `BLOCKED`).
+
+Extends `Resource`. Source: `addons/cohors/features/authoring/area_scatter_layer.gd`.
+
+- **Exports:** `meshes`, `density`, `min_spacing`, `random_yaw`, `random_scale`, `random_seed`, `cast_shadows`, `mask_texture`, `mask_threshold`, `navigation_filter`
+
+- **Methods:** `valid_meshes() -> Array[Mesh]`
 
 ### `CohorsValidation`
 

@@ -19,11 +19,20 @@ public readonly record struct DamageApplied(EntityId Target, EntityId Source, in
 public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer,
 	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
-/// <summary>#378: one absorption layer took part of a hit (<see cref="Amount"/> may be 0 when the layer was immune). <see cref="Remaining"/> is the layer's value after it.</summary>
-public readonly record struct DamageAbsorbed(EntityId Target, EntityId Source, int Layer, int Amount, int Remaining);
+/// <summary>
+/// #378: one absorption layer took part of a hit (<see cref="Amount"/> may be 0 when the layer was immune).
+/// <see cref="Remaining"/> is the layer's value after it. <see cref="DamageType"/> and <see cref="Kind"/> are
+/// those of the request, also when the layers took the whole hit and no <see cref="DamageApplied"/> follows (#393).
+/// </summary>
+public readonly record struct DamageAbsorbed(EntityId Target, EntityId Source, int Layer, int Amount, int Remaining,
+	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
-/// <summary>#378: emitted once by the hit that took a layer to zero.</summary>
-public readonly record struct ShieldBroken(EntityId Target, EntityId Source, int Layer);
+/// <summary>
+/// #378: emitted once by the hit that took a layer to zero. <see cref="DamageType"/> and <see cref="Kind"/> are
+/// those of the breaking request (#393).
+/// </summary>
+public readonly record struct ShieldBroken(EntityId Target, EntityId Source, int Layer,
+	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
 /// <summary>#378: emitted once when a broken layer regenerates above zero.</summary>
 public readonly record struct ShieldRestored(EntityId Target, int Layer);
@@ -207,10 +216,11 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		var result = model.Apply(request, Resolver);
 		foreach (var hit in model.LastLayerHits)
 		{
-			_absorbed.Add(new DamageAbsorbed(target, source, hit.Key, hit.Absorbed, hit.Remaining));
+			_absorbed.Add(new DamageAbsorbed(target, source, hit.Key, hit.Absorbed, hit.Remaining,
+				request.Type, request.Source));
 			if (hit.Broken)
 			{
-				_broken.Add(new ShieldBroken(target, source, hit.Key));
+				_broken.Add(new ShieldBroken(target, source, hit.Key, request.Type, request.Source));
 			}
 		}
 		if (result.Applied > 0)

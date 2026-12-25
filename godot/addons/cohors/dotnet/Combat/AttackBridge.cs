@@ -15,20 +15,22 @@ using Cohors.Movement;
 [GlobalClass]
 public partial class AttackBridge : RefCounted
 {
-	private AttackModel _model = new(new AttackProfile(0f, 0, 0f));
+	private readonly AttackModel _model = new(new AttackProfile(0f, 0, 0f));
 
 	/// <summary>
 	/// Sets the profile. <paramref name="targetLayers"/> is the <see cref="TargetLayerMask"/> as an int
 	/// (<c>TargetLayers.ALL</c>, or -1, accepts every layer). <paramref name="requiresLineOfFire"/> opts the
 	/// weapon into the direct-fire check (<see cref="AttackProfile.RequiresLineOfFire"/>).
+	/// A running cooldown is kept (#385); a changed cooldown scales the remaining time by new / old
+	/// (<see cref="AttackModel.Profile"/>).
 	/// </summary>
 	public void configure(float range, int damage, float cooldownSeconds, float maxHeightDifference, long targetLayers,
 		bool requiresLineOfFire)
 	{
-		_model = new AttackModel(new AttackProfile(range, damage, cooldownSeconds,
+		_model.Profile = new AttackProfile(range, damage, cooldownSeconds,
 			maxHeightDifference < 0f ? float.PositiveInfinity : maxHeightDifference,
 			RequiresLineOfFire: requiresLineOfFire,
-			TargetLayers: TargetLayer.MaskFromGodot(targetLayers)));
+			TargetLayers: TargetLayer.MaskFromGodot(targetLayers));
 	}
 
 	public bool get_requires_line_of_fire() => _model.Profile.RequiresLineOfFire;
@@ -39,6 +41,9 @@ public partial class AttackBridge : RefCounted
 	public float get_cooldown_remaining() => _model.CooldownRemaining;
 
 	public void tick(float deltaSeconds) => _model.Tick(deltaSeconds);
+
+	/// <summary>Ends the running cooldown on purpose: the next attack is allowed at once.</summary>
+	public void reset_cooldown() => _model.ResetCooldown();
 
 	/// <summary>True when the target ground position is within range (boundary inclusive), ignoring height and cooldown.</summary>
 	public bool in_range(Vector2 attackerGround, Vector2 targetGround)

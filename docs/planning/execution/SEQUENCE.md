@@ -563,6 +563,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/domains/` | ground, water and air units on their own grid backends, with domain connectors; a ridge, a lake and a structure for the game test matrix | M11-01 (#297), #346 |
 | `demo/control_points/` | a sample objective mode: capture, contest and neutralize three control points | M11-02 (#295) |
 | `demo/path_scatter/` | `PathScatter3D` map authoring: fence posts and seeded trees along `Path3D`s, ground snap | #46 |
+| `demo/area_scatter/` | `AreaScatter3D` map authoring: seeded MultiMesh grass, bushes and rocks over an area, noise mask, exclusions, walkable/blocked navigation cells, cover cleared under a building | #379 |
 
 The prototype scene became `demo/sandbox/sandbox_3d.tscn` in M0-11 and is reduced to the sandbox
 purpose as later tasks move each feature into its own folder. A task that adds a demo folder adds its

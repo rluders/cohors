@@ -271,3 +271,64 @@ func test_click_centres_a_2d_camera() -> void:
 	minimap.camera = camera_2d
 	_press(Vector2(75, 25))
 	assert_vector(camera_2d.position).is_equal(Vector2(30, 10))
+
+
+func _background_node() -> TextureRect:
+	return minimap.find_child("BackgroundTexture") as TextureRect
+
+
+func _ground_texture() -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+
+
+func test_without_a_background_texture_only_the_color_shows() -> void:
+	var color_node := minimap.find_child("BackgroundColor") as ColorRect
+	assert_object(minimap.background_texture).is_null()
+	assert_bool(_background_node().visible).is_false()
+	assert_that(color_node.color).is_equal(Color(1, 0, 0, 1))
+	minimap.background_color = Color(0.2, 0.3, 0.1)
+	assert_that(color_node.color).is_equal(Color(0.2, 0.3, 0.1))
+
+
+func test_background_texture_can_be_set_changed_and_cleared_at_runtime() -> void:
+	var first := _ground_texture()
+	var second := _ground_texture()
+	minimap.background_texture = first
+	assert_object(_background_node().texture).is_same(first)
+	assert_bool(_background_node().visible).is_true()
+	minimap.background_texture = second
+	assert_object(_background_node().texture).is_same(second)
+	minimap.background_texture = null
+	assert_object(_background_node().texture).is_null()
+	assert_bool(_background_node().visible).is_false()
+
+
+func test_background_texture_set_before_ready_is_applied() -> void:
+	var texture := _ground_texture()
+	var other: Minimap = auto_free(load(MINIMAP_SCENE).instantiate())
+	other.vision_manager = manager
+	other.background_texture = texture
+	other.background_color = Color.BLACK
+	add_child(other)
+	assert_object((other.find_child("BackgroundTexture") as TextureRect).texture).is_same(texture)
+	assert_that((other.find_child("BackgroundColor") as ColorRect).color).is_equal(Color.BLACK)
+
+
+func test_background_texture_covers_the_map_below_the_fog() -> void:
+	minimap.background_texture = _ground_texture()
+	minimap.resolution = Vector2i(128, 64)
+	var viewport := minimap.find_child("CombinedViewport") as SubViewport
+	var background := _background_node()
+	var fog := minimap.find_child("FogOfWarTexture") as TextureRect
+	# The whole offscreen texture is the map rectangle: the picture is stretched over all of it.
+	assert_that(background.position).is_equal(Vector2.ZERO)
+	assert_that(background.size).is_equal(Vector2(viewport.size))
+	assert_int(background.stretch_mode).is_equal(TextureRect.STRETCH_SCALE)
+	# Drawn in child order: color, then the picture, then the fog multiplied over both.
+	assert_object(background.get_parent()).is_same(viewport)
+	assert_object(fog.get_parent()).is_same(viewport)
+	assert_int((minimap.find_child("BackgroundColor") as ColorRect).get_index()).is_less(background.get_index())
+	assert_int(background.get_index()).is_less(fog.get_index())
+	assert_int((fog.material as CanvasItemMaterial).blend_mode).is_equal(CanvasItemMaterial.BLEND_MODE_MUL)
+	# Markers are drawn by the Minimap itself over the composed texture, never inside the viewport.
+	assert_object(minimap.texture).is_instanceof(ViewportTexture)

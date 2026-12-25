@@ -13,6 +13,7 @@ using static GdUnit4.Assertions;
 /// #378: absorption layers (shields and barriers) in the damage model. Absorb, overflow and its stop, several
 /// layers in order, the regeneration delay, broken and restored once each, typed damage against the layer's own
 /// armor class, area damage, attributes, replay equality, and unchanged results for entities without a layer.
+/// #393: DamageAbsorbed and ShieldBroken carry the request's damage type and source kind.
 /// </summary>
 [TestSuite]
 [RequireGodotRuntime]
@@ -204,11 +205,71 @@ public class AbsorptionLayerTest
 		AssertThat(result.Hits).IsEqual(2);
 		AssertThat(result.Applied).IsEqual(16);
 		AssertThat(damage.AbsorbedEvents.Count).IsEqual(1);
-		AssertThat(damage.AbsorbedEvents[0]).IsEqual(new DamageAbsorbed(Victim, Attacker, Shield, 4, 0));
+		AssertThat(damage.AbsorbedEvents[0]).IsEqual(new DamageAbsorbed(Victim, Attacker, Shield, 4, 0,
+			DamageTypeId.Untyped, DamageSourceKind.Area));
 		damage.TryGetModel(Victim, out var shielded);
 		damage.TryGetModel(Bystander, out var bare);
 		AssertThat(shielded.CurrentHealth).IsEqual(44);
 		AssertThat(bare.CurrentHealth).IsEqual(40);
+	}
+
+	[TestCase]
+	public void AFullyAbsorbedTypedHitCarriesItsTypeAndKind()
+	{
+		var system = Shielded(100, new AbsorptionLayerSpec(Shield, 30));
+		var result = system.Apply(new DamageRequest(Attacker, Victim, 12, Energy, DamageSourceKind.Projectile));
+		AssertThat(result.Applied).IsEqual(0);
+		AssertThat(system.AppliedEvents.Count).IsEqual(0);
+		AssertThat(system.AbsorbedEvents.Count).IsEqual(1);
+		AssertThat(system.AbsorbedEvents[0]).IsEqual(
+			new DamageAbsorbed(Victim, Attacker, Shield, 12, 18, Energy, DamageSourceKind.Projectile));
+		AssertThat(system.BrokenEvents.Count).IsEqual(0);
+	}
+
+	[TestCase]
+	public void TheBreakingHitCarriesItsTypeAndKind()
+	{
+		var system = Shielded(100, new AbsorptionLayerSpec(Shield, 10));
+		system.Apply(new DamageRequest(Attacker, Victim, 25, Kinetic, DamageSourceKind.Ability));
+		AssertThat(system.BrokenEvents.Count).IsEqual(1);
+		AssertThat(system.BrokenEvents[0]).IsEqual(
+			new ShieldBroken(Victim, Attacker, Shield, Kinetic, DamageSourceKind.Ability));
+		AssertThat(system.AbsorbedEvents[0]).IsEqual(
+			new DamageAbsorbed(Victim, Attacker, Shield, 10, 0, Kinetic, DamageSourceKind.Ability));
+		AssertThat(system.AppliedEvents[0]).IsEqual(
+			new DamageApplied(Victim, Attacker, 15, 0, 85, Kinetic, DamageSourceKind.Ability));
+	}
+
+	[TestCase]
+	public void EachSourceKindReachesTheLayerEvents()
+	{
+		var kinds = new[] { DamageSourceKind.Attack, DamageSourceKind.Projectile, DamageSourceKind.Ability, DamageSourceKind.Area };
+		foreach (var kind in kinds)
+		{
+			var system = Shielded(100, new AbsorptionLayerSpec(Shield, 5));
+			system.Apply(new DamageRequest(Attacker, Victim, 5, Energy, kind));
+			AssertThat(system.AbsorbedEvents.Count).IsEqual(1);
+			AssertThat(system.AbsorbedEvents[0].Kind).IsEqual(kind);
+			AssertThat(system.AbsorbedEvents[0].DamageType).IsEqual(Energy);
+			AssertThat(system.BrokenEvents.Count).IsEqual(1);
+			AssertThat(system.BrokenEvents[0].Kind).IsEqual(kind);
+			AssertThat(system.BrokenEvents[0].DamageType).IsEqual(Energy);
+		}
+	}
+
+	[TestCase]
+	public void TheLayerEventsKeepTheirPositionalFields()
+	{
+		var system = Shielded(100, new AbsorptionLayerSpec(Shield, 10));
+		system.Apply(new DamageRequest(Attacker, Victim, 10, Energy, DamageSourceKind.Area));
+		var (target, source, layer, amount, remaining, _, _) = system.AbsorbedEvents[0];
+		AssertThat(new[] { layer, amount, remaining }).IsEqual(new[] { Shield, 10, 0 });
+		AssertThat(target == Victim && source == Attacker).IsTrue();
+		AssertThat(system.BrokenEvents[0].Layer).IsEqual(Shield);
+		// The constructor without the new trailing parameters still means an untyped attack.
+		var old = new ShieldBroken(Victim, Attacker, Shield);
+		AssertThat(old.DamageType).IsEqual(DamageTypeId.Untyped);
+		AssertThat(old.Kind).IsEqual(DamageSourceKind.Attack);
 	}
 
 	[TestCase]

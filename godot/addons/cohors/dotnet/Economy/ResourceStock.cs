@@ -13,11 +13,21 @@ public sealed class ResourceStock
 	private readonly Dictionary<string, int> _amounts = new();
 
 	/// <summary>Per-type capacity; <see cref="Unlimited"/> (the default) never refuses a deposit.</summary>
-	public int Capacity { get; }
+	public int Capacity { get; private set; }
 
 	public const int Unlimited = int.MaxValue;
 
 	public ResourceStock(int capacity = Unlimited)
+	{
+		SetCapacity(capacity);
+	}
+
+	/// <summary>
+	/// Changes the per-type capacity, for storage that grows or shrinks during a match. Shrinking below what a
+	/// type holds keeps the content: that type accepts no deposit until withdrawals bring it under the capacity.
+	/// A negative capacity throws and leaves the stock unchanged.
+	/// </summary>
+	public void SetCapacity(int capacity)
 	{
 		if (capacity < 0)
 		{
@@ -28,8 +38,8 @@ public sealed class ResourceStock
 
 	public int Amount(string type) => _amounts.TryGetValue(type, out var amount) ? amount : 0;
 
-	/// <summary>How much more of <paramref name="type"/> fits.</summary>
-	public int Room(string type) => Capacity - Amount(type);
+	/// <summary>How much more of <paramref name="type"/> fits; 0 when the stock holds more than its capacity.</summary>
+	public int Room(string type) => Math.Max(Capacity - Amount(type), 0);
 
 	/// <summary>Adds up to <paramref name="amount"/>; returns what was accepted (0 for amount &lt;= 0 or a full stock).</summary>
 	public int Deposit(string type, int amount)

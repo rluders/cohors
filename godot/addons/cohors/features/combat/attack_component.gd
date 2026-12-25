@@ -19,6 +19,8 @@ class_name AttackComponent
 ## first, re-scanned every few ticks) and calls `follow_acquisition`: the component attacks a target in range,
 ## and asks the host to move with `acquisition_move_requested` (chase within the leash, or return to the
 ## anchor) and `acquisition_stopped`. A unit it hits with `try_attack` returns fire when that unit has a feed.
+## Changing a weapon property keeps the running cooldown (#385): a changed `cooldown` scales the remaining
+## time by new / old, so the progress stays the same (0 makes the unit ready). `reset_cooldown` ends it on purpose.
 
 ## Emitted after `try_attack` attacked `target` and removed `applied` health (presentation hooks, e.g.
 ## CombatFx3D.watch).
@@ -46,7 +48,7 @@ signal acquisition_stopped()
 		_configure()
 ## Damage type of every hit (#337): a name in the target's `DamageableComponent.damage_types`; empty is untyped.
 @export var damage_type: StringName = &""
-## Seconds between attacks.
+## Seconds between attacks. Changing it mid-cooldown scales the remaining time by new / old (#385).
 @export_range(0, 10, 0.05, "or_greater") var cooldown: float = 1.0:
 	set(value):
 		cooldown = value
@@ -143,6 +145,11 @@ func tick(delta: float) -> void:
 
 func get_cooldown_remaining() -> float:
 	return _bridge.get_cooldown_remaining()
+
+
+## Ends the running cooldown on purpose: the next attack is allowed at once.
+func reset_cooldown() -> void:
+	_bridge.reset_cooldown()
 
 
 func target_in_range(target: Node) -> bool:

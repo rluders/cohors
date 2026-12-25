@@ -185,3 +185,39 @@ func test_projectile_launch_checks_line_of_fire() -> void:
 	walls.commit()
 	assert_str(ranged.check_attack_target(target)).is_empty()
 	assert_array(reasons).is_equal(["line_of_fire_blocked"])
+
+
+## #385: a damage or range change between two shots keeps the running cooldown.
+func test_changing_damage_or_range_keeps_the_running_cooldown() -> void:
+	assert_int(melee.attack(victim)).is_equal(4)
+	melee.tick(0.25)
+	melee.damage = 5
+	melee.attack_range = 6.0
+	assert_float(melee.get_cooldown_remaining()).is_equal_approx(0.75, 0.0001)
+	assert_int(melee.attack(victim)).is_equal(0)
+	assert_array(failures).is_equal(["on_cooldown"])
+	melee.tick(0.75)
+	assert_int(melee.attack(victim)).is_equal(5)
+
+
+## #385: a changed cooldown keeps the progress (remaining scaled by new / old); 0 makes the unit ready.
+func test_changing_the_cooldown_scales_the_remaining_time() -> void:
+	assert_int(melee.attack(victim)).is_equal(4)
+	melee.tick(0.5)
+	melee.cooldown = 2.0
+	assert_float(melee.get_cooldown_remaining()).is_equal_approx(1.0, 0.0001)
+	melee.cooldown = 0.0
+	assert_float(melee.get_cooldown_remaining()).is_equal(0.0)
+	assert_int(melee.attack(victim)).is_equal(4)
+
+
+## #385: a ready unit stays ready after a change; reset_cooldown ends a running cooldown on purpose.
+func test_change_while_ready_and_reset_cooldown() -> void:
+	melee.cooldown = 3.0
+	melee.damage = 2
+	assert_float(melee.get_cooldown_remaining()).is_equal(0.0)
+	assert_int(melee.attack(victim)).is_equal(2)
+	assert_float(melee.get_cooldown_remaining()).is_equal(3.0)
+	melee.reset_cooldown()
+	assert_float(melee.get_cooldown_remaining()).is_equal(0.0)
+	assert_int(melee.attack(victim)).is_equal(2)

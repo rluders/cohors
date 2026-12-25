@@ -301,6 +301,12 @@ unit.
 - Color: the entity's `get_team_color()` if it has one, else `team_colors[team]`.
 - Selection: set `selection_manager`; selected IDs get a ring.
 - `resolution` (default 256x256) sets the size of the texture the fog is composed into.
+- Background (#386): `background_color` fills the map, and `background_texture` (optional, a picture
+  of the ground) is stretched over the whole map rectangle on top of it. Both are drawn inside
+  `CombinedViewport` below the fog (`BackgroundColor`, then `BackgroundTexture`, then the multiplied
+  `FogOfWarTexture`), and the markers and footprint are drawn over the composed texture. Both can be
+  changed at runtime; setting the texture to null shows the color alone. The sandbox shows its ground
+  texture on the minimap. Rendering the picture from the map is left to the game.
 - Input: a left click or left drag centres `camera` on the map point under the cursor
   (`CameraController.center_on` in 3D, which tweens through `move_to_position`, at `ground_height`;
   `CameraController2D.center_on` in 2D). Every mouse button press (not the wheel) emits
