@@ -23,9 +23,11 @@ extends RefCounted
 ##                                                                            payload.damage_type, kind (killing hit)
 ##                          DAMAGE_ABSORBED (#378)                            subject (target) required; other =
 ##                                                                            source; payload.amount, layer,
-##                                                                            remaining: int (one per layer hit)
+##                                                                            remaining: int (one per layer hit),
+##                                                                            damage_type, kind (of the hit, #393)
 ##                          SHIELD_BROKEN, SHIELD_RESTORED (#378)             subject required; payload.layer: int;
-##                                                                            BROKEN: other = source
+##                                                                            BROKEN: other = source, payload
+##                                                                            damage_type, kind (#393)
 ## E-05 economy            RESOURCE_COLLECTED                                subject (the node) required;
 ##                                                                            other (the collector, or
 ##                                                                            INVALID); payload.amount: int

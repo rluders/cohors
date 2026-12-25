@@ -139,6 +139,10 @@ layer it took to zero, then `DamageApplied` and `EntityDestroyed` as before. `Ti
 `DamageSystem` they are `AbsorbedEvents`, `BrokenEvents`, `RestoredEvents`, cleared by `ClearEvents()`. Node
 entities publish `GameEvents.DAMAGE_ABSORBED`, `SHIELD_BROKEN` and `SHIELD_RESTORED` on the
 `DamageableComponent`'s `event_channel` ([events.md](events.md)).
+`DamageAbsorbed` and `ShieldBroken` also carry the hit's `DamageType` and `Kind` from the `DamageRequest`, and
+`DAMAGE_ABSORBED` and `SHIELD_BROKEN` the `damage_type` and `kind` payload keys, like `DAMAGE_APPLIED` (#393):
+a shield-ripple presenter can tell a bolt from a blade also when the layers take the whole hit and no
+`DAMAGE_APPLIED` follows. `ShieldRestored` has no hit and carries neither. The other fields are unchanged.
 
 **Entry points.**
 

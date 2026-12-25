@@ -50,6 +50,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   when untyped) and `payload.kind` (`DamageableComponent.DamageSource`), and the C# `DamageApplied` and
   `EntityDestroyed` records carry `DamageType` and `Kind` from their `DamageRequest`, on every damage path,
   so a presenter can play one impact per damage type and source (#375). Existing keys are unchanged.
+- Combat: `DAMAGE_ABSORBED` and `SHIELD_BROKEN` carry `payload.damage_type` and `payload.kind` of the hit, and the
+  C# `DamageAbsorbed` and `ShieldBroken` records carry `DamageType` and `Kind` (trailing, with defaults), so a
+  shield presenter can tell hits apart also when the layers absorb the whole hit (#393). `SHIELD_RESTORED` is
+  unchanged; existing keys and positional arguments are unchanged.
 
 ### Changed
 

@@ -529,7 +529,7 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 | `AttackTarget` | class | A shared target handle for attackers: an entity or a fixed point, with `has_target()`. | C-16 |
 | `AttackerState` | record struct | An attacker's position on the ground plane (2D: x,y; 3D: x,z), its height (3D y; 0 in 2D) and team. |  |
 | `CancelResult` | record struct | The outcome of cancelling a production item, with the refund amount the policy allows. |  |
-| `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it. | E-04 |
+| `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageBoltEffect` | class | The minimal example effect: removes AbilityDefinition.Amount health from the target through DamageSystem (an `Ability` request of `AbilityDefinition.DamageType`), so it emits the usual E-04 events. | C-16, E-04 |
 | `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`). | C-16 |
@@ -575,7 +575,7 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 | `ISquadLeaderPolicy` | interface | Your extension point for choosing a squad's leader when the current one leaves or an election is requested. | C-19 |
 | `ResourceQuantity` | record struct | An amount of one resource type: a source's yield or a quantity it holds. Types are game-authored strings. | C-17 |
 | `ShieldAttributes` | record struct | Which attributes (M10-01) change an absorption layer's maximum and regeneration, applied over the spec's values. | C-16 |
-| `ShieldBroken` | record struct | A hit took an absorption layer to zero (once). | E-04 |
+| `ShieldBroken` | record struct | A hit took an absorption layer to zero (once); `DamageType` and `Kind` are those of the breaking request. | E-04 |
 | `ShieldRestored` | record struct | A broken absorption layer regenerated above zero (once). | E-04 |
 | `SquadBatchResult` | class | The outcome of a batch of squad changes. When `Applied` is false nothing changed and no event was produced; rejected changes are listed by index. | C-19 |
 | `SquadChange` | record struct | One membership change of a batch: `Add`, `Remove`, `Transfer`, or `SetLeader`, built with the static factories. | C-19 |
