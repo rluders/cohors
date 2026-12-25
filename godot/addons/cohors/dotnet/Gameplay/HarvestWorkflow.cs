@@ -66,6 +66,11 @@ public interface IHarvestPolicy
 	float InteractionRange(EntityId collector, EntityId target);
 
 	/// <summary>Picks a drop-off for <paramref name="type"/>, or <see cref="EntityId.Invalid"/>; skips <paramref name="excluded"/>.</summary>
+	/// <remarks>
+	/// Asked once per load, when the collector starts to carry it to a drop-off, and again only when the chosen one
+	/// turns out unreachable, full or invalid. A drop-off that becomes available while the collector walks is used
+	/// from the next load on, or at once after <see cref="HarvestWorkflow.Resume"/>.
+	/// </remarks>
 	EntityId SelectDropOff(EntityId collector, string type, ISet<EntityId> excluded);
 
 	/// <summary>The stock behind a drop-off, or null when it is not (or no longer) a valid target.</summary>
@@ -158,7 +163,14 @@ public sealed class HarvestWorkflow
 		_moving = false;
 		var deliverFirst = Carried > 0 && CarriedType != TypeOf(node);
 		_assigned = deliverFirst ? node : EntityId.Invalid;
-		Phase = deliverFirst ? HarvestPhase.MovingToDropOff : HarvestPhase.MovingToNode;
+		if (deliverFirst)
+		{
+			StartDropOffLeg();
+		}
+		else
+		{
+			Phase = HarvestPhase.MovingToNode;
+		}
 		return true;
 	}
 
@@ -182,22 +194,35 @@ public sealed class HarvestWorkflow
 
 	/// <summary>
 	/// Restarts a done workflow, keeping its load, so a failed or cancelled run can be retried. On a running workflow
-	/// (after an interruption) it keeps the phase and only asks movement again on the next step.
+	/// (after an interruption) it keeps the phase and only asks movement again on the next step; a collector on its
+	/// way to a drop-off also asks <see cref="IHarvestPolicy.SelectDropOff"/> again, so a drop-off completed meanwhile
+	/// can be taken for the load it carries.
 	/// </summary>
 	public void Resume()
 	{
 		if (!IsDone)
 		{
 			_moving = false;
+			if (Phase == HarvestPhase.MovingToDropOff)
+			{
+				DropOff = EntityId.Invalid;
+			}
 			return;
 		}
 		Result = HarvestResult.None;
-		Phase = Carried > 0 ? HarvestPhase.MovingToDropOff : HarvestPhase.Selecting;
 		_badNodes.Clear();
 		_badDropOffs.Clear();
 		_pendingEnd = HarvestResult.None;
 		_assigned = EntityId.Invalid;
 		_moving = false;
+		if (Carried > 0)
+		{
+			StartDropOffLeg();
+		}
+		else
+		{
+			Phase = HarvestPhase.Selecting;
+		}
 	}
 
 	/// <summary>Advances one simulation tick. Returns true while the workflow is still running.</summary>
@@ -253,7 +278,14 @@ public sealed class HarvestWorkflow
 		{
 			SetNode(node);
 			_moving = false;
-			Phase = Carried > 0 && CarriedType != TypeOf(node) ? HarvestPhase.MovingToDropOff : HarvestPhase.MovingToNode;
+			if (Carried > 0 && CarriedType != TypeOf(node))
+			{
+				StartDropOffLeg();
+			}
+			else
+			{
+				Phase = HarvestPhase.MovingToNode;
+			}
 			return;
 		}
 		// Nothing to gather: deliver what is held first, then end with the reason.
@@ -261,8 +293,7 @@ public sealed class HarvestWorkflow
 		if (Carried > 0)
 		{
 			_pendingEnd = reason;
-			_moving = false;
-			Phase = HarvestPhase.MovingToDropOff;
+			StartDropOffLeg();
 			return;
 		}
 		Finish(reason);
@@ -315,8 +346,15 @@ public sealed class HarvestWorkflow
 		if (type.Length == 0 || (Carried > 0 && CarriedType != type))
 		{
 			// The load is of another type (the node's first type ran out): deliver it before taking this one.
-			_moving = false;
-			Phase = type.Length == 0 ? HarvestPhase.Selecting : HarvestPhase.MovingToDropOff;
+			if (type.Length == 0)
+			{
+				_moving = false;
+				Phase = HarvestPhase.Selecting;
+			}
+			else
+			{
+				StartDropOffLeg();
+			}
 			return;
 		}
 		var room = _cargo.Room(type);
@@ -333,13 +371,23 @@ public sealed class HarvestWorkflow
 		}
 		if (_cargo.Room(CarriedType.Length == 0 ? type : CarriedType) <= 0)
 		{
-			_moving = false;
-			Phase = HarvestPhase.MovingToDropOff;
+			StartDropOffLeg();
 		}
 		else if (!IsGatherable(Node))
 		{
 			Phase = HarvestPhase.Selecting;
 		}
+	}
+
+	/// <summary>
+	/// The collector starts to carry a load to a drop-off: forget the previous one so the policy is asked for this
+	/// load (once; <see cref="MoveToDropOff"/> keeps the choice while walking and delivering).
+	/// </summary>
+	private void StartDropOffLeg()
+	{
+		DropOff = EntityId.Invalid;
+		_moving = false;
+		Phase = HarvestPhase.MovingToDropOff;
 	}
 
 	private void MoveToDropOff()

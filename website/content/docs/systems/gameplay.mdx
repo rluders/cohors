@@ -204,6 +204,11 @@ once per simulation tick and maps `Result` to the task's terminal state.
 
 - **Policies.** `IHarvestPolicy` is where a game decides node preference, the resource type taken from a node, capacity, collection amount,
   interaction range, which drop-offs are valid (`StockOf` returns null for an invalid one), and whether to repeat.
+- **Drop-off choice.** `SelectDropOff` is asked once per load, when the collector starts to carry it to a drop-off
+  (the load is full, the node ran out, or a load is held at the start of a run or after `Assign`), not on every
+  step of the walk. It is asked again for that load only when the chosen drop-off is unreachable, full or no longer
+  valid. A drop-off completed while the collector walks is used from the next load on; `Resume()` on a collector
+  that is on its way asks again at once.
 - **Accounting.** The collector's load (`Carried`) is the only place an amount lives between node and stock. A
   deposit subtracts exactly what the stock accepted, so a collector never deposits more than it carries.
   `Cancel()`, failures and a dead collector keep the load; `Resume()` delivers it, `TakeCarried()` hands it over,

@@ -20,6 +20,7 @@ public class HarvestTaskHandlerTest
 	private static readonly EntityId Mine1 = new(1, 1);
 	private static readonly EntityId Mine2 = new(2, 1);
 	private static readonly EntityId Base1 = new(20, 1);
+	private static readonly EntityId Base2 = new(21, 1);
 
 	/// <summary>Movement takes <see cref="Travel"/> range checks after an order; an order to an unreachable target fails.</summary>
 	private sealed class Host : IHarvestHost
@@ -62,8 +63,13 @@ public class HarvestTaskHandlerTest
 		public int Capacity(EntityId collector) => Caps.GetValueOrDefault(collector, 10);
 		public int CollectAmount(EntityId collector, EntityId node) => Chunk;
 		public float InteractionRange(EntityId collector, EntityId target) => 1f;
-		public EntityId SelectDropOff(EntityId collector, string type, ISet<EntityId> excluded) =>
-			Stocks.Keys.FirstOrDefault(k => !excluded.Contains(k));
+		public EntityId[]? DropOffOrder;
+		public int DropOffAsks;
+		public EntityId SelectDropOff(EntityId collector, string type, ISet<EntityId> excluded)
+		{
+			DropOffAsks++;
+			return (DropOffOrder ?? Stocks.Keys.ToArray()).FirstOrDefault(k => !excluded.Contains(k));
+		}
 		public ResourceStock? StockOf(EntityId dropOff, string type) => Stocks.GetValueOrDefault(dropOff);
 		public bool ShouldContinue(EntityId collector, int deliveries) => deliveries < MaxDeliveries;
 	}
@@ -217,6 +223,29 @@ public class HarvestTaskHandlerTest
 		AssertThat(f.Stocked).IsEqual(10);
 		AssertThat(f.Economy.Remaining(Mine1)).IsEqual(90);
 		f.AssertConserved(200, WorkerA);
+	}
+
+	[TestCase]
+	public void ANewTaskDeliversToTheDropOffThePolicyNowPicks()
+	{
+		var f = new Fixture();
+		f.Host.Travel = 5;
+		f.Policy.Stocks[Base2] = new ResourceStock();
+		f.Policy.DropOffOrder = new[] { Base1, Base2 };
+		f.Scheduler.AddOwner(WorkerA);
+		var first = f.Harvest(Mine1, WorkerA);
+		f.RunUntilDone(first);
+		AssertThat(f.Result(first).State).IsEqual(TaskState.Completed);
+		AssertThat(f.Stocked).IsEqual(10);
+		// The game builds a nearer drop-off and orders the collector to another node.
+		f.Policy.DropOffOrder = new[] { Base2, Base1 };
+		var second = f.Harvest(Mine2, WorkerA);
+		f.RunUntilDone(second);
+		AssertThat(f.Result(second).State).IsEqual(TaskState.Completed);
+		AssertThat(f.Stocked).IsEqual(10);
+		AssertThat(f.Policy.Stocks[Base2].Amount("gold")).IsEqual(10);
+		// Asked once per load although each walk takes several ticks.
+		AssertThat(f.Policy.DropOffAsks).IsEqual(2);
 	}
 
 	[TestCase]

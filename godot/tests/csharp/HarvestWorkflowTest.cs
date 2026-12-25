@@ -358,20 +358,134 @@ public class HarvestWorkflowTest
 		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(10);
 	}
 
-	// Offers an invalid drop-off first, ignoring none but the excluded ones.
+	// Offers the drop-offs in Order (which a test may change), ignoring none but the excluded ones; counts the asks.
 	private sealed class FirstListedDropOff : IHarvestPolicy
 	{
 		private readonly Policy _inner;
-		private readonly EntityId[] _order;
-		public FirstListedDropOff(Policy inner, params EntityId[] order) { _inner = inner; _order = order; }
+		public EntityId[] Order;
+		public int Asked;
+		public FirstListedDropOff(Policy inner, params EntityId[] order) { _inner = inner; Order = order; }
 		public EntityId SelectNode(EntityId c, string t, ISet<EntityId> x) => _inner.SelectNode(c, t, x);
 		public string ResourceType(EntityId c, EntityId n) => _inner.ResourceType(c, n);
 		public int Capacity(EntityId c) => _inner.Capacity(c);
 		public int CollectAmount(EntityId c, EntityId n) => _inner.CollectAmount(c, n);
 		public float InteractionRange(EntityId c, EntityId t) => 1f;
-		public EntityId SelectDropOff(EntityId c, string t, ISet<EntityId> x) => _order.FirstOrDefault(d => !x.Contains(d));
+		public EntityId SelectDropOff(EntityId c, string t, ISet<EntityId> x)
+		{
+			Asked++;
+			return Order.FirstOrDefault(d => !x.Contains(d));
+		}
 		public ResourceStock? StockOf(EntityId d, string t) => _inner.StockOf(d, t);
 		public bool ShouldContinue(EntityId c, int n) => _inner.ShouldContinue(c, n);
+	}
+
+	private static void RunUntilDelivered(HarvestWorkflow flow, int deliveries)
+	{
+		for (var i = 0; i < 200 && flow.Deliveries < deliveries && flow.Step(); i++) { }
+		AssertThat(flow.Deliveries).IsEqual(deliveries);
+	}
+
+	[TestCase]
+	public void NextLoadFromTheSameNodeGoesToTheDropOffThePolicyNowPicks()
+	{
+		var (economy, host, policy) = Make();
+		policy.Stocks[Base2] = new ResourceStock();
+		policy.MaxDeliveries = 3;
+		var picker = new FirstListedDropOff(policy, Base1, Base2);
+		var flow = new HarvestWorkflow(WorkerA, economy, host, picker);
+		RunUntilDelivered(flow, 1);
+		AssertThat(policy.Stocks[Base1].Amount("gold")).IsEqual(10);
+		// A nearer drop-off is completed: the policy now prefers it.
+		picker.Order = new[] { Base2, Base1 };
+		Run(flow);
+		AssertThat(flow.Result).IsEqual(HarvestResult.Completed);
+		AssertThat(policy.Stocks[Base1].Amount("gold")).IsEqual(10);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(20);
+		AssertThat(economy.Remaining(Mine1)).IsEqual(70);
+		AssertThat(flow.Events.Where(e => e.Kind == HarvestEventKind.Delivered).Select(e => e.DropOff).ToArray())
+			.ContainsExactly(Base1, Base2, Base2);
+		// Once per load, not once per step of the walk.
+		AssertThat(picker.Asked).IsEqual(3);
+	}
+
+	[TestCase]
+	public void NextLoadFromASelectedNodeGoesToTheDropOffThePolicyNowPicks()
+	{
+		var (economy, host, policy) = Make(mine1: 10);
+		policy.Stocks[Base2] = new ResourceStock();
+		policy.MaxDeliveries = 2;
+		var picker = new FirstListedDropOff(policy, Base1, Base2);
+		var flow = new HarvestWorkflow(WorkerA, economy, host, picker);
+		RunUntilDelivered(flow, 1);
+		AssertThat(economy.IsDepleted(Mine1)).IsTrue();
+		picker.Order = new[] { Base2, Base1 };
+		Run(flow);
+		AssertThat(flow.Result).IsEqual(HarvestResult.Completed);
+		AssertThat(flow.Node).IsEqual(Mine2);
+		AssertThat(policy.Stocks[Base1].Amount("gold")).IsEqual(10);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(10);
+		AssertThat(picker.Asked).IsEqual(2);
+	}
+
+	[TestCase]
+	public void AssignedNodeLoadGoesToTheDropOffThePolicyNowPicks()
+	{
+		var (economy, host, policy) = Make();
+		policy.Stocks[Base2] = new ResourceStock();
+		policy.MaxDeliveries = 2;
+		var picker = new FirstListedDropOff(policy, Base1, Base2);
+		var flow = new HarvestWorkflow(WorkerA, economy, host, picker);
+		RunUntilDelivered(flow, 1);
+		picker.Order = new[] { Base2, Base1 };
+		AssertThat(flow.Assign(Mine2)).IsTrue();
+		Run(flow);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(10);
+		AssertThat(economy.Remaining(Mine2)).IsEqual(90);
+	}
+
+	[TestCase]
+	public void ResumeOnTheWayToADropOffAsksAgain()
+	{
+		var (economy, host, policy) = Make();
+		policy.Stocks[Base2] = new ResourceStock();
+		var picker = new FirstListedDropOff(policy, Base1, Base2);
+		var flow = new HarvestWorkflow(WorkerA, economy, host, picker);
+		for (var i = 0; i < 50 && flow.DropOff != Base1; i++) { flow.Step(); }
+		AssertThat(flow.Phase).IsEqual(HarvestPhase.MovingToDropOff);
+		host.At.Remove(WorkerA); // still walking
+		picker.Order = new[] { Base2, Base1 };
+		flow.Resume();
+		Run(flow);
+		AssertThat(policy.Stocks[Base1].Amount("gold")).IsEqual(0);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(10);
+	}
+
+	[TestCase]
+	public void UnreachableDropOffIsSkippedForEachLoad()
+	{
+		var (economy, host, policy) = Make();
+		policy.Stocks[Base2] = new ResourceStock();
+		policy.MaxDeliveries = 2;
+		host.Unreachable.Add(Base1);
+		var picker = new FirstListedDropOff(policy, Base1, Base2);
+		var flow = new HarvestWorkflow(WorkerA, economy, host, picker);
+		Run(flow);
+		AssertThat(flow.Result).IsEqual(HarvestResult.Completed);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(20);
+		AssertThat(policy.Stocks[Base1].Amount("gold")).IsEqual(0);
+	}
+
+	[TestCase]
+	public void FullDropOffIsSkippedForEachLoad()
+	{
+		var (economy, host, policy) = Make();
+		policy.Stocks[Base1] = new ResourceStock(0);
+		policy.Stocks[Base2] = new ResourceStock();
+		policy.MaxDeliveries = 2;
+		var flow = new HarvestWorkflow(WorkerA, economy, host, new FirstListedDropOff(policy, Base1, Base2));
+		Run(flow);
+		AssertThat(flow.Result).IsEqual(HarvestResult.Completed);
+		AssertThat(policy.Stocks[Base2].Amount("gold")).IsEqual(20);
 	}
 
 	[TestCase]

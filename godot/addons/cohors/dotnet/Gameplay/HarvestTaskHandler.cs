@@ -140,7 +140,7 @@ public sealed class HarvestTaskHandler : ITaskHandler
 		{
 			if (interrupted)
 			{
-				// The same collector resumes its own task: keep the phase and target, only ask movement again.
+				// The same collector resumes its own task: keep the phase and node, ask movement (and a drop-off on the way to one) again.
 				flow.Resume();
 			}
 			return flow;

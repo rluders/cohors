@@ -488,7 +488,7 @@ Source: `addons/cohors/dotnet/Combat/CoverBridge.cs`.
 
 #### `HarvestModel`
 
-The GDScript face of the harvest task: a `HarvestTaskHandler` over the economy of an `EconomyModule`, with the host (`is_alive`, `move_to`, `in_range`) and the policy (`select_node`, `resource_type`, `capacity`, `collect_amount`, `interaction_range`, `select_drop_off`, `drop_off_stock`, `should_continue`) supplied as GDScript objects. It is itself a `TaskSchedulerModel` handler. `harvest_event` reports each workflow event; `result` is `""` until `finished`.
+The GDScript face of the harvest task: a `HarvestTaskHandler` over the economy of an `EconomyModule`, with the host (`is_alive`, `move_to`, `in_range`) and the policy (`select_node`, `resource_type`, `capacity`, `collect_amount`, `interaction_range`, `select_drop_off`, `drop_off_stock`, `should_continue`) supplied as GDScript objects. It is itself a `TaskSchedulerModel` handler. `harvest_event` reports each workflow event; `result` is `""` until `finished`. `select_drop_off` is called once per load, when the collector starts to carry it to a drop-off, and again for that load only when the chosen drop-off is unreachable, full, or no longer valid (`drop_off_stock` returns -1); a drop-off added while the collector walks is used from the next load on, or at once when the task is interrupted and resumed.
 Source: `addons/cohors/dotnet/Gameplay/HarvestModel.cs`. Contracts and events: C-17, C-23.
 
 - **Signals:** `harvest_event(kind: String, collector: int, node: int, drop_off: int, type: String, amount: int, result: String)`
