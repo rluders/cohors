@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests for godot-import.sh with a fake GODOT (#420): a hung import fails within the time limit,
-# names the last file and leaves no process behind; exit codes and error lines still fail.
+# Tests for godot-import.sh with a fake GODOT (#420): a hung import is retried once with a warning,
+# then fails within the time limit, names the last file and leaves no process behind; exit codes
+# and error lines still fail.
 # Needs no engine. Usage: test-godot-import.sh
 set -uo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -26,19 +27,30 @@ EOF
 }
 
 # Hangs like CI did: the reimport line repeats every second, and a child keeps running too.
-fake hang 'sleep 600 & echo $! > "'"$work"'/child.pid"
-echo $$ > "'"$work"'/godot.pid"
+fake hang 'sleep 600 & echo $! >> "'"$work"'/child.pid"
+echo $$ >> "'"$work"'/godot.pid"
 while :; do printf "[   9%% ] reimport | light.png\n"; sleep 1; done'
+alive() { local p; for p in $(cat "$1"); do kill -0 "$p" 2>/dev/null && return 0; done; return 1; }
 start=$SECONDS
 out="$(COHORS_IMPORT_TIMEOUT=3 GODOT="$work/hang" "$script" "$work" 2>&1)"
 status=$?
 elapsed=$((SECONDS - start))
-check "a hung import fails" '[[ $status -ne 0 ]]'
-check "a hung import fails within the limit (${elapsed}s for a 3s limit)" '((elapsed <= 30))'
+check "a hung import fails with exit code 124" '[[ $status -eq 124 ]]'
+check "a hung import is retried once, with a warning" '[[ $(wc -l <"$work/godot.pid") -eq 2 ]] && [[ $(grep -c "^::warning::.*light.png.*retrying once" <<<"$out") -eq 1 ]]'
+check "a hung import fails within two limits (${elapsed}s for 2 x 3s)" '((elapsed <= 60))'
 check "the error names the last file" 'grep -q "::error::.*within 3s; last file being imported: light.png$" <<<"$out"'
 check "the import output is still streamed" 'grep -q "orange.png" <<<"$out"'
-check "the hung Godot is gone" '! kill -0 "$(cat "$work/godot.pid")" 2>/dev/null'
-check "the process Godot started is gone" '! kill -0 "$(cat "$work/child.pid")" 2>/dev/null'
+check "the stacks are printed" 'grep -q "^::group::Stacks of all Godot threads" <<<"$out"'
+check "no hung Godot is left" '! alive "$work/godot.pid"'
+check "no process Godot started is left" '! alive "$work/child.pid"'
+
+# Hangs on the first attempt only, as the engine deadlock does: the retry passes, with the warning.
+fake flaky 'if [[ ! -e "'"$work"'/flaky.once" ]]; then touch "'"$work"'/flaky.once"; while :; do sleep 1; done; fi
+printf "[ DONE ] reimport\n"'
+out="$(COHORS_IMPORT_TIMEOUT=3 GODOT="$work/flaky" "$script" "$work" 2>&1)"
+status=$?
+check "an import that hangs once passes on the retry" '[[ $status -eq 0 ]] && grep -q "Headless import OK" <<<"$out"'
+check "the passing retry still warns about the hang" 'grep -q "^::warning::Godot headless import hung for 3s" <<<"$out"'
 
 fake ok 'printf "[ DONE ] reimport\n"; exit 0'
 out="$(GODOT="$work/ok" "$script" "$work" 2>&1)"
