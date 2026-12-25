@@ -2,8 +2,7 @@
 # Import the project headless with the pinned editor and fail on any engine or script error (M0-03).
 # The import runs under a time limit (#420): an import that does not end in time fails with the last
 # file Godot reported, the stacks of all Godot threads (when gdb can attach), and no Godot process
-# left behind. A hung import is retried once, with a warning: Godot 4.8 can deadlock its threaded
-# import. Linux only (setsid, ps, /proc).
+# left behind. Linux only (setsid, ps, /proc).
 # Usage: GODOT=/path/to/godot godot-import.sh [project_dir: default godot]
 # COHORS_IMPORT_TIMEOUT: seconds before the import counts as hung (default 180).
 set -uo pipefail
@@ -88,13 +87,9 @@ print_stacks() {
 	echo "::endgroup::"
 }
 
+# No retry: the known engine deadlock is avoided in project.godot (docs/ci.md, Hung imports), so
+# a hang now is a new cause and fails with its stacks.
 import_once 1
-if ((hung)); then
-	# Godot 4.8 can deadlock its threaded import (docs/ci.md, Hung imports). One retry, never
-	# silent: the warning keeps the engine hang visible in the run summary.
-	echo "::warning::Godot headless import hung for ${limit}s at ${last_file:-an unknown file} (Godot import deadlock, #420); retrying once"
-	import_once 2
-fi
 if ((hung)); then
 	echo "::error::Godot headless import did not finish within ${limit}s; last file being imported: ${last_file:-unknown (no reimport line in the log)}"
 	exit 124

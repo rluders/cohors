@@ -187,3 +187,7 @@ control_group_save_9={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+textures/vram_compression/compress_with_gpu=false
