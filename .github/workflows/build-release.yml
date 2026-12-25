@@ -31,6 +31,7 @@ jobs:
   version:
     name: Check version
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       version: ${{ steps.check.outputs.version }}
       build_date: ${{ steps.check.outputs.build_date }}
@@ -66,6 +67,8 @@ jobs:
     name: Native extension (${{ matrix.name }})
     needs: version
     runs-on: ${{ matrix.os }}
+    # Normally 1 minute; a cold dependency cache rebuilds godot-cpp twice.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -131,6 +134,8 @@ jobs:
     name: Test, package, export
     needs: [version, native]
     runs-on: ubuntu-24.04
+    # Normally 4 minutes; a hung step fails here instead of after GitHub's 6-hour default (#420).
+    timeout-minutes: 20
     env:
       TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
       NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages

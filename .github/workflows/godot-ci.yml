@@ -23,6 +23,8 @@ jobs:
   build:
     name: Build, test, and export
     runs-on: ubuntu-24.04
+    # A normal run takes 4 to 5 minutes; a hung step fails here instead of after GitHub's 6 hours (#420).
+    timeout-minutes: 15
     env:
       TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
       NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages
@@ -56,6 +58,9 @@ jobs:
 
       - name: Test the release scripts
         run: tools/release/test-release-scripts.sh
+
+      - name: Test the import time limit
+        run: tools/ci/test-godot-import.sh
 
       - name: Check documentation coverage and links
         run: python3 tools/ci/check-docs.py
@@ -152,6 +157,7 @@ jobs:
   native:
     name: Native core and extension
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
       NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages
@@ -190,6 +196,13 @@ jobs:
 
       - name: Build C# assembly
         run: dotnet build godot/Cohors.csproj --configuration Debug
+
+      # godot-import.sh prints the stacks of all Godot threads when the import hangs (#420).
+      - name: Install gdb for hang diagnostics
+        run: |
+          command -v gdb ||
+            { sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends gdb; } ||
+            echo "::warning::gdb is not installed; a hung import reports thread states only"
 
       - name: Import project headless with the extension
         run: tools/ci/godot-import.sh godot
