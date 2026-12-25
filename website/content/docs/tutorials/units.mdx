@@ -166,7 +166,8 @@ item below to check. A demo move state that goes back to idle at once usually me
   put it on physics layer 1). The
   unit's footprint for steering is the profile's `agent_radius`, not its collision shape.
 - **Script and states.** The copy must keep a `UnitEntity` (or `UnitEntity2D`) script. An order from the
-  `CommandManager` arrives in `_on_command_issued(command, target, context)`, and the unit, or its move
-  state, has to call `move()` with the target.
+  `CommandManager` arrives in `_on_command_issued(command, target, context)`. `UnitEntity` and
+  `UnitEntity2D` walk to a MOVE target by themselves; a copy whose script overrides the method (or whose
+  move state takes the order) has to call `move()` with the target.
 
 Next: [Select and order](./select-and-order).

@@ -13,7 +13,8 @@ This script gives the units from the last page what they need:
 - a `Components` child with a `SelectableComponent`, so the manager can select them;
 - a small pick body on physics layer 2, so a click can hit them (a `StaticBody3D` in 3D, because the 3D
   picking ray ignores areas), and a `PickingProfile` that selects layer 2 and sends orders to the ground on layer 1;
-- an `_on_command_issued` method, the hook `CommandManager` calls on each recipient;
+- an `_on_command_issued` method, the hook `CommandManager` calls on each recipient (`UnitEntity` and
+  `UnitEntity2D` already move on a MOVE; the scripts write the hook out to show it);
 - an empty `_unhandled_input`, which replaces the temporary click-to-move handler of the last page so a
   selection click does not also move the units.
 

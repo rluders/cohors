@@ -41,6 +41,21 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   them with icons and their Help text. Disabling the plugin removes the rows. The plugin table's rows lose
   the `icon` key: the editor shows the icon the script declares. The Install tutorial says where to find
   the nodes.
+- **Scene templates (#396).** **Project > Tools > Cohors** has *New RTS map...*, *New unit...*, *New building...*
+  and *New resource node...*, in 2D or 3D. A small dialog takes the name, folder, dimension and team, the map
+  size for a map, and attack (melee or ranged), speed and health for a unit, and writes ordinary scenes and
+  `.tres` files the user owns: a map is a world with camera, `SelectionManager`, `CommandManager`, a navigation
+  grid of the chosen size, vision, fog (3D) and minimap, wired through its own selection and order
+  `EventChannel`s, with one placeholder unit; it runs as created. A new map adds the input actions it reads
+  (`select`, `command`, `zoom_in`, `zoom_out`, `camera_rotate`) when the project has none. The builder is
+  `addons/cohors/editor/templates/scene_templates.gd`; see the [templates tutorial](website/content/docs/tutorials/templates.mdx).
+- **`BuildingEntity2D` and `ResourceEntity2D` (#396).** The 2D variants of `BuildingEntity` and `ResourceEntity`,
+  with the same exports, production, command and collection methods, for the 2D building and resource node
+  templates.
+- **Units act on move orders by themselves (#396).** `UnitEntity` and `UnitEntity2D` implement
+  `_on_command_issued`: MOVE and ATTACK_MOVE walk to the point, STOP and HOLD stand still, ATTACK and FOLLOW
+  are ignored. A unit script that defines its own `_on_command_issued` overrides it, as before.
+
 - **Read APIs for a HUD (#407).** `SelectionManager.get_control_group(digit)` returns a control group's live
   members (the ones a recall selects) and `get_control_group_count(digit)` their number. The new signal
   `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node member leaves the

@@ -1,0 +1,113 @@
+---
+title: Start from a template
+description: Create an RTS map, a unit, a building or a resource node from the Cohors > New... menu, in 2D or 3D.
+---
+
+A new RTS map needs about ten nodes wired the same way every time. The scene templates write them for you:
+open **Project > Tools > Cohors** and pick *New RTS map...*, *New unit...*, *New building...* or *New
+resource node...*. A dialog asks for the parameters, then writes ordinary scenes and `.tres` files into the
+folder you chose and opens the new scene. Nothing is hidden or generated at run time: the scenes use the
+addon's node types and prefabs, as a scene you made by hand would, and you own and edit them.
+
+The templates live in the addon (`addons/cohors/editor/templates/scene_templates.gd`) and change with it. A
+scene you already created does not change when you update the addon.
+
+## From an empty project to a unit that moves
+
+1. [Install the addon](./install) and enable the **Cohors** plugin.
+2. **Project > Tools > Cohors > New RTS map...**: keep **3D**, set a name and a size, press **Create**.
+3. **Project > Tools > Cohors > New unit...**: set a name, **3D**, the same team as the map, press
+   **Create**.
+4. Open the map, drag the new unit scene from the FileSystem dock onto the ground (keep it under
+   `Entities` or anywhere else in the map) and press **Play** (or **F6**).
+5. Left-click the unit (or drag a box around it) to select it, then right-click the ground: it walks there.
+
+No script is edited. A new map also adds the input actions its managers and camera read (`select`,
+`command`, `zoom_in`, `zoom_out`, `camera_rotate`) to **Project Settings > Input Map** when the project
+does not define them yet, so step 5 works in a fresh project; rebind them there.
+
+## Parameters
+
+| Parameter | Templates | What it sets |
+|---|---|---|
+| Name | all | the root node name (`Forest map` gives `ForestMap`) and the file names (`forest_map.tscn`) |
+| Folder | all | where the files go; it defaults to the folder selected in the FileSystem dock |
+| Dimension | all | **3D** (`Node3D`, metres) or **2D** (`Node2D`, pixels) |
+| Team | all | `team` of the entity, or the team the map's player controls |
+| Map width, height | RTS map | the map size in navigation cells: 1 m per cell in 3D, 32 px in 2D |
+| Attack | unit | **Melee** (`MeleeAttackComponent`) or **Ranged** (`ProjectileAttackComponent`) |
+| Speed | unit | `max_speed` of the unit's `MovementProfile`, in m/s (3D) or px/s (2D) |
+| Health | unit | `max_health` of its `DamageableComponent` |
+
+**Create** stays disabled while a parameter is invalid, and the dialog lists the files it will write. It
+never replaces an existing file: pick another name or folder.
+
+## RTS map
+
+Files: `<name>.tscn`, `<name>_selection_events.tres` and `<name>_order_events.tres` (the map's two
+`EventChannel`s), `<name>_navigation_grid.tres` (a `NavigationGridResource` of the chosen size, every cell
+open), and the placeholder unit `<name>_unit.tscn` with its `<name>_unit_movement.tres`.
+
+| Node | What it is |
+|---|---|
+| `WorldEnvironment`, `Sun` (3D) | a plain sky colour, ambient light and a directional light |
+| `Ground` | a `StaticBody3D` (or `StaticBody2D`) in the group `surface`, on physics layer 4, with a placeholder plane (or polygon) and a collision box spanning the map |
+| `EntityRegistry` | the world's ID registry (C-01, C-02) |
+| `NavigationBackend` | a `GridNavigationBackend` over the map's grid |
+| `MovementSystem` | steps every unit; prepares the backend with its `NavigationProfile` (dimension and cell size) |
+| `Entities` | where units, buildings and resource nodes go; holds `PlaceholderUnit` at the map centre |
+| `CameraRig` (3D) or `Camera` (2D) | the addon's `CameraController` rig, bounded so the view stays over the map, or a `CameraController2D` |
+| `RTSController` | the player: `SelectionManager`, `CommandManager` (bounded to the map) and `VisionManager`, all on the map's team and connected through the two channels |
+| `FogOfWar` (3D) | the addon's fog overlay over the `VisionManager` |
+| `HUD` | the `SelectionBox` and a `Minimap` in the top-right corner, showing the camera footprint and the units |
+
+The ground spans `(0, 0)` to the map size on the ground plane (`(x, z)` in 3D, `(x, y)` in 2D), which is
+where the fog of war and the minimap expect it. To change the map later, replace the ground's mesh and
+collision, rebake the grid (see [Configure navigation](./navigation)), and keep `CommandManager.map_bounds`,
+the camera's `map_bounds` and the `VisionManager` size in step with it.
+
+## Unit
+
+Files: `<name>.tscn` and `<name>_movement.tres` (the `MovementProfile`; units that share one move as one
+batch).
+
+- 3D: a `CharacterBody3D` with the `UnitEntity` script, on physics layer 2, a capsule collision shape and a
+  placeholder `CapsuleMesh` in the team colour. 2D: a `Node2D` with `UnitEntity2D`, a `StaticBody2D` pick
+  body on layer 2 and a placeholder `Polygon2D` circle.
+- `SelectionRing`: shown while the unit is selected (the addon's ring in 3D, a `Line2D` in 2D).
+- `Components`: `Selectable` (`SelectableComponent`), `Health` (`DamageableComponent`) and `Attack` (melee
+  or projectile).
+
+`UnitEntity` and `UnitEntity2D` act on orders by themselves: a MOVE or an attack-move walks to the point,
+STOP and HOLD stand still. To give the unit orders of its own (states, attacks, abilities), attach a script
+that extends `UnitEntity` and overrides `_on_command_issued`, as in [Select and order](./select-and-order).
+The weapon is configured but idle: set its `stance` and an acquisition feed, as in [Combat](./combat), and
+give a ranged unit a projectile simulation, before it fires.
+
+## Building
+
+File: `<name>.tscn`. A `StaticBody3D` with `BuildingEntity` (or a `Node2D` with `BuildingEntity2D` and a pick
+body), on layer 2, a 4 × 4 m (96 × 96 px) placeholder box, its `target_size` set to the footprint, a
+selection ring, and `Selectable` and `Health` components. Add a `ProductionComponent` under `Components` to
+make it train units, as in [Economy and production](./economy-and-production); a right-click with the
+building selected then sets its rally point. The building does not block the navigation grid by itself:
+mark its cells blocked when you bake the grid.
+
+## Resource node
+
+File: `<name>.tscn`. A `StaticBody3D` with `ResourceEntity` (or a `Node2D` with `ResourceEntity2D`), on
+layer 2, a placeholder cylinder (or circle) in gold, a selection ring, a `Selectable` component, and a
+`Collectable` (`CollectableComponent`) holding 1000 gold. Change `resource_type` and `resource_amount` on the
+component.
+
+## Physics layers and picking
+
+Entities are on layer 2 and the ground on layer 4. The default `PickingProfile` selects on layers 1 and 2
+and commands on all of them, so a left click picks an entity and never the ground, and a right click on the
+ground is a move. Keep new pickable entities on layer 2, or change the managers' `picking_profile`.
+
+## Known gaps
+
+- The 2D map has vision and a minimap but no fog overlay: the addon ships the fog overlay in 3D only.
+- The navigation grid is fully open; buildings and props do not block it until you bake it.
+- The default unit ignores ATTACK and FOLLOW orders (a right-click on an enemy or a friend).
