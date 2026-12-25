@@ -364,7 +364,7 @@ Source: `addons/cohors/dotnet/Economy/EconomyModule.cs`. Contracts and events: C
 
 - **Signals:** `resource_collected`, `resource_depleted`
 
-- **Methods:** `add_node(id, type, amount)`, `remove_node(id)`, `has_node(id)`, `remaining(id)`, `type_of(id)`, `is_depleted(id)`, `collect(node, requested, collector)`, `deplete(node, collector)`, `create_stock(capacity)`, `stock_amount(stock, type)`, `deposit(stock, type, amount)`, `withdraw(stock, type, amount)`, `collect_into(node, stock, requested, collector)`
+- **Methods:** `add_node(id, type, amount)`, `remove_node(id)`, `has_node(id)`, `remaining(id)`, `type_of(id)`, `is_depleted(id)`, `collect(node, requested, collector)`, `deplete(node, collector)`, `create_stock(capacity)`, `stock_amount(stock, type)`, `stock_capacity(stock)`, `set_stock_capacity(stock, capacity) -> bool`, `deposit(stock, type, amount)`, `withdraw(stock, type, amount)`, `collect_into(node, stock, requested, collector)`
 
 #### `PopulationModule`
 

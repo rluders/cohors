@@ -41,19 +41,10 @@ func key_direction() -> Vector2:
 	return Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 
 
-## Direction to scroll for a mouse position near the viewport edges; zero in the middle.
+## Direction to scroll for a mouse position near the viewport edges; zero in the middle. Both values
+## are in canvas units (see CameraEdgeScroll).
 func edge_direction(mouse_position: Vector2, viewport_size: Vector2) -> Vector2:
-	var margin := minf(edge_scroll_margin, minf(viewport_size.x, viewport_size.y) / 4.0)
-	var direction := Vector2.ZERO
-	if mouse_position.x < margin:
-		direction.x -= 1.0
-	elif mouse_position.x > viewport_size.x - margin:
-		direction.x += 1.0
-	if mouse_position.y < margin:
-		direction.y -= 1.0
-	elif mouse_position.y > viewport_size.y - margin:
-		direction.y += 1.0
-	return direction
+	return CameraEdgeScroll.direction(mouse_position, viewport_size, edge_scroll_margin)
 
 
 ## Moves the camera; zooming in slows panning so it feels the same on screen. Clamped to map_bounds.

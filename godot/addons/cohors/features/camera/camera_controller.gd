@@ -7,7 +7,10 @@ class_name CameraController
 @export var min_zoom: float = 5.0
 @export var max_zoom: float = 20.0
 @export var rotation_sensitivity: float = 0.1  # Reduced for finer control
+## Edge-scroll band in canvas units; clamped to a quarter of the smaller viewport side so tiny
+## windows still have a neutral middle.
 @export var edge_scroll_margin: int = 20
+@export var edge_scroll_enabled: bool = true
 @export var tween_duration: float = 0.5
 @export var map_bounds: Rect2 = Rect2(-100, -100, 200, 200)  # Define map bounds in world space
 
@@ -59,19 +62,11 @@ func handle_movement(delta: float) -> void:
 	if Input.is_action_pressed("ui_right"):
 		move_vec.x += 1
 
-	# Edge scrolling
-	var mouse_pos = get_viewport().get_mouse_position()
-	var viewport_size = get_viewport().size
-
-	if mouse_pos.x < edge_scroll_margin:
-		move_vec.x -= 1
-	elif mouse_pos.x > viewport_size.x - edge_scroll_margin:
-		move_vec.x += 1
-
-	if mouse_pos.y < edge_scroll_margin:
-		move_vec.z -= 1
-	elif mouse_pos.y > viewport_size.y - edge_scroll_margin:
-		move_vec.z += 1
+	# Edge scrolling: mouse and size both in canvas units (#381), screen y maps to world z.
+	if edge_scroll_enabled:
+		var edge := edge_direction(get_viewport().get_mouse_position(), get_viewport().get_visible_rect().size)
+		move_vec.x += edge.x
+		move_vec.z += edge.y
 
 	# Normalize and apply movement vector
 	if move_vec != Vector3.ZERO:
@@ -79,6 +74,12 @@ func handle_movement(delta: float) -> void:
 		move_vec = move_vec.rotated(Vector3.UP, rotation.y)
 		position += move_vec
 		clamp_to_map_bounds()
+
+## Direction to scroll for a mouse position near the viewport edges; zero in the middle. Both values
+## are in canvas units (see CameraEdgeScroll); y is screen-down, which handle_movement maps to +z.
+func edge_direction(mouse_position: Vector2, viewport_size: Vector2) -> Vector2:
+	return CameraEdgeScroll.direction(mouse_position, viewport_size, edge_scroll_margin)
+
 
 func clamp_to_map_bounds() -> void:
 	var pos = position

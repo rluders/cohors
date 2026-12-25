@@ -16,6 +16,13 @@ Source: `godot/addons/cohors/dotnet/Economy/`. Tests: `tests/csharp/ResourceEcon
 Amounts are integers. A collection never returns more than was requested, remains, or (for
 `ExtractInto`) fits in the stock, and a node only loses what the stock accepted.
 
+A stock's capacity can change during a match, for storage that grows when a warehouse is completed and shrinks
+when it is destroyed: `ResourceStock.SetCapacity(capacity)`, or `set_stock_capacity(stock, capacity)` and
+`stock_capacity(stock)` on `EconomyModule`. The stock and its handle stay the same. Shrinking below what a type
+holds keeps the content (nothing is dropped); `Room` is then 0 and that type accepts no deposit until
+withdrawals bring it under the capacity. A negative capacity is refused (`SetCapacity` throws,
+`set_stock_capacity` returns false), as in the constructor; `ResourceStock.Unlimited` (2147483647) removes the limit.
+
 ## Contract
 
 - `Extract(node, type, requested, collector)` returns the amount actually taken. Zero, negative, unknown and

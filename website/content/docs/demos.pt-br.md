@@ -4,7 +4,8 @@ description: Cenas técnicas que mostram cada módulo em 2D e 3D.
 ---
 
 As demonstrações são **cenas técnicas de recursos, não um jogo**. Cada uma isola um recurso, existe
-como cena 2D e 3D com os mesmos scripts e tem um README com o que observar e os controles. Uma cena
+como cena 2D e 3D com os mesmos scripts (as de autoria de mapas, Distribuição em caminho e
+Distribuição em área, só em 3D) e tem um README com o que observar e os controles. Uma cena
 lançadora lista todas.
 
 | Demonstração | Mostra | Marco |
@@ -25,6 +26,7 @@ lançadora lista todas.
 | Modificadores de equipe | duas equipes com uma doutrina cada: modificador passivo e habilidade estratégica (M10-04) | M10 |
 | Construção | prévia e confirmação de posicionamento, trabalho de construtores, cancelamento, o jogo criando o edifício (M8-04) | M8 |
 | Distribuição em caminho | mourões de cerca e árvores com semente colocados ao longo de `Path3D`s pelo `PathScatter3D`, assentados no chão (#46) | — |
+| Distribuição em área | grama, arbustos e pedras com semente sobre um mapa de 80 × 80 m pelo `AreaScatter3D`, em MultiMeshes por bloco: máscara de ruído, exclusões em volta de uma base e de um campo de recursos, pedras nas células de navegação bloqueadas; um clique coloca um edifício e limpa a cobertura embaixo dele (#379) | — |
 | Layouts de formação | slots de `FormationLayout` em linha, grade, cunha e círculo a partir das descrições de prévia (M3-06) | M3 |
 | Adaptadores de apresentação | uma unidade de nó ligada a um `EntityId`, conduzida por um snapshot com interpolação explícita (M4-04) | M4 |
 | Multidão MultiMesh | 1.000 unidades desenhadas a partir de snapshots por um único `MultiMesh`, sem nós por unidade (M4-05) | M4 |

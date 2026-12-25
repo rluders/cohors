@@ -4,8 +4,8 @@ description: Technical feature scenes that show each module in 2D and 3D.
 ---
 
 The demos are **technical feature scenes, not a game**. Each one isolates a feature, ships as a 2D
-and a 3D scene sharing the same scripts, and has a README describing what to look at and the
-controls. A launcher scene lists them.
+and a 3D scene sharing the same scripts (the map-authoring demos, Path scatter and Area scatter, are
+3D only), and has a README describing what to look at and the controls. A launcher scene lists them.
 
 | Demo | Shows | Milestone |
 |---|---|---|
@@ -25,6 +25,7 @@ controls. A launcher scene lists them.
 | Team modifiers | two teams with a doctrine each: passive modifier and strategic ability (M10-04) | M10 |
 | Construction | placement preview and commit, builder work, cancellation, the host spawning the building (M8-04) | M8 |
 | Path scatter | fence posts and seeded trees placed along `Path3D`s by `PathScatter3D`, snapped to the ground (#46) | — |
+| Area scatter | seeded grass, bushes and rocks over an 80 × 80 m map by `AreaScatter3D` as chunked MultiMeshes: a noise mask, exclusions around a base and a resource field, rocks on blocked navigation cells; a click places a building and clears the cover under it (#379) | — |
 | Formation layouts | line, grid, wedge and circle `FormationLayout` slots from their preview descriptions (M3-06) | M3 |
 | Presentation adapters | one node unit bound to an `EntityId`, driven by a snapshot with explicit interpolation (M4-04) | M4 |
 | MultiMesh crowd | 1,000 units drawn from snapshots through one `MultiMesh`, no per-unit nodes (M4-05) | M4 |

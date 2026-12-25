@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DemoEntry" format=3]
+
+[ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+
+[resource]
+script = ExtResource("1_entry")
+title = "Area scatter"
+description = "Map authoring: AreaScatter3D covers an 80 x 80 m map with seeded grass (noise mask, exclusions around a base and a resource field), bushes on walkable cells and rocks on two blocked ridges, as chunked MultiMeshes. Left click places a building and clears the cover under it."
+order = 210
+scene_3d = "res://demo/area_scatter/area_scatter_3d.tscn"

@@ -1,9 +1,13 @@
 ---
 title: Map authoring
-description: Place fence posts, trees, and rocks along a Path3D with PathScatter3D, then bake them into plain nodes.
+description: Place fence posts and trees along a Path3D with PathScatter3D, cover an area with seeded MultiMesh grass and rocks with AreaScatter3D, then bake them into plain nodes.
 ---
 
-<Status state="done" /> `PathScatter3D` is a `@tool` node that places copies of a scene along its parent
+<Status state="done" /> Two `@tool` nodes place map dressing: `PathScatter3D` puts real copies of a scene along a
+path (fences, rows of trees), and [`AreaScatter3D`](#area-scatter) covers an area with MultiMesh ground cover
+(grass, rocks, debris).
+
+`PathScatter3D` is a `@tool` node that places copies of a scene along its parent
 `Path3D`. Draw the path with Godot's path tools; the copies follow it while you edit. It runs at runtime
 too, so a procedural map can build a `Path3D` in code and add a `PathScatter3D` to it.
 
@@ -75,3 +79,89 @@ transforms without placing anything.
 
 The demo is `godot/demo/path_scatter/path_scatter_3d.tscn` (launcher entry **Path scatter**). Out of scope: a
 2D version and terrain snapping beyond the downward ray.
+
+## Area scatter
+
+`AreaScatter3D` scatters seeded instances of meshes over a rectangle or a polygon. The instances are drawn by
+`MultiMeshInstance3D` nodes, not real nodes, so tens of thousands of grass tufts stay cheap; it is meant for
+ground cover, while `PathScatter3D` suits a few hundred props you may want to edit one by one.
+
+<Steps>
+  <Step>Add an `AreaScatter3D`. Pick `shape`: `RECTANGLE` (`size`, centred on the node) or `POLYGON` (`polygon`, points `(x, z)` on the node's local XZ plane).</Step>
+  <Step>Add an `AreaScatterLayer` to `layers` per kind of cover, with its `meshes`, `density`, and `min_spacing`.</Step>
+  <Step>Add masks: a `mask_texture` per layer, exclusions around bases and resources, or a navigation filter.</Step>
+  <Step>Press **Bake** when the layout is final, to keep the MultiMeshes as plain nodes.</Step>
+</Steps>
+
+### Settings
+
+| Export | Meaning |
+|---|---|
+| `shape`, `size`, `polygon` | the area, on the node's local XZ plane |
+| `layers` | the `AreaScatterLayer`s, placed in order |
+| `chunk_size` | side in metres of the square chunks instances are grouped in (default 32); 0 makes one chunk |
+| `max_instances` | the most instances over all layers (default 50,000, at most `MAX_INSTANCES` = 500,000) |
+| `exclusion_rects`, `exclusion_circles` | rectangles and circles `(x, z, radius)` on the local XZ plane that stay empty |
+| `exclusion_margin` | metres every exclusion grows by |
+| `navigation_grid` | the `NavigationGridResource` that navigation filters read |
+| `navigation_runtime_path` | an optional `NavigationGridRuntime`; when it has a grid, its live cells are read instead |
+
+Each `AreaScatterLayer` has:
+
+| Export | Meaning |
+|---|---|
+| `meshes` | the meshes; each instance picks one at random |
+| `density` | candidate instances per square metre of the area's bounds, before masks, exclusions, and spacing |
+| `min_spacing` | the least distance in metres between two instances of the layer (other layers are not checked) |
+| `random_yaw`, `random_scale` | a turn in [-`random_yaw`, `random_yaw`] degrees around the up axis, and a uniform scale in [x, y] |
+| `random_seed` | seed of every random value of the layer; the same seed and settings always give the same instances |
+| `cast_shadows` | whether the layer's MultiMeshes cast shadows (off is cheaper for grass) |
+| `mask_texture`, `mask_threshold` | a texture stretched over the area's bounds; an instance is kept only where its red channel is at least the threshold. A `NoiseTexture2D` works: it is generated on a thread, and the node regenerates when it is ready |
+| `navigation_filter` | `ANY`, `WALKABLE` (only walkable cells), or `BLOCKED` (only blocked cells); cells outside the grid pass neither filter, and a filtering layer places nothing until a grid is set |
+
+Every candidate draws all its random values, so changing a mask, an exclusion, or the navigation grid
+removes instances without moving the others. Navigation cells are read in world space at the instance's
+position, so moving the node changes what a filter allows (it regenerates when it moves).
+
+### Output, limits, and runtime clearing
+
+- One `MultiMeshInstance3D` per layer, mesh, and chunk, named `Layer<l>_Mesh<m>_Chunk<x>_<z>`, so the
+  renderer culls a large map chunk by chunk. They are internal children that are not saved with the
+  scene: the node regenerates them in `_ready` and whenever a setting or a layer changes. **Regenerate**,
+  or `regenerate()`, does it on demand and returns the count.
+- Instances sit at height 0 on the node's XZ plane; there is no ground snap (terrain is out of scope).
+- `instance_count()` reports the instances placed, `is_capped()` whether placement stopped at
+  `max_instances` (later layers then get nothing) or at `MAX_CANDIDATES` per layer, and the
+  `generated(instance_count, capped)` signal fires after each regeneration. A capped node shows an
+  inspector warning.
+- `clear_area(rect)` removes the instances whose origin is inside a rectangle on the world XZ plane, as
+  `NavigationGridRuntime.clear_area()` takes it, and returns how many it removed; call it when a building
+  is placed. Chunks the rectangle misses are not touched. The next regeneration brings the instances back.
+- `instance_transforms()` returns every instance's transform in the node's local space.
+
+Generating 20,000 instances (two meshes, 100 × 100 m, no masks) took about 50 ms in GDScript on a 6-vCPU
+build VM, headless (`test_generates_twenty_thousand_instances` prints the time).
+
+**Bake** (or `bake()`) moves the MultiMeshes under the parent, keeping their global transforms, saves them
+with the scene, and removes the `AreaScatter3D`; in the editor it is one undoable action, and
+`bake(undo_redo)` records it in your own `UndoRedo`. A baked MultiMesh can no longer be cleared with
+`clear_area()`.
+
+```gdscript
+var grass := AreaScatterLayer.new()
+grass.meshes = [preload("res://props/grass_tuft.tres")]
+grass.density = 2.0
+grass.navigation_filter = AreaScatterLayer.NavigationFilter.WALKABLE
+
+var cover := AreaScatter3D.new()
+cover.size = Vector2(200, 200)
+cover.layers = [grass]
+cover.navigation_grid = preload("res://maps/map_grid.tres")
+add_child(cover)  # generates in _ready
+
+# Later, when a 6 x 6 m building goes down at (40, 12):
+cover.clear_area(Rect2(37, 9, 6, 6))
+```
+
+The demo is `godot/demo/area_scatter/area_scatter_3d.tscn` (launcher entry **Area scatter**). Out of scope:
+terrain, collision of scattered objects, painting by hand, and a 2D version.

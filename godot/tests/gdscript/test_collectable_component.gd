@@ -81,6 +81,26 @@ func test_collect_into_stock_respects_capacity() -> void:
 	assert_int(c.collect_into(stock, 50)).is_equal(0)
 
 
+func test_stock_capacity_changes_in_place() -> void:
+	var c := _make(100)
+	var economy: RefCounted = c._economy
+	var stock: int = economy.create_stock(30)
+	assert_int(c.collect_into(stock, 50)).is_equal(30)
+	assert_bool(economy.set_stock_capacity(stock, 60)).is_true()
+	assert_int(economy.stock_capacity(stock)).is_equal(60)
+	assert_int(c.collect_into(stock, 50)).is_equal(30)
+	assert_bool(economy.set_stock_capacity(stock, 20)).is_true()
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(60)
+	assert_int(economy.deposit(stock, "gold", 5)).is_equal(0)
+	assert_int(c.collect_into(stock, 5)).is_equal(0)
+	assert_int(economy.withdraw(stock, "gold", 45)).is_equal(45)
+	assert_int(economy.deposit(stock, "gold", 10)).is_equal(5)
+	assert_bool(economy.set_stock_capacity(stock, -1)).is_false()
+	assert_int(economy.stock_capacity(stock)).is_equal(20)
+	assert_bool(economy.set_stock_capacity(stock + 1, 10)).is_false()
+	assert_int(economy.stock_capacity(stock + 1)).is_equal(-1)
+
+
 func test_resource_entity_delegates_to_its_component() -> void:
 	var entity := ResourceEntity.new()
 	entity.resource_amount = 20
