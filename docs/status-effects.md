@@ -54,5 +54,30 @@ effects.Apply(new EffectApplication(slow.Id, source, target));
 effects.Tick(world.Tick);
 ```
 
+## GDScript bridge (#389)
+
+`StatusEffectBridge` (`addons/cohors/dotnet/Gameplay/StatusEffectBridge.cs`) is the GDScript handle on one
+`StatusEffectSystem`, in the style of `AbilityRuntimeBridge`:
+
+- `configure(attribute_bridge)` builds the system over an `AttributeSetEffectSink` on that bridge's set. If the
+  attribute bridge is configured again, mutating calls are refused until this bridge is configured again too.
+- Definitions are `StatusEffectData` resources: `Id` (a name), `DurationTicks`, `PeriodTicks`, `Stacking` (a name;
+  empty is refused, as `EffectDefinition` has no default), `MaxStacks`, `Tags` (names, mapped to the 64 tag bits
+  per bridge in first-use order), `Dispellable`, `RemoveWhenSourceDestroyed`, and `Modifiers` by attribute key.
+  `register_effect` checks them (keys against the registry, ops, finite values, then `Validate()`) and returns ""
+  or a readable reason. Periodic events are always on for a definition with a period.
+- Liveness: an entity is alive until `entities_destroyed` names it (the bridge keeps the destroyed IDs, which are
+  generational). An invalid source (`EntityId.INVALID`) is an environmental effect.
+- `tick(t)` advances one tick at a time and emits after each, so signal handlers see the tick they belong to.
+- Signals (`effect_started`, `effect_refreshed`, `effect_periodic`, `effect_ended` with the reason name) are emitted
+  from the drained events after the call has committed. While they are emitted, `apply`, `remove`, `dispel` and
+  `entities_destroyed` are queued and run afterwards in request order (then their own signals), the
+  `EffectContext` rule of the C# handlers; `tick` and `configure` are refused there. A chain that keeps queuing for
+  1024 rounds is reported with `push_error` and dropped.
+- Transfer, immunity policies and C# handlers are not exposed; a game that needs them uses the C# system.
+
+Tests: `godot/tests/gdscript/test_status_effect_bridge.gd`. The abilities tutorial's Sprint and the team modifiers
+demo's recon rush use it.
+
 Tests: `godot/tests/csharp/StatusEffectSystemTest.cs` (lifecycle, stacking, ordering, determinism) and
 `godot/tests/csharp/AttributeSetEffectSinkTest.cs` (real `AttributeSet`: no orphans, revisions move).

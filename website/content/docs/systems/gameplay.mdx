@@ -287,6 +287,15 @@ go into the attribute set above through `AttributeSetEffectSink`, so every endin
 modifier leaks. What an effect means (damage, slow, stun) stays in your handler. Details: the internal
 `docs/status-effects.md`.
 
+From GDScript, `StatusEffectBridge` runs the same system. Author each effect as a `StatusEffectData` resource
+(id, duration and period in ticks, stacking policy, maximum stacks, tags, and modifiers by attribute key) and
+register it after `configure(attribute_bridge)`; a bad definition is refused with a reason. Call `apply`,
+`remove`, `dispel` (by tag name), `entities_destroyed` and `tick`, and read `get_effects(entity)` as
+Dictionaries. The `effect_started`, `effect_refreshed`, `effect_periodic` and `effect_ended` signals come after
+the state has changed; an effect your handler applies from one of them starts after the current signals. The
+[abilities tutorial](../tutorials/abilities) builds a timed sprint with it, and the **Team modifiers** demo gives
+blue units a timed build-speed buff when blue runs its recon.
+
 ## Control points
 
 - A control point is a **discrete objective**: a stable id, an optional anchor entity and position, and a

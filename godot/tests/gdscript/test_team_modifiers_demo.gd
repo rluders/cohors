@@ -52,3 +52,18 @@ func test_revoke_and_elimination_remove_every_effect(dimension: int, _name: Stri
 	demo.step()
 	assert_array(Array(demo.unit_build_speeds())).contains_exactly([1.5, 1.5, 1.5, 1.0, 1.0, 1.0])
 	assert_bool(demo.teams.is_eliminated(demo.BLUE)).is_true()
+
+
+func test_recon_gives_blue_units_a_timed_buff_through_the_status_effect_bridge(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(dimension)
+	demo.recon()
+	demo.step()  # tick 2 (_ready ran tick 1): the rush starts and lasts through tick 91
+	assert_array(Array(demo.unit_build_speeds())).contains_exactly([1.5, 1.5, 1.5, 1.75, 1.75, 1.75])
+	assert_int(demo.effects.get_active_count()).is_equal(3)
+	for i in demo.RUSH_TICKS - 1:
+		demo.step()
+	assert_array(Array(demo.unit_build_speeds())).contains_exactly([1.5, 1.5, 1.5, 1.75, 1.75, 1.75])
+	demo.step()  # tick 92
+	assert_array(Array(demo.unit_build_speeds())).contains_exactly([1.5, 1.5, 1.5, 1.25, 1.25, 1.25])
+	assert_int(demo.effects.get_active_count()).is_equal(0)
+	assert_str(demo.events[-1]).is_equal("tick 92: recon rush ended (Expired)")

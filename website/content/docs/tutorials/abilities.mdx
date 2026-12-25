@@ -1,16 +1,18 @@
 ---
 title: Abilities
-description: Add activated abilities with costs, cooldowns, and targets, and a timed speed boost through an attribute modifier.
+description: Add activated abilities with costs, cooldowns, and targets, and a timed speed boost as a status effect.
 ---
 
-Two bridges give GDScript the ability system:
+Three bridges give GDScript the ability system:
 
 - `AbilityRuntimeBridge` knows who has which ability. It checks target, range, and cooldown, asks you for the
   cost, and calls your function when an activation is accepted.
 - `AttributeBridge` holds numbers that modifiers can change for a while. `MovementSystem` can read a unit's
   top speed from it.
+- `StatusEffectBridge` times effects such as a buff. It puts their modifiers into the `AttributeBridge` and
+  takes them out again when the effect ends.
 
-This page builds **Sprint**, which makes the caster faster for three seconds, and **Strike**, which hits an
+This page builds **Sprint**, a status effect that makes the caster faster for three seconds, and **Strike**, which hits an
 enemy from a distance. Both cost energy from one pool.
 
 Save as `res://tutorial/abilities.gd`. It extends `combat.gd`.
@@ -24,23 +26,22 @@ const MOVEMENT_SPEED := "movement_speed"
 const SPRINT_FACTOR := 1.5
 const SPRINT_SECONDS := 3
 const STRIKE_DAMAGE := 40
-## C# enum values: AbilityTargetKind, AbilityTargetRule, ModifierOp, and SourceKind.
+## C# enum values: AbilityTargetKind, AbilityTargetRule, and ModifierOp.
 const TARGET_SELF := 1
 const TARGET_ENTITY := 2
 const RULE_HOSTILE := 0
 const OP_MULTIPLY := 1
-const SOURCE_ENTITY := 1
 ## The order in which grant_abilities() grants them.
 const SPRINT_SLOT := 0
 const STRIKE_SLOT := 1
 
 var abilities := AbilityRuntimeBridge.new()
 var attributes := AttributeBridge.new()
+var status_effects := StatusEffectBridge.new()
 var energy := 100
-## The outcome of every activation, for example "strike Succeeded".
+## The outcome of every activation and the end of every effect, for example "strike Succeeded" or "sprint Expired".
 var ability_log: Array[String] = []
 
-var _speed_attribute := -1
 var _reserved := {}
 var _next_reservation := 1
 
@@ -49,9 +50,19 @@ func _ready() -> void:
 	super()
 	var error := attributes.configure([{"id": 0, "key": MOVEMENT_SPEED, "unit": "m/s", "default": 0.0, "min": 0.0, "max": 100.0}])
 	assert(error.is_empty(), error)
-	_speed_attribute = attributes.get_attribute_id(MOVEMENT_SPEED)
 	error = movement.bind_attributes(attributes, MOVEMENT_SPEED)
 	assert(error.is_empty(), error)
+	error = status_effects.configure(attributes)
+	assert(error.is_empty(), error)
+	var sprint := StatusEffectData.new()
+	sprint.Id = "sprint"
+	sprint.DurationTicks = SPRINT_SECONDS * TICKS_PER_SECOND
+	sprint.Stacking = "refresh_duration"
+	sprint.Modifiers = [{"attribute": MOVEMENT_SPEED, "op": OP_MULTIPLY, "value": SPRINT_FACTOR}] as Array[Dictionary]
+	error = status_effects.register_effect(sprint)
+	assert(error.is_empty(), error)
+	status_effects.effect_ended.connect(func(effect: Dictionary, reason: String) -> void:
+		ability_log.append("%s %s" % [effect["effect"], reason]))
 	abilities.set_cost_callables(_reserve, _commit, _release)
 	abilities.register_ability({"id": "sprint", "target_kind": TARGET_SELF,
 		"cooldown_ticks": 10 * TICKS_PER_SECOND, "cost": 25}, _sprint)
@@ -64,7 +75,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	attributes.expire_due(tick)
+	status_effects.tick(tick)
 	_publish_targets()
 	abilities.tick(tick)
 	for result: Dictionary in abilities.drain_results():
@@ -95,10 +106,9 @@ func _publish_targets() -> void:
 	abilities.set_target_states(ids, data)
 
 
-func _sprint(caster: int, _kind: int, _target: int, _x: float, _y: float, at_tick: int, _payload: Variant) -> Dictionary:
-	attributes.add_modifier_batch([caster], _speed_attribute, OP_MULTIPLY, SPRINT_FACTOR,
-		caster, SOURCE_ENTITY, 0, at_tick + SPRINT_SECONDS * TICKS_PER_SECOND)
-	return {"ok": attributes.get_last_error().is_empty(), "reason": attributes.get_last_error()}
+func _sprint(caster: int, _kind: int, _target: int, _x: float, _y: float, _at_tick: int, _payload: Variant) -> Dictionary:
+	var result := status_effects.apply("sprint", caster, caster)
+	return {"ok": result["reason"].is_empty(), "reason": result["reason"]}
 
 
 func _strike(caster: int, _kind: int, target: int, _x: float, _y: float, _at_tick: int, _payload: Variant) -> Dictionary:
@@ -131,6 +141,7 @@ func _release(reservation: int) -> void:
 
 func _remove(unit: Node) -> void:
 	abilities.remove_owner(unit.entity_id)
+	status_effects.entities_destroyed([unit.entity_id])
 	attributes.remove_entities([unit.entity_id])
 	super(unit)
 ```
@@ -164,16 +175,25 @@ sequenceDiagram
 
 1. `submit()` only queues the activation. The answer comes with the next `tick()`, in `drain_results()`.
 2. A refused activation starts no cooldown and costs nothing.
-3. The sprint changes no profile. The profile stays the base value, the modifier multiplies it, and
-   `expire_due()` removes it on time.
+3. The sprint changes no profile. The profile stays the base value, and the sprint effect's modifier
+   multiplies it. `status_effects.tick()` ends the effect on time, removes the modifier, and emits
+   `effect_ended` with the reason, here `Expired`.
 4. An ability with an entity target needs the target table. A self ability works without it.
 
 ## Good to know
 
-- Pass a growing tick to `tick()` and `expire_due()`, the same one for both.
+- Pass a growing tick to `abilities.tick()` and `status_effects.tick()`, the same one for both. Tick the effects
+  first, so a sprint started on this tick lasts its full three seconds.
+- `refresh_duration` makes a second sprint restart the three seconds. `independent`, `replace`,
+  `bounded_stack` (with `MaxStacks`), and `reject` are the other choices; a `StatusEffectData` without one is
+  refused, and `register_effect()` says why.
+- A signal handler can apply or remove effects. The request runs after the current signals, and `apply()`
+  returns the outcome `Queued`.
 - The cooldown for a button comes from `get_cooldown_remaining()`, so the interface needs no timer of its own.
 - When several units are selected, decide who acts. Submitting for all of them pays once for each.
-- Remove a dead unit from both bridges. IDs are never reused by accident, but its entries would stay.
+- Remove a dead unit from every bridge. IDs are never reused by accident, but its entries would stay.
+  `entities_destroyed()` also ends the effects it gave other units when their data says
+  `RemoveWhenSourceDestroyed`.
 - An attribute only does something where a system reads it, as `MovementSystem` does here. To speed up
   attacks, give `AttackComponent.tick()` more time per tick.
 

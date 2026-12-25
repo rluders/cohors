@@ -28,6 +28,15 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Status effects from GDScript (#389).** `StatusEffectBridge` runs a `StatusEffectSystem` for GDScript:
+  register `StatusEffectData` resources (id, duration and period in ticks, a required stacking policy, maximum
+  stacks, tag names, dispellable, remove-when-source-destroyed, and modifiers by attribute key), then `apply`,
+  `remove`, `dispel` by tag name, `entities_destroyed` and `tick`, and read `get_effects(entity)` as Dictionaries.
+  Modifiers go through `AttributeSetEffectSink` into the set of an `AttributeBridge` and leave with the effect.
+  `effect_started`, `effect_refreshed`, `effect_periodic` and `effect_ended` (with the reason) are emitted after
+  the state is committed; requests made from a handler are queued and run after the current signals. Invalid
+  data is refused with a readable reason. The abilities tutorial's Sprint is now a status effect, and the team
+  modifiers demo's recon gives blue units a timed build-speed buff.
 - **Battlefield marks (#377).** `BattlefieldMarks2D` and `BattlefieldMarks3D`: a destroyed entity throws
   pooled debris (meshes or sprites, no physics bodies) that lands on the ground and fades, and leaves a fading
   ground mark (a decal in 3D). A `DebrisProfile` per entity kind sets the pieces, their count, size, speed,

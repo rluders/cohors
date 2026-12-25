@@ -254,6 +254,20 @@ func test_abilities_sprint_is_fast_and_ends(dimension: int, _name: String, test_
 	assert_int(world.energy).is_equal(75)
 
 
+func test_abilities_sprint_is_a_timed_status_effect(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
+	var world := await _boot("abilities.gd", dimension)
+	var unit: Node = world.units[0]
+	world.use_sprint(unit)
+	await _frames(2)
+	var sprint: Array = world.status_effects.get_effects(unit.entity_id)
+	assert_int(sprint.size()).is_equal(1)
+	assert_str(sprint[0]["effect"]).is_equal("sprint")
+	assert_int(sprint[0]["expires_at_tick"] - sprint[0]["start_tick"]).is_equal(world.SPRINT_SECONDS * world.TICKS_PER_SECOND)
+	await _run_ticks(world.SPRINT_SECONDS * world.TICKS_PER_SECOND)
+	assert_int(world.status_effects.get_active_count()).is_equal(0)
+	assert_array(world.ability_log).is_equal(["sprint Succeeded", "sprint Expired"])
+
+
 func test_abilities_strike_checks_range_and_energy(dimension: int, _name: String, test_parameters := DIMENSIONS) -> void:
 	var world := await _boot("abilities.gd", dimension)
 	for unit: Node in world.fighters():

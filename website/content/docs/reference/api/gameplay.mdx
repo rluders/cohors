@@ -313,6 +313,23 @@ Source: `addons/cohors/dotnet/Gameplay/AbilityRuntimeBridge.cs`. Contracts and e
 - **Definition keys:** `id`, `target_kind` (0 none, 1 self, 2 entity, 3 ground point), `target_rule` (0 hostile, 1 friendly, 2 any), `target_layers` (a target-layer mask; all by default), `range`, `cooldown_ticks`, `cast_ticks`, `max_charges`, `charge_recharge_ticks`, `passive`, `cost`, `payload`.
 - **Handler:** `func(owner: int, target_kind: int, target: int, x: float, y: float, tick: int, payload) -> Dictionary`, returning `{ok: bool, reason: String, payload: Variant}`.
 
+#### `StatusEffectBridge`
+
+The GDScript handle on one `StatusEffectSystem` (#389): register `StatusEffectData` definitions, then apply, remove, dispel, and advance effects by tick. Modifiers go through an `AttributeSetEffectSink` into the attribute set of the `AttributeBridge` passed to `configure`, and every ending removes them. An entity is alive until `entities_destroyed` names it. Signals come after the state is committed; `apply`, `remove`, `dispel`, and `entities_destroyed` called from a signal handler are queued and run after the current signals, in request order (`apply` then returns the outcome `Queued`, the others false or 0). `tick` and `configure` are refused from a handler.
+Source: `addons/cohors/dotnet/Gameplay/StatusEffectBridge.cs`. Contracts and events: C-19.
+
+- **Signals:** `effect_started(effect: Dictionary)`, `effect_refreshed(effect: Dictionary)`, `effect_periodic(effect: Dictionary)`, `effect_ended(effect: Dictionary, reason: String)` (`Expired`, `Removed`, `Dispelled`, `TargetDestroyed`, `SourceDestroyed`, or `Replaced`)
+
+- **Methods:** `configure(attributes: AttributeBridge) -> String` (`""` or the reason; effects of an earlier configuration are removed first), `is_configured()`, `register_effect(data: StatusEffectData) -> String` (`""` or a readable reason; a refused definition registers nothing), `has_definition(effect_id) -> bool`, `apply(effect_id, target, source) -> Dictionary` (`outcome`: `Started`, `Refreshed`, `Replaced`, `RejectedStacking`, `RejectedInvalidEntity`, `UnknownDefinition`, `NotConfigured`, or `Queued`; `instance`; `reason`, `""` when applied; `source` may be `EntityId.INVALID`), `remove(instance) -> bool`, `dispel(target, tags: PackedStringArray) -> int` (dispellable effects with any of the tag names), `entities_destroyed(entities: PackedInt64Array) -> int` (ends the effects on them, and those they sourced when the data says `RemoveWhenSourceDestroyed`), `tick(tick)` (every tick in between, one at a time), `get_current_tick()`, `get_active_count()`, `get_effects(target) -> Array[Dictionary]` (application order), `get_effect(instance) -> Dictionary` (empty when not active), `has_effect(target, effect_id) -> bool`
+- **Effect Dictionary:** `instance`, `effect` (the id), `target`, `source`, `start_tick`, `expires_at_tick` and `next_period_tick` (-1 for none), `remaining_ticks` (-1 for no expiry), `stacks`.
+
+#### `StatusEffectData`
+
+A Resource with one status effect's data for the inspector (#389), registered with `StatusEffectBridge.register_effect`. Timings are simulation ticks: applied at tick T, the effect is active through T + duration - 1, and periodic signals fire at T + k * period, the expiry tick included.
+Source: `addons/cohors/dotnet/Gameplay/StatusEffectData.cs`. Contracts and events: C-19.
+
+- **Exports:** `Id`, `DurationTicks` (0 = until removed), `PeriodTicks` (0 = not periodic), `Stacking` (`independent`, `refresh_duration`, `replace`, `bounded_stack`, or `reject`; required, there is no default), `MaxStacks` (for `bounded_stack`), `Tags` (names matched by `dispel`, at most 64 per bridge), `Dispellable`, `RemoveWhenSourceDestroyed`, `Modifiers` (Dictionaries with `attribute`, an attribute key of the bridge's `AttributeBridge`; `op`, 0 add, 1 multiply, 2 override; `value`; optional `priority`; each stack adds one copy)
+
 #### `AreaDamageBridge`
 
 Area damage for GDScript (#341): the entities within a radius of a point, filtered by team and target layer, with a falloff and a target cap, each damaged once in `EntityId` order through a sink callable.

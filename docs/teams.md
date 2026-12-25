@@ -114,5 +114,8 @@ Covered by `godot/tests/gdscript/test_team_context_bridge.gd`.
 
 `demo/teams/` (launcher entry "Team modifiers", 2D and 3D) gives two teams a doctrine each, with no commander
 entity: red build speed x1.5 plus a ground-point barrage, blue +0.25 plus a recon sweep, both activated through
-`AbilityRuntimeBridge`. Revoking the red doctrine and eliminating blue remove every effect at the next tick.
+`AbilityRuntimeBridge`. The recon sweep also applies a timed buff to every blue unit, the `recon.rush` status
+effect (build speed +0.5 for 90 ticks) through `StatusEffectBridge` (#389), whose modifier sits in the same
+`AttributeBridge` under the team's. Revoking the red doctrine and eliminating blue remove every team effect at
+the next tick.
 `godot/tests/gdscript/test_team_modifiers_demo.gd` drives it in both dimensions. The doctrines are the demo's own.
