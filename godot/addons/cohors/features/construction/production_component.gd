@@ -80,8 +80,11 @@ const RALLY_ENTITY := &"entity"
 @export_range(0.01, 100.0, 0.01, "or_greater") var exit_cell_size := 1.0
 ## Rings of cells around the footprint tried for the exit before giving up (Vector2.INF).
 @export_range(1, 64, 1, "or_greater") var exit_search_rings := 3
-## Initial rally point (#397): an offset from the building on the ground plane, (x, y) in 2D, (x, z) in 3D,
-## set as a point rally in _ready. Vector2.ZERO is no rally. The editor's building gizmo drags it.
+## Initial rally point (#397): an offset from the building on the ground plane, (x, y) in 2D, (x, z) in 3D.
+## From _ready it is a point rally at the building's position plus this offset, read when the rally is read,
+## so a building placed after add_child() rallies next to where it stands; set_rally_point(),
+## set_rally_target() or clear_rally() replace it. Vector2.ZERO is no rally. The editor's building gizmo
+## drags it.
 @export var rally_offset := Vector2.ZERO
 ## Which producer this is (e.g. &"barracks"): request_entry() only takes entries whose producer_kinds
 ## list it. Empty: any entry.
@@ -112,13 +115,15 @@ var _configured := false
 var _population: RefCounted
 var _team := 0
 var _rally := {"kind": RALLY_NONE, "position": Vector2.INF, "target": EntityId.INVALID}
+# True while the rally is the authored rally_offset: its position follows the building until replaced.
+var _rally_from_offset := false
 
 
 func _ready() -> void:
 	super()
 	_configure()  # exports are set by now; re-reads them, keeping nothing queued before _ready
 	if rally_offset != Vector2.ZERO and rally_offset.is_finite():
-		set_rally_point(get_ground_position() + rally_offset)
+		_set_rally(RALLY_POINT, Vector2.INF, EntityId.INVALID, true)
 
 
 func _exit_tree() -> void:
@@ -297,7 +302,7 @@ func get_entry(index: int) -> CatalogEntry:
 ## where the entity was when set; Vector2.INF for none), "target": the entity's EntityId (INVALID
 ## unless RALLY_ENTITY)}. A copy.
 func get_rally() -> Dictionary:
-	return _rally.duplicate()
+	return _live_rally()
 
 
 func has_rally() -> bool:
@@ -355,7 +360,8 @@ func get_ground_position() -> Vector2:
 func find_exit_position() -> Vector2:
 	var center := get_ground_position()
 	var cell := maxf(exit_cell_size, 0.0001)
-	var toward: Vector2 = _rally["position"] if _rally["position"] != Vector2.INF else exit_front(center, footprint_size, cell, exit_search_rings)
+	var rally_position: Vector2 = _live_rally()["position"]
+	var toward: Vector2 = rally_position if rally_position != Vector2.INF else exit_front(center, footprint_size, cell, exit_search_rings)
 	var half := Vector2(cell, cell) * 0.5
 	for ring in range(1, exit_search_rings + 1):
 		for c in exit_candidates(center, footprint_size, ring, cell, toward):
@@ -393,9 +399,10 @@ static func exit_candidates(center: Vector2, footprint: Vector2, ring: int, cell
 ## A route for RouteMarkers.set_rally(): from the building to the rally position. Empty without a rally
 ## position.
 func rally_route() -> Dictionary:
-	if _rally["position"] == Vector2.INF:
+	var rally_position: Vector2 = _live_rally()["position"]
+	if rally_position == Vector2.INF:
 		return {}
-	return {"id": BaseComponent.entity_id_of(owner), "start": get_ground_position(), "waypoints": PackedVector2Array([_rally["position"]])}
+	return {"id": BaseComponent.entity_id_of(owner), "start": get_ground_position(), "waypoints": PackedVector2Array([rally_position])}
 
 
 func _physics_process(delta: float) -> void:
@@ -493,9 +500,18 @@ func _refund(charge: Dictionary, fraction: float) -> void:
 				push_warning("ProductionComponent: the stock is full; %d %s of the refund was lost." % [amount - accepted, type])
 
 
-func _set_rally(kind: StringName, position: Vector2, target: int) -> void:
+func _set_rally(kind: StringName, position: Vector2, target: int, from_offset := false) -> void:
 	_rally = {"kind": kind, "position": position, "target": target}
+	_rally_from_offset = from_offset
 	rally_changed.emit(get_rally())
+
+
+# The rally as get_rally() returns it: the authored rally_offset resolved against where the building is now.
+func _live_rally() -> Dictionary:
+	var rally := _rally.duplicate()
+	if _rally_from_offset:
+		rally["position"] = get_ground_position() + rally_offset
+	return rally
 
 
 ## Cells of ring `ring` around the footprint centred on `center`: the perimeter of the rectangle whose

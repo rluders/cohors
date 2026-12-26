@@ -284,6 +284,23 @@ func test_rally_offset_sets_the_rally_point_when_ready() -> void:
 	assert_bool(_make_2d(Vector2(10, 10)).has_rally()).is_false()
 
 
+# #475 review: a building placed after add_child() rallies next to where it stands, not next to the
+# origin; a rally the game sets replaces the authored one and stays put.
+func test_the_authored_rally_follows_a_building_placed_after_entering_the_tree() -> void:
+	var host: Host2D = auto_free(Host2D.new())
+	var production := ProductionComponent.new()
+	production.rally_offset = Vector2(0, 8)
+	host.add_child(production)
+	production.owner = host
+	add_child(host)
+	host.position = Vector2(50, 50)
+	assert_vector(production.get_rally()["position"]).is_equal(Vector2(50, 58))
+	assert_array(Array(production.rally_route()["waypoints"])).is_equal([Vector2(50, 58)])
+	production.set_rally_point(Vector2(3, 4))
+	host.position = Vector2(60, 60)
+	assert_vector(production.get_rally()["position"]).is_equal(Vector2(3, 4))
+
+
 func test_completion_carries_the_exit_and_the_rally() -> void:
 	var world := CellWorld.new()
 	world.block_cell(Vector2i(9, 11))

@@ -202,7 +202,7 @@ One building's production queue. `request(scene, seconds, cost, population)` que
 
 Extends `BaseComponent`. Contracts and events: C-18, E-06. Source: `addons/cohors/features/construction/production_component.gd`.
 
-- **Exports:** `max_queue_size`, `default_production_time`, `cancel_refund_fraction`, `channel`, `footprint_size`, `producer_kind`, `exit_cell_size`, `exit_search_rings`, `rally_offset` (an initial point rally, offset from the building, set in `_ready`; `Vector2.ZERO` is none; the editor's building gizmo drags it), `auto_step` (advances in `_physics_process`, or on the tick of the driver given to `follow_simulation`, never both; off: only `advance(seconds)` moves it, see [one fixed tick](../../systems/fixed-tick))
+- **Exports:** `max_queue_size`, `default_production_time`, `cancel_refund_fraction`, `channel`, `footprint_size`, `producer_kind`, `exit_cell_size`, `exit_search_rings`, `rally_offset` (an initial point rally, offset from the building from `_ready` on and read against where the building stands, so a building placed after `add_child()` rallies next to itself; `set_rally_point()`, `set_rally_target()` or `clear_rally()` replace it; `Vector2.ZERO` is none; the editor's building gizmo drags it), `auto_step` (advances in `_physics_process`, or on the tick of the driver given to `follow_simulation`, never both; off: only `advance(seconds)` moves it, see [one fixed tick](../../systems/fixed-tick))
 
 - **Properties:** `placement_world` (an object with `query(outline) -> int`, as `ConstructionBridge.configure()` takes)
 
