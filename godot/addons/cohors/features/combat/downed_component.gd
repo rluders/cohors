@@ -70,8 +70,12 @@ signal damaged_while_down(amount: int, source: int)
 ## Run tick() in _physics_process. Turn it off to drive tick() from your own fixed step (replays, a fixed-tick world).
 @export var auto_step := true
 
+# Loaded by path, never named: DamageableComponent names C# bridge types, and DownedComponent is named by scripts the
+# editor compiles on a clean install before the C# assembly is built (VisionManager, CommandValidator, #370).
+const DAMAGEABLE_COMPONENT_PATH := "res://addons/cohors/features/combat/damageable_component.gd"
+
 ## The DamageableComponent this opts in; null finds the entity's own (BaseComponent.find_on).
-var damageable: DamageableComponent
+var damageable: Node
 ## A ContainmentBridge, optional (M9-02): no rescue while the entity or the rescuer is inside a container.
 var containment: RefCounted
 ## A PopulationModule, optional (#343): with `counts_while_downed` off the downed entity is taken out of its team's
@@ -94,7 +98,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	if damageable == null:
-		damageable = BaseComponent.find_on(owner, DamageableComponent) as DamageableComponent
+		damageable = BaseComponent.find_on(owner, load(DAMAGEABLE_COMPONENT_PATH))
 	if damageable == null:
 		push_error("DownedComponent: %s has no DamageableComponent." % owner)
 		return
@@ -282,7 +286,7 @@ func _stop(id: int, reason: StringName) -> void:
 func _rescuer_problem(rescuer: Variant) -> StringName:
 	if not is_instance_valid(rescuer) or not rescuer is Node or not rescuer.is_inside_tree():
 		return &"rescuer_gone"
-	var health := BaseComponent.find_on(rescuer, DamageableComponent) as DamageableComponent
+	var health: Node = BaseComponent.find_on(rescuer, load(DAMAGEABLE_COMPONENT_PATH))
 	if health != null and not health.is_alive():
 		return &"rescuer_dead"
 	if health != null and health.is_downed():
@@ -292,9 +296,18 @@ func _rescuer_problem(rescuer: Variant) -> StringName:
 	if containment != null and (not containment.is_spatial(BaseComponent.entity_id_of(owner))
 			or not containment.is_spatial(BaseComponent.entity_id_of(rescuer))):
 		return &"contained"
-	if AttackComponent._ground_of(owner).distance_to(AttackComponent._ground_of(rescuer)) > rescue_range:
+	if _ground_of(owner).distance_to(_ground_of(rescuer)) > rescue_range:
 		return &"out_of_range"
 	return &""
+
+
+# A node's position on the ground plane ((x, z) in 3D), as AttackComponent measures ranges.
+static func _ground_of(node: Node) -> Vector2:
+	if node is Node3D:
+		return Vector2(node.global_position.x, node.global_position.z)
+	if node is Node2D:
+		return node.global_position
+	return Vector2.ZERO
 
 
 # The DamageModelBridge behind the DamageableComponent, reached dynamically: its type is C#, and naming it here would
