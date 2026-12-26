@@ -77,7 +77,9 @@ public readonly record struct ProjectileState(
 /// Any number of projectiles may share one target <see cref="EntityId"/>; the target is only a key into
 /// the <see cref="IProjectileTargetView"/>. A projectile whose spec has a <see cref="ProjectileSpec.Blast"/>
 /// hands its hit to the <see cref="IAreaDamageSink"/> (#341) instead: area damage centred on the impact point
-/// (the target's position, height included), sparing the source's team unless the blast hits all teams.
+/// (the target's position, height included), sparing the source's team unless the blast hits all teams. The
+/// area sink measures to the nearest point of each target's extent (#447), so a shell that lands beside a building
+/// reaches its wall.
 /// A projectile with <see cref="ProjectileSpec.Suppression"/> reports its end to <see cref="Suppression"/> (#453): a
 /// hit is a shot at its target, any other ending an impact where it stopped; both after the damage.
 /// </summary>

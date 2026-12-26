@@ -400,6 +400,7 @@ func _publish_targets() -> void:
 			sizes.append(TargetExtents.size_of(unit))
 	projectiles.set_targets(ids, positions, layers)
 	area.set_targets(ids, ground, teams, layers, heights)
+	area.set_target_extents(radii, sizes)
 	acquisition.set_targets(ids, ground, teams, layers)
 	acquisition.set_target_extents(radii, sizes)
 

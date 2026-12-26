@@ -34,7 +34,7 @@ The launcher entry is "Combat and squads". The scene plays itself; there are no 
 6. **Area damage (#341).** Bravo's last unit fires an arcing shell instead of arrows (`ProjectileData` with
    `blast_radius` 4.5 and a linear falloff, kinetic, 8 damage). On impact `ProjectileSimulationBridge` hands the
    hit to an `AreaDamageBridge` (`set_area_damage`), which reads the same live units (`set_targets` with ground
-   positions, teams and layers) and damages every red unit within 4.5 of the target, in `EntityId` order, through
+   positions, teams and layers, and `set_target_extents`, #447, so distances reach the target's footprint) and damages every red unit within 4.5 of the target, in `EntityId` order, through
    its own sink (`DamageableComponent.apply_damage` with `DamageSource.AREA`): the target takes the full 8
    (6 after heavy armor), the guards about 2.8 away take 3. Alpha's melee units stand inside the blast but are
    blue, and an enemies-only blast spares them.

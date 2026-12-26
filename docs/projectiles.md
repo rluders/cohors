@@ -34,7 +34,7 @@ There is one class for all three kinds. Rules, applied each `Step(dt)` in spawn 
    included), or the step reaches the target, the projectile snaps onto the target and ends as `Hit`, handing
    `Damage` to the `IProjectileDamageSink`. A fast projectile cannot tunnel. With a `Blast`, the hit goes to
    the `IAreaDamageSink` instead: area damage centred on the impact point (the target's position, height
-   included), sparing the `sourceTeam` given to `Spawn` (unless the blast hits all teams). The event's
+   included; distances reach each target's extent, #447), sparing the `sourceTeam` given to `Spawn` (unless the blast hits all teams). The event's
    `Applied` is the total over every target. See [combat.md](combat.md#area-damage-341).
 5. Otherwise, if its age reached `Lifetime`, it ends as `Timeout`. No damage.
 

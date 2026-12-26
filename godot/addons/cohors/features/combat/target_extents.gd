@@ -1,7 +1,8 @@
 class_name TargetExtents
 ## Target extents (#380), the GDScript side of the C# TargetExtent: the ground-plane shape an entity occupies, so
-## attack range, target acquisition, the leash and the line of fire are measured to its nearest point instead of
-## its origin. A melee unit beside a wall then reaches a building whose centre lies metres behind it.
+## attack range, target acquisition, the leash, the line of fire and area damage (#447, AreaDamageBridge.
+## set_target_extents) are measured to its nearest point instead of its origin. A melee unit beside a wall then
+## reaches a building whose centre lies metres behind it, and a blast on the wall damages it.
 ##
 ## An entity declares its extent with two properties, read with `radius_of` and `size_of`:
 ## - `target_radius` (float): a circle around the entity, for units. 0 is a point.

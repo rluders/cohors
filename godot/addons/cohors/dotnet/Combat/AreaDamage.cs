@@ -11,7 +11,8 @@ public enum AreaShape : byte
 	/// <summary>
 	/// Every target within <see cref="AreaEffect.Radius"/> of the centre (edge inclusive), measured in 3D: ground
 	/// distance and height difference (#353). In 2D every height is 0, so it is a circle on the ground; in 3D it is a
-	/// sphere around the impact point, so an air burst reaches aircraft and a ground blast does not reach them.
+	/// sphere around the impact point, so an air burst reaches aircraft and a ground blast does not reach them. The
+	/// ground distance is to the nearest point of the target's <see cref="TargetState.Extent"/> (#447), 0 inside it.
 	/// </summary>
 	Circle = 0,
 }
@@ -135,7 +136,8 @@ public readonly record struct AreaDamageRequest(
 	float Height = 0f);
 
 /// <summary>
-/// One target hit by area damage (#341), for presentation: <see cref="Distance"/> from the centre (3D, height included),
+/// One target hit by area damage (#341), for presentation: <see cref="Distance"/> from the centre (3D, height included,
+/// to the nearest point of the target's extent, #447),
 /// <see cref="Raw"/> the amount after falloff (the request's raw amount), <see cref="Applied"/> the health removed.
 /// </summary>
 public readonly record struct AreaDamageHit(EntityId Attacker, EntityId Target, float Distance, int Raw, int Applied);
@@ -146,7 +148,9 @@ public readonly record struct AreaDamageResult(int Hits, int Applied);
 /// <summary>
 /// Where area damage finds its targets (#341): a ground-plane broad phase (<see cref="CollectInCircle"/>, may over-report,
 /// for example the cells of a spatial hash, or <c>SimulationWorld.QueryCircle</c>) and the target state of
-/// each candidate (<see cref="ITargetSource"/>), which decides. Order and duplicates do not matter.
+/// each candidate (<see cref="ITargetSource"/>), which decides. Order and duplicates do not matter. A broad phase that
+/// knows centres only is queried <see cref="AreaDamage.MaxTargetExtent"/> beyond the radius, so it still reports a
+/// target whose extent (#447) reaches into the circle.
 /// </summary>
 public interface IAreaTargetSource : ITargetSource
 {
@@ -162,7 +166,8 @@ public interface IAreaDamageSink
 /// <summary>
 /// A plain <see cref="IAreaTargetSource"/> (#341): a table of target states the host fills (for example once per
 /// tick from a snapshot). <see cref="CollectInCircle"/> scans the whole table, so it suits small worlds and
-/// tests; large worlds back the interface with their spatial index.
+/// tests; large worlds back the interface with their spatial index. The scan measures to each target's
+/// <see cref="TargetState.Extent"/> (#447), so the table needs no <see cref="AreaDamage.MaxTargetExtent"/>.
 /// </summary>
 public sealed class AreaTargetTable : IAreaTargetSource
 {
@@ -183,9 +188,7 @@ public sealed class AreaTargetTable : IAreaTargetSource
 		float r2 = radius * radius;
 		foreach (var (id, state) in _targets)
 		{
-			float dx = state.Ground.X - center.X;
-			float dy = state.Ground.Y - center.Y;
-			if (dx * dx + dy * dy <= r2)
+			if (state.Extent.DistanceSquared(state.Ground, center) <= r2)
 			{
 				found.Add(id);
 			}
@@ -205,7 +208,9 @@ public sealed class AreaTargetTable : IAreaTargetSource
 /// <see cref="TargetState.IsEntity"/>), passes the team filter, is on a layer of
 /// <see cref="AreaEffect.TargetLayers"/>, and its distance <c>d</c> satisfies <c>d² &lt;= Radius²</c> (the edge is
 /// inside), where <c>d²</c> is the squared ground distance plus the squared difference between
-/// <see cref="TargetState.Height"/> and <see cref="AreaDamageRequest.Height"/> (#353). Its raw amount is <c>Damage × Multiplier(d / Radius)</c> rounded half away from zero,
+/// <see cref="TargetState.Height"/> and <see cref="AreaDamageRequest.Height"/> (#353). The ground distance is to the
+/// nearest point of the target's <see cref="TargetState.Extent"/> (#447, <see cref="TargetExtent.DistanceSquared"/>),
+/// 0 when the centre lies inside it; without an extent it is the distance to the target's position. Its raw amount is <c>Damage × Multiplier(d / Radius)</c> rounded half away from zero,
 /// once; a target whose amount rounds to 0 is not hit. With <see cref="AreaEffect.MaxTargets"/> the nearest
 /// targets are kept (equal distances by <see cref="EntityId"/>). The kept targets are then damaged in
 /// <see cref="EntityId"/> order, one <see cref="DamageRequest"/> each. A request with no area
@@ -234,11 +239,24 @@ public sealed class AreaDamage : IAreaDamageSink
 	private readonly List<Candidate> _candidates = new();
 	private readonly List<AreaDamageHit> _hits = new();
 	private bool _applying;
+	private float _maxTargetExtent;
 
 	public AreaDamage(IAreaTargetSource targets, IProjectileDamageSink damage)
 	{
 		_targets = targets ?? throw new ArgumentNullException(nameof(targets));
 		_damage = damage ?? throw new ArgumentNullException(nameof(damage));
+	}
+
+	/// <summary>
+	/// The largest <see cref="TargetExtent.BoundingRadius"/> of any target the source reports (#447), >= 0: the broad
+	/// phase is queried this much beyond the radius, so a source that knows centres only (a spatial index) still
+	/// reports a building whose wall is in the blast but whose centre is not. 0 (the default) is right when no target
+	/// has an extent, or for an <see cref="AreaTargetTable"/>, whose scan measures to the extent itself.
+	/// </summary>
+	public float MaxTargetExtent
+	{
+		get => _maxTargetExtent;
+		set => _maxTargetExtent = value >= 0f && float.IsFinite(value) ? value : throw new ArgumentOutOfRangeException(nameof(value), "the extent is finite and >= 0");
 	}
 
 	/// <summary>Every target hit, in application order. The host drains them with <see cref="ClearEvents"/>.</summary>
@@ -285,7 +303,7 @@ public sealed class AreaDamage : IAreaDamageSink
 		var area = request.Area;
 		float radius = area.Radius;
 		float r2 = radius * radius;
-		_targets.CollectInCircle(request.Center, radius, found);
+		_targets.CollectInCircle(request.Center, radius + _maxTargetExtent, found);
 		foreach (var id in found)
 		{
 			if (!_targets.TryGetTarget(id, out var state) || !state.IsEntity || !state.Alive)
@@ -300,10 +318,8 @@ public sealed class AreaDamage : IAreaDamageSink
 			{
 				continue;
 			}
-			float dx = state.Ground.X - request.Center.X;
-			float dy = state.Ground.Y - request.Center.Y;
 			float dh = state.Height - request.Height;
-			float d2 = dx * dx + dy * dy + dh * dh;
+			float d2 = state.Extent.DistanceSquared(state.Ground, request.Center) + dh * dh;
 			if (!(d2 <= r2))
 			{
 				continue;

@@ -73,7 +73,8 @@ flowchart LR
 - **Area damage** (`AreaDamage`, `AreaDamageBridge` for GDScript) finds the entities within a radius of a
   point, measured in 3D with heights (the edge is inside; an air burst reaches aircraft, a ground blast does not), keeps enemies only or every team (friendly fire), filters by target layer, scales
   the damage with a falloff (none, linear to 0 at the edge, or a curve), optionally keeps only the nearest
-  targets, and resolves each once, in `EntityId` order, as an `Area` damage request. A projectile with a blast
+  targets, and resolves each once, in `EntityId` order, as an `Area` damage request. Distances reach the nearest
+  point of a target's extent, so a blast on a building's wall hits the building (#447). A projectile with a blast
   (`ProjectileData.blast_radius`, `ProjectileSpec.Blast`) uses it on impact; an ability uses
   `AreaDamageEffect` or calls it from its effect handler.
 - Range checks use simulation-plane distance, so they work in 2D and 3D.
@@ -530,8 +531,10 @@ the wall (#380). Give the target an **extent** and range is measured to its near
   itself. A chase moves to that point too.
 - An `AttackTarget` holds any `BaseEntity`, buildings included: `get_target_entity()` returns it,
   `get_target_unit()` only a unit.
-- Without an extent nothing changes: range is measured to the target's position. Abilities, area damage and cover
-  still measure to the position.
+- **Area damage** measures its radius and falloff to the nearest point of the extent too (#447): pass the same
+  arrays to `AreaDamageBridge.set_target_extents` after `set_targets`; projectile blasts routed to it follow.
+- Without an extent nothing changes: range is measured to the target's position. Abilities and cover still
+  measure to the position.
 
 ## Target acquisition and stances
 

@@ -278,6 +278,12 @@ them, apply a falloff, resolve damage for each, in a fixed order. Types are in
   between `TargetState.Height` and the request's `Height`. A ground blast does not reach an aircraft high above
   it, and an air burst reaches aircraft and only what is within `Radius` below. In 2D every height is 0, so the
   circle is on the ground. The broad phase stays a ground-plane circle; it only over-reports.
+- **Extents (#447):** the ground part of `d` is measured to the nearest point of the target's `TargetState.Extent`
+  (`TargetExtent.DistanceSquared`, the rule of [Target extents](#target-extents-380)), 0 when the centre lies
+  inside it. The radius check, the falloff, the cap and `AreaDamageHit.Distance` all use it, so a blast on the wall
+  of a building hits it like the soldier beside it. `AreaTargetTable`'s scan measures to the extent too; a source
+  that knows centres only (a spatial index) is queried `AreaDamage.MaxTargetExtent` (the largest
+  `TargetExtent.BoundingRadius`) beyond the radius. Without an extent nothing changes.
 - **Falloff and rounding:** the raw amount for a target is `Damage × multiplier(d / Radius)`, rounded half
   away from zero once (a `decimal` product with the multiplier read to 7 significant digits, like
   `DamageTypeMatrix`). `Linear` is `1 - d / Radius` (full at the centre, 0 at the edge); a curve holds
@@ -293,13 +299,15 @@ them, apply a falloff, resolve damage for each, in a fixed order. Types are in
   A damage sink may apply area damage again (a chained explosion): nested calls are safe in C#.
 - **Projectiles:** `ProjectileSpec.Blast` is an `AreaEffect`. A projectile with a blast hands its hit to the
   simulation's `IAreaDamageSink` (an `AreaDamage`; `new ProjectileSimulation(targets, damage, area)`): area
-  damage around the impact point (the target's position, height included), sparing the team given to `Spawn(..., sourceTeam)`. Spawning
+  damage around the impact point (the target's position, height included), measured to each target's extent,
+  sparing the team given to `Spawn(..., sourceTeam)`. Spawning
   a blast without an area sink throws. See [projectiles.md](projectiles.md).
 - **Abilities:** `AreaDamageEffect(area, targets, shape)` is an `IAbilityEffect` that applies
   `AbilityDefinition.Amount` of `DamageType` around the ability's target (at its height), sparing the caster's team. Build its
   `AreaDamage` over the same `DamageSystem`. Any other effect handler can call `AreaDamage.Apply` itself.
 - **GDScript:** `AreaDamageBridge` holds an `AreaDamage` over a target table (`set_targets(ids, ground,
-  teams, layers, heights)`; an empty `heights` is all 0) and a damage sink callable (`func(target, amount, source, damage_type: StringName) -> int`,
+  teams, layers, heights)`; an empty `heights` is all 0; `set_target_extents(radii, sizes)` after it gives the
+  targets their extents, as on `TargetAcquisitionBridge`) and a damage sink callable (`func(target, amount, source, damage_type: StringName) -> int`,
   usually `DamageableComponent.apply_damage(..., DamageSource.AREA)`). `apply(source, source_team, center,
   height, damage, damage_type, area)` returns the hits (`target`, `distance`, `raw`, `applied`). The area dictionary
   has `radius`, `falloff` (`"none"`, `"linear"`, `"curve"`), `curve` (`PackedFloat32Array`), `teams`
@@ -372,7 +380,9 @@ as before. Negative and non-finite sizes count as 0.
   `target_size` (full width and depth); `BaseEntity` and `UnitEntity2D` export both. `AttackComponent`
   (`check_target`, `target_in_range`, `try_attack`) and `TargetAcquisitionFeed` pass them to `AttackBridge` and
   `TargetAcquisitionBridge`.
-- **Not covered:** abilities (`AbilityBridge`), area damage and cover still measure to the target's position.
+- **Area damage** (#447) measures its radius and falloff to the nearest point of the extent; see
+  [Area damage](#area-damage-341). `AreaDamageBridge.set_target_extents(radii, sizes)` takes the same arrays.
+- **Not covered:** abilities (`AbilityBridge`) and cover still measure to the target's position.
 - **Tests:** `tests/csharp/TargetExtentTest.cs` (circle, rectangle, corners, inside, both, none, line of fire,
   acquisition, and the node and simulation paths giving the same answer over a grid of positions) and
   `tests/gdscript/test_attack_target_extent.gd` (3D and 2D components, a building held by an `AttackTarget`).

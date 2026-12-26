@@ -17,7 +17,8 @@ using Cohors.Movement;
 /// <c>falloff</c> (<c>"none"</c>, <c>"linear"</c> or <c>"curve"</c>; default none), <c>curve</c>
 /// (<c>PackedFloat32Array</c> of multipliers from the centre to the edge, for <c>"curve"</c>), <c>teams</c>
 /// (<c>"enemies"</c> or <c>"all"</c>; default enemies), <c>target_layers</c> (int mask, default all) and
-/// <c>max_targets</c> (int, 0 = unlimited). An invalid dictionary is reported with <c>push_error</c> and hits nothing.
+/// <c>max_targets</c> (int, 0 = unlimited). Distances are measured to the nearest point of each target's extent
+/// (<see cref="set_target_extents"/>, #447). An invalid dictionary is reported with <c>push_error</c> and hits nothing.
 /// Calling <see cref="apply"/> from inside the damage sink is refused (<c>push_error</c>): defer chained explosions.
 /// </remarks>
 [GlobalClass]
@@ -41,6 +42,7 @@ public partial class AreaDamageBridge : RefCounted
 	}
 
 	private readonly AreaTargetTable _targets = new();
+	private readonly System.Collections.Generic.List<EntityId> _ids = new();
 	private readonly CallableSink _sink = new();
 	private readonly AreaDamage _area;
 	private readonly System.Collections.Generic.Dictionary<StringName, DamageTypeId> _typeIds = new();
@@ -63,18 +65,45 @@ public partial class AreaDamageBridge : RefCounted
 	/// <summary>
 	/// Replaces the target table: parallel arrays of ids, ground positions (2D x,y; 3D x,z), teams,
 	/// <c>TargetLayers</c> ids and heights (3D y, #353). A missing team is -1, a missing layer ground and a missing
-	/// height 0 (2D passes an empty array); an id not in the table is not hit.
+	/// height 0 (2D passes an empty array); an id not in the table is not hit. Every target is a point until
+	/// <see cref="set_target_extents"/> gives it an extent.
 	/// </summary>
 	public void set_targets(long[] ids, Vector2[] ground, int[] teams, int[] layers, float[] heights)
 	{
 		_targets.Clear();
+		_ids.Clear();
 		int n = System.Math.Min(ids.Length, ground.Length);
 		for (int i = 0; i < n; i++)
 		{
 			var team = i < teams.Length ? teams[i] : AreaDamage.NoTeam;
 			var layer = i < layers.Length ? TargetLayer.FromGodot(layers[i]) : TargetLayer.Ground;
 			var height = i < heights.Length ? heights[i] : 0f;
-			_targets.Set(EntityId.FromGodot(ids[i]), new TargetState(new Vec2(ground[i].X, ground[i].Y), height, team, true, true, layer));
+			var id = EntityId.FromGodot(ids[i]);
+			_targets.Set(id, new TargetState(new Vec2(ground[i].X, ground[i].Y), height, team, true, true, layer));
+			_ids.Add(id);
+		}
+	}
+
+	/// <summary>
+	/// Gives the targets of the last <see cref="set_targets"/> their extents (#447), parallel to its ids, as
+	/// <c>TargetAcquisitionBridge.set_target_extents</c> does: <paramref name="radii"/> (a unit's radius) and
+	/// <paramref name="sizes"/> (a footprint rectangle, full width and depth, aligned with the ground axes), in world
+	/// units (<c>TargetExtents.radius_of</c> / <c>size_of</c>). The radius check, the falloff, the cap and the reported
+	/// distance then use the distance to the nearest point of each extent, 0 inside it; this covers the blasts of a
+	/// <see cref="ProjectileSimulationBridge"/> routed here. Missing entries are points; <see cref="set_targets"/>
+	/// resets every extent, so call this after it on every step.
+	/// </summary>
+	public void set_target_extents(float[] radii, Vector2[] sizes)
+	{
+		for (int i = 0; i < _ids.Count; i++)
+		{
+			var id = _ids[i];
+			if (!_targets.TryGetTarget(id, out var state))
+			{
+				continue;
+			}
+			var extent = AttackBridge.Extent(i < radii.Length ? radii[i] : 0f, i < sizes.Length ? sizes[i] : Vector2.Zero);
+			_targets.Set(id, state with { Extent = extent });
 		}
 	}
 
