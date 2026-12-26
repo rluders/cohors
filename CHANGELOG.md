@@ -307,6 +307,11 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 - **An item queued from a completion listener holds its population once (#444).** When a `production_completed`
   or `item_completed` listener queued into the emptied queue, `ProductionQueue.Advance` started that item a second
   time and reserved its population twice, so one reservation stayed with an empty queue.
+- **Area damage measures to the extent of a target (#447).** A blast's radius check, falloff, `max_targets`
+  cap and reported distance use the nearest point of each target's extent, 0 inside it, so a blast on the wall
+  of a building damages it. Give `AreaDamageBridge` the extents with the new `set_target_extents(radii, sizes)`
+  after `set_targets()`; projectile blasts routed to it follow. A C# source whose broad phase knows centres only
+  sets the new `AreaDamage.MaxTargetExtent` to widen its query. Targets without an extent keep their distances.
 - **A custom combat effect scene waits for its first play (#438).** `CombatFx2D` and `CombatFx3D` stop each
   slot's particle nodes before the scene enters the tree and keep it hidden until it is played, so pooled scenes
   no longer burst at start-up. A scene with a wrong root is reported once and the kind keeps its built-in look,

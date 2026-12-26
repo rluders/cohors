@@ -303,7 +303,8 @@ public sealed class AreaDamage : IAreaDamageSink
 		var area = request.Area;
 		float radius = area.Radius;
 		float r2 = radius * radius;
-		_targets.CollectInCircle(request.Center, radius + _maxTargetExtent, found);
+		// The padded sum is rounded up one ulp so float rounding never drops a target the extent check below accepts.
+		_targets.CollectInCircle(request.Center, _maxTargetExtent > 0f ? MathF.BitIncrement(radius + _maxTargetExtent) : radius, found);
 		foreach (var id in found)
 		{
 			if (!_targets.TryGetTarget(id, out var state) || !state.IsEntity || !state.Alive)

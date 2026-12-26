@@ -576,6 +576,25 @@ public class AreaDamageTest
 	}
 
 	[TestCase]
+	public void TheWidenedQueryIsRoundedOutwardSoFloatRoundingDropsNoTarget()
+	{
+		// In float32, (0.6 + 0.7)² is just below 1.3² + 0.0003², so an unrounded query misses this centre, while the
+		// extent check accepts the target (0.6² >= its edge distance²).
+		var source = new CentreSource();
+		source.Table.Set(new EntityId(2, 1), new TargetState(new Vec2(1.3f, 0.0003f), 0f, Red, true, true, default, TargetExtent.Circle(0.7f)));
+		var damage = new DamageSystem();
+		damage.Register(new EntityId(2, 1), 1000);
+		var area = new AreaDamage(source, damage) { MaxTargetExtent = 0.7f };
+		AssertThat(area.Apply(Blast(100, new AreaEffect(0.6f))).Hits).IsEqual(1);
+		AssertThat(source.LastRadius).IsGreater(0.6f + 0.7f);
+
+		// Without a margin the query radius is the blast radius, unchanged.
+		var plain = new AreaDamage(source, damage);
+		plain.Apply(Blast(100, new AreaEffect(0.6f)));
+		AssertThat(source.LastRadius).IsEqual(0.6f);
+	}
+
+	[TestCase]
 	public void ProjectileBlastBesideABuildingReachesItsWall()
 	{
 		var w = new World();
