@@ -15,6 +15,9 @@ run() {
 }
 
 failures=0
+# Runs in this shell (not in a command substitution), so a script error counts as a failure; sets
+# $reported to the run's report line.
+reported=""
 report() {
 	local mode="$1" output="$2"
 	if grep -q "SCRIPT ERROR" <<<"$output"; then
@@ -22,11 +25,13 @@ report() {
 		echo "::error::$mode: script errors" >&2
 		failures=$((failures + 1))
 	fi
-	grep -m1 "^area_scatter_check " <<<"$output"
+	reported=$(grep -m1 "^area_scatter_check " <<<"$output")
 }
 
-editor=$(report editor "$(run --editor)")
-game=$(report game "$(run)")
+report editor "$(run --editor)"
+editor=$reported
+report game "$(run)"
+game=$reported
 echo "editor: ${editor:-no report}"
 echo "game:   ${game:-no report}"
 if [[ -z "$game" || "$editor" != "$game" || "$game" == *"=0"* ]]; then

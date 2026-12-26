@@ -254,6 +254,28 @@ func test_the_late_regeneration_keeps_what_clear_area_removed() -> void:
 	assert_bool(_points(scatter).any(func(point: Vector2) -> bool: return cleared.has_point(point))).is_true()
 
 
+func test_a_setting_change_while_waiting_for_the_grid_keeps_the_cleared_area() -> void:
+	# #472 review: a queued regeneration while the grid is still missing (a setting change or a move)
+	# must not drop what clear_area() removed, so the late-grid regeneration clears it again.
+	var runtime: Node = load(RUNTIME).new()
+	_world.add_child(runtime)
+	var walkable := _layer(1.0, 11)
+	walkable.navigation_filter = AreaScatterLayer.NavigationFilter.WALKABLE
+	var scatter := _scatter(func(s: AreaScatter3D) -> void:
+		s.navigation_runtime_path = NodePath("../" + runtime.name)
+		s.layers = [_layer(1.0), walkable])
+	await get_tree().process_frame
+	var cleared := Rect2(2, -5, 6, 10)
+	assert_int(scatter.clear_area(cleared)).is_greater(0)
+	scatter.size = Vector2(20.0, 20.0)  # a setting change queues a regeneration
+	await get_tree().process_frame
+	runtime.set("Grid", _grid())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for point in _points(scatter):
+		assert_bool(cleared.has_point(point)).override_failure_message("instance back at %s" % point).is_false()
+
+
 func test_an_emptied_runtime_grid_does_not_regenerate_every_frame() -> void:
 	# #440 review: the per-frame check and the regeneration must agree on whether a grid is there.
 	var runtime: Node = load(RUNTIME).new()

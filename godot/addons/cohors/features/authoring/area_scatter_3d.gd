@@ -586,7 +586,12 @@ func _settings_changed() -> void:
 
 func _regenerate_deferred() -> void:
 	if _regenerate_queued and is_inside_tree():
-		regenerate()
+		# While a filtered layer still waits for its grid, a move or a setting change keeps what
+		# clear_area() removed, so the late-grid regeneration can clear it again; regenerate() resets.
+		var keep: Array[Rect2] = []
+		if _waiting_for_navigation:
+			keep = _cleared.duplicate()
+		_regenerate(keep)
 	_regenerate_queued = false
 
 

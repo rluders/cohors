@@ -9,8 +9,10 @@ extends Node3D
 
 
 func _ready() -> void:
-	if Engine.is_editor_hint() and get_tree().edited_scene_root != self:
-		return  # Only the scene the check opens reports and quits.
+	# In the editor only the headless check reports and quits: a developer who opens this scene must
+	# not have the editor closed.
+	if Engine.is_editor_hint() and (get_tree().edited_scene_root != self or DisplayServer.get_name() != "headless"):
+		return
 	# Let the queued regenerations run.
 	await get_tree().process_frame
 	await get_tree().process_frame
