@@ -43,6 +43,9 @@ static func validate_resource(resource: Resource) -> Array[Dictionary]:
 			results.append(_result(ModuleRegistry.Severity.WARNING, label, "map grids not checked: the .NET build is unavailable"))
 		for message in (resource as MapDefinition).get_warnings():
 			results.append(_result(ModuleRegistry.Severity.ERROR, label, message))
+	elif resource is MatchSetup:
+		for message in (resource as MatchSetup).get_warnings():
+			results.append(_result(ModuleRegistry.Severity.ERROR, label, message))
 	return results
 
 
@@ -123,7 +126,7 @@ static func validate_paths(paths: PackedStringArray, extra_specs: Array = []) ->
 
 
 static func is_supported(resource: Resource) -> bool:
-	return resource is ModuleSpec or resource is NavigationProfile or resource is FormationLayout or resource is MovementProfile or resource is Catalog or resource is MapDefinition
+	return resource is ModuleSpec or resource is NavigationProfile or resource is FormationLayout or resource is MovementProfile or resource is Catalog or resource is MapDefinition or resource is MatchSetup
 
 
 static func _scan(directory: String, paths: PackedStringArray) -> void:

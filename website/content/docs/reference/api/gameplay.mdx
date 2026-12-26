@@ -210,6 +210,60 @@ Extends `AttackComponent`. Source: `addons/cohors/features/combat/melee_attack_c
 
 - **Methods:** `attack(target) -> int`
 
+### `MatchSetup`
+
+The choices a match starts from (#417): the map scene, the player slots, the faction doctrines, the defeat condition of each alliance and a seed. `MatchLoader` builds the match from it. `CohorsValidation` reports its `get_warnings()`: no map or slots, repeated or negative teams, more than one `LOCAL` slot, an `AI` slot, a start the map does not have or another slot uses, an unknown faction, a negative starting amount, a starting unit that is not a unit or building or has no scene, and doctrines or rules in the wrong shape. See [Match setup](../../systems/match-setup).
+
+Extends `Resource`. Source: `addons/cohors/features/match/match_setup.gd`.
+
+- **Exports:** `map` (`PackedScene`), `map_definition` (`MapDefinition`, optional: its slots are the starts), `slots` (`Array[PlayerSlot]`), `factions` (`Dictionary[StringName, Dictionary]`: faction id to `{"modifiers", "capabilities"}` for `TeamContextBridge.stage_grant`), `rules` (`Dictionary[int, Dictionary]`: alliance to a `MatchRulesBridge.add_team` condition), `seed`, `spawn_radius`
+
+- **Constants:** `DEFAULT_CONDITION` (`{"type": "elimination"}`, for alliances `rules` does not list)
+
+- **Methods:** `condition_for(alliance) -> Dictionary`, `get_local_team() -> int`, `get_map_start_indices() -> PackedInt32Array` (the definition's slots, or the scene's saved markers, without instantiating it), `get_warnings() -> PackedStringArray`
+
+### `PlayerSlot`
+
+One player of a `MatchSetup`.
+
+Extends `Resource`. Source: `addons/cohors/features/match/player_slot.gd`.
+
+- **Exports:** `team`, `alliance`, `color`, `faction` (`StringName`, a key of `MatchSetup.factions`), `controller` (`Controller.LOCAL`, `NONE`, `AI` reserved), `start_index` (a `MapDefinition` slot, or the `slot` of a `StartPosition2D/3D` marker), `starting_resources` (`Dictionary[String, int]`), `starting_units` (`Array[CatalogEntry]`)
+
+### `MatchLoader`
+
+Builds a match from a `MatchSetup` in a fixed order: the map and each slot's start, one team stock per slot with its starting resources, the faction doctrines (committed at tick 0), the starting units around their start, the teams and units in `MatchRulesBridge` (tags: the entry id and the unit's groups), and the local team on the selection, vision and HUD nodes. It checks the setup, the parent (in a tree with an `EntityRegistry`) and the targets first and builds nothing when a check fails; a later failure frees the map.
+
+Extends `RefCounted`. Source: `addons/cohors/features/match/match_loader.gd`.
+
+- **Properties:** `economy` (`EconomyModule`, created when null), `rules` (`MatchRulesBridge`, created when null), `teams` (a configured `TeamContextBridge`, needed when a slot has a faction), `selection` (sets `team`), `vision` (sets `observing_team`), `hud_nodes` (`Array[Node]`, each sets `local_team`)
+
+- **Constants:** `DOCTRINE_GRANT_KEY` (1)
+
+- **Methods:** `load_match(setup, parent) -> MatchLoadResult`, `spawn_offsets(setup, team, count) -> Array[Vector2]` (static)
+
+### `MatchLoadResult`
+
+What `MatchLoader.load_match` built.
+
+Extends `RefCounted`. Source: `addons/cohors/features/match/match_load_result.gd`.
+
+- **Properties:** `errors` (`PackedStringArray`, empty on success), `map`, `economy`, `rules`, `teams`, `stocks` (team to stock handle), `units` (team to its starting units), `starts` (team to its start's world position, `Vector2` or `Vector3`), `local_team` (-1 without a `LOCAL` slot)
+
+- **Methods:** `is_ok() -> bool`
+
+### `MatchSession`
+
+One match from start to end: the setup, the load result and how it ended.
+
+Extends `RefCounted`. Source: `addons/cohors/features/match/match_session.gd`.
+
+- **Signals:** `match_ended(result: Dictionary)`, once: `winners`, `alliance`, `draw`, `defeated`, `tick`, `local_team`, `outcome` (`"victory"`, `"defeat"`, `"draw"` or `""`)
+
+- **Properties:** `setup`, `load_result`, `ended`, `end_result`
+
+- **Methods:** `commit(tick) -> bool` (commits the rules, then `check(tick)`), `check(tick) -> bool`
+
 ### `ProductionComponent`
 
 One building's production queue. `request(scene, seconds, cost, population)` queues; `request_entry(entry)` queues a `CatalogEntry` with its own scene, time and population if `producer_kind` is one of the entry's `producer_kinds` (an empty `producer_kind` takes any entry), and after `use_economy(economy, stock)` it first charges the entry's cost from an `EconomyModule` stock (all or nothing) and a cancel puts `floor(amount * cancel_refund_fraction)` of each type back and reports a refund of 0 (the component is the only refunder of a charged item). `request_entry` does not check the entry's `requires`; check them with the `RequirementModule` first. It emits `production_queued`, `production_started`, `production_progress`, `production_completed(scene, exit, rally)`, `production_cancelled`, and `production_blocked`, and E-06 events on a channel. After `use_population(module, team)` an item reserves its population from a `PopulationModule` when it would start; if it does not fit the queue holds (`production_blocked`) and starts it on the first advance that fits. The completion carries the first free cell around `footprint_size` (asked of `placement_world`, `Vector2.INF` when none) and the rally point (a ground position or an entity target), so your spawner can place the unit and send it on.

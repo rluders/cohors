@@ -111,6 +111,8 @@ const TYPES: Array[Dictionary] = [
 	{"name": "MapDefinition", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_definition.gd"},
 	{"name": "MapPlayerSlot", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_player_slot.gd"},
 	{"name": "MapResourceSpawn", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_resource_spawn.gd"},
+	{"name": "MatchSetup", "base": "Resource", "script": "res://addons/cohors/features/match/match_setup.gd"},
+	{"name": "PlayerSlot", "base": "Resource", "script": "res://addons/cohors/features/match/player_slot.gd"},
 ]
 
 ## Global classes of the addon that are deliberately not listed: editor internals, nodes another listed

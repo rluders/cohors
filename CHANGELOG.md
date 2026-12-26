@@ -28,6 +28,16 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Match setup (#417).** A `MatchSetup` Resource holds the choices a match starts from: the map scene, one
+  `PlayerSlot` per player (`team`, `alliance`, `color`, `faction`, `controller`, `start_index`,
+  `starting_resources`, `starting_units` as `CatalogEntry`), the faction doctrines, each alliance's defeat
+  condition, a seed and an optional `MapDefinition` (#404) whose slots give the starts; without one, the map
+  scene's `StartPosition2D` / `StartPosition3D` markers do.
+  `MatchLoader.load_match(setup, parent)` builds the match in a fixed order (map, team stocks and starting
+  resources, doctrines, starting units in a seeded layout, `MatchRulesBridge` teams and units, the local team
+  on selection, vision and HUD nodes) and returns a `MatchLoadResult`; `MatchSession` emits `match_ended(result)`
+  once when the rules end the match. `CohorsValidation` checks setups (unique teams, starts the map has, known
+  factions, units with a scene).
 - **A Cohors main-screen tab that editor modules fill (#410).** `EditorModule` gains an optional
   `main_screen_page() -> Control`, with `main_screen_title()` and `main_screen_icon()`. `EditorModuleRegistry`
   adds one page per entered module that returns one, in module order, to a `TabContainer`

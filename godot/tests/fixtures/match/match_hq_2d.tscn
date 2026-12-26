@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/entities/unit_entity_2d.gd" id="1_unit"]
+
+[node name="HQ" type="Node2D" groups=["hq"]]
+script = ExtResource("1_unit")

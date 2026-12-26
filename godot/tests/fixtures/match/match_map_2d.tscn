@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/features/authoring/start_position_2d.gd" id="1_start"]
+
+[node name="MatchMap2D" type="Node2D"]
+position = Vector2(100, 50)
+
+[node name="Starts" type="Node2D" parent="."]
+position = Vector2(10, 0)
+
+[node name="West" type="Marker2D" parent="Starts"]
+script = ExtResource("1_start")
+
+[node name="East" type="Marker2D" parent="Starts"]
+position = Vector2(400, 300)
+script = ExtResource("1_start")
+slot = 1

@@ -1,0 +1,95 @@
+---
+title: Configuração de partida
+description: Descreva uma partida (mapa, vagas de jogador, facções, regras de vitória, seed) em um recurso MatchSetup, monte-a com MatchLoader e encerre-a com MatchSession.
+---
+
+<Status state="done" milestone="#417" />
+
+Um `MatchSetup` é um Resource com **as escolhas de que uma partida parte**: a cena do mapa, um `PlayerSlot`
+por jogador, as doutrinas das facções, a condição de vitória de cada aliança e uma seed. O `MatchLoader` monta
+a partida a partir dele, sempre na mesma ordem, e o `MatchSession` avisa quando ela acaba.
+
+## Inícios no mapa
+
+O `start_index` de uma vaga indica um início do mapa. Quando a configuração tem um
+[`MapDefinition`](./map-authoring) (`map_definition`), é a vaga dessa definição: o seu `start_position`,
+relativo à raiz do mapa. Sem ele, é o marcador `StartPosition2D` (ou `StartPosition3D`) da cena do mapa cujo
+`slot` é igual a `start_index`. As unidades e recursos iniciais da própria definição não são aplicados: defina-os
+no `PlayerSlot`.
+
+## Vagas de jogador
+
+| Campo | Significado |
+|---|---|
+| `team` | o id do time: dono do estoque, das unidades e da doutrina da vaga; único na configuração |
+| `alliance` | times com a mesma aliança vencem juntos |
+| `color` | para o seu HUD e minimapa; o loader não a aplica |
+| `faction` | uma chave de `MatchSetup.factions`, a doutrina concedida ao time; vazio para nenhuma |
+| `controller` | `LOCAL` (o jogador desta máquina), `NONE`; `AI` é reservado e falha na validação |
+| `start_index` | o início do mapa: uma vaga do `MapDefinition`, ou o `slot` de um marcador de início |
+| `starting_resources` | tipo de recurso para quantidade, depositado no estoque do time, por exemplo `{"gold": 200}` |
+| `starting_units` | unidades ou construções `CatalogEntry` criadas em volta do início |
+
+## Facções e regras
+
+`factions` liga um id de facção aos argumentos de `TeamContextBridge.stage_grant`:
+
+```gdscript
+setup.factions = {&"iron": {
+	"modifiers": [{"attribute": BUILD_SPEED, "op": 1, "value": 1.5}],
+	"capabilities": ["strategic.barrage"],
+}}
+```
+
+`rules` liga uma aliança à sua condição de derrota, no formato que `MatchRulesBridge.add_team` aceita:
+`{"type": "key_entity", "tag": "hq"}` ou `{"type": "elimination"}`. Uma aliança que `rules` não lista usa
+eliminação. Uma unidade inicial é registrada com o `id` da entrada e os grupos da cena da unidade como tags,
+então uma entrada de QG cuja cena está no grupo `hq` conta para `key_entity` com a tag `hq`.
+
+## Carregando uma partida
+
+```gdscript
+var loader := MatchLoader.new()
+loader.teams = teams            # um TeamContextBridge configurado, necessário quando uma vaga tem facção
+loader.selection = $SelectionManager
+loader.vision = $VisionManager
+loader.hud_nodes = [$CombatFx2D]
+var loaded := loader.load_match(setup, $World)   # $World contém um EntityRegistry
+if not loaded.is_ok():
+	push_error("\n".join(loaded.errors))
+	return
+var session := MatchSession.new(setup, loaded)
+session.match_ended.connect(_on_match_ended)
+```
+
+O loader:
+
+1. instancia o mapa sob o pai e encontra o início de cada vaga;
+2. cria um estoque de time por vaga no `EconomyModule` e deposita os recursos iniciais;
+3. concede a doutrina da facção de cada vaga ao seu time e faz o commit do contexto de times no tick 0;
+4. cria as unidades iniciais em volta do início da vaga, com o `team` definido;
+5. registra os times e as unidades iniciais no `MatchRulesBridge`;
+6. define o time local em `selection.team`, `vision.observing_team` e no `local_team` de cada nó de `hud_nodes`.
+
+Ele verifica a configuração antes e não monta nada quando uma verificação falha; uma falha depois libera o mapa.
+`loaded` traz o `map`, `economy`, `rules`, `teams`, o handle de estoque de cada time (`stocks`), as `units` e
+os `starts`, e o `local_team`. Defina `loader.economy` ou `loader.rules` para usar os seus; senão ele cria novos.
+
+Uma única unidade inicial fica sobre o início; várias se espalham igualmente num círculo de `spawn_radius` em
+volta dele, giradas por um ângulo tirado da `seed` e do time. A mesma configuração e seed sempre criam o mesmo
+arranjo.
+
+## Encerrando uma partida
+
+Chame `session.commit(tick)` uma vez por tick de simulação no lugar de `MatchRulesBridge.commit`, ou chame
+`session.check()` depois de fazer o commit das regras você mesmo. A primeira chamada que encontra a partida
+encerrada emite `match_ended(result)`, uma só vez: `winners`, `alliance` (-1 para empate), `draw`, `defeated`,
+`tick`, `local_team` e `outcome` (`"victory"`, `"defeat"` ou `"draw"` do time local).
+
+## Validação
+
+O inspetor e o `validate_project.gd` informam os problemas de uma configuração como erros
+(`MatchSetup.get_warnings()`): sem mapa ou sem vagas, um time repetido ou negativo, mais de uma vaga `LOCAL`,
+uma vaga `AI`, um início que o mapa não tem ou que outra vaga já usa, uma facção desconhecida, uma quantidade
+inicial negativa, uma unidade inicial que não é unidade nem construção ou não tem cena, e uma regra ou doutrina
+no formato errado. Os inícios do mapa são lidos do arquivo da cena, sem instanciá-la.

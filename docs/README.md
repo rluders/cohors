@@ -41,6 +41,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How is an upgrade applied atomically (cost, effects, scope, revoke)? | [upgrades.md](upgrades.md) |
 | Contributors | How do team modifiers and strategic capabilities work (staging, revisions, elimination)? | [teams.md](teams.md) |
 | Contributors | How is a team defeated and when does a match end (defeat conditions, alliances, draws)? | [match-rules.md](match-rules.md) |
+| Contributors | How does a match start from a set of choices (map, player slots, factions, rules, seed)? | [match-setup.md](match-setup.md) |
 | Contributors | How do generic tasks get assigned, interrupted and finished (lifecycle, claims, events)? | [tasks.md](tasks.md) |
 | Contributors | How is per-team unlock state stored, requested and reported? | [unlocks.md](unlocks.md) |
 | Contributors | How do building placement and construction sites work? | [construction.md](construction.md) |

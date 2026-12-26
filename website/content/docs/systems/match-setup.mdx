@@ -1,0 +1,94 @@
+---
+title: Match setup
+description: Describe a match (map, player slots, factions, victory rules, seed) in a MatchSetup resource, build it with MatchLoader and end it with MatchSession.
+---
+
+<Status state="done" milestone="#417" />
+
+A `MatchSetup` is a Resource that holds **the choices a match starts from**: the map scene, one `PlayerSlot`
+per player, the faction doctrines, the victory condition of each alliance and a seed. `MatchLoader` builds the
+running match from it, always in the same order, and `MatchSession` tells you when it is over.
+
+## Map starts
+
+A slot's `start_index` names a start of the map. When the setup has a [`MapDefinition`](./map-authoring)
+(`map_definition`), it is that definition's slot: its `start_position`, relative to the map root. Without
+one, it is the `StartPosition2D` (or `StartPosition3D`) marker in the map scene whose `slot` equals
+`start_index`. The definition's own starting units and resources are not applied: set them on the
+`PlayerSlot`.
+
+## Player slots
+
+| Field | Meaning |
+|---|---|
+| `team` | the team id: owner of the slot's stock, units and doctrine; unique in the setup |
+| `alliance` | teams with the same alliance win together |
+| `color` | for your HUD and minimap; the loader does not apply it |
+| `faction` | a key of `MatchSetup.factions`, the doctrine granted to the team; empty for none |
+| `controller` | `LOCAL` (the player at this machine), `NONE`; `AI` is reserved and fails validation |
+| `start_index` | the map start: a `MapDefinition` slot, or a start marker's `slot` |
+| `starting_resources` | resource type to amount, deposited in the team's stock, e.g. `{"gold": 200}` |
+| `starting_units` | `CatalogEntry` units or buildings spawned around the start |
+
+## Factions and rules
+
+`factions` maps a faction id to the arguments of `TeamContextBridge.stage_grant`:
+
+```gdscript
+setup.factions = {&"iron": {
+	"modifiers": [{"attribute": BUILD_SPEED, "op": 1, "value": 1.5}],
+	"capabilities": ["strategic.barrage"],
+}}
+```
+
+`rules` maps an alliance to its defeat condition, in the shape `MatchRulesBridge.add_team` takes:
+`{"type": "key_entity", "tag": "hq"}` or `{"type": "elimination"}`. An alliance `rules` does not list uses
+elimination. A starting unit is registered with the entry's `id` and the unit scene's groups as tags, so an
+HQ entry whose scene is in the `hq` group counts for `key_entity` with tag `hq`.
+
+## Loading a match
+
+```gdscript
+var loader := MatchLoader.new()
+loader.teams = teams            # a configured TeamContextBridge, needed when a slot has a faction
+loader.selection = $SelectionManager
+loader.vision = $VisionManager
+loader.hud_nodes = [$CombatFx2D]
+var loaded := loader.load_match(setup, $World)   # $World holds an EntityRegistry
+if not loaded.is_ok():
+	push_error("\n".join(loaded.errors))
+	return
+var session := MatchSession.new(setup, loaded)
+session.match_ended.connect(_on_match_ended)
+```
+
+The loader:
+
+1. instantiates the map under the parent and finds each slot's start;
+2. creates one team stock per slot in the `EconomyModule` and deposits its starting resources;
+3. grants each slot's faction doctrine to its team and commits the team context at tick 0;
+4. spawns the starting units around the slot's start, with their `team` set;
+5. registers the teams and the starting units with `MatchRulesBridge`;
+6. sets the local team on `selection.team`, `vision.observing_team` and each `hud_nodes` entry's `local_team`.
+
+It checks the setup first and builds nothing when a check fails; a failure later frees the map. `loaded`
+gives you the `map`, `economy`, `rules`, `teams`, each team's `stocks` handle, `units` and `starts`, and the
+`local_team`. Set `loader.economy` or `loader.rules` to use your own; otherwise it makes new ones.
+
+One starting unit stands on its start; several are spread evenly on a circle of `spawn_radius` around it,
+turned by an angle drawn from `seed` and the team. The same setup and seed always spawn the same layout.
+
+## Ending a match
+
+Call `session.commit(tick)` once per simulation tick in place of `MatchRulesBridge.commit`, or call
+`session.check()` after committing the rules yourself. The first call that finds the match ended emits
+`match_ended(result)`, once: `winners`, `alliance` (-1 for a draw), `draw`, `defeated`, `tick`, `local_team`
+and `outcome` (the local team's `"victory"`, `"defeat"` or `"draw"`).
+
+## Validation
+
+The inspector and `validate_project.gd` report a setup's problems as errors (`MatchSetup.get_warnings()`):
+no map or no slots, a repeated or negative team, more than one `LOCAL` slot, an `AI` slot, a start the map does
+not have or another slot already uses, an unknown faction, a negative starting amount, a starting unit that is
+not a unit or building or has no scene, and a rule or doctrine in the wrong shape. The map's starts are read
+from the scene file, without instantiating it.
