@@ -18,15 +18,29 @@ class_name DamageableComponent
 ## Which path a hit came from (the C# DamageSourceKind values). A damage type table may be read per path
 ## by a C# resolver; the shipped DamageTypeMatrixResource treats every path the same.
 enum DamageSource { ATTACK = 0, PROJECTILE = 1, ABILITY = 2, AREA = 3 }
+## What current health becomes when the maximum changes (#445; the C# MaxHealthPolicy values).
+## KEEP_AMOUNT keeps it, clamped to the new maximum; KEEP_RATIO keeps its fraction of the maximum (rounded
+## half away from zero); ADD_DIFFERENCE adds the change of the maximum.
+enum MaxHealthPolicy { KEEP_AMOUNT = 0, KEEP_RATIO = 1, ADD_DIFFERENCE = 2 }
 
 ## Emitted when damage is applied (shim for one milestone; prefer `event_channel`).
 signal on_damage(damage: int)
 ## Emitted once when the entity is destroyed: health reached 0, or a downed entity was lost (#455) (shim for one
 ## milestone; prefer `event_channel`).
 signal on_destroyed()
+## Emitted when set_max_health() (or setting `max_health` after `_ready`) changed the maximum or the current
+## health, with the values after the change (#445). Also published as MAX_HEALTH_CHANGED on `event_channel`.
+signal max_health_changed(max_health: int, current_health: int)
 
-## Maximum health value for this entity
-@export_range(0, 100, 1, "or_greater") var max_health : int = 100
+## Maximum health value for this entity. Setting it after `_ready` is set_max_health(value) with the
+## default policy, KEEP_RATIO: a unit at 50 of 100 is at 75 of 150. It then reads the model's maximum
+## (at least 1 while the entity lives).
+@export_range(0, 100, 1, "or_greater") var max_health : int = 100:
+	set(value):
+		if not _configured or _applying_max:
+			max_health = value
+			return
+		set_max_health(value)
 ## Whether this entity can be repaired after taking damage
 @export var is_repairable : bool = true
 ## Optional combat channel that receives DAMAGE_APPLIED and ENTITY_DESTROYED (E-04).
@@ -52,6 +66,8 @@ var _next_layer := 1
 var _downed: Node
 var _downed_type := &""
 var _downed_kind := DamageSource.ATTACK
+var _configured := false
+var _applying_max := false
 
 var current_health : int :
 	get:
@@ -61,6 +77,7 @@ var current_health : int :
 func _ready() -> void:
 	assert(BaseComponent.is_entity(owner), "DamageableComponent's owner must expose `entity_id` and `team` (a BaseEntity, or any 2D/3D node that meets the minimal entity contract).")
 	_model.configure(max_health, is_repairable)  # After all properties are set
+	_configured = true
 	_configure_types()
 
 
@@ -120,6 +137,30 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 func repair(amount: int) -> int:
 	_model.set_repairable(is_repairable)
 	return _model.repair(amount)
+
+
+## Changes the maximum health in place (#445): shields, their values, armor and damage types stay.
+## `policy` says what current health becomes (see MaxHealthPolicy). It never kills and never revives: a
+## living entity keeps at least 1 health, a dead or downed (#455) one stays at 0. Emits `max_health_changed` and publishes
+## MAX_HEALTH_CHANGED (not DAMAGE_APPLIED) when the maximum or current health changed. Before `_ready` it
+## only sets `max_health`, and the entity starts at full health.
+func set_max_health(value: int, policy: MaxHealthPolicy = MaxHealthPolicy.KEEP_RATIO) -> void:
+	if not _configured:
+		max_health = value
+		return
+	var previous_max: int = _model.get_max_health()
+	var previous_health: int = _model.get_current_health()
+	var changed: bool = _model.set_max_health(value, policy)
+	_applying_max = true
+	max_health = _model.get_max_health()
+	_applying_max = false
+	if not changed:
+		return
+	max_health_changed.emit(max_health, current_health)
+	_publish(GameEvents.MAX_HEALTH_CHANGED, EntityId.INVALID, {
+		"max_health": max_health, "current_health": current_health,
+		"previous_max_health": previous_max, "previous_health": previous_health,
+	})
 
 
 ## False once the entity is destroyed. A downed entity (#455) is alive.

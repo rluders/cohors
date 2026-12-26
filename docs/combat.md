@@ -19,6 +19,11 @@ native port can mirror it.
   dead model or when `IsRepairable` is false.
 - Damage types and armor classes do not live in the model: one resolver turns the raw amount into the
   amount `Apply` subtracts (next section).
+- `SetMaxHealth(max, policy)` (#445) changes the maximum in place, for an upgrade, a veterancy level, an aura
+  or a temporary boost. Layers keep their values and armor; repairability, the resolver and the attribute
+  binding stay. `MaxHealthPolicy` says what current health becomes, clamped to the new maximum: `KeepAmount`,
+  `KeepRatio` (rounded half away from zero) or `AddDifference`. It never kills and never revives: a live model
+  keeps at least 1 health (so a maximum of at least 1), a dead or downed (#455) one keeps 0. It returns whether anything changed.
 
 ## How damage reaches each entity kind
 
@@ -35,7 +40,10 @@ killing hit. Every path fills them: attacks, projectiles, abilities and area dam
 unchanged.
 
 `DamageableComponent` keeps the `on_damage(amount)` and `on_destroyed()` signals for one milestone.
-It holds no health arithmetic. Tests: `tests/csharp/DamageModelTest.cs`,
+It holds no health arithmetic. `set_max_health(value, policy)` forwards to `DamageModelBridge.set_max_health`;
+setting the `max_health` property after `_ready` does the same with `MaxHealthPolicy.KEEP_RATIO` (before `_ready`
+it is the starting maximum, at full health). A change emits `max_health_changed(max_health, current_health)` and
+publishes `GameEvents.MAX_HEALTH_CHANGED`, never `DAMAGE_APPLIED`, so a health bar can follow it. Tests: `tests/csharp/DamageModelTest.cs`,
 `tests/gdscript/test_damageable_component.gd`.
 
 ## Damage types, armor classes and the damage resolver (#337)

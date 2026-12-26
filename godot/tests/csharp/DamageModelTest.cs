@@ -1,5 +1,6 @@
 namespace Cohors.Tests;
 
+using System;
 using GdUnit4;
 using Cohors.Combat;
 using Cohors.Core;
@@ -132,6 +133,107 @@ public class DamageModelTest
 			AssertThat((int)b["remaining"]).IsEqual(a.Remaining);
 			AssertThat((bool)b["destroyed"]).IsEqual(a.Destroyed);
 		}
+	}
+
+	// #445: (policy, new maximum, current before, current after) from a maximum of 100. 0 before is a dead model.
+	private static readonly (MaxHealthPolicy Policy, int Max, int Before, int After)[] MaxHealthCases =
+	{
+		(MaxHealthPolicy.KeepAmount, 150, 100, 100), (MaxHealthPolicy.KeepAmount, 150, 40, 40), (MaxHealthPolicy.KeepAmount, 150, 0, 0),
+		(MaxHealthPolicy.KeepAmount, 50, 100, 50), (MaxHealthPolicy.KeepAmount, 50, 40, 40), (MaxHealthPolicy.KeepAmount, 50, 0, 0),
+		(MaxHealthPolicy.KeepRatio, 150, 100, 150), (MaxHealthPolicy.KeepRatio, 150, 40, 60), (MaxHealthPolicy.KeepRatio, 150, 0, 0),
+		(MaxHealthPolicy.KeepRatio, 50, 100, 50), (MaxHealthPolicy.KeepRatio, 50, 40, 20), (MaxHealthPolicy.KeepRatio, 50, 0, 0),
+		(MaxHealthPolicy.AddDifference, 150, 100, 150), (MaxHealthPolicy.AddDifference, 150, 40, 90), (MaxHealthPolicy.AddDifference, 150, 0, 0),
+		(MaxHealthPolicy.AddDifference, 50, 100, 50), (MaxHealthPolicy.AddDifference, 50, 70, 20), (MaxHealthPolicy.AddDifference, 50, 0, 0),
+		// Never kills: a living entity keeps at least 1.
+		(MaxHealthPolicy.AddDifference, 50, 40, 1), (MaxHealthPolicy.KeepRatio, 10, 1, 1), (MaxHealthPolicy.KeepAmount, 0, 40, 1),
+	};
+
+	[TestCase]
+	public void SetMaxHealthAppliesEachPolicyRaisedAndLowered()
+	{
+		foreach (var (policy, max, before, after) in MaxHealthCases)
+		{
+			var model = new DamageModel(100);
+			model.Apply(100 - before);
+			bool changed = model.SetMaxHealth(max, policy);
+			string label = $"{policy} 100 -> {max} at {before}";
+			AssertThat(model.CurrentHealth).OverrideFailureMessage($"{label}: current {model.CurrentHealth}, expected {after}").IsEqual(after);
+			AssertThat(model.IsAlive).OverrideFailureMessage($"{label}: alive changed").IsEqual(before > 0);
+			AssertThat(model.MaxHealth).OverrideFailureMessage(label).IsEqual(before > 0 ? Math.Max(max, 1) : max);
+			AssertThat(changed).OverrideFailureMessage(label).IsTrue();
+		}
+	}
+
+	[TestCase]
+	public void SetMaxHealthDoesNotReviveAndRepairStaysCapped()
+	{
+		var model = new DamageModel(100);
+		model.Apply(100);
+		model.SetMaxHealth(200, MaxHealthPolicy.AddDifference);
+		AssertThat(model.IsAlive).IsFalse();
+		AssertThat(model.Repair(50)).IsEqual(0);
+
+		var live = new DamageModel(100);
+		live.Apply(60);
+		live.SetMaxHealth(50, MaxHealthPolicy.KeepAmount);
+		AssertThat(live.Repair(100)).IsEqual(10);
+		AssertThat(live.CurrentHealth).IsEqual(50);
+		AssertThat(live.SetMaxHealth(50, MaxHealthPolicy.KeepRatio)).IsFalse();
+	}
+
+	[TestCase]
+	public void SetMaxHealthLeavesADownedEntityDownAtZero()
+	{
+		var model = new DamageModel(100);
+		model.SetDownedRules(new DownedRules(10, -1, 2, 0.5f));
+		model.Apply(100);
+		AssertThat(model.IsDowned).IsTrue();
+		model.SetMaxHealth(200, MaxHealthPolicy.AddDifference);
+		AssertThat(model.CurrentHealth).IsEqual(0);
+		AssertThat(model.IsDowned).IsTrue();
+		AssertThat(model.MaxHealth).IsEqual(200);
+		// A rescue then reads the new maximum.
+		model.StartRescue(new EntityId(9, 1));
+		model.TickDowned();
+		AssertThat(model.TickDowned()).IsEqual(DownedOutcome.Rescued);
+		AssertThat(model.CurrentHealth).IsEqual(100);
+	}
+
+	[TestCase]
+	public void SetMaxHealthKeepsShieldLayersWithTheirCurrentAmountAndArmor()
+	{
+		var model = new DamageModel(100, isRepairable: false);
+		var armor = new ArmorClassId((ushort)2);
+		model.AddLayer(new AbsorptionLayerSpec(7, 30, 5f, 2f) { Armor = armor, Order = 1 });
+		model.Apply(20);
+		AssertThat(model.FindLayer(7)!.Current).IsEqual(10);
+		model.SetMaxHealth(150, MaxHealthPolicy.KeepRatio);
+		var layer = model.FindLayer(7)!;
+		AssertThat(model.Layers.Count).IsEqual(1);
+		AssertThat(layer.Current).IsEqual(10);
+		AssertThat(layer.Maximum).IsEqual(30);
+		AssertThat(layer.Armor).IsEqual(armor);
+		AssertThat(model.CurrentHealth).IsEqual(150);
+		AssertThat(model.IsRepairable).IsFalse();
+		// The layer still takes the next hit before health.
+		var hit = model.Apply(15);
+		AssertThat(hit.Absorbed).IsEqual(10);
+		AssertThat(model.CurrentHealth).IsEqual(145);
+	}
+
+	[TestCase]
+	public void BridgeSetMaxHealthKeepsTheLayer()
+	{
+		var bridge = new DamageModelBridge();
+		bridge.configure(100, true);
+		AssertThat(bridge.add_layer(new Godot.Collections.Dictionary { ["key"] = 1, ["maximum"] = 30 })).IsTrue();
+		bridge.apply_damage(50);
+		AssertThat(bridge.get_current_health()).IsEqual(80);
+		AssertThat(bridge.set_max_health(200, (int)MaxHealthPolicy.AddDifference)).IsTrue();
+		AssertThat(bridge.get_max_health()).IsEqual(200);
+		AssertThat(bridge.get_current_health()).IsEqual(180);
+		AssertThat((int)bridge.get_layer(1)["current"]).IsEqual(0);
+		AssertThat((int)bridge.get_layer(1)["maximum"]).IsEqual(30);
 	}
 
 	private static DamageRequest Hit(int amount, EntityId? attacker = null) =>

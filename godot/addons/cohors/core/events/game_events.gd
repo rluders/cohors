@@ -35,6 +35,9 @@ extends RefCounted
 ##                          SHIELD_BROKEN, SHIELD_RESTORED (#378)             subject required; payload.layer: int;
 ##                                                                            BROKEN: other = source, payload
 ##                                                                            damage_type, kind (#393)
+##                          MAX_HEALTH_CHANGED (#445)                         subject required; payload.max_health,
+##                                                                            current_health, previous_max_health,
+##                                                                            previous_health: int
 ## E-05 economy            RESOURCE_COLLECTED                                subject (the node) required;
 ##                                                                            other (the collector, or
 ##                                                                            INVALID); payload.amount: int
@@ -90,6 +93,8 @@ const SHIELD_RESTORED := &"shield_restored"
 const ENTITY_DOWNED := &"entity_downed"
 ## A downed entity was rescued and is back with part of its health.
 const ENTITY_RESCUED := &"entity_rescued"
+## The maximum health changed (DamageableComponent.set_max_health); current health may have moved with it.
+const MAX_HEALTH_CHANGED := &"max_health_changed"
 const RESOURCE_COLLECTED := &"resource_collected"
 const RESOURCE_DEPLETED := &"resource_depleted"
 const POPULATION_CHANGED := &"population_changed"
@@ -117,7 +122,7 @@ const DOMAINS := {
 	&"entity": [ENTITY_SPAWNED, ENTITY_DESPAWNED],
 	&"selection": [ENTITY_SELECTED, ENTITY_DESELECTED, SELECTION_CHANGED],
 	&"orders": [ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED],
-	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED],
+	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED, MAX_HEALTH_CHANGED],
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED, POPULATION_CHANGED, STOCK_CHANGED],
 	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED, PRODUCTION_CANCELLED],
 	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
@@ -129,7 +134,7 @@ const DOMAINS := {
 const _NEEDS_SUBJECT: Array[StringName] = [
 	ENTITY_SPAWNED, ENTITY_DESPAWNED, ENTITY_SELECTED, ENTITY_DESELECTED,
 	ORDER_ISSUED, ORDER_COMPLETED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED, DAMAGE_APPLIED, ENTITY_DESTROYED,
-	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED,
+	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED, MAX_HEALTH_CHANGED,
 	RESOURCE_COLLECTED, RESOURCE_DEPLETED,
 	PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED,
 	PRODUCTION_CANCELLED, OWNERSHIP_CHANGED,
@@ -157,6 +162,9 @@ static func check_requirements(event: GameEvent) -> String:
 		return "%s needs payload.amount, layer and remaining (int)" % event.name
 	if event.name in [SHIELD_BROKEN, SHIELD_RESTORED] and not event.payload.get("layer") is int:
 		return "%s needs payload.layer (int)" % event.name
+	if event.name == MAX_HEALTH_CHANGED and not (event.payload.get("max_health") is int
+			and event.payload.get("current_health") is int):
+		return "%s needs payload.max_health and current_health (int)" % event.name
 	if event.name in [ORDER_FAILED, ORDER_EXECUTION_FAILED] and not event.payload.get("reason") is String:
 		return "%s needs payload.reason (String)" % event.name
 	if event.name in [RESOURCE_COLLECTED, RESOURCE_DEPLETED] and not event.payload.get("resource_type") is String:

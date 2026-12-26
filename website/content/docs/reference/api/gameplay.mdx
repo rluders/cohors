@@ -160,17 +160,17 @@ Extends `PanelContainer`. Source: `addons/cohors/features/construction/ui/constr
 
 ### `DamageableComponent`
 
-The node facade over the C# damage model: maximum and current health, damage, repair, and death once. The owner must expose `entity_id` and `team`: a `BaseEntity`, or any 2D or 3D node that meets that minimal contract. Emits `on_damage` and `on_destroyed`.
+The node facade over the C# damage model: maximum and current health, damage, repair, and death once. The owner must expose `entity_id` and `team`: a `BaseEntity`, or any 2D or 3D node that meets that minimal contract. Emits `on_damage`, `on_destroyed` and `max_health_changed`.
 
 Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohors/features/combat/damageable_component.gd`.
 
-- **Exports:** `max_health`, `is_repairable`, `event_channel`, `damage_types` (a `DamageTypeMatrixResource`; without it damage types are ignored), `armor_class` (a name in that table; empty means no armor)
+- **Exports:** `max_health` (setting it after `_ready` is `set_max_health(value)` with `KEEP_RATIO`), `is_repairable`, `event_channel`, `damage_types` (a `DamageTypeMatrixResource`; without it damage types are ignored), `armor_class` (a name in that table; empty means no armor)
 
-- **Signals:** `on_damage`, `on_destroyed`
+- **Signals:** `on_damage`, `on_destroyed`, `max_health_changed(max_health, current_health)`
 
-- **Enums:** `DamageSource` (`ATTACK`, `PROJECTILE`, `ABILITY`, `AREA`)
+- **Enums:** `DamageSource` (`ATTACK`, `PROJECTILE`, `ABILITY`, `AREA`), `MaxHealthPolicy` (`KEEP_AMOUNT`: clamped to the new maximum, `KEEP_RATIO`, `ADD_DIFFERENCE`)
 
-- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`; absorption layers take it first and the result is the health removed; 0 for a downed entity), `repair(amount) -> int`, `is_alive() -> bool` (a downed entity is alive), `is_downed() -> bool`, `add_shield(shield, spec) -> int`, `remove_shield(key)`, `tick_shield(key, delta) -> bool`, `get_shield(key) -> Dictionary`, `bind_shield_attributes(attributes)` (used by `ShieldComponent`), `set_downed(component, rules)`, `clear_downed(component)`, `tick_downed() -> Dictionary`, `get_model() -> DamageModelBridge` (used by `DownedComponent`)
+- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`; absorption layers take it first and the result is the health removed; 0 for a downed entity), `repair(amount) -> int`, `set_max_health(value, policy = KEEP_RATIO)` (changes the maximum in place: shields, armor and damage types stay; never kills or revives, a living entity keeps at least 1 and a downed one stays at 0; publishes `max_health_changed`, not `damage_applied`), `is_alive() -> bool` (a downed entity is alive), `is_downed() -> bool`, `add_shield(shield, spec) -> int`, `remove_shield(key)`, `tick_shield(key, delta) -> bool`, `get_shield(key) -> Dictionary`, `bind_shield_attributes(attributes)` (used by `ShieldComponent`), `set_downed(component, rules)`, `clear_downed(component)`, `tick_downed() -> Dictionary`, `get_model() -> DamageModelBridge` (used by `DownedComponent`)
 
 With a `ShieldComponent` on the entity, a hit publishes `damage_absorbed` per layer it reached and `shield_broken` for the layer it took to zero, before `damage_applied` (health removed). With a `DownedComponent`, the hit that takes health to zero publishes `entity_downed` instead of `entity_destroyed`.
 
@@ -472,7 +472,7 @@ Source: `addons/cohors/dotnet/Combat/AttackBridge.cs`.
 The GDScript-facing handle on one damage model.
 Source: `addons/cohors/dotnet/Combat/DamageModelBridge.cs`.
 
-- **Methods:** `configure(maxHealth, isRepairable)`, `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`, `absorbed`, `layers`, `downed`, `downed_damage`, `killer`), `repair(amount) -> int`, `add_layer(spec: Dictionary) -> bool`, `remove_layer(key) -> bool`, `tick_layer(key, delta) -> bool`, `get_layer(key) -> Dictionary`, `bind_attributes(attributes, entity)`, `configure_downed(rules: Dictionary)` (`bleed_out_ticks`, `finish_damage`, `rescue_ticks`, `rescue_health_share`, `restart_interrupted`), `clear_downed()`, `has_downed_rules()`, `is_downed()`, `start_rescue(rescuer) -> bool`, `stop_rescue(rescuer) -> bool`, `tick_downed() -> Dictionary` (`outcome`: 0 none, 1 bled out, 2 rescued; `killer`, `rescuer`, `health`), `get_bleed_out_ticks_left()`, `get_rescue_ticks_left()`, `get_rescue_progress()`, `get_rescuer()`, `get_rescuers()`, `get_downed_by()`, `get_downed_damage()`
+- **Methods:** `configure(maxHealth, isRepairable)` (a new model at full health, without layers), `set_max_health(maxHealth, policy) -> bool` (in place; `policy` is a `MaxHealthPolicy` value), `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`, `absorbed`, `layers`, `downed`, `downed_damage`, `killer`), `repair(amount) -> int`, `add_layer(spec: Dictionary) -> bool`, `remove_layer(key) -> bool`, `tick_layer(key, delta) -> bool`, `get_layer(key) -> Dictionary`, `bind_attributes(attributes, entity)`, `configure_downed(rules: Dictionary)` (`bleed_out_ticks`, `finish_damage`, `rescue_ticks`, `rescue_health_share`, `restart_interrupted`), `clear_downed()`, `has_downed_rules()`, `is_downed()`, `start_rescue(rescuer) -> bool`, `stop_rescue(rescuer) -> bool`, `tick_downed() -> Dictionary` (`outcome`: 0 none, 1 bled out, 2 rescued; `killer`, `rescuer`, `health`), `get_bleed_out_ticks_left()`, `get_rescue_ticks_left()`, `get_rescue_progress()`, `get_rescuer()`, `get_rescuers()`, `get_downed_by()`, `get_downed_damage()`
 
 #### `DamageTypeMatrixResource`
 

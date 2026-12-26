@@ -28,6 +28,17 @@ public readonly record struct DamageResult(int Requested, int Applied, int Overk
 	public bool Ignored => Applied == 0 && Absorbed == 0 && DownedDamage == 0 && !Destroyed && !Downed;
 }
 
+/// <summary>What current health becomes when <see cref="DamageModel.SetMaxHealth"/> changes the maximum (#445).</summary>
+public enum MaxHealthPolicy
+{
+	/// <summary>Keep the amount, clamped to the new maximum.</summary>
+	KeepAmount = 0,
+	/// <summary>Keep the fraction of the maximum, rounded half away from zero.</summary>
+	KeepRatio = 1,
+	/// <summary>Add the change of the maximum (negative when it is lowered).</summary>
+	AddDifference = 2,
+}
+
 /// <summary>
 /// The damage model (C-16, M6-01): maximum health, current health, damage, overkill, death and repair
 /// in one place. Pure managed code with no Godot or Node references, so Node entities (through
@@ -262,15 +273,30 @@ public sealed class DamageModel
 		return restored;
 	}
 
-	/// <summary>Changes the maximum. A live model is clamped to it; a dead or downed one stays at zero.</summary>
-	public void SetMaxHealth(int maxHealth)
+	/// <summary>
+	/// Changes the maximum in place (#445): layers, their values and armor, and <see cref="IsRepairable"/> stay.
+	/// <paramref name="policy"/> says what current health becomes; the result is clamped to the new maximum.
+	/// Never kills and never revives: a model with health keeps at least 1 (so its maximum is at least 1), a
+	/// dead or downed (#455) one keeps 0. Returns true when the maximum or the current health changed.
+	/// </summary>
+	public bool SetMaxHealth(int maxHealth, MaxHealthPolicy policy)
 	{
-		bool wasFull = CurrentHealth == MaxHealth;
-		MaxHealth = Math.Max(maxHealth, 0);
-		if (HasHealth)
+		int oldMax = MaxHealth;
+		int oldCurrent = CurrentHealth;
+		if (!HasHealth)
 		{
-			CurrentHealth = wasFull ? MaxHealth : Math.Min(CurrentHealth, MaxHealth);
+			MaxHealth = Math.Max(maxHealth, 0);
+			return MaxHealth != oldMax;
 		}
+		MaxHealth = Math.Max(maxHealth, 1);
+		long current = policy switch
+		{
+			MaxHealthPolicy.KeepRatio => (long)Math.Round((decimal)oldCurrent * MaxHealth / oldMax, MidpointRounding.AwayFromZero),
+			MaxHealthPolicy.AddDifference => (long)oldCurrent + MaxHealth - oldMax,
+			_ => oldCurrent,
+		};
+		CurrentHealth = (int)Math.Clamp(current, 1, MaxHealth);
+		return MaxHealth != oldMax || CurrentHealth != oldCurrent;
 	}
 
 	/// <summary>

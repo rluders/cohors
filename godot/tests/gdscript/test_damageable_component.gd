@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## M6-01: DamageableComponent delegates to the C# damage model and keeps the old signals.
+## M6-01: DamageableComponent delegates to the C# damage model and keeps the old signals. #445: the maximum
+## health changes in place with a policy for current health.
 
 var entity: BaseEntity
 var damageable: DamageableComponent
@@ -7,12 +8,15 @@ var channel: EventChannel
 var events: Array[GameEvent] = []
 var damage_signals: Array[int] = []
 var destroyed_count := 0
+var max_signals: Array = []
+var _extra: Array[Node] = []
 
 
 func before_test() -> void:
 	events.clear()
 	damage_signals.clear()
 	destroyed_count = 0
+	max_signals.clear()
 	entity = BaseEntity.new()
 	entity._entity_id = EntityId.pack(3, 1)
 	damageable = DamageableComponent.new()
@@ -23,6 +27,7 @@ func before_test() -> void:
 	damageable.event_channel = channel
 	damageable.on_damage.connect(func(amount: int) -> void: damage_signals.append(amount))
 	damageable.on_destroyed.connect(func() -> void: destroyed_count += 1)
+	damageable.max_health_changed.connect(func(maximum: int, current: int) -> void: max_signals.append([maximum, current]))
 	entity.add_child(damageable)
 	damageable.owner = entity
 	add_child(entity)  # _ready runs with the owner set
@@ -31,6 +36,9 @@ func before_test() -> void:
 func after_test() -> void:
 	remove_child(entity)
 	entity.free()
+	for host in _extra:
+		host.free()
+	_extra.clear()
 
 
 func test_overkill_returns_remaining_health_and_destroys_once() -> void:
@@ -107,3 +115,98 @@ func test_a_listener_reading_only_the_old_keys_is_unaffected() -> void:
 	assert_array(seen).is_equal([[4, 0, 6], [6, 3, 0]])
 	assert_str(GameEvents.check_requirements(events[0])).is_empty()
 	assert_str(GameEvents.check_requirements(events[2])).is_empty()
+
+
+const KEEP_AMOUNT := DamageableComponent.MaxHealthPolicy.KEEP_AMOUNT
+const KEEP_RATIO := DamageableComponent.MaxHealthPolicy.KEEP_RATIO
+const ADD_DIFFERENCE := DamageableComponent.MaxHealthPolicy.ADD_DIFFERENCE
+
+
+## From a maximum of 10, at full health (10), damaged (4) and dead (0): the current health after each change.
+func test_each_policy_raised_and_lowered_at_full_damaged_and_dead() -> void:
+	var cases := [
+		# policy, new maximum, [after at 10, after at 4, after at 0]
+		[KEEP_AMOUNT, 20, [10, 4, 0]], [KEEP_AMOUNT, 5, [5, 4, 0]],
+		[KEEP_RATIO, 20, [20, 8, 0]], [KEEP_RATIO, 5, [5, 2, 0]],
+		[ADD_DIFFERENCE, 20, [20, 14, 0]], [ADD_DIFFERENCE, 5, [5, 1, 0]],
+	]
+	var starts := [10, 4, 0]
+	for row: Array in cases:
+		for i in starts.size():
+			var health := _fresh(10)
+			health.apply_damage(10 - starts[i])
+			health.set_max_health(row[1], row[0])
+			var label := "policy %d, 10 -> %d at %d" % [row[0], row[1], starts[i]]
+			assert_int(health.current_health).override_failure_message(label).is_equal(row[2][i])
+			assert_int(health.max_health).override_failure_message(label).is_equal(row[1])
+			assert_bool(health.is_alive()).override_failure_message(label).is_equal(starts[i] > 0)
+
+
+func test_setting_the_property_after_ready_keeps_the_ratio() -> void:
+	damageable.apply_damage(5)
+	damageable.max_health = 30
+	assert_int(damageable.current_health).is_equal(15)
+	assert_int(damageable.max_health).is_equal(30)
+	assert_array(max_signals).is_equal([[30, 15]])
+
+
+func test_a_change_publishes_max_health_changed_and_no_damage_event() -> void:
+	damageable.apply_damage(6)
+	events.clear()
+	damage_signals.clear()
+	damageable.set_max_health(5, ADD_DIFFERENCE)
+	assert_int(damageable.current_health).is_equal(1)
+	assert_bool(damageable.is_alive()).is_true()
+	assert_array(damage_signals).is_empty()
+	assert_int(destroyed_count).is_equal(0)
+	assert_int(events.size()).is_equal(1)
+	var event := events[0]
+	assert_str(event.name).is_equal(GameEvents.MAX_HEALTH_CHANGED)
+	assert_str(event.validate()).is_empty()
+	assert_int(event.subject).is_equal(EntityId.pack(3, 1))
+	assert_dict(event.payload).is_equal({
+		"max_health": 5, "current_health": 1, "previous_max_health": 10, "previous_health": 4,
+	})
+	# The same value changes nothing and says nothing.
+	damageable.set_max_health(5, KEEP_RATIO)
+	assert_int(events.size()).is_equal(1)
+	assert_array(max_signals).is_equal([[5, 1]])
+
+
+func test_a_living_entity_keeps_at_least_one_and_a_dead_one_stays_dead() -> void:
+	damageable.set_max_health(0, KEEP_RATIO)
+	assert_int(damageable.max_health).is_equal(1)
+	assert_int(damageable.current_health).is_equal(1)
+	damageable.apply_damage(5)
+	damageable.set_max_health(50, ADD_DIFFERENCE)
+	assert_bool(damageable.is_alive()).is_false()
+	assert_int(damageable.current_health).is_equal(0)
+	assert_int(damageable.repair(10)).is_equal(0)
+	assert_int(destroyed_count).is_equal(1)
+
+
+func test_before_ready_the_entity_starts_full_at_the_new_maximum() -> void:
+	var health := DamageableComponent.new()
+	health.max_health = 10
+	health.set_max_health(40, KEEP_AMOUNT)
+	var host := BaseEntity.new()
+	host._entity_id = EntityId.pack(4, 1)
+	host.add_child(health)
+	health.owner = host
+	add_child(host)
+	assert_int(health.current_health).is_equal(40)
+	assert_int(health.max_health).is_equal(40)
+	remove_child(host)
+	host.free()
+
+
+func _fresh(maximum: int) -> DamageableComponent:
+	var host := BaseEntity.new()
+	host._entity_id = EntityId.pack(5 + _extra.size(), 1)
+	var health := DamageableComponent.new()
+	health.max_health = maximum
+	host.add_child(health)
+	health.owner = host
+	add_child(host)
+	_extra.append(host)
+	return health

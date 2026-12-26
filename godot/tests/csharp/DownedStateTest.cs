@@ -241,7 +241,7 @@ public class DownedStateTest
 	public void ARescueWithNoHealthToComeBackWithStaysDown()
 	{
 		var model = Down();
-		model.SetMaxHealth(0);
+		model.SetMaxHealth(0, MaxHealthPolicy.KeepAmount);
 		AssertThat(model.StartRescue(Medic)).IsTrue();
 		AssertThat(Ticks(model, 10)).IsEqual(-1);
 		AssertThat(model.IsDowned).IsTrue();

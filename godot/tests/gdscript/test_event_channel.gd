@@ -111,6 +111,7 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 		GameEvent.create(GameEvents.ENTITY_DESTROYED, id),
 		GameEvent.create(GameEvents.ENTITY_DOWNED, id),
 		GameEvent.create(GameEvents.ENTITY_RESCUED, id, EntityId.INVALID, null, {"health": 25}),
+		GameEvent.create(GameEvents.MAX_HEALTH_CHANGED, id, EntityId.INVALID, null, {"max_health": 150, "current_health": 75}),
 		GameEvent.create(GameEvents.POPULATION_CHANGED, EntityId.INVALID, EntityId.INVALID, null, {"team": 0, "used": 3, "capacity": 10}),
 		GameEvent.create(GameEvents.STOCK_CHANGED, EntityId.INVALID, EntityId.INVALID, null, {"team": 0, "type": "gold", "amount": 20, "delta": -5}),
 		GameEvent.create(GameEvents.PRODUCTION_BLOCKED, id, EntityId.INVALID, null, {"kind": "unit"}),
@@ -119,6 +120,7 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 	for event in events:
 		assert_str(event.validate()).override_failure_message("%s: %s" % [event.name, event.validate()]).is_empty()
 	assert_str(GameEvent.create(GameEvents.POPULATION_CHANGED).validate()).is_not_empty()
+	assert_str(GameEvent.create(GameEvents.MAX_HEALTH_CHANGED, id).validate()).is_not_empty()
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED).validate()).is_not_empty()
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED, EntityId.INVALID, EntityId.INVALID, null,
 		{"team": 0, "type": "gold", "amount": 20, "delta": 0}).validate()).is_not_empty()

@@ -148,6 +148,22 @@ func test_typed_hits_resolve_against_the_shield_class_then_the_armor() -> void:
 	assert_int(_health(unit).current_health).is_equal(92)
 
 
+## #445: changing the maximum health keeps the shield, its current amount and its armor class, and the table.
+func test_the_shield_survives_a_change_of_the_maximum_health() -> void:
+	var unit := _unit(20, 0.0, 0.0, _table(), &"plasma")
+	var health := _health(unit)
+	var shield := _shield(unit)
+	assert_int(health.apply_damage(10, EntityId.INVALID, &"kinetic")).is_equal(0)  # 5 against plasma
+	assert_int(shield.get_current()).is_equal(15)
+	health.set_max_health(150, DamageableComponent.MaxHealthPolicy.ADD_DIFFERENCE)
+	assert_int(health.current_health).is_equal(150)
+	assert_int(shield.get_current()).is_equal(15)
+	assert_int(shield.get_maximum()).is_equal(20)
+	# Energy 10 is 20 against plasma: 15 breaks the shield, a quarter of the raw hit (3) goes on, 4.5 -> 5 against heavy.
+	assert_int(health.apply_damage(10, EntityId.INVALID, &"energy")).is_equal(5)
+	assert_int(health.current_health).is_equal(145)
+
+
 func test_attributes_change_the_maximum() -> void:
 	var attributes := AttributeBridge.new()
 	assert_str(attributes.configure([

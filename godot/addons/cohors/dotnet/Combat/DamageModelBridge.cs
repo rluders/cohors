@@ -42,6 +42,7 @@ public partial class DamageModelBridge : RefCounted
 	private EntityId _attributeEntity = EntityId.Invalid;
 	private long _attributesRevision = -1;
 
+	/// <summary>Starts a new model at full health without layers. Use <see cref="set_max_health"/> to change a live one.</summary>
 	public void configure(int maxHealth, bool isRepairable)
 	{
 		var rules = _model.DownedRules;
@@ -130,6 +131,13 @@ public partial class DamageModelBridge : RefCounted
 
 	/// <summary>Damage taken while down.</summary>
 	public int get_downed_damage() => _model.Downed?.DamageTaken ?? 0;
+
+	/// <summary>
+	/// Changes the maximum in place (#445); <paramref name="policy"/> is a <see cref="MaxHealthPolicy"/> value
+	/// for current health. Layers, armor, damage types and the attribute binding stay. Never kills or revives
+	/// (see <see cref="DamageModel.SetMaxHealth"/>). True when the maximum or current health changed.
+	/// </summary>
+	public bool set_max_health(int maxHealth, int policy) => _model.SetMaxHealth(maxHealth, (MaxHealthPolicy)policy);
 
 	public void set_repairable(bool isRepairable) => _model.IsRepairable = isRepairable;
 
