@@ -2,6 +2,7 @@ extends GdUnitTestSuite
 ## M6-05: ProductionComponent, the Node path of the production module (C-18, E-06). The queue rules
 ## are covered in C# (ProductionQueueTest); here the Node wrapper, its signals, and its events.
 ## #344: the rally point (point, entity, cleared) and the exit cell the completion carries.
+## #397: the authored rally_offset becomes the rally point in _ready.
 
 const STEP := 1.0 / 30.0
 
@@ -267,6 +268,37 @@ func test_no_free_cell_gives_inf_and_no_world_counts_every_cell_free() -> void:
 	assert_vector(production.find_exit_position()).is_equal(Vector2.INF)
 	var open := _make_2d(Vector2(0, 0))
 	assert_vector(open.find_exit_position()).is_equal(Vector2(-0.5, 1.5))
+
+
+func test_rally_offset_sets_the_rally_point_when_ready() -> void:
+	var host: Host2D = auto_free(Host2D.new())
+	host.position = Vector2(10, 10)
+	var production := ProductionComponent.new()
+	production.rally_offset = Vector2(4, -2)
+	host.add_child(production)
+	production.owner = host
+	add_child(host)
+	assert_str(production.get_rally()["kind"]).is_equal(String(ProductionComponent.RALLY_POINT))
+	assert_vector(production.get_rally()["position"]).is_equal(Vector2(14, 8))
+	# Without an offset there is no rally, as before.
+	assert_bool(_make_2d(Vector2(10, 10)).has_rally()).is_false()
+
+
+# #475 review: a building placed after add_child() rallies next to where it stands, not next to the
+# origin; a rally the game sets replaces the authored one and stays put.
+func test_the_authored_rally_follows_a_building_placed_after_entering_the_tree() -> void:
+	var host: Host2D = auto_free(Host2D.new())
+	var production := ProductionComponent.new()
+	production.rally_offset = Vector2(0, 8)
+	host.add_child(production)
+	production.owner = host
+	add_child(host)
+	host.position = Vector2(50, 50)
+	assert_vector(production.get_rally()["position"]).is_equal(Vector2(50, 58))
+	assert_array(Array(production.rally_route()["waypoints"])).is_equal([Vector2(50, 58)])
+	production.set_rally_point(Vector2(3, 4))
+	host.position = Vector2(60, 60)
+	assert_vector(production.get_rally()["position"]).is_equal(Vector2(3, 4))
 
 
 func test_completion_carries_the_exit_and_the_rally() -> void:

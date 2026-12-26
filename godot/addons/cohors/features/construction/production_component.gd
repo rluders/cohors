@@ -80,6 +80,12 @@ const RALLY_ENTITY := &"entity"
 @export_range(0.01, 100.0, 0.01, "or_greater") var exit_cell_size := 1.0
 ## Rings of cells around the footprint tried for the exit before giving up (Vector2.INF).
 @export_range(1, 64, 1, "or_greater") var exit_search_rings := 3
+## Initial rally point (#397): an offset from the building on the ground plane, (x, y) in 2D, (x, z) in 3D.
+## From _ready it is a point rally at the building's position plus this offset, read when the rally is read,
+## so a building placed after add_child() rallies next to where it stands; set_rally_point(),
+## set_rally_target() or clear_rally() replace it. Vector2.ZERO is no rally. The editor's building gizmo
+## drags it.
+@export var rally_offset := Vector2.ZERO
 ## Which producer this is (e.g. &"barracks"): request_entry() only takes entries whose producer_kinds
 ## list it. Empty: any entry.
 @export var producer_kind: StringName
@@ -109,11 +115,15 @@ var _configured := false
 var _population: RefCounted
 var _team := 0
 var _rally := {"kind": RALLY_NONE, "position": Vector2.INF, "target": EntityId.INVALID}
+# True while the rally is the authored rally_offset: its position follows the building until replaced.
+var _rally_from_offset := false
 
 
 func _ready() -> void:
 	super()
 	_configure()  # exports are set by now; re-reads them, keeping nothing queued before _ready
+	if rally_offset != Vector2.ZERO and rally_offset.is_finite():
+		_set_rally(RALLY_POINT, Vector2.INF, EntityId.INVALID, true)
 
 
 func _exit_tree() -> void:
@@ -292,7 +302,7 @@ func get_entry(index: int) -> CatalogEntry:
 ## where the entity was when set; Vector2.INF for none), "target": the entity's EntityId (INVALID
 ## unless RALLY_ENTITY)}. A copy.
 func get_rally() -> Dictionary:
-	return _rally.duplicate()
+	return _live_rally()
 
 
 func has_rally() -> bool:
@@ -350,34 +360,49 @@ func get_ground_position() -> Vector2:
 func find_exit_position() -> Vector2:
 	var center := get_ground_position()
 	var cell := maxf(exit_cell_size, 0.0001)
-	# No rally: a point straight in front (+Y) past the last ring, so the +Y side's middle comes first.
-	# Kept near: Vector2 is 32-bit, a far point would round the distances into false ties.
-	var front := center + Vector2(0.0, 2.0 * (absf(footprint_size.y) + 2.0 * cell * exit_search_rings))
-	var toward: Vector2 = _rally["position"] if _rally["position"] != Vector2.INF else front
+	var rally_position: Vector2 = _live_rally()["position"]
+	var toward: Vector2 = rally_position if rally_position != Vector2.INF else exit_front(center, footprint_size, cell, exit_search_rings)
 	var half := Vector2(cell, cell) * 0.5
 	for ring in range(1, exit_search_rings + 1):
-		var candidates := _ring_cells(center, ring, cell)
-		var order: Array[int] = []
-		for i in candidates.size():
-			order.append(i)
-		order.sort_custom(func(a: int, b: int) -> bool:
-			var da := candidates[a].distance_squared_to(toward)
-			var db := candidates[b].distance_squared_to(toward)
-			return da < db or (da == db and a < b))
-		for i in order:
-			var c := candidates[i]
+		for c in exit_candidates(center, footprint_size, ring, cell, toward):
 			if placement_world == null or int(placement_world.call(&"query", PackedVector2Array([
 					c - half, Vector2(c.x + half.x, c.y - half.y), c + half, Vector2(c.x - half.x, c.y + half.y)]))) == 0:
 				return c
 	return Vector2.INF
 
 
+## The point exits are ordered toward when there is no rally: straight in front (+Y) of `center`, past the
+## last of `rings` rings, so the +Y side's middle comes first. Kept near: Vector2 is 32-bit, a far point
+## would round the distances into false ties. Static and pure, like exit_candidates().
+static func exit_front(center: Vector2, footprint: Vector2, cell: float, rings: int) -> Vector2:
+	return center + Vector2(0.0, 2.0 * (absf(footprint.y) + 2.0 * cell * rings))
+
+
+## The cells of ring `ring` around a `footprint` centred on `center`, in the order find_exit_position()
+## tries them: nearest `toward` first, ties in ring order. Static and pure, so the editor's building gizmo
+## (#397) draws the same exit cell the runtime picks when nothing blocks it.
+static func exit_candidates(center: Vector2, footprint: Vector2, ring: int, cell: float, toward: Vector2) -> PackedVector2Array:
+	var candidates := _ring_cells(center, footprint, ring, cell)
+	var order: Array[int] = []
+	for i in candidates.size():
+		order.append(i)
+	order.sort_custom(func(a: int, b: int) -> bool:
+		var da := candidates[a].distance_squared_to(toward)
+		var db := candidates[b].distance_squared_to(toward)
+		return da < db or (da == db and a < b))
+	var sorted := PackedVector2Array()
+	for i in order:
+		sorted.append(candidates[i])
+	return sorted
+
+
 ## A route for RouteMarkers.set_rally(): from the building to the rally position. Empty without a rally
 ## position.
 func rally_route() -> Dictionary:
-	if _rally["position"] == Vector2.INF:
+	var rally_position: Vector2 = _live_rally()["position"]
+	if rally_position == Vector2.INF:
 		return {}
-	return {"id": BaseComponent.entity_id_of(owner), "start": get_ground_position(), "waypoints": PackedVector2Array([_rally["position"]])}
+	return {"id": BaseComponent.entity_id_of(owner), "start": get_ground_position(), "waypoints": PackedVector2Array([rally_position])}
 
 
 func _physics_process(delta: float) -> void:
@@ -475,16 +500,25 @@ func _refund(charge: Dictionary, fraction: float) -> void:
 				push_warning("ProductionComponent: the stock is full; %d %s of the refund was lost." % [amount - accepted, type])
 
 
-func _set_rally(kind: StringName, position: Vector2, target: int) -> void:
+func _set_rally(kind: StringName, position: Vector2, target: int, from_offset := false) -> void:
 	_rally = {"kind": kind, "position": position, "target": target}
+	_rally_from_offset = from_offset
 	rally_changed.emit(get_rally())
+
+
+# The rally as get_rally() returns it: the authored rally_offset resolved against where the building is now.
+func _live_rally() -> Dictionary:
+	var rally := _rally.duplicate()
+	if _rally_from_offset:
+		rally["position"] = get_ground_position() + rally_offset
+	return rally
 
 
 ## Cells of ring `ring` around the footprint centred on `center`: the perimeter of the rectangle whose
 ## half extents grow by (ring - 0.5) cells, sampled at most one cell apart. +Y side first, then -Y, then
 ## the -X and +X sides without their corners.
-func _ring_cells(center: Vector2, ring: int, cell: float) -> PackedVector2Array:
-	var extent := footprint_size.abs() * 0.5 + Vector2(cell, cell) * (float(ring) - 0.5)
+static func _ring_cells(center: Vector2, footprint: Vector2, ring: int, cell: float) -> PackedVector2Array:
+	var extent := footprint.abs() * 0.5 + Vector2(cell, cell) * (float(ring) - 0.5)
 	var nx := maxi(1, ceili(2.0 * extent.x / cell - 0.0001))
 	var ny := maxi(1, ceili(2.0 * extent.y / cell - 0.0001))
 	var cells := PackedVector2Array()

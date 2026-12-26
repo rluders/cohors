@@ -45,6 +45,25 @@ func exit_all(plugin: Object) -> void:
 	_entered.clear()
 
 
+## True when an entered module handles `object` (EditorPlugin._handles).
+func handles(object: Object) -> bool:
+	return _entered.any(func(module: EditorModule) -> bool: return module.handles(object))
+
+
+## Lets every entered module draw over the 2D viewport.
+func forward_canvas_draw_over_viewport(overlay: Control) -> void:
+	for module in _entered:
+		module.forward_canvas_draw_over_viewport(overlay)
+
+
+## Hands 2D viewport input to the entered modules in order; the first that consumes it wins.
+func forward_canvas_gui_input(event: InputEvent) -> bool:
+	for module in _entered:
+		if module.forward_canvas_gui_input(event):
+			return true
+	return false
+
+
 func is_entered(module_id: StringName) -> bool:
 	return _entered.any(func(module: EditorModule) -> bool: return module.id() == module_id)
 

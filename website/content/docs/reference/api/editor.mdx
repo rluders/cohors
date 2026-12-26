@@ -29,6 +29,14 @@ Extends `Resource`. Source: `addons/cohors/features/authoring/area_scatter_layer
 
 - **Methods:** `valid_meshes() -> Array[Mesh]`
 
+### `CohorsGizmoGeometry`
+
+What the editor viewport gizmos draw, as plain functions: authored values in, ground-plane shapes out (offsets from the entity; the 3D gizmos lift `(x, y)` to `(x, 0, y)`). Attack rings follow the stance rules of target acquisition, the exit cell is the one `ProductionComponent` picks when nothing blocks it, and the formation slots are `FormationLayout.get_preview_2d`. The 2D overlay, the 3D gizmos and the tests share it.
+
+Extends `RefCounted`. Source: `addons/cohors/editor/gizmos/gizmo_geometry.gd`.
+
+- **Methods:** `circle(radius, center, segments) -> PackedVector2Array`, `rectangle(size, center) -> PackedVector2Array`, `to_segments(polyline) -> PackedVector2Array`, `rotated(points, angle) -> PackedVector2Array`, `attack_values(attack) -> Dictionary`, `attack_rings(values) -> Array[Dictionary]`, `range_handle(attack_range) -> Vector2`, `range_from_handle(point) -> float`, `vision_outline(radius, facing, cone_angle) -> PackedVector2Array`, `vision_values(entity, default_eye_offset) -> Dictionary`, `footprint(size, cell) -> Dictionary`, `exit_cell(size, cell, rings, rally_offset) -> Dictionary`, `rally_from_handle(point) -> Vector2`, `formation(layout, count) -> Dictionary`, `blast(attack_range, projectile) -> Dictionary`, `entity_shapes(kind, entity, context) -> Dictionary`, `ray_to_plane_offset(origin_3d, ray_origin, ray_direction) -> Vector2`, `handle_value(handle, point) -> Variant`
+
 ### `CohorsValidation`
 
 The one validation path the editor inspector, the module graph, and the headless `validate_project.gd` command share, so a problem reads the same everywhere. It checks `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog` and `MapDefinition` resources.
@@ -75,11 +83,11 @@ Extends `Control`. Source: `addons/cohors/editor/debug_graph.gd`.
 
 ### `EditorModule`
 
-One optional editor feature (C-21). Subclass it, override the enter, exit, and name methods, and list the script in `editor_modules.gd`.
+One optional editor feature (C-21). Subclass it, override the enter, exit, and name methods, and list the script in `editor_modules.gd`. A module that draws over the 2D viewport also overrides `handles` and the two `forward_canvas_*` methods, which the plugin forwards.
 
 Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/editor_module.gd`.
 
-- **Methods:** `id() -> StringName`, `enter(_plugin) -> void`, `exit(_plugin) -> void`
+- **Methods:** `id() -> StringName`, `enter(_plugin) -> void`, `exit(_plugin) -> void`, `handles(_object) -> bool`, `forward_canvas_draw_over_viewport(_overlay) -> void`, `forward_canvas_gui_input(_event) -> bool`
 
 ### `EditorModuleRegistry`
 
@@ -87,7 +95,7 @@ Enters and exits `EditorModule`s for the plugin; entering twice does nothing, an
 
 Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/editor_module_registry.gd`.
 
-- **Methods:** `enter_all(scripts, plugin) -> PackedStringArray`, `enter_modules(modules, plugin) -> PackedStringArray`, `exit_all(plugin) -> void`, `is_entered(module_id) -> bool`, `entered_ids() -> Array[StringName]`, `is_enabled(module_id) -> bool`, `duplicate_ids(scripts) -> PackedStringArray`
+- **Methods:** `enter_all(scripts, plugin) -> PackedStringArray`, `enter_modules(modules, plugin) -> PackedStringArray`, `exit_all(plugin) -> void`, `handles(object) -> bool`, `forward_canvas_draw_over_viewport(overlay) -> void`, `forward_canvas_gui_input(event) -> bool`, `is_entered(module_id) -> bool`, `entered_ids() -> Array[StringName]`, `is_enabled(module_id) -> bool`, `duplicate_ids(scripts) -> PackedStringArray`
 
 ### `MapDefinition`
 

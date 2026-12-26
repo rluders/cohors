@@ -2,6 +2,7 @@
 extends EditorPlugin
 ## Cohors editor plugin. Registers the types listed in plugin_types.gd (M0-07, #394), enters the editor
 ## modules listed in editor/editor_modules.gd (C-21, M7-01), and adds the read-only debug dock (M7-02).
+## The 2D viewport callbacks go to the entered modules (the viewport gizmos, #397).
 ## Disabling or reloading the plugin undoes all of them. Editor-only: exports exclude the editor folder.
 
 const PluginTypes := preload("res://addons/cohors/plugin_types.gd")
@@ -49,3 +50,15 @@ func _exit_tree() -> void:
 		remove_control_from_docks(_dock)
 		_dock.free()
 		_dock = null
+
+
+func _handles(object: Object) -> bool:
+	return _modules.handles(object)
+
+
+func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
+	_modules.forward_canvas_draw_over_viewport(overlay)
+
+
+func _forward_canvas_gui_input(event: InputEvent) -> bool:
+	return _modules.forward_canvas_gui_input(event)

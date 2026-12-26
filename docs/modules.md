@@ -57,7 +57,9 @@ Tests: `tests/gdscript/test_module_registry.gd`.
 ## Editor modules, inspectors, and project validation (M7-01, C-21)
 
 Editor features are `EditorModule` subclasses (`addons/cohors/editor/editor_module.gd`: `id()`,
-`enter(plugin)`, `exit(plugin)`) listed in `editor/editor_modules.gd`. `plugin.gd` enters them through
+`enter(plugin)`, `exit(plugin)`, and for 2D viewport drawing `handles(object)`,
+`forward_canvas_draw_over_viewport(overlay)` and `forward_canvas_gui_input(event)`, which `plugin.gd`
+forwards to every entered module) listed in `editor/editor_modules.gd`. `plugin.gd` enters them through
 `EditorModuleRegistry`, which skips a module that is already entered, so reloading the plugin never
 duplicates an inspector or dock; `_exit_tree` exits them in reverse. A project turns one off with the
 project setting `cohors/editor/<id>` set to `false`.
@@ -67,6 +69,7 @@ project setting `cohors/editor/<id>` set to `false`.
 | `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog`, and `MapDefinition` in the inspector. Nodes keep `_get_configuration_warnings`. |
 | `module_graph` | A read-only *Cohors Modules* bottom panel: inputs, outputs, dependencies (missing ones marked), backends (selected one in brackets), enabled state, and every problem. |
 | `project_setup` | **Project > Tools > Cohors: Set up project...** (#395): a dialog with the plan of `CohorsProjectSetup` (`editor/project_setup.gd`): the missing Cohors InputMap actions with default keys, the recommended settings with their current values, the C# project and build, and optionally the folder layout and the script templates in `editor/script_templates/<BaseClass>/`, copied to `res://script_templates/`. Apply adds only what is missing and saves `project.godot`. |
+| `gizmos` | Viewport gizmos (#397) for the selected entity: attack range, acquisition radius and leash coloured by stance; vision radius, cone and (3D) eye height; building footprint cells, exit cell and rally point; formation slots of the scene's `CommandManager.formation`; projectile blast radius. 3D: one `EditorNode3DGizmoPlugin` per kind, each toggled in *View > Gizmos*; 2D: drawn over the viewport, toggled from the *Cohors Gizmos* toolbar menu. Dragging the range handle sets `attack_range` and the rally handle `ProductionComponent.rally_offset`, one undoable action each. Shapes come from `CohorsGizmoGeometry` (plain functions, tested in `tests/gdscript/test_editor_gizmos.gd`). |
 
 The inspector, the panel, and the headless command all call `CohorsValidation` and read the same
 Resources the runtime uses; none of them instantiates a scene. Problems are the registry's own

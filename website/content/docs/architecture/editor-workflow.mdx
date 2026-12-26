@@ -129,6 +129,13 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
   script templates (unit, 2D unit, order handler, building, ability effect handler, editor module, game
   module) into `res://script_templates/`. It never overwrites an existing action, a setting you changed, or a
   file, so a second run changes nothing.
+- **Viewport gizmos** for the selected entity (or one of its components), in 3D and 2D: attack range,
+  acquisition radius and leash in the stance's colour; vision radius and cone, and the eye height in 3D;
+  a building's footprint cells, exit cell and rally point; the formation slots of the scene's
+  `CommandManager.formation`; a projectile's blast radius where the shot lands at full range. Drag the
+  range handle to set `attack_range`, or the rally handle to set `ProductionComponent.rally_offset`; each
+  drag is one undoable action. In 3D the handles appear when the entity itself is selected (#477). Toggle each kind in 3D under *View > Gizmos*, and in 2D from the
+  *Cohors Gizmos* toolbar menu. Editor-only: nothing ships in exports.
 - **Headless validation** prints the same messages and exits `1` on an error, for CI. It also prints the
   setup checks (a missing input action, a recommended setting not set, a missing or unbuilt C# project) as
   warnings; `--require-setup` makes them errors:
