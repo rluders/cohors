@@ -56,6 +56,7 @@ open), and the placeholder unit `<name>_unit.tscn` with its `<name>_unit_movemen
 | `NavigationBackend` | a `GridNavigationBackend` over the map's grid |
 | `MovementSystem` | steps every unit; prepares the backend with its `NavigationProfile` (dimension and cell size) |
 | `Entities` | where units, buildings and resource nodes go; holds `PlaceholderUnit` at the map centre |
+| `StartPositions` | two player starts (`StartPosition2D`/`StartPosition3D`, slots 0 and 1) facing the centre; a [`MapDefinition`](../systems/map-authoring#map-definition) reads them with **Read markers from scene** |
 | `CameraRig` (3D) or `Camera` (2D) | the addon's `CameraController` rig, bounded so the view stays over the map, or a `CameraController2D` |
 | `RTSController` | the player: `SelectionManager`, `CommandManager` (bounded to the map) and `VisionManager`, all on the map's team and connected through the two channels |
 | `FogOfWar` (3D) | the addon's fog overlay over the `VisionManager` |

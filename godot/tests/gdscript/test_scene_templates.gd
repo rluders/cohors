@@ -103,6 +103,31 @@ func test_the_map_writes_plain_scenes_and_resources_that_use_only_addon_scripts(
 		assert_str(String(channel.domain)).is_equal("selection")
 
 
+## #404: a new map has two start markers a MapDefinition reads, and it validates on the map's own grid.
+func test_a_new_map_has_start_markers_a_map_definition_reads_and_validates() -> void:
+	for dimension in [2, 3]:
+		folder = ROOT.path_join("starts_%d" % dimension)
+		var result := _write(SceneTemplates.MAP, {"name": "Start Map", "dimension": dimension, "map_width": 32, "map_height": 24})
+		var cell := SceneTemplates.CELL_2D if dimension == 2 else SceneTemplates.CELL_3D
+		var size := Vector2(32, 24) * cell
+		var map := MapDefinition.new()
+		map.display_name = "Start Map"
+		map.size = size
+		map.scene = result["scene"]
+		map.navigation_grids = {MovementDomain.GROUND: load(folder.path_join("start_map_navigation_grid.tres"))}
+		var root: Node = (load(result["scene"]) as PackedScene).instantiate()
+		assert_array(map.read_markers(root)).is_empty()
+		root.free()
+		assert_int(map.slots.size()).is_equal(2)
+		assert_vector(map.slots[0].start_position).is_equal_approx(size * 0.25, Vector2(EPSILON, EPSILON))
+		assert_vector(map.slots[1].start_position).is_equal_approx(size * 0.75, Vector2(EPSILON, EPSILON))
+		# Each start faces the centre.
+		var toward := (size * 0.5 - map.slots[0].start_position).normalized()
+		assert_vector(map.slots[0].facing_direction()).is_equal_approx(toward, Vector2(EPSILON, EPSILON))
+		assert_vector(map.slots[1].facing_direction()).is_equal_approx(-toward, Vector2(EPSILON, EPSILON))
+		assert_array(map.get_warnings()).is_empty()
+
+
 func test_3d_map_and_a_new_unit_run_select_and_move_without_a_script() -> void:
 	await _check_select_and_move(3)
 

@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/start_position.svg")
 class_name StartPosition2D
 extends Marker2D
 ## Where player slot `slot` starts on a 2D map (#404). Its position is the start on the grid plane and

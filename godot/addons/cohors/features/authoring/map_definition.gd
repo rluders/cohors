@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/map_definition.svg")
 class_name MapDefinition
 extends Resource
 ## A playable map (#404): its name, size and preview, its player slots (start, facing, starting units

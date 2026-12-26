@@ -10,7 +10,9 @@ extends RefCounted
 ## Every map is laid out the same way: the ground spans (0, 0) to the map size on the ground plane ((x, z)
 ## in 3D, (x, y) in 2D), which is where the fog of war and the minimap expect it, and the navigation grid
 ## covers it with one cell per CELL_3D metre or CELL_2D pixels. The map's placeholder unit is a unit
-## template scene of its own (`<name>_unit.tscn`), instanced in `Entities`.
+## template scene of its own (`<name>_unit.tscn`), instanced in `Entities`. `StartPositions` holds two
+## player starts (StartPosition2D/3D, slots 0 and 1) at a quarter and three quarters of the diagonal, each
+## facing the centre, for a MapDefinition's "Read markers from scene" (#404).
 ##
 ## Physics layers: entities (units, buildings, resource nodes) are on layer 2 and the ground on layer 4, in
 ## the group "surface". The default PickingProfile selects on layers 1 and 2 and commands on all of them,
@@ -71,6 +73,8 @@ const UNIT_3D := "res://addons/cohors/entities/unit_entity.gd"
 const UNIT_2D := "res://addons/cohors/entities/unit_entity_2d.gd"
 const BUILDING_3D := "res://addons/cohors/entities/building_entity.gd"
 const BUILDING_2D := "res://addons/cohors/entities/building_entity_2d.gd"
+const START_POSITION_2D := "res://addons/cohors/features/authoring/start_position_2d.gd"
+const START_POSITION_3D := "res://addons/cohors/features/authoring/start_position_3d.gd"
 const RESOURCE_3D := "res://addons/cohors/entities/resource_entity.gd"
 const RESOURCE_2D := "res://addons/cohors/entities/resource_entity_2d.gd"
 const CAMERA_RIG_SCENE := "res://addons/cohors/features/camera/camera_controller.tscn"
@@ -245,6 +249,7 @@ static func build_map(params: Dictionary, selection_events: EventChannel, order_
 		unit.name = "PlaceholderUnit"
 		unit.set("position", center if is_2d else Vector3(center.x, 0.0, center.y))
 		_add(entities, unit)
+	_build_start_positions(root, is_2d, size)
 
 	var camera := _build_camera(root, is_2d, size)
 	var hud := CanvasLayer.new()
@@ -312,6 +317,26 @@ static func build_map(params: Dictionary, selection_events: EventChannel, order_
 	minimap.set("background_color", Color(0.2, 0.32, 0.2))
 	_add(panel, minimap)
 	return root
+
+
+## Two start markers, slots 0 and 1, at 1/4 and 3/4 of the map's diagonal, each facing the centre.
+static func _build_start_positions(root: Node, is_2d: bool, size: Vector2) -> void:
+	var starts: Node = Node2D.new() if is_2d else Node3D.new()
+	starts.name = "StartPositions"
+	_add(root, starts)
+	for slot in 2:
+		var at := size * (0.25 if slot == 0 else 0.75)
+		var toward := size * 0.5 - at
+		var marker := _scripted(Marker2D.new() if is_2d else Marker3D.new(), START_POSITION_2D if is_2d else START_POSITION_3D, "Start%d" % slot)
+		marker.set("slot", slot)
+		if is_2d:
+			marker.set("position", at)
+			marker.set("rotation", toward.angle())
+		else:
+			marker.set("position", Vector3(at.x, 0.0, at.y))
+			# A Node3D faces -Z; turning by y = atan2(-x, -z) faces it along (x, z).
+			marker.set("rotation", Vector3(0.0, atan2(-toward.x, -toward.y), 0.0))
+		_add(starts, marker)
 
 
 ## A NavigationGridResource of `width` x `height` open cells of `cell_size`, origin (0, 0); null and an

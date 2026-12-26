@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/start_position.svg")
 class_name StartPosition3D
 extends Marker3D
 ## Where player slot `slot` starts on a 3D map (#404). Its (x, z) position is the start on the grid

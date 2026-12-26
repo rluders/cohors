@@ -79,6 +79,10 @@ const TYPES: Array[Dictionary] = [
 	# Map authoring
 	{"name": "PathScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/path_scatter_3d.gd"},
 	{"name": "AreaScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/area_scatter_3d.gd"},
+	{"name": "StartPosition2D", "base": "Marker2D", "script": "res://addons/cohors/features/authoring/start_position_2d.gd"},
+	{"name": "StartPosition3D", "base": "Marker3D", "script": "res://addons/cohors/features/authoring/start_position_3d.gd"},
+	{"name": "ResourceSpawn2D", "base": "Marker2D", "script": "res://addons/cohors/features/authoring/resource_spawn_2d.gd"},
+	{"name": "ResourceSpawn3D", "base": "Marker3D", "script": "res://addons/cohors/features/authoring/resource_spawn_3d.gd"},
 	# State machine
 	{"name": "StateMachine", "base": "Node", "script": "res://addons/cohors/features/state_machine/state_machine.gd"},
 	{"name": "State", "base": "Node", "script": "res://addons/cohors/features/state_machine/state.gd"},
@@ -102,6 +106,9 @@ const TYPES: Array[Dictionary] = [
 	{"name": "AbilityDefinition", "base": "Resource", "script": "res://addons/cohors/dotnet/Gameplay/AbilityDefinition.cs"},
 	{"name": "StatusEffectData", "base": "Resource", "script": "res://addons/cohors/dotnet/Gameplay/StatusEffectData.cs"},
 	{"name": "AreaScatterLayer", "base": "Resource", "script": "res://addons/cohors/features/authoring/area_scatter_layer.gd"},
+	{"name": "MapDefinition", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_definition.gd"},
+	{"name": "MapPlayerSlot", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_player_slot.gd"},
+	{"name": "MapResourceSpawn", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_resource_spawn.gd"},
 ]
 
 ## Global classes of the addon that are deliberately not listed: editor internals, nodes another listed

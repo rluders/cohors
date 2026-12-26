@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/resource_spawn.svg")
 class_name MapResourceSpawn
 extends Resource
 ## One resource node of a MapDefinition (#404), as placed with ResourceSpawn2D/3D.

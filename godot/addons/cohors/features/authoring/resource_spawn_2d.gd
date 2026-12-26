@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/resource_spawn.svg")
 class_name ResourceSpawn2D
 extends Marker2D
 ## A resource node of a 2D map (#404): a gold mine, a tree line, a crystal field. MapDefinition.read_markers()

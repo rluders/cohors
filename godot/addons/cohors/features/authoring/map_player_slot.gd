@@ -1,4 +1,5 @@
 @tool
+@icon("res://addons/cohors/icons/start_position.svg")
 class_name MapPlayerSlot
 extends Resource
 ## One player slot of a MapDefinition (#404): where the player starts and what it starts with. The

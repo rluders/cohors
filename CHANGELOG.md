@@ -39,7 +39,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `CohorsValidation` reports it in the inspector and `validate_project.gd`. `MapPreview` and **Bake preview**
   render the ground grid for the map list; `bake_minimap_texture()` renders it for
   `Minimap.background_texture`. `NavigationGridResource.blocked_cells()` reads every blocked flag in one
-  call. The movement and domains demos have a `MapDefinition`.
+  call. The movement and domains demos have a `MapDefinition`. The *New RTS map* template places two start
+  markers (`StartPositions`), and the new nodes and Resources are in Create Node with their icons.
 - **Team memory of seen enemies and dangerous places (#454).** `TeamMemoryBridge` (C# core `TeamMemory`) keeps,
   per team, the last known position, tick, kind and team of every enemy the team has seen, fed only by what it
   sees in a `VisionGrid`. A sighting is forgotten when the team sees its place empty, sees the enemy die
