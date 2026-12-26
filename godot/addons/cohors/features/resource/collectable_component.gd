@@ -70,6 +70,18 @@ func use_economy(economy: RefCounted) -> void:
 		_economy.resource_depleted.connect(_on_economy_depleted)
 
 
+## Rebinds the node to its entity's EntityId, keeping the amount. A collectable saved in the scene is
+## ready before its entity registers and binds a local ID; the entity calls this once it has an ID, so
+## the node ID and the events' subject are the entity's (#396 review).
+func refresh_node_id() -> void:
+	if _economy == null:
+		return
+	var entity := _find_entity()
+	if entity == null or not EntityId.is_valid(entity.entity_id) or entity.entity_id == _node_id:
+		return
+	use_economy(_economy)
+
+
 ## The EntityId of the entity this node belongs to (EntityId.INVALID before it is ready).
 func get_node_id() -> int:
 	return _node_id
@@ -98,9 +110,7 @@ func deplete() -> void:
 
 
 func _resolve_id() -> int:
-	var entity := owner if owner != null else get_parent()
-	while entity != null and not BaseComponent.is_entity(entity):
-		entity = entity.get_parent()
+	var entity := _find_entity()
 	if entity != null and EntityId.is_valid(entity.entity_id):
 		return entity.entity_id
 	# Standalone node (no entity or no registry): a local ID that never collides within this process.
@@ -124,3 +134,10 @@ func _on_economy_depleted(node: int, type: String) -> void:
 	if channel != null:
 		channel.emit(GameEvent.create(GameEvents.RESOURCE_DEPLETED, node, EntityId.INVALID, null,
 				{"resource_type": type}))
+
+
+func _find_entity() -> Node:
+	var entity := owner if owner != null else get_parent()
+	while entity != null and not BaseComponent.is_entity(entity):
+		entity = entity.get_parent()
+	return entity

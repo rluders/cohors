@@ -198,6 +198,9 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **A resource's collected and depleted events carry its entity ID.** A `CollectableComponent` is ready
+  before its `ResourceEntity` or `ResourceEntity2D` registers, so it bound a process-local ID and every event
+  carried that as its subject. The entity now calls the new `refresh_node_id()` once it has an ID; the amount is kept.
 - **A weapon change keeps the running cooldown (#385).** Setting a weapon property of `AttackComponent`
   (`damage`, `attack_range`, `cooldown`, ...) no longer makes the unit ready at once: `AttackBridge.configure`
   keeps its `AttackModel`, and setting `AttackModel.Profile` keeps `CooldownRemaining`. When the cooldown value

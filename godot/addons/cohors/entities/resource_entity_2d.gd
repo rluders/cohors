@@ -89,6 +89,9 @@ func _register_identity() -> void:
 	_registry = EntityRegistry.find_for(self)
 	if _registry != null:
 		_entity_id = _registry.register(self)
+		var collectable := get_collectable()
+		if collectable != null:
+			collectable.refresh_node_id()
 
 
 func _unregister_identity() -> void:

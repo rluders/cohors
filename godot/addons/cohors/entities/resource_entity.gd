@@ -9,6 +9,15 @@ class_name ResourceEntity
 @export var is_collectable: bool = true
 
 
+
+# BaseEntity registers on READY and ENTER_TREE; its _notification runs before this one, so the
+# collectable rebinds to the entity's ID here (#396 review).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_READY or what == NOTIFICATION_ENTER_TREE:
+		var collectable := get_collectable()
+		if collectable != null:
+			collectable.refresh_node_id()
+
 func _ready() -> void:
 	super()
 	add_to_group("resources")
