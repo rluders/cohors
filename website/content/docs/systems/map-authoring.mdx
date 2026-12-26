@@ -124,7 +124,8 @@ removes instances without moving the others. Navigation cells are read in world 
 position, so moving the node changes what a filter allows (it regenerates when it moves).
 
 A grid that arrives after the node is ready (a `NavigationGridRuntime` that gets its `Grid` late, or a
-grid filled after `_ready`) fills the filtering layers once, on the next frame. Later cell changes do
+grid filled after `_ready`) fills the filtering layers once, on the next frame. That regeneration keeps
+what `clear_area()` removed before it, in every layer. Later cell changes do
 not regenerate the cover, since buildings change cells all the time: call `clear_area()` under a new
 building, or `regenerate()`. In a game, a filtering layer that still has no grid on the first frame
 pushes one warning. Both grid classes are tool classes, so filters read a saved grid or an edited
@@ -143,7 +144,8 @@ scene's runtime in the editor too.
   inspector warning.
 - `clear_area(rect)` removes the instances whose origin is inside a rectangle on the world XZ plane, as
   `NavigationGridRuntime.clear_area()` takes it, and returns how many it removed; call it when a building
-  is placed. Chunks the rectangle misses are not touched. The next regeneration brings the instances back.
+  is placed. Chunks the rectangle misses are not touched. `regenerate()` brings the instances back; the
+  automatic regeneration when a late grid arrives does not.
 - `instance_transforms()` returns every instance's transform in the node's local space.
 
 Generating 20,000 instances (two meshes, 100 × 100 m, no masks) took about 50 ms in GDScript on a 6-vCPU

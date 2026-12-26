@@ -19,9 +19,10 @@ extends Node3D
 ##
 ## A layer with a navigation filter places nothing while neither navigation_grid nor the runtime at
 ## navigation_runtime_path has a grid. The node then watches for one each frame and regenerates once
-## when it first appears (a runtime that gets its Grid late, a grid filled after _ready); in a game it
-## pushes one warning if the grid is still missing on the first frame. Later cell changes do not
-## regenerate: call clear_area() under a new building, or regenerate().
+## when it first appears (a runtime that gets its Grid late, a grid filled after _ready), keeping what
+## clear_area() removed before that; in a game it pushes one warning if the grid is still missing on
+## the first frame. Later cell changes do not regenerate: call clear_area() under a new building, or
+## regenerate().
 
 ## Emitted after every regeneration with the number of instances placed and whether a limit
 ## (max_instances or MAX_CANDIDATES) cut the placement short.
@@ -122,6 +123,9 @@ var _regenerate_queued := false
 # Set while a layer filters on navigation cells and no grid was there at the last regeneration.
 var _waiting_for_navigation := false
 var _warned_no_navigation := false
+# The rectangles clear_area() removed since the last regeneration (world XZ plane). The automatic
+# regeneration when a late grid arrives clears them again, so it never brings back cleared cover.
+var _cleared: Array[Rect2] = []
 # Set for the length of one regeneration: where navigation cells are read, and their states.
 var _nav_source: Object
 var _nav_size := Vector2i.ZERO
@@ -139,7 +143,7 @@ func _process(_delta: float) -> void:
 	if not _waiting_for_navigation:
 		set_process(false)
 	elif _has_navigation():
-		regenerate()
+		_regenerate(_cleared.duplicate())
 	elif not _warned_no_navigation and not Engine.is_editor_hint():
 		_warned_no_navigation = true
 		push_warning("AreaScatter3D %s: a layer filters on navigation cells, but neither navigation_grid nor navigation_runtime_path has a grid; it places nothing until one does." % get_path())
@@ -243,7 +247,14 @@ func instance_transforms() -> Array[Transform3D]:
 ## Replaces the generated MultiMeshInstance3D nodes with fresh ones and returns the number of
 ## instances placed. Deterministic: the same settings and seeds give the same instances.
 func regenerate() -> int:
+	return _regenerate([])
+
+
+# A regeneration that clears `keep_cleared` again before it reports: the automatic one when a late
+# grid arrives passes what clear_area() removed so far; regenerate() passes nothing.
+func _regenerate(keep_cleared: Array[Rect2]) -> int:
 	_regenerate_queued = false
+	_cleared.clear()
 	for node in generated_nodes():
 		remove_child(node)
 		node.queue_free()
@@ -265,6 +276,8 @@ func regenerate() -> int:
 	set_process(_waiting_for_navigation)
 	_nav_source = null
 	_nav_cache.clear()
+	for rect in keep_cleared:
+		clear_area(rect)
 	update_configuration_warnings()
 	generated.emit(_instance_count, _capped)
 	return _instance_count
@@ -272,9 +285,11 @@ func regenerate() -> int:
 
 ## Removes every instance whose origin lies inside `rect`, a rectangle on the world XZ plane
 ## (x, z), as NavigationGridRuntime.clear_area() takes it; returns how many were removed. A
-## MultiMeshInstance3D left empty is freed. The next regeneration brings the instances back.
+## MultiMeshInstance3D left empty is freed. regenerate() brings the instances back; the automatic
+## regeneration when a late navigation grid arrives keeps them cleared.
 func clear_area(rect: Rect2) -> int:
 	var area := rect.abs()
+	_cleared.append(area)
 	var to_global := global_transform if is_inside_tree() else transform
 	var removed := 0
 	for node in generated_nodes():
@@ -481,24 +496,33 @@ func _runtime() -> Node:
 
 
 func _has_navigation() -> bool:
-	return _runtime() != null or (navigation_grid != null and navigation_grid.has_grid())
+	return not _navigation_source().is_empty()
+
+
+# [source, grid]: where navigation cells are read (the runtime, else navigation_grid) and the baked grid
+# that gives its size; empty when neither has a grid. The runtime counts only while its own Grid still
+# has data, so the per-frame check and the regeneration always agree (#440).
+func _navigation_source() -> Array:
+	var runtime := _runtime()
+	if runtime != null:
+		var runtime_grid: Resource = runtime.get("Grid")
+		if runtime_grid != null and runtime_grid.has_grid():
+			return [runtime, runtime_grid]
+	if navigation_grid != null and navigation_grid.has_grid():
+		return [navigation_grid, navigation_grid]
+	return []
 
 
 func _prepare_navigation() -> void:
 	_nav_source = null
 	_nav_cache.clear()
 	_to_global = global_transform if is_inside_tree() else transform
-	var grid: Resource = navigation_grid
-	var runtime := _runtime()
-	if runtime != null:
-		_nav_source = runtime
-		grid = runtime.get("Grid")
-	elif grid != null and grid.has_grid():
-		_nav_source = grid
-	if _nav_source != null and grid != null and grid.has_grid():
-		_nav_size = Vector2i(grid.width_cells(), grid.height_cells())
-	else:
-		_nav_source = null
+	var source := _navigation_source()
+	if source.is_empty():
+		return
+	_nav_source = source[0]
+	var grid: Resource = source[1]
+	_nav_size = Vector2i(grid.width_cells(), grid.height_cells())
 
 
 # Whether the navigation cell under a local point passes the filter; cells outside the grid never do.

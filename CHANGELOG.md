@@ -225,6 +225,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **`AreaScatter3D`'s navigation filter works in the editor and with a late grid (#440).** `NavigationGridResource`
+  and `NavigationGridRuntime` are tool classes, so the editor places the same cover as the game. A grid that
+  arrives after `_ready` fills the filtering layers once, and keeps what `clear_area()` removed before it.
+  CI checks the editor result with `tools/ci/check-area-scatter-editor.sh`.
 - **A resource's collected and depleted events carry its entity ID.** A `CollectableComponent` is ready
   before its `ResourceEntity` or `ResourceEntity2D` registers, so it bound a process-local ID and every event
   carried that as its subject. The entity now calls the new `refresh_node_id()` once it has an ID; the amount is kept.
