@@ -75,6 +75,8 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	private readonly List<EntityRescued> _rescued = new();
 	// Entities with downed rules, sorted by packed id: Tick walks them in a fixed order.
 	private readonly List<EntityId> _downable = new();
+	// Entities opted out while down whose episode ended this tick (reused, no allocation per tick).
+	private readonly List<EntityId> _optedOut = new();
 	// Entities with at least one layer, sorted by packed id: Tick walks them in a fixed order.
 	private readonly List<EntityId> _shielded = new();
 	private long _attributesRevision = -1;
@@ -134,7 +136,11 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		model.SetDownedRules(rules);
 		if (rules == null)
 		{
-			RemoveSorted(_downable, id);
+			// A downed entity keeps ticking until its running episode ends; Tick drops it then.
+			if (!model.IsDowned)
+			{
+				RemoveSorted(_downable, id);
+			}
 		}
 		else
 		{
@@ -227,17 +233,27 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		{
 			_attributesRevision = _attributes!.Revision;
 		}
+		_optedOut.Clear();
 		foreach (var id in _downable)
 		{
-			switch (_models[id].TickDowned(out var ended))
+			var model = _models[id];
+			switch (model.TickDowned(out var ended))
 			{
 				case DownedOutcome.Rescued:
-					_rescued.Add(new EntityRescued(id, ended!.Rescuer, _models[id].CurrentHealth));
+					_rescued.Add(new EntityRescued(id, ended!.Rescuer, model.CurrentHealth));
 					break;
 				case DownedOutcome.BledOut:
 					_destroyed.Add(new EntityDestroyed(id, ended!.DownedBy, ended.DamageType, ended.Kind));
 					break;
 			}
+			if (model.DownedRules == null && !model.IsDowned)
+			{
+				_optedOut.Add(id);
+			}
+		}
+		foreach (var id in _optedOut)
+		{
+			RemoveSorted(_downable, id);
 		}
 	}
 

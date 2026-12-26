@@ -28,7 +28,7 @@ signal lost(killer: int, cause: StringName)
 ## `rescuer` started working on this entity.
 signal rescue_started(rescuer: int)
 ## `rescuer` stopped before the work was done. `reason`: "stopped" (end_rescue), "out_of_range", "rescuer_gone",
-## "rescuer_dead", "rescuer_downed" or "contained".
+## "rescuer_dead", "rescuer_downed", "rescuer_hostile" (a team changed) or "contained".
 signal rescue_interrupted(rescuer: int, reason: StringName)
 ## A hit reached the entity while it was down (`amount` resolved, added to the damage that finishes it).
 signal damaged_while_down(amount: int, source: int)
@@ -84,6 +84,9 @@ var match_rules: RefCounted
 # Rescuer EntityId -> its Node, in the order they started (the model holds the same order).
 var _rescuers: Dictionary = {}
 var _registered := false
+# True while this component took the downed entity out of the population and match counts, so a rescue puts it
+# back even if `counts_while_downed` changed in between.
+var _excluded := false
 
 
 func _ready() -> void:
@@ -228,15 +231,19 @@ static func is_targetable(entity: Node) -> bool:
 	return component == null or component.targetable_while_downed or not component.is_downed()
 
 
-## Called by the DamageableComponent: the hit from `source` put the entity down.
+## Called by the DamageableComponent: the hit from `source` put the entity down. A move in progress ends (the
+## owner's stop(), as UnitEntity and UnitEntity2D have), so the unit stays where it fell.
 func notify_downed(source: int) -> void:
 	_rescuers.clear()
+	if owner != null and owner.has_method(&"stop"):
+		owner.stop()
 	if not counts_while_downed:
 		var id := BaseComponent.entity_id_of(owner)
 		if population != null:
 			population.set_counted(id, false)
 		if match_rules != null:
 			match_rules.report_downed(id)
+		_excluded = population != null or match_rules != null
 	downed.emit(source)
 
 
@@ -248,18 +255,20 @@ func notify_damage(amount: int, source: int) -> void:
 ## Called by the DamageableComponent: the rescue was done.
 func notify_rescued(rescuer: int) -> void:
 	_rescuers.clear()
-	if not counts_while_downed:
+	if _excluded:
 		var id := BaseComponent.entity_id_of(owner)
 		if population != null:
 			population.set_counted(id, true)
 		if match_rules != null:
 			match_rules.report_rescued(id)
+		_excluded = false
 	rescued.emit(rescuer)
 
 
 ## Called by the DamageableComponent: the downed entity was destroyed.
 func notify_lost(killer: int, cause: StringName) -> void:
 	_rescuers.clear()
+	_excluded = false  # the host removes a destroyed entity from the counts as usual
 	lost.emit(killer, cause)
 
 
@@ -278,6 +287,8 @@ func _rescuer_problem(rescuer: Variant) -> StringName:
 		return &"rescuer_dead"
 	if health != null and health.is_downed():
 		return &"rescuer_downed"
+	if not "team" in rescuer or rescuer.team != owner.team:
+		return &"rescuer_hostile"  # the ownership service changed a team during the rescue
 	if containment != null and (not containment.is_spatial(BaseComponent.entity_id_of(owner))
 			or not containment.is_spatial(BaseComponent.entity_id_of(rescuer))):
 		return &"contained"

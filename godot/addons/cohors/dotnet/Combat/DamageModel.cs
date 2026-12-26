@@ -87,9 +87,18 @@ public sealed class DamageModel
 
 	/// <summary>
 	/// Opts the entity into the downed state (#455), or out with null. Changing the rules while it is down keeps
-	/// the running timer and work; the new rules apply to what comes next.
+	/// the running timer and work; the new rules apply to what comes next. Null while it is down opts it out of
+	/// the next episode only: the running one finishes on the rules it has (<see cref="DownedState.Rules"/>).
 	/// </summary>
-	public void SetDownedRules(DownedRules? rules) => _downedRules = rules;
+	public void SetDownedRules(DownedRules? rules)
+	{
+		_downedRules = rules;
+		if (rules is { } set && Downed != null)
+		{
+			Downed.Rules = set;
+		}
+	}
+
 
 	/// <summary>The absorption layers in the order hits reach them.</summary>
 	public IReadOnlyList<AbsorptionLayer> Layers => _layers;
@@ -282,7 +291,7 @@ public sealed class DamageModel
 		{
 			return false;
 		}
-		if (Downed.Rescuers.Count == 0 && _downedRules is { RestartInterrupted: true })
+		if (Downed.Rescuers.Count == 0 && Downed.Rules.RestartInterrupted)
 		{
 			Downed.RescueProgress = 0;
 		}
@@ -301,10 +310,11 @@ public sealed class DamageModel
 	{
 		ended = null;
 		var state = Downed;
-		if (state == null || _downedRules is not { } rules)
+		if (state == null)
 		{
 			return DownedOutcome.None;
 		}
+		var rules = state.Rules;
 		if (state.Rescuers.Count > 0)
 		{
 			state.RescueProgress++;
@@ -312,7 +322,14 @@ public sealed class DamageModel
 			{
 				return DownedOutcome.None;
 			}
-			CurrentHealth = rules.RescuedHealth(MaxHealth);
+			int health = rules.RescuedHealth(MaxHealth);
+			if (health <= 0)
+			{
+				// No health to come back with (a maximum of 0): the work is done but it stays down.
+				state.RescueProgress = Math.Max(rules.RescueTicks, 1);
+				return DownedOutcome.None;
+			}
+			CurrentHealth = health;
 			Downed = null;
 			ended = state;
 			return DownedOutcome.Rescued;
@@ -357,8 +374,9 @@ public sealed class DamageModel
 		{
 			return new DamageResult(amount, 0, 0, 0, false);
 		}
-		Downed.DamageTaken += amount;
-		int limit = _downedRules?.FinishDamage ?? 0;
+		// Saturating: two huge hits must not wrap below the finishing limit.
+		Downed.DamageTaken = (int)Math.Min((long)Downed.DamageTaken + amount, int.MaxValue);
+		int limit = Downed.Rules.FinishDamage;
 		if (limit < 0 || Downed.DamageTaken <= limit)
 		{
 			return new DamageResult(amount, 0, 0, 0, false) { DownedDamage = amount };

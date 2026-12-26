@@ -13,6 +13,15 @@ var events: Array[GameEvent] = []
 var nodes: Array[Node] = []
 
 
+## A UnitEntity that counts stop() calls (#474 review: going down ends a move in progress).
+class StopCountingUnit extends UnitEntity:
+	var stops := 0
+
+	func stop() -> void:
+		stops += 1
+		super()
+
+
 func before_test() -> void:
 	registry = auto_free(EntityRegistry.new())
 	add_child(registry)
@@ -31,8 +40,9 @@ func after_test() -> void:
 
 ## A 3D unit with 40 health at (x, 0, z) and, when `downable`, a DownedComponent ticked by hand: 10 ticks to bleed
 ## out, finished above 5 damage, 4 ticks of rescue work, back with a quarter of its health, rescue range 2.
-func _unit(team: int, x: float, downable := true, restart := false) -> UnitEntity:
-	var unit := UnitEntity.new()
+func _unit(team: int, x: float, downable := true, restart := false, unit: UnitEntity = null) -> UnitEntity:
+	if unit == null:
+		unit = UnitEntity.new()
 	unit.team = team
 	unit.position = Vector3(x, 0, 0)
 	var components := Node.new()
@@ -397,6 +407,78 @@ func test_vision_drops_a_downed_viewer_that_does_not_count() -> void:
 
 func _viewer_ids(vision: VisionManager) -> Array:
 	return vision.get_viewers().map(func(v: Dictionary) -> int: return v["id"])
+
+
+# #474 review: going down ends the move in progress, so the unit stays where it fell.
+func test_going_down_stops_the_unit() -> void:
+	var soldier := _unit(0, 0, true, false, StopCountingUnit.new()) as StopCountingUnit
+	var enemy := _unit(1, 10, false)
+	var before := soldier.stops
+	_put_down(soldier, enemy)
+	assert_int(soldier.stops).is_equal(before + 1)
+
+
+# #474 review: the component's bookkeeping runs before ENTITY_DOWNED, so a subscriber's rescue is kept.
+func test_a_rescue_begun_by_an_entity_downed_subscriber_is_kept() -> void:
+	var soldier := _unit(0, 0)
+	var medic := _unit(0, 1.5)
+	var enemy := _unit(1, 10, false)
+	var started: Array[String] = []
+	channel.subscribe(func(e: GameEvent) -> void:
+		if e.name == GameEvents.ENTITY_DOWNED and e.subject == soldier.entity_id:
+			started.append(_downed(soldier).begin_rescue(medic)))
+	_put_down(soldier, enemy)
+	assert_array(started).is_equal([""])
+	assert_array(Array(_downed(soldier).get_rescuers())).is_equal([medic.entity_id])
+	_tick(soldier, 4)
+	assert_bool(_downed(soldier).is_downed()).is_false()
+	assert_bool(_health(soldier).is_alive()).is_true()
+
+
+# #474 review: a rescuer whose team changes during the rescue stops (rescuer_hostile).
+func test_a_rescuer_that_changes_team_stops() -> void:
+	var soldier := _unit(0, 0)
+	var medic := _unit(0, 1.5)
+	var enemy := _unit(1, 10, false)
+	_put_down(soldier, enemy)
+	var reasons: Array[StringName] = []
+	_downed(soldier).rescue_interrupted.connect(func(_id: int, reason: StringName) -> void: reasons.append(reason))
+	assert_str(_downed(soldier).begin_rescue(medic)).is_empty()
+	medic.team = 1
+	_tick(soldier)
+	assert_array(reasons).is_equal([&"rescuer_hostile"])
+	assert_bool(_downed(soldier).is_downed()).is_true()
+
+
+# #474 review: the rescue puts back what going down took out of the counts, even if counts_while_downed changed.
+func test_a_rescue_restores_the_counts_it_excluded_after_the_flag_changed() -> void:
+	var soldier := _unit(0, 0)
+	var medic := _unit(0, 1.5)
+	var enemy := _unit(1, 10, false)
+	var population := PopulationModule.new()
+	population.add(soldier.entity_id, 0, 0, 2)
+	var downed := _downed(soldier)
+	downed.counts_while_downed = false
+	downed.population = population
+	_put_down(soldier, enemy)
+	assert_int(population.used(0)).is_equal(0)
+	downed.counts_while_downed = true
+	downed.begin_rescue(medic)
+	_tick(soldier, 4)
+	assert_int(population.used(0)).is_equal(2)
+
+
+# #474 review: rescue progress stays in 0..1 when rescue_ticks drops below the work already done.
+func test_rescue_progress_stays_in_range_when_the_work_needed_drops() -> void:
+	var soldier := _unit(0, 0)
+	var medic := _unit(0, 1.5)
+	var enemy := _unit(1, 10, false)
+	_put_down(soldier, enemy)
+	_downed(soldier).begin_rescue(medic)
+	_tick(soldier, 3)
+	_downed(soldier).rescue_ticks = 1
+	assert_float(_downed(soldier).get_rescue_progress()).is_equal(1.0)
+	assert_int(_downed(soldier).get_rescue_ticks_left()).is_equal(0)
 
 
 func test_a_transport_carries_a_downed_unit_and_reports_its_loss() -> void:

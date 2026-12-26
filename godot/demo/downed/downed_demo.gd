@@ -88,10 +88,14 @@ func step() -> void:
 	_medic_step()
 	for soldier in soldiers:
 		_downed(soldier).tick()
+	var retreated := true
 	for soldier: Node in _retreating:
-		_move_towards(soldier, Vector2(RETREAT_X, SOLDIER_POSITIONS[soldiers.find(soldier)].y), RETREAT_SPEED)
+		var goal := Vector2(RETREAT_X, SOLDIER_POSITIONS[soldiers.find(soldier)].y)
+		_move_towards(soldier, goal, RETREAT_SPEED)
+		retreated = retreated and _plane(soldier).is_equal_approx(goal)
 	_refresh()
-	if outcomes.size() == soldiers.size():
+	# Done once every soldier is rescued or lost and every rescued one has fallen back.
+	if outcomes.size() == soldiers.size() and retreated:
 		completed = true
 		scenario_completed.emit()
 

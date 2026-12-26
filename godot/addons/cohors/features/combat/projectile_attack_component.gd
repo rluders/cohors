@@ -25,6 +25,10 @@ var projectile_simulation: ProjectileSimulationBridge
 func launch(simulation: ProjectileSimulationBridge, target_id: int, target: AttackTarget = null) -> bool:
 	if simulation == null or owner == null or projectile == null:
 		return false
+	# A downed owner (#455) fires nothing, with or without a target handle.
+	if DownedComponent.is_entity_downed(owner):
+		_fail("attacker_downed", target.get_target_entity() if target != null else null)
+		return false
 	if target != null:
 		var reason := check_attack_target(target)
 		if not reason.is_empty():

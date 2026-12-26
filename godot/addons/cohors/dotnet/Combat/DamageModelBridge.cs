@@ -100,11 +100,11 @@ public partial class DamageModelBridge : RefCounted
 
 	/// <summary>Ticks of rescue work still needed; -1 when it is not down.</summary>
 	public int get_rescue_ticks_left() =>
-		_model.Downed is { } d && _model.DownedRules is { } r ? System.Math.Max(System.Math.Max(r.RescueTicks, 1) - d.RescueProgress, 0) : -1;
+		_model.Downed is { } d ? System.Math.Max(System.Math.Max(d.Rules.RescueTicks, 1) - d.RescueProgress, 0) : -1;
 
 	/// <summary>Rescue work done (0..1); 0 when it is not down.</summary>
 	public float get_rescue_progress() =>
-		_model.Downed is { } d && _model.DownedRules is { } r ? (float)d.RescueProgress / System.Math.Max(r.RescueTicks, 1) : 0f;
+		_model.Downed is { } d ? System.Math.Clamp((float)d.RescueProgress / System.Math.Max(d.Rules.RescueTicks, 1), 0f, 1f) : 0f;
 
 	/// <summary>The first rescuer still working, or EntityId.INVALID.</summary>
 	public long get_rescuer() => (_model.Downed?.Rescuer ?? EntityId.Invalid).ToGodot();

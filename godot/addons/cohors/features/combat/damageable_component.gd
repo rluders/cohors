@@ -100,9 +100,10 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 	if result["downed"]:
 		_downed_type = damage_type
 		_downed_kind = kind
-		_publish(GameEvents.ENTITY_DOWNED, source, {"damage_type": damage_type, "kind": kind})
+		# The component's bookkeeping first, so an ENTITY_DOWNED subscriber that begins a rescue keeps it.
 		if _downed != null:
 			_downed.notify_downed(source)
+		_publish(GameEvents.ENTITY_DOWNED, source, {"damage_type": damage_type, "kind": kind})
 	elif result["destroyed"]:
 		if downed_damage > 0:
 			_lose(result["killer"], &"finished", source)
@@ -157,9 +158,9 @@ func tick_downed() -> Dictionary:
 		1:
 			_lose(result["killer"], &"bled_out", EntityId.INVALID)
 		2:
-			_publish(GameEvents.ENTITY_RESCUED, result["rescuer"], {"health": result["health"]})
 			if _downed != null:
 				_downed.notify_rescued(result["rescuer"])
+			_publish(GameEvents.ENTITY_RESCUED, result["rescuer"], {"health": result["health"]})
 	return result
 
 

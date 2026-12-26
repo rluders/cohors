@@ -48,6 +48,9 @@ func test_the_medic_rescues_two_and_the_third_bleeds_out(dimension: int, _name: 
 	assert_str(demo.outcomes[1]).starts_with("Charlie lost (bled_out)")
 	assert_str(demo.outcomes[1]).ends_with("kill: Turret")
 	assert_str(demo.outcomes[2]).starts_with("Bravo rescued by Medic")
+	# Both rescued soldiers fall back all the way, Bravo too although it is rescued last.
+	for i in [0, 1]:
+		assert_float(demo._plane(demo.soldiers[i]).x).is_equal_approx(demo.RETREAT_X, 0.001)
 	demo.free()
 
 

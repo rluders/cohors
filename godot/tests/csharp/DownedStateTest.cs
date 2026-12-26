@@ -214,6 +214,49 @@ public class DownedStateTest
 		AssertThat(model.StartRescue(Medic)).IsFalse();
 	}
 
+	// #474 review: clearing the rules while down opts out of the next episode only; the running one still ends.
+	[TestCase]
+	public void ClearingTheRulesWhileDownStillEndsTheRunningEpisode()
+	{
+		var model = Down();
+		model.SetDownedRules(null);
+		AssertThat(Ticks(model, 20)).IsEqual(10);
+		AssertThat(model.IsDowned).IsFalse();
+		AssertThat(model.IsAlive).IsFalse();
+
+		var system = new DamageSystem();
+		system.Register(Victim, 40);
+		system.SetDownedRules(Victim, Rules);
+		system.Apply(Hit(40, Attacker));
+		system.SetDownedRules(Victim, null);
+		for (int i = 0; i < 20; i++)
+		{
+			system.Tick(1f / 30f);
+		}
+		AssertThat(system.DestroyedEvents.Count).IsEqual(1);
+	}
+
+	// #474 review: a rescue never brings an entity back with no health.
+	[TestCase]
+	public void ARescueWithNoHealthToComeBackWithStaysDown()
+	{
+		var model = Down();
+		model.SetMaxHealth(0);
+		AssertThat(model.StartRescue(Medic)).IsTrue();
+		AssertThat(Ticks(model, 10)).IsEqual(-1);
+		AssertThat(model.IsDowned).IsTrue();
+	}
+
+	// #474 review: damage while down saturates instead of wrapping below the finishing limit.
+	[TestCase]
+	public void HugeHitsWhileDownDoNotWrapBelowTheFinishingLimit()
+	{
+		var model = Down(new DownedRules(BleedOutTicks: 0, FinishDamage: 2_000_000_000, RescueTicks: 4, RescueHealthShare: 0.25f));
+		AssertThat(model.Apply(Hit(1_500_000_000, Finisher), null).Destroyed).IsFalse();
+		AssertThat(model.Apply(Hit(1_500_000_000, Finisher), null).Destroyed).IsTrue();
+		AssertThat(model.IsDowned).IsFalse();
+	}
+
 	[TestCase]
 	public void TheSystemReportsDownRescueAndOneDestructionWithTheKillCredit()
 	{

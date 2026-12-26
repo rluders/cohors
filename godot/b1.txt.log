@@ -1,0 +1,84 @@
+ERROR: The remote port number must be between 1 and 65535 (inclusive).
+   at: connect_to_host (core/io/stream_peer_tcp.cpp:66)
+ERROR: Remote Debugger: Unable to connect to host '127.0.0.1:0'.
+   at: create_tcp (core/debugger/remote_debugger_peer.cpp:247)
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+[2J[H[38;2;233;150;122m
+--------------------------------------------------------------------------------------------------
+GdUnit4 Comandline Tool
+--------------------------------------------------------------------------------------------------[0m
+[38;2;0;191;255mDisabled fail fast![0m
+[38;2;218;165;32m
+Headless mode is ignored by option '--ignoreHeadlessMode'"
+
+Please note that tests that use UI interaction do not work correctly in headless mode.
+Godot 'InputEvents' are not transported by the Godot engine in headless mode and therefore
+have no effect in the test!
+[0m
+[38;2;100;149;237mInstalling GdUnit4 session system hooks.[0m
+[38;2;100;149;237mSession hook 'GdUnitHtmlTestReporter' installed.[0m
+[38;2;100;149;237mSession hook 'GdUnitXMLTestReporter' installed.[0m
+[38;2;0;206;209mRun Test Suite: [0m[38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_every_table_entry_is_an_editor_module_with_a_unique_id[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_every_table_entry_is_an_editor_module_with_a_unique_id[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 62ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_entering_twice_registers_once_and_exit_undoes_it[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_entering_twice_registers_once_and_exit_undoes_it[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_a_project_setting_turns_a_module_off[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_a_project_setting_turns_a_module_off[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_invalid_entries_are_reported[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_invalid_entries_are_reported[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_builtin_modules_are_clean[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_builtin_modules_are_clean[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_missing_dependency_and_cycle_have_the_registry_message[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_missing_dependency_and_cycle_have_the_registry_message[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_disabled_dependency_and_unselected_backend_are_reported[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_disabled_dependency_and_unselected_backend_are_reported[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_navigation_profile_and_movement_profile_warnings_surface[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_navigation_profile_and_movement_profile_warnings_surface[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_formation_layout_warnings_surface_when_dotnet_is_available[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_formation_layout_warnings_surface_when_dotnet_is_available[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 67ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_validation_order_is_deterministic[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_validation_order_is_deterministic[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_headless_and_editor_use_the_same_messages[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_headless_and_editor_use_the_same_messages[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 25ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_validate_paths_reports_unsupported_files[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_validate_paths_reports_unsupported_files[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_graph_rows_show_inputs_outputs_dependencies_and_backends[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_graph_rows_show_inputs_outputs_dependencies_and_backends[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_graph_text_marks_missing_dependencies[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_graph_text_marks_missing_dependencies[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_panel_says_no_problems_for_a_valid_resource[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_panel_says_no_problems_for_a_valid_resource[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_inspector_handles_exactly_the_supported_resources[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_inspector_handles_exactly_the_supported_resources[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 0ms[0m
+[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_headless_command_exit_codes[0m[38;2;34;139;34m STARTED[0m[38;2;128;128;128m[0m
+  [38;2;250;235;215mres://tests/gdscript/test_editor_validation.gd[0m[38;2;128;128;128m > [0m[38;2;250;235;215mtest_headless_command_exit_codes[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1s 185ms[0m
+[38;2;128;128;128m[0m
+[38;2;30;144;255mStatistics:[0m[38;2;128;128;128m 17 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |[0m[38;2;34;139;34m PASSED[0m[38;2;100;149;237m 1s 369ms[0m
+[38;2;128;128;128m[0m
+[38;2;128;128;128m[0m
+[38;2;30;144;255mOverall Summary:[0m[38;2;255;255;255m 17 test cases | 0 errors | 0 failures | 0 flaky | 0 skipped | 0 orphans |[0m
+[38;2;233;150;122mExecuted test suites: (1/1)[0m
+[38;2;233;150;122mExecuted test cases : (17/17)[0m
+[38;2;233;150;122mTotal execution time: 1s 369ms[0m
+[38;2;255;255;255m [0m[38;2;100;149;237mOpen XML Report at: file:///tmp/claude-1000/s/911185824732/scratchpad/wt/godot/reports/report_1/results.xml[0m
+[38;2;100;149;237mOpen HTML Report at: file:///tmp/claude-1000/s/911185824732/scratchpad/wt/godot/reports/report_1/index.html[0m
+[38;2;233;150;122mExit code: 0[0m
+Run dispose test resources

@@ -95,8 +95,14 @@ func step(entities: Array, tick: int) -> void:
 		by_id[_components[component]] = component
 	for i in stepped.size():
 		var component: AttackComponent = by_id.get(stepped[i])
-		if component != null:
-			component.follow_acquisition(decisions["actions"][i], entity(decisions["targets"][i]), decisions["move_to"][i])
+		if component == null:
+			continue
+		# Checked again per decision: an earlier attack of this batch can put the attacker or the target down.
+		var target: Node = entity(decisions["targets"][i])
+		if DownedComponent.is_entity_downed(component.owner) or (target != null and not DownedComponent.is_targetable(target)):
+			component.follow_acquisition(UnitStances.Action.IDLE, null, Vector2.ZERO)
+			continue
+		component.follow_acquisition(decisions["actions"][i], target, decisions["move_to"][i])
 
 
 # Components register under their owner's current EntityId; an owner without one (not registered yet, or gone) waits.

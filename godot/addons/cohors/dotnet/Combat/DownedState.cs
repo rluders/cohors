@@ -53,11 +53,18 @@ public sealed class DownedState
 
 	internal DownedState(in DownedRules rules, EntityId downedBy, DamageTypeId type, DamageSourceKind kind)
 	{
+		Rules = rules;
 		DownedBy = downedBy;
 		DamageType = type;
 		Kind = kind;
 		BleedOutTicksLeft = rules.BleedOutTicks > 0 ? rules.BleedOutTicks : -1;
 	}
+
+	/// <summary>
+	/// The rules this episode runs on: those it went down with, or the latest set while it is down. Clearing the
+	/// rules while down keeps these, so the episode still ends (rescue, bleed-out or finishing damage).
+	/// </summary>
+	public DownedRules Rules { get; internal set; }
 
 	/// <summary>The source of the hit that took health to zero; it gets the kill if the entity is lost.</summary>
 	public EntityId DownedBy { get; }
