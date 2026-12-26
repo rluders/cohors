@@ -83,6 +83,8 @@ func requirement_definition(entry: CatalogEntry) -> Dictionary:
 ## Defines every custom requirement and every entry (under its id) in `requirement_module` (a
 ## RequirementModule). An entry without `requires` gets an empty "all", which passes. Returns false
 ## (with a warning) when one is rejected; the others are still defined.
+## The parameter is typed RefCounted on purpose, not RequirementModule: in a fresh project Godot can
+## compile this addon script before the C# global classes are registered (#370, #371).
 func register_requirements(requirement_module: RefCounted) -> bool:
 	if requirement_module == null:
 		push_warning("Catalog: register_requirements needs a RequirementModule.")

@@ -6,7 +6,8 @@ using Godot.Collections;
 namespace Cohors.Requirements;
 
 /// <summary>
-/// The Godot face of the requirement evaluator (M8-05). GDScript authors definitions as plain Dictionaries
+/// The Godot face of the requirement evaluator (M8-05). GDScript creates one by name
+/// (<c>RequirementModule.new()</c>; it is a global class), authors definitions as plain Dictionaries
 /// (data-driven, no node or resource dependency), registers them under an id and checks them against a
 /// context Dictionary. Custom predicates are registered from C# through <see cref="Registry"/> before the
 /// first <c>define</c>.
@@ -17,6 +18,7 @@ namespace Cohors.Requirements;
 /// Result: <c>{"passed": bool, "status": "passed|failed|invalid_definition|missing_context|unsupported_predicate",
 /// "revision": int, "failures": [{"path", "code", "status", "key"}]}</c>.
 /// </summary>
+[GlobalClass]
 public partial class RequirementModule : RefCounted
 {
 	private RequirementCatalog? _catalog;
