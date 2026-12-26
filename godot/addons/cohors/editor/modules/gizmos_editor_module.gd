@@ -145,7 +145,7 @@ func _scene_context() -> Dictionary:
 	var found_vision := false
 	var found_formation := false
 	for node: Node in [root] + root.find_children("*", "", true, false):
-		if not found_vision and is_instance_of(node, VisionManager):
+		if not found_vision and is_instance_of(node, load("res://addons/cohors/features/vision/vision_manager.gd")):
 			context["eye_offset"] = float(node.get(&"viewer_eye_height"))
 			found_vision = true
 		elif not found_formation and is_instance_of(node, CommandManager) and node.get(&"formation") is FormationLayout:

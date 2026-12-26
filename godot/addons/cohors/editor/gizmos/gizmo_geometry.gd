@@ -10,6 +10,11 @@ extends RefCounted
 ## formation slots, the blast preview) use the FormationLayout convention: x right, forward is -y; the
 ## callers turn them by the entity's facing.
 
+# Loaded at run time, never named: these scripts name C# bridge types, and a clean install imports the
+# editor before the C# assembly is built (#370).
+const ATTACK_COMPONENT_PATH := "res://addons/cohors/features/combat/attack_component.gd"
+const PRODUCTION_COMPONENT_PATH := "res://addons/cohors/features/construction/production_component.gd"
+
 ## The gizmo kinds: one View > Gizmos toggle each in 3D, one check item each in the 2D menu.
 enum Kind { ATTACK, VISION, BUILDING, FORMATION, BLAST }
 
@@ -183,8 +188,8 @@ static func footprint(size: Vector2, cell: float) -> Dictionary:
 static func exit_cell(size: Vector2, cell: float, rings: int, rally_offset: Vector2) -> Dictionary:
 	if not (cell > 0.0):
 		return {}
-	var toward := rally_offset if rally_offset != Vector2.ZERO else ProductionComponent.exit_front(Vector2.ZERO, size, cell, maxi(rings, 1))
-	var candidates := ProductionComponent.exit_candidates(Vector2.ZERO, size, 1, cell, toward)
+	var toward: Vector2 = rally_offset if rally_offset != Vector2.ZERO else load(PRODUCTION_COMPONENT_PATH).exit_front(Vector2.ZERO, size, cell, maxi(rings, 1))
+	var candidates: PackedVector2Array = load(PRODUCTION_COMPONENT_PATH).exit_candidates(Vector2.ZERO, size, 1, cell, toward)
 	if candidates.is_empty():
 		return {}
 	return {"center": candidates[0], "outline": rectangle(Vector2(cell, cell), candidates[0])}
@@ -238,7 +243,7 @@ static func entity_shapes(kind: Kind, entity: Node, context: Dictionary = {}) ->
 	var lines: Array[Dictionary] = []
 	var handles: Array[Dictionary] = []
 	var eye := NAN
-	var attack := BaseComponent.find_on(entity, AttackComponent)
+	var attack := BaseComponent.find_on(entity, load(ATTACK_COMPONENT_PATH))
 	match kind:
 		Kind.ATTACK:
 			if attack != null:
@@ -252,7 +257,7 @@ static func entity_shapes(kind: Kind, entity: Node, context: Dictionary = {}) ->
 				_add(lines, vision_outline(vision["radius"], vision["facing"], vision["cone_angle"]), VISION_COLOR)
 				eye = vision["eye_offset"]
 		Kind.BUILDING:
-			var production := BaseComponent.find_on(entity, ProductionComponent)
+			var production := BaseComponent.find_on(entity, load(PRODUCTION_COMPONENT_PATH))
 			var size: Variant = _value(production, &"footprint_size", null) if production != null else _value(entity, &"target_size", null)
 			var cell := _float(production, &"exit_cell_size") if production != null else 1.0
 			if size is Vector2:
