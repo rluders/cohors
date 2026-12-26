@@ -1,0 +1,58 @@
+---
+title: Configurações e remapeamento de teclas
+description: Guarde as teclas, o volume e o modo de janela do jogador em um arquivo de configurações e remapeie teclas por código.
+---
+
+<Status state="done" milestone="#418" />
+
+`CohorsSettings` guarda as configurações do jogador em um `ConfigFile`, `user://cohors_settings.cfg` por padrão.
+A seção `input` guarda as teclas, `audio` o volume do barramento Master (`master_volume`, linear de 0 a 1) e
+`video` o modo de janela (`window_mode`, um `DisplayServer.WindowMode`). O jogo adiciona os próprios valores e
+ações pelo mesmo objeto. É um `RefCounted` comum, não um autoload: crie um na inicialização e deixe-o onde seus
+menus o alcancem.
+
+```gdscript
+var settings := CohorsSettings.new()
+settings.register_setting("gameplay", "health_bars", true, func(on: bool) -> void: _show_health_bars(on))
+settings.register_action(&"open_build_menu")  # uma ação que o seu projeto define
+settings.load_settings()                      # lê o arquivo e aplica tudo
+```
+
+Registre os valores e ações do jogo **antes** de `load_settings()`: uma entrada do arquivo para algo que não
+está registrado é descartada com um aviso. Sem arquivo, valem os padrões. Um arquivo que não pode ser lido
+(corrompido) dá os padrões com um aviso, e o mesmo vale para uma única entrada com o tipo errado;
+`get_warnings()` lista o que a última leitura descartou. `save_settings()` grava o arquivo.
+
+## Valores
+
+`register_setting(section, key, default, apply)` adiciona um valor. O tipo do padrão é o único que
+`set_value()` aceita (um int vale para um float), e `apply` roda com o valor sempre que ele é lido, alterado ou
+restaurado. `get_value()`, `set_value()` e `reset_value()` leem e alteram um valor; `setting_changed` informa
+cada mudança.
+
+## Remapeamento de teclas
+
+As ações remapeáveis são as ações do Cohors que o seu projeto define (`select`, `command`, `queue_order`,
+`attack_move`, `hold_position`, `zoom_in`, `zoom_out`, `camera_rotate`, `control_group_0` a `9` e
+`control_group_save_0` a `9`) e depois as que o jogo registra. Os padrões são as teclas do `project.godot`; as
+configurações nunca reescrevem esse arquivo.
+
+```gdscript
+func _input(event: InputEvent) -> void:
+	if _capturing and (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		var clashes := settings.conflicts(&"attack_move", event)  # outras ações nessa tecla
+		if clashes.is_empty():
+			settings.rebind(&"attack_move", event)
+			settings.save_settings()
+```
+
+- `get_binding(action)` é o primeiro evento da ação; `get_bindings(action)`, todos.
+- `rebind(action, event)` liga a ação a essa tecla ou botão do mouse, no `InputMap` na hora e no arquivo no
+  próximo save. Um toque capturado serve: o estado, a posição e o dispositivo são descartados, e uma tecla
+  guarda a tecla física. Um remapeamento em conflito é permitido; consulte `conflicts()` antes.
+- `conflicts(action, event)` lista as outras ações remapeáveis em `event` (ou nos eventos da própria ação); os
+  modificadores contam, então Shift+A não conflita com A. `all_conflicts()` lista todos os conflitos.
+- `reset(action)` e `reset_all_bindings()` voltam às teclas do projeto.
+- Uma ação que não é remapeável é recusada com um erro, e nada muda.
+
+A [referência da API](../reference/api/core) lista todos os métodos.

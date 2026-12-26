@@ -1,0 +1,58 @@
+---
+title: Settings and key rebinding
+description: Keep the player's key bindings, volume and window mode in one settings file, and rebind keys from code.
+---
+
+<Status state="done" milestone="#418" />
+
+`CohorsSettings` keeps the player's settings in one `ConfigFile`, `user://cohors_settings.cfg` by default. The
+`input` section holds key bindings, `audio` the Master volume (`master_volume`, linear 0 to 1) and `video` the
+window mode (`window_mode`, a `DisplayServer.WindowMode`). A game adds its own values and actions through the
+same object. It is a plain `RefCounted`, not an autoload: make one at startup and keep it where your menus can
+reach it.
+
+```gdscript
+var settings := CohorsSettings.new()
+settings.register_setting("gameplay", "health_bars", true, func(on: bool) -> void: _show_health_bars(on))
+settings.register_action(&"open_build_menu")  # an action your project defines
+settings.load_settings()                      # reads the file and applies everything
+```
+
+Register the game's values and actions **before** `load_settings()`: an entry in the file for anything that
+is not registered is dropped with a warning. A missing file gives the defaults. A file that cannot be read
+(a corrupt file) gives the defaults with a warning, and so does a single entry with the wrong type;
+`get_warnings()` lists what the last load fell back on. `save_settings()` writes the file.
+
+## Values
+
+`register_setting(section, key, default, apply)` adds a value. The default's type is the only type
+`set_value()` accepts (an int is taken for a float), and `apply` runs with the value whenever it is loaded, set
+or reset. `get_value()`, `set_value()` and `reset_value()` read and change a value; `setting_changed` reports
+each change.
+
+## Key rebinding
+
+The rebindable actions are the Cohors actions your project defines (`select`, `command`, `queue_order`,
+`attack_move`, `hold_position`, `zoom_in`, `zoom_out`, `camera_rotate`, `control_group_0` to `9` and
+`control_group_save_0` to `9`), then the ones the game registers. Their defaults are the bindings in
+`project.godot`; the settings never rewrite that file.
+
+```gdscript
+func _input(event: InputEvent) -> void:
+	if _capturing and (event is InputEventKey or event is InputEventMouseButton) and event.is_pressed():
+		var clashes := settings.conflicts(&"attack_move", event)  # other actions on that key
+		if clashes.is_empty():
+			settings.rebind(&"attack_move", event)
+			settings.save_settings()
+```
+
+- `get_binding(action)` is the first event of the action; `get_bindings(action)` all of them.
+- `rebind(action, event)` binds the action to that one key or mouse button, in `InputMap` at once and in the
+  file on the next save. A captured press is fine: its state, position and device are dropped, and a key keeps
+  its physical key. A rebind that conflicts is allowed; check `conflicts()` first.
+- `conflicts(action, event)` lists the other rebindable actions on `event` (or on the action's own events);
+  modifiers count, so Shift+A does not clash with A. `all_conflicts()` lists every clash.
+- `reset(action)` and `reset_all_bindings()` go back to the project's bindings.
+- An action that is not rebindable is refused with an error, and nothing changes.
+
+The [API reference](../reference/api/core) lists every method.

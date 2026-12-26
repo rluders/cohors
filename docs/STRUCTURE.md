@@ -22,7 +22,7 @@ cohors/
 │   │   ├── entities/             # BaseEntity, UnitEntity(2D), BuildingEntity(2D), ResourceEntity(2D)
 │   │   ├── features/             # one folder per module, GDScript side:
 │   │   │                         # authoring, camera, catalog, combat, command, construction, formation, match,
-│   │   │                         # movement, navigation, presentation/{2d,3d}, resource, selection, simulation,
+│   │   │                         # movement, navigation, presentation/{2d,3d}, resource, selection, settings, simulation,
 │   │   │                         # state_machine, vision
 │   │   ├── dotnet/<Module>/      # C# side per module: Attributes, Combat, Construction, Core, Economy, Environment,
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,

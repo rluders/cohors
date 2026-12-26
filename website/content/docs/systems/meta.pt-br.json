@@ -1,4 +1,4 @@
 {
   "title": "Sistemas",
-  "pages": ["navigation", "movement", "simulation-and-presentation", "fixed-tick", "vision", "ownership", "upgrades", "game-data", "construction", "logistics", "gameplay", "match-setup", "map-authoring", "dev-console"]
+  "pages": ["navigation", "movement", "simulation-and-presentation", "fixed-tick", "vision", "ownership", "upgrades", "game-data", "construction", "logistics", "gameplay", "match-setup", "map-authoring", "dev-console", "settings"]
 }

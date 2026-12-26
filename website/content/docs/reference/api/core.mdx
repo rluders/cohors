@@ -1,6 +1,6 @@
 ---
 title: "Core: identity, events, modules, spatial"
-description: EntityId, EntityRegistry, EventChannel and GameEvent, ModuleSpec and ModuleRegistry, spatial adapters and picking.
+description: EntityId, EntityRegistry, EventChannel and GameEvent, ModuleSpec and ModuleRegistry, spatial adapters and picking, CohorsSettings.
 ---
 
 The core types every other module builds on: entity identity (C-01, C-02), the event channel (C-04) and the event catalog (E-01 to E-03, E-10), the module registry (C-05), and the spatial adapters (C-03) that let one script serve 2D and 3D.
@@ -30,6 +30,15 @@ Descriptions of the modules the framework ships (`ModuleSpec` instances), for re
 Extends `RefCounted`. Contracts and events: C-05, E-04, E-07. Source: `addons/cohors/core/modules/builtin_modules.gd`.
 
 - **Methods:** `specs() -> Array[ModuleSpec]`
+
+### `CohorsSettings`
+
+The player's settings in one `ConfigFile` (`user://cohors_settings.cfg` by default): key bindings in `input`, the Master volume in `audio`, the window mode in `video`, and any value or action a game registers. `load_settings()` reads the file and applies it; a corrupt file or a bad entry falls back to the defaults with a warning. Key rebinding writes `InputMap` and the file, never `project.godot`. See [Settings and key rebinding](../../systems/settings).
+
+Extends `RefCounted`. Source: `addons/cohors/features/settings/cohors_settings.gd`.
+
+- **Signals:** `setting_changed(section, key, value)`, `binding_changed(action)`
+- **Methods:** `load_settings() -> Error`, `save_settings() -> Error`, `get_warnings() -> PackedStringArray`, `register_setting(section, key, default_value, apply) -> bool`, `has_setting(section, key) -> bool`, `get_value(section, key) -> Variant`, `set_value(section, key, value) -> bool`, `reset_value(section, key) -> bool`, `register_action(action, default_events) -> bool`, `get_rebindable_actions() -> Array[StringName]`, `is_rebindable(action) -> bool`, `get_binding(action) -> InputEvent`, `get_bindings(action) -> Array[InputEvent]`, `get_default_bindings(action) -> Array[InputEvent]`, `rebind(action, event) -> bool`, `conflicts(action, event) -> Array[StringName]`, `all_conflicts() -> Dictionary`, `reset(action) -> bool`, `reset_all_bindings() -> void`
 
 ### `EntityId`
 
