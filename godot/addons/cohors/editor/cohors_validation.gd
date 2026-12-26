@@ -7,7 +7,7 @@ extends RefCounted
 ## instantiated. Every result is a Dictionary {severity, source, message} (severity is a
 ## ModuleRegistry.Severity). Output order is deterministic.
 
-## Directories skipped when scanning a project for resources.
+## Directories skipped when scanning a project for resources and scenes.
 const SKIPPED_DIRECTORIES: PackedStringArray = [".godot", ".git", "addons", "reports", "TestResults"]
 
 
@@ -125,6 +125,46 @@ static func validate_paths(paths: PackedStringArray, extra_specs: Array = []) ->
 	return results
 
 
+## Sorted res:// paths of every .tscn under `root`, skipping SKIPPED_DIRECTORIES (so addon prefabs, which
+## are wired where they are instanced, are left out).
+static func find_scene_paths(root := "res://") -> PackedStringArray:
+	var paths := PackedStringArray()
+	_scan_scenes(root, paths)
+	paths.sort()
+	return paths
+
+
+## The configuration warnings of every node of the scene at `path` (#398): what the scene tree shows
+## as a warning icon in the editor. The scene is instantiated but never enters the tree, so no _ready
+## runs. Each warning is an ERROR (a wiring mistake CI fails on) whose source is "path:NodePath".
+## An unloadable scene is an error too.
+static func validate_scene(path: String) -> Array[Dictionary]:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		return [_result(ModuleRegistry.Severity.ERROR, path, "%s is not a loadable scene" % path)]
+	var root := scene.instantiate()
+	if root == null:
+		return [_result(ModuleRegistry.Severity.ERROR, path, "%s cannot be instantiated" % path)]
+	var results := validate_nodes(root)
+	for result in results:
+		result["source"] = "%s:%s" % [path, result["source"]]
+	_free_scene(root)
+	return results
+
+
+## The configuration warnings of `root` and every node below it, in tree order. Each result's source is
+## the node's path relative to `root` ("." for the root).
+static func validate_nodes(root: Node) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	for node: Node in [root] + root.find_children("*", "", true, false):
+		if not node.has_method("_get_configuration_warnings"):
+			continue
+		var node_path := String(root.get_path_to(node))
+		for message: String in node.call("_get_configuration_warnings"):
+			results.append(_result(ModuleRegistry.Severity.ERROR, node_path, message))
+	return results
+
+
 static func is_supported(resource: Resource) -> bool:
 	return resource is ModuleSpec or resource is NavigationProfile or resource is FormationLayout or resource is MovementProfile or resource is Catalog or resource is MapDefinition or resource is MatchSetup
 
@@ -144,6 +184,35 @@ static func _scan(directory: String, paths: PackedStringArray) -> void:
 	for subdir in subdirs:
 		if not subdir in SKIPPED_DIRECTORIES:
 			_scan(directory.path_join(subdir), paths)
+
+
+# Frees `root` and the parentless nodes its scripts hold in variables: nodes a script makes in an
+# initializer (`var _label := Label.new()`) and adds in _ready, which never ran here.
+static func _free_scene(root: Node) -> void:
+	var held: Array[Node] = []
+	for node: Node in [root] + root.find_children("*", "", true, false):
+		for property: Dictionary in node.get_property_list():
+			if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE == 0 or property["type"] != TYPE_OBJECT:
+				continue
+			var value: Variant = node.get(property["name"])
+			if value is Node and is_instance_valid(value) and value.get_parent() == null and value != root and not value in held:
+				held.append(value)
+	root.free()
+	for node in held:
+		if is_instance_valid(node):
+			node.free()
+
+
+static func _scan_scenes(directory: String, paths: PackedStringArray) -> void:
+	var dir := DirAccess.open(directory)
+	if dir == null:
+		return
+	for file_name in dir.get_files():
+		if file_name.get_extension() == "tscn":
+			paths.append(directory.path_join(file_name))
+	for subdir in dir.get_directories():
+		if not subdir in SKIPPED_DIRECTORIES:
+			_scan_scenes(directory.path_join(subdir), paths)
 
 
 ## True when the C# slot generator can run (a .NET editor with the project built).

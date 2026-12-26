@@ -140,6 +140,21 @@ func _ready() -> void:
 	_configure()
 
 
+## The scene tree warnings (#398): an armed entity needs a DamageableComponent, or the other side has
+## nothing to hit ("target_missing") and it never dies.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := super()
+	NodeWarnings.add(warnings, NodeWarnings.missing_component(owner, DamageableComponent, "enemies cannot attack it back (target_missing) and it never dies"))
+	return warnings
+
+
+## Quick fix (#398): add the missing DamageableComponent.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes := super()
+	NodeWarnings.add_fix(fixes, NodeWarnings.add_component_fix(owner, DamageableComponent))
+	return fixes
+
+
 func _enter_tree() -> void:
 	if is_node_ready():
 		_sync_acquisition()

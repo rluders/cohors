@@ -74,7 +74,7 @@ Tests: `tests/gdscript/test_editor_main_screen.gd`.
 
 | Editor module | Adds |
 |---|---|
-| `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog`, and `MapDefinition` in the inspector. Nodes keep `_get_configuration_warnings`. |
+| `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog`, and `MapDefinition` in the inspector. Nodes warn through `_get_configuration_warnings`; the quick fixes they offer (`get_configuration_fixes()`, #398) get a *Cohors quick fixes* box of undoable buttons at the top of their inspector (`NodeQuickFix`). |
 | `module_graph` | A read-only *Cohors Modules* bottom panel: inputs, outputs, dependencies (missing ones marked), backends (selected one in brackets), enabled state, and every problem. |
 | `project_setup` | **Project > Tools > Cohors: Set up project...** (#395): a dialog with the plan of `CohorsProjectSetup` (`editor/project_setup.gd`): the missing Cohors InputMap actions with default keys, the recommended settings with their current values, the C# project and build, and optionally the folder layout and the script templates in `editor/script_templates/<BaseClass>/`, copied to `res://script_templates/`. Apply adds only what is missing and saves `project.godot`. |
 | `gizmos` | Viewport gizmos (#397) for the selected entity: attack range, acquisition radius and leash coloured by stance; vision radius, cone and (3D) eye height; building footprint cells, exit cell and rally point; formation slots of the scene's `CommandManager.formation`; projectile blast radius. 3D: one `EditorNode3DGizmoPlugin` per kind, each toggled in *View > Gizmos*; 2D: drawn over the viewport, toggled from the *Cohors Gizmos* toolbar menu. Dragging the range handle sets `attack_range` and the rally handle `ProductionComponent.rally_offset`, one undoable action each. Shapes come from `CohorsGizmoGeometry` (plain functions, tested in `tests/gdscript/test_editor_gizmos.gd`). |
@@ -82,7 +82,7 @@ Tests: `tests/gdscript/test_editor_main_screen.gd`.
 | `overview` | The **Overview** page of the Cohors main screen: the module rows above plus every problem `validate_project.gd` reports, read when the page is first shown and on **Refresh**. |
 
 The inspector, the panel, and the headless command all call `CohorsValidation` and read the same
-Resources the runtime uses; none of them instantiates a scene. Problems are the registry's own
+Resources the runtime uses; only the headless command instantiates scenes, for their node warnings. Problems are the registry's own
 messages (missing dependency, cycle, disabled dependency, unknown backend) plus an enabled module
 that lists backends but selects none. `FormationLayout` is checked through its C# generator and is
 reported as "not checked" on a build without .NET. A `MapDefinition` (#404) is checked against its
@@ -92,16 +92,22 @@ starts that stand on it reach each other, with no resource check) and its scene'
 instantiated, and the grid checks are skipped with a warning without .NET.
 
 ```sh
-"$GODOT" --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- [--require-setup] [res://a.tres ...]
+"$GODOT" --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- [--require-setup] [res://a.tres res://b.tscn ...]
 ```
 
 Without arguments it validates the built-in modules and every supported `.tres`/`.res` under `res://`
 (skipping `addons/` and dot-directories), prints the module graph and each problem in a stable order,
-and exits `1` on any error. It also prints the project setup checks of `CohorsProjectSetup.problems()`
+then the configuration warnings of every node of every `.tscn` under `res://` (same skips; #398), each
+an error with the source `path:NodePath`, and exits `1` on any error. A scene is instantiated but never
+enters the tree, so no `_ready` runs. Paths after `--` replace the scan (`.tscn` as scenes, the rest as
+resources). Addon prefabs (`fog_of_war.tscn`, `minimap.tscn`) are left out: they are wired where they
+are instanced. It also prints the project setup checks of `CohorsProjectSetup.problems()`
 (a missing Cohors input action, a recommended setting still at the engine default, a missing or unbuilt
 C# project) as warnings, or as errors with `--require-setup`; it never changes the project.
 `validate_modules.gd` stays as the module-only form and uses the same code.
-Tests: `tests/gdscript/test_editor_validation.gd`, `tests/gdscript/test_project_setup.gd`.
+Tests: `tests/gdscript/test_editor_validation.gd`, `tests/gdscript/test_project_setup.gd`,
+`tests/gdscript/test_node_warnings.gd` (one test per node rule, the quick fixes with undo, and no warning
+in any demo scene or scene template).
 
 Setup rules: an action that exists is never touched, whatever its keys; a setting is set only while it
 still has the engine default (a different value is listed as *keep*); a folder or template file that

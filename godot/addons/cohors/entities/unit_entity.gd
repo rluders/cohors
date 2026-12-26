@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/unit.svg")
 extends BaseEntity
 class_name UnitEntity
@@ -41,6 +42,8 @@ func get_target_layer() -> int:
 
 func _ready() -> void:
 	super()
+	if Engine.is_editor_hint():
+		return
 	add_to_group("units")
 	state_machine = get_node_or_null("StateMachine") as StateMachine
 	spatial = SpatialAdapter3D.new(self)
@@ -50,6 +53,11 @@ func _ready() -> void:
 	mover.passive_started.connect(passive_movement_started.emit)
 	mover.passive_finished.connect(passive_movement_finished.emit)
 	_attach_movement()
+
+
+## The scene tree warnings (#398): a unit needs a team, and valid 3D profiles.
+func _get_configuration_warnings() -> PackedStringArray:
+	return NodeWarnings.unit_problems(self, SpatialDimension.DIM_3D)
 
 
 func _enter_tree() -> void:

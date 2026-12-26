@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/movement_system.svg")
 class_name MovementSystem
 extends Node
@@ -92,16 +93,20 @@ static func find_for(node: Node) -> MovementSystem:
 
 
 func _enter_tree() -> void:
-	add_to_group(GROUP)
+	if not Engine.is_editor_hint():
+		add_to_group(GROUP)
 
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	if navigation_backend != null and navigation_profile != null:
 		navigation_backend.prepare(navigation_profile, _navigation_map(navigation_profile.dimension))
 
 
 func _exit_tree() -> void:
-	remove_from_group(GROUP)
+	if is_in_group(GROUP):
+		remove_from_group(GROUP)
 	for profile: MovementProfile in _backends:
 		if profile.changed.is_connected(_on_profile_changed):
 			profile.changed.disconnect(_on_profile_changed)
@@ -110,6 +115,19 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if auto_step:
 		step(delta)
+
+
+## The scene tree warnings (#398): the navigation backend units take their paths from, and the profile
+## it is prepared with.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if navigation_backend == null:
+		if navigation_profile != null:
+			warnings.append("navigation_profile is set but navigation_backend is empty: nothing is prepared and units find no path. Assign the world's navigation backend node.")
+		else:
+			warnings.append("navigation_backend is empty: units find no path unless code sets domain_navigation. Assign the world's navigation backend node (and navigation_profile to prepare it).")
+	warnings.append_array(NodeWarnings.resource_problems("navigation_profile", navigation_profile))
+	return warnings
 
 
 ## Adds a mover; registering twice is a no-op. Movers are stepped in registration order.

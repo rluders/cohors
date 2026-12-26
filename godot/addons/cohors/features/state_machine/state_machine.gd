@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/state_machine.svg")
 extends Node
 class_name StateMachine
@@ -14,6 +15,8 @@ var states : Dictionary = {}
 var _previous_state_name : String = ""
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	for child in get_children():
 		if child is State:
 			states[child.get_state_name()] = child
@@ -21,6 +24,33 @@ func _ready() -> void:
 	
 	if initial_state:
 		transition_to(initial_state.get_state_name())
+
+## The scene tree warnings (#398): the state entered at ready must be one of the child States.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if initial_state == null:
+		if _first_state() != null:
+			warnings.append("initial_state is empty: no state runs until code calls transition_to(). Set initial_state to one of the child States.")
+	elif initial_state.get_parent() != self:
+		warnings.append("initial_state (%s) is not a child of this StateMachine: it is never found, and ready fails. Pick one of its child States." % initial_state.name)
+	return warnings
+
+
+## Quick fix (#398): start in the first child State.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	var first := _first_state()
+	if initial_state == null and first != null:
+		fixes.append({"label": "Set initial_state to %s" % first.name, "property": &"initial_state", "value": first})
+	return fixes
+
+
+func _first_state() -> State:
+	for child in get_children():
+		if child is State:
+			return child
+	return null
+
 
 func _process(delta: float) -> void:
 	if current_state:

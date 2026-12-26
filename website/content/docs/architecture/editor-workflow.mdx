@@ -88,15 +88,32 @@ for the Cohors icon under the base class.
 
 ## Validation in the editor
 
-Nodes and resources report problems through `_get_configuration_warnings`, so mistakes show up as
-warning icons in the scene tree instead of runtime surprises. Planned checks include:
+<Status state="done" milestone="#398" /> The public Cohors nodes report wiring mistakes through
+`_get_configuration_warnings`, so they show up as warning icons in the scene tree instead of runtime
+errors or silent inaction. Each message names the fix. The rules sit next to each node; among them:
 
-- two `EntityRegistry` nodes in one world;
-- a module with a missing dependency or a dependency cycle;
-- duplicate event subscriptions, or emitting on a channel with no listeners;
-- a navigation grid that is out of date with its level geometry.
+- a component whose owner is not an entity, or that is not under its entity's `Components` node;
+- a unit with no team (`NEUTRAL`), any entity with a team out of range, and a unit whose movement or
+  navigation profile is invalid or of the other dimension;
+- an `AttackComponent` or `ShieldComponent` on an entity with no `DamageableComponent`, and a
+  `ProjectileAttackComponent` with no projectile;
+- a presenter (`CombatFx2D/3D`, `BattlefieldMarks2D/3D`, `RouteMarkers2D/3D`) or a `SelectionManager` /
+  `CommandManager` with no event channel, or one of another domain;
+- a `MovementSystem` with no navigation backend, a `StateMachine` whose `initial_state` is empty or not
+  its child, a `CameraController` with no camera, a `Minimap` or `FogOfWarManager` with no `VisionManager`;
+- two `EntityRegistry` nodes in one world, and a `ModuleRegistry` spec with a missing dependency or a cycle.
 
-The same validation runs headless in CI.
+**Quick fixes.** For the common cases the inspector shows a *Cohors quick fixes* box above the node, with
+one button per fix: *Add the missing DamageableComponent* (on an entity that is the edited scene), *Assign
+the scene's selection event channel* (taken from another node of the scene), *Set root_entity*, *Set
+initial_state*. Each is one undoable action.
+
+The same warnings run headless in CI: `validate_project.gd` reports every node warning of every scene
+outside `addons/` as an error. These nodes are tool scripts for their warnings only; nothing else of
+them runs in the editor.
+
+Still planned: duplicate event subscriptions, emitting on a channel with no listeners, and a navigation
+grid that is out of date with its level geometry.
 
 ## Debug tooling
 
@@ -142,7 +159,8 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
   (**Refresh** re-reads the project). When no module has a page there is no tab: setting
   `cohors/editor/overview` to `false` removes the Overview page, and the tab too only when no other
   module adds one. Disabling the plugin removes the tab and frees its pages.
-- **Headless validation** prints the same messages and exits `1` on an error, for CI. It also prints the
+- **Headless validation** prints the same messages, plus the configuration warnings of every node of every
+  scene (#398), and exits `1` on an error, for CI. It also prints the
   setup checks (a missing input action, a recommended setting not set, a missing or unbuilt C# project) as
   warnings; `--require-setup` makes them errors:
 

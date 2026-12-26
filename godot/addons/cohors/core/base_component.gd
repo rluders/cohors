@@ -8,11 +8,20 @@ class_name BaseComponent
 func _ready() -> void:
 	update_configuration_warnings()
 
+## The scene tree warnings (#398). Every component needs an entity: its owner (the root of the scene it
+## is saved in, which the components read) must be an entity, and it must sit under that entity's
+## Components node. Subclasses append their own rules to super(), and offer quick fixes in
+## get_configuration_fixes() (see NodeWarnings).
 func _get_configuration_warnings() -> PackedStringArray:
-	var warnings : PackedStringArray = PackedStringArray([])
-	if owner == null or not "team" in owner:
-		warnings.append("Component's owner is not an entity (BaseEntity or a node with a team)")
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.component_entity_problem(self))
 	return warnings
+
+
+## The quick fixes for this component's warnings (#398), applied by the editor with undo. None here.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	return fixes
 
 
 ## The first child of `entity`'s Components node that is an instance of `type` (or a subclass), in

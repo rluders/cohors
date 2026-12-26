@@ -1,9 +1,10 @@
+@tool
 @icon("res://addons/cohors/icons/entity.svg")
 extends Node3D
 class_name BaseEntity
 ## The 3D entity base class: `team`, `is_active`, `sight_range`, the `entity_id` the EntityRegistry
 ## assigns, and typed component lookup under `Components`. Subclass it, or use UnitEntity, BuildingEntity
-## or ResourceEntity.
+## or ResourceEntity. A tool script for its configuration warnings (#398): nothing else runs in the editor.
 
 @export var team: int = 0
 @export var is_active: bool = true
@@ -65,6 +66,8 @@ func _unregister_identity() -> void:
 	_registry = null
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	add_to_group("entities")
 	if has_node("Components"):
 		# Initialize components array with existing components
@@ -72,6 +75,11 @@ func _ready() -> void:
 			components.append(child)
 		$Components.connect("child_entered_tree", _on_new_component_added)
 		$Components.connect("child_exiting_tree", _on_new_component_removed)
+
+## The scene tree warnings (#398): the team. UnitEntity adds its profiles.
+func _get_configuration_warnings() -> PackedStringArray:
+	return NodeWarnings.entity_problems(self, true)
+
 
 ## The first component under `Components` that is an instance of `type`, in scene order, or null.
 ## `type` is a component class (e.g. SelectableComponent) and also matches its subclasses, so

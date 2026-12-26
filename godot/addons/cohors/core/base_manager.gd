@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/manager.svg")
 extends Node
 class_name BaseManager

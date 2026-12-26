@@ -115,6 +115,7 @@ mesh = SubResource("BoxMesh_field")
 
 [node name="Cover" type="Node3D" parent="."]
 script = ExtResource("2_scatter")
+navigation_runtime_path = NodePath("../NavigationGrid")
 size = Vector2(80, 80)
 layers = Array[ExtResource("3_layer")]([SubResource("Layer_grass"), SubResource("Layer_bushes"), SubResource("Layer_rocks")])
 exclusion_rects = Array[Rect2]([Rect2(14, -26, 10, 8)])

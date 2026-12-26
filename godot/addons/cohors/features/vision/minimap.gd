@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/minimap.svg")
 extends TextureRect
 ## Minimap: the fog of the main view plus one marker per entity the observing team can see (C-15).
@@ -86,14 +87,27 @@ var fog_texture : Texture2D :
 
 
 func _ready() -> void:
+	# Laid out in the editor too: the minimap texture shows the composed viewport there.
 	_apply_resolution()
 	_apply_background()
+	if NodeWarnings.idle_in_editor(self):
+		return
 	if vision_manager == null:
 		push_error("Minimap missing VisionManager – minimap will be disabled. Minimap Node Name: " + self.name)
 		set_physics_process(false)
 		return
 	# The manager's fog ImageTexture: the same object for its lifetime, re-uploaded only on vision changes.
 	fog_texture = vision_manager.get_fog_image_texture()
+
+
+## The scene tree warnings (#398): the VisionManager the fog and the markers come from.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if vision_manager == null:
+		warnings.append("vision_manager is empty: the minimap is disabled at ready. Assign the world's VisionManager.")
+	if find_child("FogOfWarTexture") == null:
+		warnings.append("There is no FogOfWarTexture child to draw the fog in: instance minimap.tscn instead of adding a bare Minimap.")
+	return warnings
 
 
 func _physics_process(_delta : float) -> void:
@@ -185,6 +199,8 @@ func local_to_world(local_position : Vector2) -> Vector2:
 
 
 func _gui_input(event : InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if event is InputEventMouseButton and event.pressed and not _is_wheel(event.button_index):
 		var world := local_to_world(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:

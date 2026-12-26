@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/selectable.svg")
 extends BaseComponent
 class_name SelectableComponent
@@ -16,10 +17,32 @@ signal deselected
 var is_selected : bool = false
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		update_configuration_warnings()
+		return
 	assert(root_entity != null, "root_entity must be set for SelectableComponent")
 	
 	if selection_sprite:
 		selection_sprite.visible = false
+
+## The scene tree warnings (#398). The SelectionManager finds this component under its entity's Components
+## node (its owner does not matter), and `root_entity` must be set.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.component_entity_problem(self, false))
+	if root_entity == null:
+		warnings.append("root_entity is empty: set it to the entity this component belongs to.")
+	return warnings
+
+
+## Quick fix (#398): set `root_entity` to the entity whose Components node holds this component.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	var entity := get_parent().get_parent() if get_parent() != null else null
+	if root_entity == null and BaseComponent.is_entity(entity):
+		fixes.append({"label": "Set root_entity to %s" % entity.name, "property": &"root_entity", "value": entity})
+	return fixes
+
 
 func select() -> void:
 	if selection_sprite:

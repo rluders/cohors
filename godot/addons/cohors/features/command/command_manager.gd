@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/command_manager.svg")
 extends BaseManager
 class_name CommandManager
@@ -153,13 +154,33 @@ var _targeting_cursor: Variant = null
 
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	queue = CommandQueue.new(team, queue_capacity)
 	validator.map_bounds = map_bounds
 	if selection_events != null:
 		selection_events.subscribe(_on_selection_event)
 
 
+## The scene tree warnings (#398): the selection channel the orders follow.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(selection_events, "selection_events", &"selection", "it never learns the selection, so a right click orders nobody"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(selection_events, "selection_events", &"selection"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(order_events, "order_events", &"orders"))
+	return warnings
+
+
+## Quick fix (#398): assign the selection channel another node of the scene uses.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"selection_events", &"selection"))
+	return fixes
+
+
 func _exit_tree() -> void:
+	if Engine.is_editor_hint():
+		return
 	cancel_targeting()
 	if selection_events != null:
 		selection_events.unsubscribe(_on_selection_event)

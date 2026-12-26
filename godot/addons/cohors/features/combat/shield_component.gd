@@ -55,6 +55,20 @@ func _ready() -> void:
 	_register()
 
 
+## The scene tree warnings (#398): the layer is added to the entity's DamageableComponent.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := super()
+	NodeWarnings.add(warnings, NodeWarnings.missing_component(owner, DamageableComponent, "the shield has no health to protect and absorbs nothing"))
+	return warnings
+
+
+## Quick fix (#398): add the missing DamageableComponent.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes := super()
+	NodeWarnings.add_fix(fixes, NodeWarnings.add_component_fix(owner, DamageableComponent))
+	return fixes
+
+
 func _enter_tree() -> void:
 	if is_node_ready() and _key == 0 and is_instance_valid(damageable) and damageable.is_node_ready():
 		_register()

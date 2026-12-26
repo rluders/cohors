@@ -221,8 +221,6 @@ func get_fog_upload_count() -> int:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings : Array[String] = []
-	if fog_size == DEFAULT_SIZE:
-		warnings.append("Fog of war size is default size")
 	if height_aware and environment == null:
 		warnings.append("height_aware is on but environment is empty: vision stays flat unless environment is set "
 			+ "at run time or set_blocked_cells() is given a top_height")

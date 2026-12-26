@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/camera.svg")
 extends Node3D
 class_name CameraController
@@ -27,6 +28,8 @@ var window_focused: bool = true
 var _zoom_tween: Tween
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	# Ensure the camera exists
 	if not camera:
 		camera = $Camera3D
@@ -38,6 +41,14 @@ func _ready() -> void:
 	var window: Window = get_tree().root.get_window()
 	window.mouse_entered.connect(func(): window_focused = true)
 	window.mouse_exited.connect(func(): window_focused = false)
+
+## The scene tree warnings (#398): the camera it moves.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if camera == null and not get_node_or_null(^"Camera3D") is Camera3D:
+		warnings.append("camera is empty and there is no Camera3D child: nothing moves. Assign the camera, or add a Camera3D child.")
+	return warnings
+
 
 func _process(delta: float) -> void:
 	if not window_focused:

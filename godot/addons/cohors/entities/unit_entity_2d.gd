@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/unit.svg")
 extends Node2D
 class_name UnitEntity2D
@@ -66,7 +67,14 @@ func get_target_layer() -> int:
 	return TargetLayers.from_domain(navigation_profile.domain if navigation_profile != null else MovementDomain.GROUND)
 
 
+## The scene tree warnings (#398): a unit needs a team, and valid 2D profiles.
+func _get_configuration_warnings() -> PackedStringArray:
+	return NodeWarnings.unit_problems(self, SpatialDimension.DIM_2D)
+
+
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	add_to_group("entities")
 	add_to_group("units")
 	spatial = SpatialAdapter2D.new(self)

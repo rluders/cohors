@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/combat_fx.svg")
 class_name CombatFx2D
 extends Node2D
@@ -66,6 +67,8 @@ var _soft_disc: GradientTexture2D
 
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	core = CombatFxCore.new(self)
 	core.max_bursts = max_bursts
 	core.max_smoke = max_smoke
@@ -82,6 +85,21 @@ func _ready() -> void:
 	core.vision = vision
 	if combat_channel != null:
 		core.bind_channel(combat_channel)
+
+
+## The scene tree warnings (#398): the combat channel this node listens on.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(combat_channel, "combat_channel", &"combat", "no impact, destruction burst or smoke plays"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(combat_channel, "combat_channel", &"combat"))
+	return warnings
+
+
+## Quick fix (#398): assign the combat channel another node of the scene uses.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"combat_channel", &"combat"))
+	return fixes
 
 
 func _process(delta: float) -> void:

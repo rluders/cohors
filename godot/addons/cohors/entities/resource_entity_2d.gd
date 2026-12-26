@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/resource_entity.svg")
 extends Node2D
 class_name ResourceEntity2D
@@ -38,7 +39,14 @@ func _notification(what: int) -> void:
 			_unregister_identity()
 
 
+## The scene tree warnings (#398): the team.
+func _get_configuration_warnings() -> PackedStringArray:
+	return NodeWarnings.entity_problems(self, true)
+
+
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	add_to_group("entities")
 	add_to_group("resources")
 	if get_component(CollectableComponent) == null:

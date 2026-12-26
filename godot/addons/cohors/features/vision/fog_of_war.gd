@@ -77,6 +77,14 @@ func _ready() -> void:
 	else:
 		push_warning("FogOfWarManager: 'vision_manager' is not assigned – fog texture cannot be applied.")
 
+## The scene tree warnings (#398): the VisionManager the fog comes from.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	if vision_manager == null:
+		warnings.append("vision_manager is empty: no fog is drawn. Assign the world's VisionManager.")
+	return warnings
+
+
 # The texture object never changes (the manager re-uploads it in place), so it is bound once.
 func _apply_fog_texture_from_vision_manager() -> void:
 	if _vision_manager == null:

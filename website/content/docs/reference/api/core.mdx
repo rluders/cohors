@@ -15,7 +15,9 @@ Base class for entity components, and the typed lookup `BaseComponent.find_on(en
 
 Extends `Node`. Contracts and events: C-22. Source: `addons/cohors/core/base_component.gd`.
 
-- **Methods:** `find_on(entity, type) -> Node`
+Its configuration warning (#398) names a component whose owner is not an entity, or that is not under its entity's `Components` node. Subclasses add their own rules and offer quick fixes through `get_configuration_fixes()` (see `NodeWarnings`).
+
+- **Methods:** `find_on(entity, type) -> Node`, `is_entity(node) -> bool`, `entity_id_of(node) -> int`, `get_configuration_fixes() -> Array[Dictionary]`
 
 ### `BaseManager`
 
@@ -117,6 +119,14 @@ Extends `Resource`. Contracts and events: C-05. Source: `addons/cohors/core/modu
 - **Exports:** `id`, `display_name`, `description`, `inputs`, `outputs`, `dependencies`, `backends`, `backend`, `enabled`, `config`
 
 - **Methods:** `create(module_id, deps, module_inputs, module_outputs) -> ModuleSpec` (static)
+
+### `NodeWarnings`
+
+The shared wording of the Cohors nodes' configuration warnings (#398): the scene tree's warning icon and the headless `validate_project.gd` command. Each node keeps its rules in `_get_configuration_warnings` and its quick fixes in `get_configuration_fixes()`; these helpers build the messages and the fixes. A fix is `{label, property, value}` (set a property) or `{label, add_component, name, entity}` (add a component under the entity's `Components` node), applied with undo by `NodeQuickFix` in the editor. Resource problems come from the resource's own `get_warnings()`, the messages `CohorsValidation` shows in the inspector. Runtime code (the node scripts ship), with no editor dependency.
+
+Extends `RefCounted`. Source: `addons/cohors/core/node_warnings.gd`.
+
+- **Methods (static):** `component_entity_problem(component, reads_owner) -> String`, `missing_component(entity, type, why) -> String`, `add_component_fix(entity, type) -> Dictionary`, `team_problem(team, allow_neutral) -> String`, `entity_problems(entity, allow_neutral) -> PackedStringArray`, `unit_problems(unit, dimension) -> PackedStringArray`, `resource_problems(property, profile) -> PackedStringArray`, `missing_channel(channel, property, domain, why) -> String`, `channel_domain_problem(channel, property, domain) -> String`, `assign_channel_fix(node, property, domain) -> Dictionary`, `find_channel(node, domain) -> EventChannel`, `scene_root(node) -> Node`, `idle_in_editor(node) -> bool`, `add(warnings, message)`, `add_fix(fixes, fix)`
 
 ### `Ownership`
 

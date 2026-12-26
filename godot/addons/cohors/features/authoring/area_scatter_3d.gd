@@ -172,7 +172,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 			warnings.append("Layer %d has no mesh." % i)
 		if layer.random_scale.x > layer.random_scale.y:
 			warnings.append("Layer %d: random_scale.x (minimum) is greater than random_scale.y (maximum)." % i)
-		if layer.navigation_filter != AreaScatterLayer.NavigationFilter.ANY and not _has_navigation():
+		if layer.navigation_filter != AreaScatterLayer.NavigationFilter.ANY and navigation_runtime_path.is_empty() and not _has_navigation():
 			warnings.append("Layer %d filters on navigation cells: set navigation_grid or navigation_runtime_path (it places nothing until then)." % i)
 	if _capped:
 		warnings.append("Placement stopped at a limit (max_instances or MAX_CANDIDATES): %d instances placed." % _instance_count)

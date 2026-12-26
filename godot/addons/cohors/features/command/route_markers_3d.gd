@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/route_markers.svg")
 class_name RouteMarkers3D
 extends Node3D
@@ -68,12 +69,32 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	_update_processing()
 
 
 func _process(_delta: float) -> void:
 	if markers.update_starts():
 		_rebuild_starts()
+
+
+## The scene tree warnings (#398): the selection and orders channels the routes come from.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(selection_events, "selection_events", &"selection", "no route is shown, the markers never learn the selection"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(selection_events, "selection_events", &"selection"))
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(order_events, "order_events", &"orders", "no route is shown, the markers never hear of an order"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(order_events, "order_events", &"orders"))
+	return warnings
+
+
+## Quick fixes (#398): assign the selection and orders channels other nodes of the scene use.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"selection_events", &"selection"))
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"order_events", &"orders"))
+	return fixes
 
 
 func _exit_tree() -> void:

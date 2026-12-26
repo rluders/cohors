@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/selection_manager.svg")
 extends BaseManager
 class_name SelectionManager
@@ -98,8 +99,26 @@ func _init() -> void:
 
 
 func _ready() -> void:
-	if ownership_events != null and not Engine.is_editor_hint():
+	if NodeWarnings.idle_in_editor(self):
+		return
+	if ownership_events != null:
 		ownership_events.subscribe(_on_ownership_event)
+
+
+## The scene tree warnings (#398): the selection channel the rest of the scene listens on.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(selection_events, "selection_events", &"selection", "selection changes are not published, so the CommandManager orders nobody"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(selection_events, "selection_events", &"selection"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(ownership_events, "ownership_events", &"ownership"))
+	return warnings
+
+
+## Quick fix (#398): assign the selection channel another node of the scene uses.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"selection_events", &"selection"))
+	return fixes
 
 
 func _enter_tree() -> void:

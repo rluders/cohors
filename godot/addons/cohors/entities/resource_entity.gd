@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/resource_entity.svg")
 extends BaseEntity
 class_name ResourceEntity
@@ -13,6 +14,8 @@ class_name ResourceEntity
 # BaseEntity registers on READY and ENTER_TREE; its _notification runs before this one, so the
 # collectable rebinds to the entity's ID here (#396 review).
 func _notification(what: int) -> void:
+	if Engine.is_editor_hint():
+		return
 	if what == NOTIFICATION_READY or what == NOTIFICATION_ENTER_TREE:
 		var collectable := get_collectable()
 		if collectable != null:
@@ -20,6 +23,8 @@ func _notification(what: int) -> void:
 
 func _ready() -> void:
 	super()
+	if Engine.is_editor_hint():
+		return
 	add_to_group("resources")
 	if get_component(CollectableComponent) == null:
 		var container := get_node_or_null(^"Components")

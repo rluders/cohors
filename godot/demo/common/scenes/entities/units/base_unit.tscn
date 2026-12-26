@@ -1,10 +1,12 @@
-[gd_scene load_steps=4 format=3 uid="uid://cdhy5hf5mew1v"]
+[gd_scene load_steps=5 format=3 uid="uid://cdhy5hf5mew1v"]
 
 [ext_resource type="Script" uid="uid://bt3eyqytv4k8o" path="res://addons/cohors/features/state_machine/state_machine.gd" id="1_q7cpe"]
 [ext_resource type="PackedScene" uid="uid://l5i07kqny012" path="res://addons/cohors/features/selection/selection_ring.tscn" id="2_y1672"]
 [ext_resource type="Script" uid="uid://cj7lxqdaxqegj" path="res://addons/cohors/features/selection/selectable_component.gd" id="3_yml0a"]
+[ext_resource type="Script" uid="uid://backnjlmivp7b" path="res://addons/cohors/entities/unit_entity.gd" id="4_unit"]
 
 [node name="BaseUnit" type="CharacterBody3D"]
+script = ExtResource("4_unit")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
@@ -22,6 +24,7 @@ script = ExtResource("1_q7cpe")
 
 [node name="Components" type="Node" parent="."]
 
-[node name="SelectableComponent" type="Node" parent="Components" node_paths=PackedStringArray("selection_sprite")]
+[node name="SelectableComponent" type="Node" parent="Components" node_paths=PackedStringArray("root_entity", "selection_sprite")]
 script = ExtResource("3_yml0a")
+root_entity = NodePath("../..")
 selection_sprite = NodePath("../../SelectionRing")

@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/building.svg")
 extends BaseEntity
 class_name BuildingEntity
@@ -9,6 +10,8 @@ class_name BuildingEntity
 
 func _ready() -> void:
 	super()
+	if Engine.is_editor_hint():
+		return
 	add_to_group("buildings")
 
 

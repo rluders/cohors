@@ -42,12 +42,11 @@ func _ready() -> void:
 	var grid: Resource = load(GRID_RESOURCE).new()
 	grid.set_cells(MAP_SIZE, MAP_SIZE, 1.0, 16, origin, cost, elevation, blocked)
 	_runtime = load(RUNTIME).new()
-	_runtime.name = "NavigationGrid"
+	_runtime.name = "NavigationGrid"  # Cover.navigation_runtime_path in the scene points here
 	_runtime.set("Grid", grid)
 	add_child(_runtime)
 	for ridge in RIDGES:
 		_add_box(ridge, 0.05, Color(0.35, 0.3, 0.25))
-	_scatter.navigation_runtime_path = _scatter.get_path_to(_runtime)
 	_scatter.generated.connect(func(_count: int, _capped: bool) -> void: _update_info())
 	# The grass mask is a NoiseTexture2D, generated on a thread: time a generation that includes it.
 	var mask := (_scatter.layers[0] as AreaScatterLayer).mask_texture

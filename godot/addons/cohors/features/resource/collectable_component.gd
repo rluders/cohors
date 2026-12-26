@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/collectable.svg")
 extends BaseComponent
 class_name CollectableComponent

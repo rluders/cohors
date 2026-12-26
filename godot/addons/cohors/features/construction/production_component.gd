@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/production.svg")
 extends BaseComponent
 class_name ProductionComponent
@@ -135,6 +136,8 @@ var _rally_from_offset := false
 
 func _ready() -> void:
 	super()
+	if Engine.is_editor_hint():
+		return
 	_configure()  # exports are set by now; re-reads them, keeping nothing queued before _ready
 	if rally_offset != Vector2.ZERO and rally_offset.is_finite():
 		_set_rally(RALLY_POINT, Vector2.INF, EntityId.INVALID, true)
@@ -467,7 +470,7 @@ func rally_route() -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
-	if auto_step and _driver == null:
+	if auto_step and _driver == null and not Engine.is_editor_hint():
 		_model.advance(delta)
 
 

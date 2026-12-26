@@ -1,3 +1,4 @@
+@tool
 @icon("res://addons/cohors/icons/battlefield_marks.svg")
 class_name BattlefieldMarks3D
 extends Node3D
@@ -49,6 +50,8 @@ var _soft_disc: GradientTexture2D
 
 
 func _ready() -> void:
+	if NodeWarnings.idle_in_editor(self):
+		return
 	core = BattlefieldMarksCore.new(self)
 	core.max_debris = max_debris
 	core.max_pieces = max_pieces
@@ -66,6 +69,21 @@ func _ready() -> void:
 	core.vision = vision
 	if combat_channel != null:
 		core.bind_channel(combat_channel)
+
+
+## The scene tree warnings (#398): the combat channel this node listens on.
+func _get_configuration_warnings() -> PackedStringArray:
+	var warnings := PackedStringArray()
+	NodeWarnings.add(warnings, NodeWarnings.missing_channel(combat_channel, "combat_channel", &"combat", "no scorch mark or debris appears"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(combat_channel, "combat_channel", &"combat"))
+	return warnings
+
+
+## Quick fix (#398): assign the combat channel another node of the scene uses.
+func get_configuration_fixes() -> Array[Dictionary]:
+	var fixes: Array[Dictionary] = []
+	NodeWarnings.add_fix(fixes, NodeWarnings.assign_channel_fix(self, &"combat_channel", &"combat"))
+	return fixes
 
 
 func _process(delta: float) -> void:

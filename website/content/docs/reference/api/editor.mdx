@@ -43,7 +43,9 @@ The one validation path the editor inspector, the module graph, and the headless
 
 Extends `RefCounted`. Source: `addons/cohors/editor/cohors_validation.gd`.
 
-- **Methods:** `validate_resource(resource) -> Array[Dictionary]`, `validate_module_specs(specs) -> Array[Dictionary]`, `has_errors(results) -> bool`, `format(result) -> String`, `messages(results) -> PackedStringArray`, `find_resource_paths(root) -> PackedStringArray`, `validate_paths(paths, extra_specs) -> Array[Dictionary]`, `is_supported(resource) -> bool`
+It also reports the configuration warnings of every node of a scene (#398): `validate_scene(path)` instantiates the scene without adding it to the tree (no `_ready` runs) and returns each warning as an error whose source is `path:NodePath`.
+
+- **Methods:** `validate_resource(resource) -> Array[Dictionary]`, `validate_module_specs(specs) -> Array[Dictionary]`, `has_errors(results) -> bool`, `format(result) -> String`, `messages(results) -> PackedStringArray`, `find_resource_paths(root) -> PackedStringArray`, `find_scene_paths(root) -> PackedStringArray`, `validate_paths(paths, extra_specs) -> Array[Dictionary]`, `validate_scene(path) -> Array[Dictionary]`, `validate_nodes(root) -> Array[Dictionary]`, `is_supported(resource) -> bool`
 
 ### `CohorsProjectSetup`
 
@@ -222,6 +224,14 @@ What the navigation overlays draw, independent of 2D or 3D.
 Extends `RefCounted`. Source: `addons/cohors/debug/navigation_grid_overlay_model.gd`.
 
 - **Methods:** `has_grid() -> bool`, `size() -> Vector2i`, `cell_size() -> float`, `origin() -> Vector2`, `chunk_size() -> int`, `cell_rect(cell) -> Rect2`, `cell_at(point) -> Vector2i`, `in_bounds(cell) -> bool`, `visible_rect(focus, budget) -> Rect2i`, `is_blocked(cell) -> bool`, `cost_at(cell) -> int`, `chunk_of(cell) -> Vector2i`, `chunk_revision(chunk) -> int`, `flow_directions(goal, cells, dimension) -> PackedVector2Array`, `path(from, to, dimension) -> PackedVector2Array`, `hover_info(point, flow_goal, dimension) -> Dictionary`, `format_info(info) -> String`
+
+### `NodeQuickFix`
+
+Applies the quick fixes a Cohors node offers for its configuration warnings (#398, `get_configuration_fixes()`, see `NodeWarnings`) as one undoable action, and builds the *Cohors quick fixes* box the inspector shows above such a node: one button per fix, such as *Add the missing DamageableComponent* or *Assign the scene's selection event channel*. `undo_redo` is the editor's `EditorUndoRedoManager`, or an `UndoRedo` in tests.
+
+Extends `RefCounted`. Source: `addons/cohors/editor/node_quick_fix.gd`.
+
+- **Methods (static):** `fixes_of(node) -> Array[Dictionary]`, `apply(node, fix, undo_redo) -> bool`, `build_panel(node, undo_redo, on_applied) -> Control`
 
 ### `PathScatter3D`
 

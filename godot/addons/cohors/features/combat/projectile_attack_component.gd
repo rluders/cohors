@@ -69,5 +69,5 @@ func _start_position() -> Vector3:
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings : PackedStringArray = super()
 	if projectile == null:
-		warnings.append("Missing Projectile")
+		warnings.append("projectile is empty: launch() fires nothing. Assign a ProjectileData resource.")
 	return warnings
