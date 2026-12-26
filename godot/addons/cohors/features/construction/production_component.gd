@@ -263,11 +263,13 @@ func can_afford(entry: CatalogEntry) -> bool:
 func cancel(index: int = 0) -> int:
 	var scene := get_scene(index)
 	var handle: int = _model.get_handle(index)
+	# Read before cancelling: the cancel starts the next item, and a production_started listener may reset the queue.
+	var is_item := _items.has(handle)
+	var key: StringName = _items.get(handle, &"")
 	var refund: int = _model.cancel(index)
 	if refund >= 0:
 		_scenes.erase(handle)
-		if _items.has(handle):
-			var key: StringName = _items[handle]
+		if is_item:
 			_items.erase(handle)
 			item_cancelled.emit(key, refund)
 			return refund

@@ -162,7 +162,9 @@ public sealed class ProductionQueue
 			completed++;
 			ReleaseActive();
 			Raise(ProductionEventKind.Completed, item, 1, 0);
-			if (_items.Count > 0 && !TryStartActive())
+			// A Completed listener may have queued into the now empty queue, which started that item already
+			// (and reserved its population): starting it again would reserve twice and release once.
+			if (_items.Count > 0 && !_started && !TryStartActive())
 			{
 				break;
 			}

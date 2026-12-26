@@ -207,8 +207,9 @@ public partial class UpgradeModule : RefCounted
 	}
 
 	/// <summary>
-	/// The entity is gone (dead, removed): later upgrades skip it. Its modifiers stay in the attribute set until the
-	/// game removes the entity there (<c>AttributeBridge.remove_entities</c>). False when it was not added.
+	/// The entity is gone (dead, removed): later upgrades skip it and the module forgets what it gave it. Its
+	/// modifiers stay in the attribute set until the game removes the entity there
+	/// (<c>AttributeBridge.remove_entities</c>). False when it was not added.
 	/// </summary>
 	public bool remove_entity(long entity)
 	{
@@ -218,6 +219,7 @@ public partial class UpgradeModule : RefCounted
 			return false;
 		}
 		_entityOrder.Remove(id);
+		_system?.ForgetEntity(id);
 		return true;
 	}
 
@@ -243,7 +245,15 @@ public partial class UpgradeModule : RefCounted
 	public Array<Dictionary> step(long tick)
 	{
 		var results = new Array<Dictionary>();
-		if (_stepping || _staged.Count == 0)
+		if (_stepping)
+		{
+			return results;
+		}
+		if (_system != null)
+		{
+			_started = true;  // the first step of a configured module closes setup, even with nothing staged
+		}
+		if (_staged.Count == 0)
 		{
 			return results;
 		}
@@ -258,7 +268,6 @@ public partial class UpgradeModule : RefCounted
 		}
 		else
 		{
-			_started = true;
 			foreach (var (team, upgrade, revoke) in staged)
 			{
 				var owner = new TeamId(team);

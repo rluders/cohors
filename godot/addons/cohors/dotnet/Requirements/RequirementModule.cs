@@ -36,8 +36,23 @@ public partial class RequirementModule : RefCounted
 
 	public bool has(string id) => _catalog?.Has(id) ?? false;
 
-	/// <summary>The catalog behind this module, for other C# faces that check by id (the upgrade module).</summary>
-	internal IRequirementGate Gate => _catalog ??= new RequirementCatalog(new RequirementEvaluator(Registry));
+	/// <summary>
+	/// A gate over this module's catalog, for other C# faces that check by id (the upgrade module). It looks the
+	/// catalog up at each check, so taking it does not snapshot <see cref="Registry"/> before the first <c>define</c>.
+	/// </summary>
+	internal IRequirementGate Gate => _gate ??= new DeferredGate(this);
+
+	private DeferredGate? _gate;
+
+	private sealed class DeferredGate : IRequirementGate
+	{
+		private readonly RequirementModule _module;
+
+		public DeferredGate(RequirementModule module) => _module = module;
+
+		public RequirementResult Check(string requirementId, RequirementContext? context) =>
+			(_module._catalog ??= new RequirementCatalog(new RequirementEvaluator(_module.Registry))).Check(requirementId, context);
+	}
 
 	/// <summary>A context Dictionary as <see cref="check"/> reads it; null (missing context) for a null one.</summary>
 	internal static RequirementContext? ContextFrom(Dictionary? data) => ParseContext(data);

@@ -38,8 +38,9 @@ reaches the debug channel as `CONSOLE_COMMAND`. Tab completes, Up/Down walk the 
 
 **Research (#444).** **R** (and the autoplay, once the first unit is out) queues the `plate_armor` research in
 the building's queue (`ProductionComponent.request_item`). When it completes, the demo submits it to an
-`UpgradeModule`, which applies it on the next step: it pays 30 gold from the team stock and adds +2 armor (an
+`UpgradeModule`, which applies it in the same demo step: it pays 30 gold from the team stock and adds +2 armor (an
 `AttributeBridge` attribute) to every footman, the living ones and each one produced afterwards
-(`UpgradeModule.add_entity`). The label shows the research state.
+(`UpgradeModule.add_entity`). The label shows the research state. The mine holds 150 gold: the research and three
+footmen, so the autoplay still reaches the population block.
 
 See [docs/tutorials/genre-demos.md](../../../docs/tutorials/genre-demos.md).

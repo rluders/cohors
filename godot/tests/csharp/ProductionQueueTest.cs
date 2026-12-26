@@ -292,4 +292,29 @@ public class ProductionQueueTest
 		AssertThat(system.Unregister(new EntityId(1, 1))).IsTrue();
 		AssertThat(system.ProducerCount).IsEqual(1);
 	}
+
+	/// <summary>#444: a Completed listener that queues the next item starts it once, so its population is reserved once.</summary>
+	[TestCase]
+	public void ItemQueuedFromTheCompletionStartsOnceAndHoldsOneReservation()
+	{
+		var ledger = new Cohors.Economy.PopulationLedger();
+		AssertThat(ledger.Add(new EntityId(20, 1), 0, 2, 0)).IsTrue();
+		var events = new List<ProductionEvent>();
+		ProductionQueue? queue = null;
+		queue = new ProductionQueue(Building, null, (in ProductionEvent e) =>
+		{
+			events.Add(e);
+			if (e.Kind == ProductionEventKind.Completed && e.Item.Handle == 1)
+			{
+				queue!.Enqueue(new ProductionItem(2, "unit", 1.0, 0, 1));
+			}
+		}, ledger, 0);
+		queue.Enqueue(new ProductionItem(1, "research", 0.5, 0, 0));
+		queue.Advance(0.5);
+		AssertThat(Count(events, ProductionEventKind.Started)).IsEqual(2);
+		AssertThat(ledger.Used(0)).IsEqual(1);
+		queue.Advance(1.0);
+		AssertThat(queue.IsEmpty).IsTrue();
+		AssertThat(ledger.Used(0)).IsEqual(0);
+	}
 }

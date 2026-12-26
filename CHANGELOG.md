@@ -28,6 +28,21 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Researched upgrades from GDScript, and production items that are not scenes (#444).** `UpgradeModule` is the
+  GDScript face of `UpgradeSystem`: define an upgrade from an `UpgradeData` resource or a Dictionary (cost,
+  modifiers with an optional `applies_to` entity kind, repeat policy and cap, exclusive group, requirement,
+  revocable); it pays from the team stock of an `EconomyModule`, checks requirements with a `RequirementModule`
+  against the context set per team (`set_requirement_context`), and puts the modifiers into an `AttributeBridge`.
+  `submit` and `step(tick)` apply requests in order as transactions, then `upgrade_applied`, `upgrade_refused` (with
+  the status) and `upgrade_revoked` fire; `is_owned`, `application_count` and `owned_by` answer what a team holds.
+  `add_entity` gives a unit created later everything its team owns (`UpgradeSystem.ApplyToNewEntity`, with
+  `UpgradeModifier.AppliesTo` and a `kindOf` adapter for one kind of entity). `ProductionComponent.request_item(key,
+  duration, cost, population)` queues a research or any job by key in the same queue, with `item_completed(key)`,
+  `item_cancelled(key, refund)` and `get_item(index)`. The base-builder demo researches plate armor through its
+  building's queue (key **R**). See `docs/upgrades.md` for paying on apply or when the research is queued.
+  **Updating:** `UpgradeData` is a new global class name. A game with its own `class_name UpgradeData` silently
+  shadows it, with no error: the game's class wins and the Cohors resource cannot be reached by name (the
+  Dictionary form of `UpgradeModule.define` still works). Rename the game's class when updating.
 - **Match setup (#417).** A `MatchSetup` Resource holds the choices a match starts from: the map scene, one
   `PlayerSlot` per player (`team`, `alliance`, `color`, `faction`, `controller`, `start_index`,
   `starting_resources`, `starting_units` as `CatalogEntry`), the faction doctrines, each alliance's defeat
@@ -289,6 +304,9 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **An item queued from a completion listener holds its population once (#444).** When a `production_completed`
+  or `item_completed` listener queued into the emptied queue, `ProductionQueue.Advance` started that item a second
+  time and reserved its population twice, so one reservation stayed with an empty queue.
 - **A custom combat effect scene waits for its first play (#438).** `CombatFx2D` and `CombatFx3D` stop each
   slot's particle nodes before the scene enters the tree and keep it hidden until it is played, so pooled scenes
   no longer burst at start-up. A scene with a wrong root is reported once and the kind keeps its built-in look,

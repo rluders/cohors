@@ -25,9 +25,13 @@ public sealed class UpgradeSystem
 {
 	private sealed class Installation
 	{
+		/// <summary>The modifiers installed on the request's targets at the commit.</summary>
 		public readonly List<ModifierId> Modifiers = new();
-		/// <summary>Entities that joined after the commit and got this application's modifiers (<see cref="ApplyToNewEntity"/>).</summary>
-		public readonly HashSet<EntityId> Joined = new();
+		/// <summary>
+		/// Entities that joined after the commit (<see cref="ApplyToNewEntity"/>), each with the modifiers it got from this
+		/// application; <see cref="ForgetEntity"/> drops an entry, so this holds only entities the game still has.
+		/// </summary>
+		public readonly Dictionary<EntityId, ModifierId[]> Joined = new();
 		public bool Production;
 		public UpgradeInstall Context;
 		public int CapabilitiesInstalled;
@@ -148,52 +152,72 @@ public sealed class UpgradeSystem
 		}
 		var specs = new List<ModifierSpec>();
 		var owners = new List<Installation>();
-		foreach (var ((t, upgrade), applied) in _applied)
+		var joining = new List<Installation>();
+		try
 		{
-			if (t != team) { continue; }
-			var def = _definitions[upgrade];
-			if (def.Modifiers.Count == 0) { continue; }
-			var source = ModifierSource.FromOwner(def.SourceKey);
-			foreach (var install in applied.Installations)
+			foreach (var ((t, upgrade), applied) in _applied)
 			{
-				if (install.Joined.Contains(entity) || Contains(install.Context.Targets, entity)) { continue; }
-				foreach (var m in def.Modifiers)
+				if (t != team) { continue; }
+				var def = _definitions[upgrade];
+				var source = ModifierSource.FromOwner(def.SourceKey);
+				foreach (var install in applied.Installations)
 				{
-					if (Fits(m, entity))
+					if (install.Joined.ContainsKey(entity) || Contains(install.Context.Targets, entity)) { continue; }
+					joining.Add(install);
+					foreach (var m in def.Modifiers)
 					{
-						specs.Add(new ModifierSpec(entity, m.Attribute, m.Op, m.Value, source, m.Priority));
-						owners.Add(install);
+						if (Fits(m, entity))
+						{
+							specs.Add(new ModifierSpec(entity, m.Attribute, m.Op, m.Value, source, m.Priority));
+							owners.Add(install);
+						}
 					}
 				}
 			}
 		}
-		if (specs.Count == 0)
+		catch (Exception)
 		{
-			MarkJoined(team, entity);
-			return AttributeError.None;
+			return AttributeError.InvalidEntity;  // the game's kindOf adapter threw: nothing was installed
 		}
 		var ids = new ModifierId[specs.Count];
-		var error = _attributes.AddModifiers(specs.ToArray(), ids, out _);
-		if (error != AttributeError.None)
+		if (specs.Count > 0)
 		{
-			return error;
+			var error = _attributes.AddModifiers(specs.ToArray(), ids, out _);
+			if (error != AttributeError.None)
+			{
+				return error;
+			}
 		}
-		for (var i = 0; i < ids.Length; i++)
+		foreach (var install in joining)
 		{
-			owners[i].Modifiers.Add(ids[i]);
+			var own = new List<ModifierId>();
+			for (var i = 0; i < ids.Length; i++)
+			{
+				if (owners[i] == install) { own.Add(ids[i]); }
+			}
+			install.Joined[entity] = own.ToArray();
 		}
-		MarkJoined(team, entity);
 		added = ids.Length;
 		return AttributeError.None;
 	}
 
-	private void MarkJoined(TeamId team, EntityId entity)
+	/// <summary>
+	/// Forgets an entity that joined after a commit (<see cref="ApplyToNewEntity"/>) and is gone now, so the
+	/// bookkeeping holds only entities the game still has. Its modifiers stay in the attribute set: remove the
+	/// entity there (<see cref="AttributeSet.RemoveEntity"/>). An entity that was a request's target is kept in that
+	/// application's record, which is bounded by the request. Returns how many applications it had joined.
+	/// </summary>
+	public int ForgetEntity(EntityId entity)
 	{
-		foreach (var ((t, _), applied) in _applied)
+		var forgotten = 0;
+		foreach (var applied in _applied.Values)
 		{
-			if (t != team) { continue; }
-			foreach (var install in applied.Installations) { install.Joined.Add(entity); }
+			foreach (var install in applied.Installations)
+			{
+				if (install.Joined.Remove(entity)) { forgotten++; }
+			}
 		}
+		return forgotten;
 	}
 
 	private static bool Contains(IReadOnlyList<EntityId> targets, EntityId entity)
@@ -385,15 +409,23 @@ public sealed class UpgradeSystem
 		{
 			var source = ModifierSource.FromOwner(def.SourceKey);
 			var specs = new List<ModifierSpec>(request.Targets.Count * def.Modifiers.Count);
-			foreach (var target in request.Targets)
+			try
 			{
-				foreach (var m in def.Modifiers)
+				foreach (var target in request.Targets)
 				{
-					if (Fits(m, target))
+					foreach (var m in def.Modifiers)
 					{
-						specs.Add(new ModifierSpec(target, m.Attribute, m.Op, m.Value, source, m.Priority));
+						if (Fits(m, target))
+						{
+							specs.Add(new ModifierSpec(target, m.Attribute, m.Op, m.Value, source, m.Priority));
+						}
 					}
 				}
+			}
+			catch (Exception e)
+			{
+				// The game's kindOf adapter threw: fail this request; the caller releases the held cost.
+				return $"kindOf threw {e.GetType().Name}: {e.Message}";
 			}
 			var ids = new ModifierId[specs.Count];
 			var error = _attributes.AddModifiers(specs.ToArray(), ids, out var failedIndex);
@@ -446,6 +478,10 @@ public sealed class UpgradeSystem
 		if (install.Modifiers.Count > 0)
 		{
 			_attributes.RemoveModifiers(install.Modifiers.ToArray());
+		}
+		foreach (var joined in install.Joined.Values)
+		{
+			_attributes.RemoveModifiers(joined);
 		}
 		return problems;
 	}

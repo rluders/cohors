@@ -283,3 +283,84 @@ func test_an_unconfigured_module_refuses_requests() -> void:
 	bare.submit(TEAM, "plate_armor")
 	var results := bare.step(1)
 	assert_str(results[0]["status"]).is_equal("not_configured")
+
+
+func test_the_first_step_closes_setup_even_with_nothing_staged() -> void:
+	assert_array(_step()).is_empty()
+	assert_str(upgrades.configure(attributes, economy)).contains("after the first step")
+	assert_str(upgrades.define(_plate_armor())).contains("after the first step")
+	assert_str(upgrades.use_requirements(RequirementModule.new())).contains("after the first step")
+
+
+## The pay-on-queue pattern of docs/upgrades.md: the upgrade has no cost, the game charges when it queues and
+## pays back on a cancel and on a refusal.
+const PREPAID := {&"plate_armor": {"gold": 60}}
+
+
+func _research_prepaid(production: ProductionComponent, key: StringName) -> bool:
+	var stock := economy.stock_of_team(TEAM)
+	var cost: Dictionary = PREPAID[key]
+	if production.is_full() or upgrades.is_owned(TEAM, String(key)):
+		return false
+	for type: String in cost:
+		if economy.stock_amount(stock, type) < cost[type]:
+			return false
+	for type: String in cost:
+		economy.withdraw(stock, type, cost[type])
+	if not production.request_item(key, RESEARCH_TIME):
+		_pay_back(key)
+		return false
+	return true
+
+
+func _pay_back(key: StringName) -> void:
+	var cost: Dictionary = PREPAID[key]
+	for type: String in cost:
+		economy.deposit(economy.stock_of_team(TEAM), type, cost[type])
+
+
+func test_pay_on_queue_survives_spending_and_refunds_cancels_and_duplicates() -> void:
+	var free := _plate_armor()
+	free.erase("cost")
+	assert_str(upgrades.define(free)).is_empty()
+	assert_str(upgrades.add_entity(FOOTMAN, TEAM, "footman")).is_empty()
+	upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
+	var first := _make_building()
+	var second := _make_building()
+	for production: ProductionComponent in [first, second]:
+		production.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
+
+	# Cancelled: paid when queued, all of it back.
+	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
+	assert_int(_gold()).is_equal(40)
+	assert_int(first.cancel(0)).is_equal(0)
+	assert_int(_gold()).is_equal(100)
+
+	# Spending everything while it runs does not lose it.
+	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
+	economy.withdraw(economy.stock_of_team(TEAM), "gold", 40)
+	assert_int(_gold()).is_equal(0)
+	_run(first, RESEARCH_TIME + 0.1)
+	assert_bool(upgrades.is_owned(TEAM, "plate_armor")).is_true()
+	assert_float(_armor_of(FOOTMAN)).is_equal(2.0)
+
+	# Two buildings finishing the same upgrade: the second is refused and paid back.
+	var rival := UpgradeModule.new()
+	assert_str(rival.configure(attributes, economy)).is_empty()
+	upgrades = rival
+	log.clear()
+	assert_str(upgrades.define(free)).is_empty()
+	upgrades.upgrade_refused.connect(func(_team: int, id: String, status: String) -> void:
+		log.append(["refused", 0, id, status])
+		_pay_back(StringName(id)))
+	upgrades.upgrade_applied.connect(func(_team: int, id: String, n: int) -> void: log.append(["applied", 0, id, n]))
+	economy.deposit(economy.stock_of_team(TEAM), "gold", 120)
+	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
+	assert_bool(_research_prepaid(second, &"plate_armor")).is_true()
+	assert_int(_gold()).is_equal(0)
+	for i in ceili(RESEARCH_TIME * 30.0) + 1:
+		first.advance(1.0 / 30.0)
+		second.advance(1.0 / 30.0)
+		_step()
+	assert_array(log).is_equal([["applied", 0, "plate_armor", 1], ["refused", 0, "plate_armor", "already_applied"]])
+	assert_int(_gold()).is_equal(60)

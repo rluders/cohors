@@ -418,3 +418,23 @@ func test_cancelling_an_item_reports_its_key_and_the_refund() -> void:
 	production.advance(2.0)
 	assert_array(done).is_empty()
 	assert_bool(production.is_empty()).is_true()
+
+
+## The cancelled item is reported by its key even when the next item's production_started listener resets
+## the queue during the cancel.
+func test_cancelling_an_item_reports_its_key_when_a_start_listener_resets_the_queue() -> void:
+	var production := _make()
+	var population := _population()
+	population.add(EntityId.pack(40, 1), 0, 2, 0)
+	var cancelled: Array = []
+	production.item_cancelled.connect(func(key: StringName, refund: int) -> void: cancelled.append([key, refund]))
+	var scene_cancels: Array = []
+	production.production_cancelled.connect(func(s: PackedScene, _r: int) -> void: scene_cancels.append(s))
+	assert_bool(production.request_item(&"drills", 1.0)).is_true()
+	assert_bool(production.request(scene_a, 1.0)).is_true()
+	production.production_started.connect(func(s: PackedScene) -> void:
+		if s == scene_a:
+			production.use_population(population, 0))
+	assert_int(production.cancel(0)).is_equal(0)
+	assert_array(cancelled).is_equal([[&"drills", 0]])
+	assert_array(scene_cancels).is_empty()

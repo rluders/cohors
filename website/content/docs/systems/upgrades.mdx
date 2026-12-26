@@ -53,12 +53,15 @@ same keys, tell the module which entities each team has (`add_entity(entity, tea
 and `owned_by` answer what a team holds, and `add_entity` gives a unit produced later everything its team owns.
 
 Research takes a slot of the building's queue: `ProductionComponent.request_item(key, seconds)` queues an item
-that is not a scene, and `item_completed(key)` reports it. The upgrade pays when its step applies it, so a cancelled
-research costs nothing and a one-time upgrade asked twice in one step is paid once.
+that is not a scene, and `item_completed(key)` reports it. With a `cost` on the upgrade, it pays when its step
+applies it: a cancelled research costs nothing and a one-time upgrade asked twice in one step is paid once. The risk
+is that the stock is only checked at the end: gold spent while the research runs makes it fail with `unaffordable`
+after its time is spent, and nothing is owned.
 
 ```gdscript
 var upgrades := UpgradeModule.new()
 upgrades.configure(attributes, economy)  # an AttributeBridge with "armor", an EconomyModule with team stocks
+economy.deposit(economy.stock_of_team(team), "gold", 100)  # create_team_stock() makes an empty stock
 upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
 	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
 barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
@@ -71,3 +74,41 @@ upgrades.add_entity(unit_id, team, "footman")
 ```
 
 The base-builder demo researches `plate_armor` this way (key **R**).
+
+### Pay when the research is queued
+
+Most strategy games charge research when it is queued. Define the upgrade without `cost`, charge the stock before
+`request_item()`, give it back on `item_cancelled`, and give it back on `upgrade_refused`: expect
+`already_applied` when two buildings finish the same upgrade. The research can then never fail for money at the end.
+
+```gdscript
+# Pay on queue: the upgrade has no "cost"; the game charges the stock and gives it back.
+const RESEARCH_COSTS := {&"plate_armor": {"gold": 30}}
+
+upgrades.define({"id": "plate_armor",
+	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
+barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
+barracks.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
+# Two buildings finishing the same upgrade: the second is refused (already_applied) and paid back.
+upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
+
+func research(barracks: ProductionComponent, key: StringName) -> bool:
+	var stock := economy.stock_of_team(team)
+	var cost: Dictionary = RESEARCH_COSTS[key]
+	if barracks.is_full() or upgrades.is_owned(team, String(key)):
+		return false
+	for type: String in cost:
+		if economy.stock_amount(stock, type) < cost[type]:
+			return false
+	for type: String in cost:
+		economy.withdraw(stock, type, cost[type])
+	if not barracks.request_item(key, 1.5):
+		_pay_back(key)
+		return false
+	return true
+
+func _pay_back(key: StringName) -> void:
+	var cost: Dictionary = RESEARCH_COSTS[key]
+	for type: String in cost:
+		economy.deposit(economy.stock_of_team(team), type, cost[type])
+```

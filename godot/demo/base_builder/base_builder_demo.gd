@@ -25,12 +25,14 @@ extends Node
 ## Every line reaches `debug_channel` as CONSOLE_COMMAND, logged in `log_console`.
 ##
 ## Research (#444): the building also researches `plate_armor` in the same queue
-## (ProductionComponent.request_item). When the item completes, the UpgradeModule applies it on the next
-## step: it pays RESEARCH_COST gold from the team stock and adds +2 armor (an AttributeBridge attribute) to
-## every footman, those alive and those produced later (UpgradeModule.add_entity).
+## (ProductionComponent.request_item). When the item completes, the UpgradeModule applies it in the same
+## step(): it pays RESEARCH_COST gold from the team stock and adds +2 armor (an AttributeBridge attribute) to
+## every footman, those alive and those produced later (UpgradeModule.add_entity). The mine holds enough
+## for the research and three footmen, so autoplay still reaches the population block.
 
 const STEP := 1.0 / 30.0
-const START_GOLD := 120
+## Research (30) and three footmen (40 each).
+const START_GOLD := 150
 const HARVEST_AMOUNT := 10
 const HARVEST_EVERY := 0.5
 const TEAM := 0
@@ -156,6 +158,16 @@ func _process(delta: float) -> void:
 			queue_unit()
 
 
+func _exit_tree() -> void:
+	if production != null and production.item_completed.is_connected(_on_item_completed):
+		production.item_completed.disconnect(_on_item_completed)
+	if upgrades != null:
+		if upgrades.upgrade_applied.is_connected(_on_upgrade_applied):
+			upgrades.upgrade_applied.disconnect(_on_upgrade_applied)
+		if upgrades.upgrade_refused.is_connected(_on_upgrade_refused):
+			upgrades.upgrade_refused.disconnect(_on_upgrade_refused)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_pressed() and event is InputEventKey:
 		match (event as InputEventKey).keycode:
@@ -207,7 +219,7 @@ func place_building(ground: Vector2) -> bool:
 	production.owner = host
 	production.auto_step = false  # step() drives it
 	production.production_completed.connect(_on_produced)
-	production.item_completed.connect(func(key: StringName) -> void: upgrades.submit(TEAM, String(key)))
+	production.item_completed.connect(_on_item_completed)
 	production.production_blocked.connect(func(_scene: PackedScene) -> void: _refresh())
 	production.rally_changed.connect(_on_rally_changed)
 	add_child(host)  # after the owner is set, so the queue configures with the building's EntityId
@@ -408,10 +420,22 @@ func _make_upgrades() -> void:
 		"modifiers": [{"attribute": "armor", "op": 0, "value": ARMOR_BONUS, "applies_to": String(UNIT_ID)}]})
 	if not problem.is_empty():
 		push_error("base builder: %s" % problem)
-	upgrades.upgrade_applied.connect(func(_team: int, _id: String, _n: int) -> void: _refresh())
-	upgrades.upgrade_refused.connect(func(_team: int, id: String, status: String) -> void:
-		research_refusals.append(status)
-		push_warning("base builder: %s refused (%s)" % [id, status]))
+	upgrades.upgrade_applied.connect(_on_upgrade_applied)
+	upgrades.upgrade_refused.connect(_on_upgrade_refused)
+
+
+## A finished research item: the upgrade module applies (and charges) it at this step's tick boundary.
+func _on_item_completed(key: StringName) -> void:
+	upgrades.submit(TEAM, String(key))
+
+
+func _on_upgrade_applied(_team: int, _id: String, _applications: int) -> void:
+	_refresh()
+
+
+func _on_upgrade_refused(_team: int, id: String, status: String) -> void:
+	research_refusals.append(status)
+	push_warning("base builder: %s refused (%s)" % [id, status])
 
 
 func _make_rally_markers() -> void:
