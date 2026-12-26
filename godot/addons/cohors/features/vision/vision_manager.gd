@@ -153,6 +153,9 @@ var _mem_teams := PackedInt32Array()
 var _mem_kinds := PackedInt32Array()
 var _mem_pos := PackedVector2Array()
 var _mem_permanent := PackedByteArray()
+# Timed reveals (#446): handle -> {team, position, height, radius, line_of_sight, eye, entity, ticks_left}.
+var _reveals : Dictionary = {}
+var _next_reveal : int = 1
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
@@ -242,6 +245,99 @@ func is_entity_visible(id : int) -> bool:
 	if _target_ids.has(id) and _is_own(id):
 		return true # the observing team's own units are always shown
 	return _grid.is_entity_visible(observing_team, id)
+
+
+# ---------------------------------------------------------------------------------------------
+# Timed reveals (#446)
+# ---------------------------------------------------------------------------------------------
+
+## Shows the cells within `radius` world units of `center` to `team` for the next `ticks` vision steps (calls of
+## step_backend(), one per physics tick while `auto_step` is on). `center` is a world position: a Vector3 (its x, z on
+## the plane, y as its height) or a Vector2. The reveal sees through blockers and over heights unless `line_of_sight`
+## is set; then it sees like a viewer whose eye is `viewer_eye_height` above `center`. Cells become explored. A reveal
+## is no entity: nothing is registered or drawn for it and it emits no event of its own; fog, minimap,
+## is_entity_visible() and target acquisition see what it shows. Returns a handle for extend_reveal() and
+## cancel_reveal(), or 0 when nothing was revealed (no backend, a team out of range, a bad radius or ticks below 1).
+func reveal_area(team : int, center : Variant, radius : float, ticks : int, line_of_sight : bool = false) -> int:
+	if not (center is Vector2 or center is Vector3):
+		push_error("VisionManager.reveal_area: center must be a Vector3 or a Vector2")
+		return 0
+	var plane : Vector2 = Vector2(center.x, center.z) if center is Vector3 else center
+	var height : float = center.y if center is Vector3 else NAN
+	return _add_reveal(team, plane, height, radius, ticks, line_of_sight, EntityId.INVALID)
+
+
+## Shows the entity `entity_id` to `team` for the next `ticks` vision steps, and the cells within `radius` world units
+## of it: the reveal follows the entity and ends when it is gone (freed, unregistered or a dead simulation unit). With a
+## radius of 0 the entity alone is visible, not its cell. `line_of_sight` as in reveal_area(), with the eye
+## `viewer_eye_height` above the entity. Two reveals of one entity are independent: it stays visible until both end.
+## Returns a handle, or 0 when nothing was revealed (also for an entity that is not live).
+func reveal_entity(team : int, entity_id : int, radius : float, ticks : int, line_of_sight : bool = false) -> int:
+	if not _target_ids.has(entity_id) and _resolve(entity_id) == null:
+		push_error("VisionManager.reveal_entity: %d is not a live entity" % entity_id)
+		return 0
+	return _add_reveal(team, Vector2.ZERO, NAN, radius, ticks, line_of_sight, entity_id)
+
+
+## Adds `ticks` (at least 1) vision steps to the running reveal `handle`; false when it is not running.
+func extend_reveal(handle : int, ticks : int) -> bool:
+	if not _reveals.has(handle) or ticks < 1:
+		return false
+	_reveals[handle]["ticks_left"] += ticks
+	return true
+
+
+## Ends the reveal `handle` now: what only it showed is hidden on the next vision step. False when it is not running.
+func cancel_reveal(handle : int) -> bool:
+	if not _reveals.has(handle):
+		return false
+	_reveals.erase(handle)
+	_grid.remove_reveal(handle)
+	return true
+
+
+## The vision steps the reveal `handle` still runs for, counting the next one; 0 when it is not running.
+func get_reveal_ticks_left(handle : int) -> int:
+	return int(_reveals[handle]["ticks_left"]) if _reveals.has(handle) else 0
+
+
+func _add_reveal(team : int, position : Vector2, height : float, radius : float, ticks : int, line_of_sight : bool,
+		entity_id : int) -> int:
+	if _grid == null:
+		return 0
+	if team < 0 or team >= team_count or not is_finite(radius) or radius < 0.0 or ticks < 1:
+		push_error("VisionManager: a reveal needs a team in 0..team_count-1, a finite radius >= 0 and ticks >= 1")
+		return 0
+	var reveal := {"team": team, "position": position, "height": height, "radius": radius,
+		"line_of_sight": line_of_sight, "eye": viewer_eye_height, "entity": entity_id, "ticks_left": ticks}
+	if not _push_reveal(_next_reveal, reveal):
+		push_error("VisionManager: the vision backend rejected the reveal (a non-finite center?)")
+		return 0
+	_reveals[_next_reveal] = reveal
+	_next_reveal += 1
+	return _next_reveal - 1
+
+
+func _push_reveal(handle : int, reveal : Dictionary) -> bool:
+	return _grid.set_reveal(handle, reveal["team"], reveal["position"], reveal["height"], reveal["radius"],
+		reveal["line_of_sight"], reveal["eye"], reveal["entity"])
+
+
+# An entity reveal ends with its entity: no longer tracked this step and no longer live in the registry (a contained
+# entity is still live; its reveal shows nothing until it comes out).
+func _end_orphan_reveals() -> void:
+	for handle in _reveals.keys():
+		var entity : int = _reveals[handle]["entity"]
+		if EntityId.is_valid(entity) and not _target_ids.has(entity) and _resolve(entity) == null:
+			cancel_reveal(handle)
+
+
+# One vision step has passed: reveals that ran their last step end, so the next step hides what only they showed.
+func _age_reveals() -> void:
+	for handle in _reveals.keys():
+		_reveals[handle]["ticks_left"] -= 1
+		if _reveals[handle]["ticks_left"] <= 0:
+			cancel_reveal(handle)
 
 
 ## Marks cells (Vector2i) as sight blockers, or clears them. Walls are not read from navigation data;
@@ -348,6 +444,8 @@ func _configure_grid() -> bool:
 		_grid.set_blocked(plain, true)
 		for top in walls:
 			_grid.set_blocked_height(walls[top], true, top)
+	for handle in _reveals:
+		_push_reveal(handle, _reveals[handle])
 	_bind_environment()
 	if height_aware:
 		_apply_height_policy()
@@ -377,12 +475,16 @@ func _step_backend() -> void:
 	_tick += 1
 	_warn_without_height_data()
 	_feed_backend()
+	if not _reveals.is_empty():
+		_end_orphan_reveals()
 	var batch : Dictionary = _grid.compute(_tick)
 	# Memory first: visibility is computed, and a death that a vision-event handler reports during
 	# _apply_batch then stays reported instead of being restored from this tick's observations.
 	if _memory_due:
 		team_memory.update(_tick, _grid, _mem_ids, _mem_teams, _mem_kinds, _mem_pos, _mem_permanent)
 	_apply_batch(batch)
+	if not _reveals.is_empty():
+		_age_reveals()
 	if _fog_dirty:
 		_paint_fog()
 

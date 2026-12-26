@@ -338,3 +338,31 @@ func test_simulation_ground_unit_does_not_see_over_the_ridge() -> void:
 	manager.simulation = null
 	sim.free()
 	enemy.free()
+
+
+# --- #446: timed reveals look over heights unless they respect line of sight ------------------------------------
+
+func test_a_reveal_shows_an_entity_behind_a_ridge() -> void:
+	manager.auto_step = false
+	manager.height_aware = true
+	_ridge(8.0)
+	var viewer := _unit(0, Vector3(5.5, 0, 12.5))
+	var enemy := _unit(1, Vector3(15.5, 0, 12.5), 0)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	var mark := manager.reveal_entity(0, enemy.entity_id, 0.0, 8)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).override_failure_message("the mark did not show the enemy behind the ridge").is_true()
+	manager.cancel_reveal(mark)
+	# An area reveal on the viewer's side sees over the ridge by default, and not when it respects line of sight.
+	var scan := manager.reveal_area(0, Vector3(5.5, 0, 12.5), 12.0, 8, true)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	assert_int(manager.get_fog_image().get_pixel(15, 12).r8).is_equal(0) # the mark showed the entity, not its cell
+	manager.cancel_reveal(scan)
+	manager.reveal_area(0, Vector3(5.5, 0, 12.5), 12.0, 8)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	assert_int(manager.get_fog_image().get_pixel(15, 12).r8).is_equal(255)
+	viewer.free()
+	enemy.free()

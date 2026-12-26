@@ -83,6 +83,38 @@ stacked surfaces are not supported. Fog, minimap and the batched events work as 
 `VisionRayDebug3D` overlay show which cell blocked a sight line and at what heights. The native backend stays
 on the flat rule.
 
+## Reveal an area or an entity for some time
+
+A scan, a flare, a marked target or the first look at an objective shows a place or an entity to a team for a
+while, without a unit there. `reveal_area` and `reveal_entity` do that on the Vision manager and return a handle:
+
+```gdscript
+const MARK_TICKS := 8 * 60 # 8 seconds of vision steps at 60 physics ticks per second
+
+# A scan: the team sees 6 m around the point for 3 seconds, through walls and over ridges.
+var scan := vision.reveal_area(my_team, scan_point, 6.0, 3 * 60)
+
+# A Precision Mark: the target stays visible to the team wherever it goes, and nothing around it (radius 0).
+var mark := vision.reveal_entity(my_team, target.entity_id, 0.0, MARK_TICKS)
+vision.extend_reveal(mark, 2 * 60) # marked again: two more seconds
+vision.cancel_reveal(scan)         # or end it early
+```
+
+- **Time** is counted in vision steps: one per `step_backend()`, so one per physics tick while `auto_step` is on.
+  With `auto_step` off a reveal lasts the same number of your ticks, so it is deterministic. A reveal of
+  `ticks` is in the result of the next `ticks` steps; `get_reveal_ticks_left(handle)` says how many remain.
+- **Sight** goes through blockers and over heights by default. Pass `line_of_sight = true` to see like a viewer
+  instead: walls hide, and with `height_aware` the eye is `viewer_eye_height` above the centre (a `Vector3`
+  centre gives its height) or above the entity. Revealed cells become explored, as with any sight.
+- **An entity reveal** follows its entity and ends when the entity is gone (freed, unregistered, or a simulation
+  unit that left the snapshot). With radius 0 only the entity is visible, not its cell. Two reveals of one
+  entity are independent; it stays visible until both end.
+- **Reveals are not entities.** Nothing is registered, selected, counted or drawn on the minimap for a reveal,
+  and it emits no event of its own. Fog, minimap, `is_entity_visible` and target acquisition see what it shows,
+  and an enemy it shows gets the usual `entity_revealed` and `entity_hidden`.
+
+The `demo/vision/vision_overlay_{2d,3d}.tscn` demos scan the clicked point (`R`) and mark the far enemy (`M`).
+
 ## Parity and debugging
 
 The same grid, viewers, and walls run in 2D and 3D and give the same visible and explored cells; the

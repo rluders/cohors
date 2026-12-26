@@ -222,4 +222,66 @@ public class GridVisionBackendTest
 		AssertThat(vision.IsVisible(9, new CellCoord(0, 0))).IsFalse();
 		AssertThat(vision.IsVisible(0, new CellCoord(-1, 0))).IsFalse();
 	}
+
+	// --- #446: timed reveals -----------------------------------------------------------------------
+
+	[TestCase]
+	public void AreaRevealSeesThroughWallsAndIsNoTargetOrViewer()
+	{
+		var (world, vision) = Setup();
+		world.SetBlocked(new CellCoord(14, 12), true);
+		vision.SyncBlockers(world);
+		vision.UpdateTargets(new[] { new VisionTarget(Id(7), 16.5f, 12.5f) });
+		AssertThat(vision.SetReveal(1, new VisionReveal(0, 12.5f, 12.5f, 5f))).IsTrue();
+		var batch = vision.Compute(1);
+		AssertThat(vision.IsVisible(0, new CellCoord(16, 12))).IsTrue();
+		AssertThat(vision.IsVisible(0, new CellCoord(17, 12))).IsTrue();
+		AssertThat(vision.IsVisible(0, new CellCoord(18, 12))).IsFalse();
+		AssertThat(vision.IsEntityVisible(0, Id(7))).IsTrue();
+		AssertThat(vision.IsVisible(1, new CellCoord(12, 12))).IsFalse(); // only its team
+		AssertThat(batch.EntityRevealed.Single().Entities).IsEqual(new[] { Id(7) });
+		// With line of sight the wall hides what is behind it.
+		vision.SetReveal(1, new VisionReveal(0, 12.5f, 12.5f, 5f, LineOfSight: true));
+		vision.Compute(2);
+		AssertThat(vision.IsVisible(0, new CellCoord(14, 12))).IsTrue();
+		AssertThat(vision.IsVisible(0, new CellCoord(16, 12))).IsFalse();
+		AssertThat(vision.IsEntityVisible(0, Id(7))).IsFalse();
+		AssertThat(vision.RemoveReveal(1)).IsTrue();
+		AssertThat(vision.RemoveReveal(1)).IsFalse();
+		vision.Compute(3);
+		AssertThat(vision.IsVisible(0, new CellCoord(12, 12))).IsFalse();
+		AssertThat(vision.IsExplored(0, new CellCoord(12, 12))).IsTrue();
+	}
+
+	[TestCase]
+	public void EntityRevealFollowsItsTargetAndRadiusZeroShowsItAlone()
+	{
+		var (_, vision) = Setup();
+		vision.UpdateTargets(new[] { new VisionTarget(Id(7), 5.5f, 5.5f), new VisionTarget(Id(8), 5.6f, 5.6f) });
+		vision.SetReveal(1, new VisionReveal(0, 0f, 0f, 0f, Entity: Id(7)));
+		vision.Compute(1);
+		AssertThat(vision.IsEntityVisible(0, Id(7))).IsTrue();
+		AssertThat(vision.IsEntityVisible(0, Id(8))).IsFalse();
+		AssertThat(vision.IsVisible(0, new CellCoord(5, 5))).IsFalse();
+		vision.SetReveal(1, new VisionReveal(0, 0f, 0f, 2f, Entity: Id(7)));
+		vision.UpdateTargets(new[] { new VisionTarget(Id(7), 15.5f, 15.5f) });
+		vision.Compute(2);
+		AssertThat(vision.IsVisible(0, new CellCoord(17, 15))).IsTrue();
+		AssertThat(vision.IsVisible(0, new CellCoord(5, 5))).IsFalse();
+		// An untracked entity: the reveal shows nothing.
+		vision.RemoveTarget(Id(7));
+		vision.Compute(3);
+		AssertThat(vision.IsVisible(0, new CellCoord(15, 15))).IsFalse();
+	}
+
+	[TestCase]
+	public void BadRevealsAreRejected()
+	{
+		var (_, vision) = Setup(teams: 2);
+		AssertThat(vision.SetReveal(1, new VisionReveal(2, 1f, 1f, 1f))).IsFalse();
+		AssertThat(vision.SetReveal(1, new VisionReveal(0, float.NaN, 1f, 1f))).IsFalse();
+		AssertThat(vision.SetReveal(1, new VisionReveal(0, 1f, 1f, -1f))).IsFalse();
+		AssertThat(vision.SetReveal(1, new VisionReveal(0, 1f, 1f, 1f, Height: float.PositiveInfinity))).IsFalse();
+		AssertThat(vision.RevealCount).IsEqual(0);
+	}
 }

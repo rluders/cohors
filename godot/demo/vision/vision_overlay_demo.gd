@@ -3,7 +3,8 @@ extends Node
 ## enemies that appear and hide as the grid decides, shown with the vision overlay in 2D or 3D. The same
 ## logical scene runs in both; elevation and camera do not change what is seen.
 ##
-## Keys: O overlay on/off, 1 hidden, 2 explored, 3 visible, 4 blocked, 5 radii, 6 cones.
+## Keys: O overlay on/off, 1 hidden, 2 explored, 3 visible, 4 blocked, 5 radii, 6 cones; R scans the point under
+## the mouse for 3 seconds and M marks the enemy behind the wall for 8 seconds (timed reveals, #446).
 ## Left click moves the first viewer.
 
 const MANAGER_SCENE := "res://addons/cohors/features/vision/vision_manager.tscn"
@@ -18,12 +19,18 @@ const VIEWERS := [
 	[0, Vector2(6.5, 24.5), 4, Vector2.ZERO, 0.0],
 ]
 const ENEMIES := [Vector2(12.5, 10.5), Vector2(17.5, 10.5), Vector2(26.5, 22.5), Vector2(18.5, 22.5), Vector2(6.5, 20.5)]
+const MARKED_ENEMY := 1 # behind the wall at x = 14
+const SCAN_RADIUS := 4.0
+const SCAN_SECONDS := 3.0
+const MARK_SECONDS := 8.0
 
 @export_enum("2D:2", "3D:3") var dimension := 2
 
 var _manager: VisionManager
 var _overlay: Node
 var _viewer_one: Node
+var _enemies: Array[Node] = []
+var _mark := 0
 
 
 class Unit2D extends UnitEntity2D:
@@ -55,7 +62,7 @@ func _ready() -> void:
 		if i == 0:
 			_viewer_one = unit
 	for position in ENEMIES:
-		_unit(1, position, 0)
+		_enemies.append(_unit(1, position, 0))
 	if dimension == 2:
 		var camera := Camera2D.new()
 		camera.position = Vector2(WIDTH, HEIGHT) * 0.5
@@ -108,6 +115,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_4: _overlay.show_blocked = not _overlay.show_blocked
 			KEY_5: _overlay.show_radii = not _overlay.show_radii
 			KEY_6: _overlay.show_cones = not _overlay.show_cones
+			KEY_R: scan(_ground_point(get_viewport().get_mouse_position()))
+			KEY_M: mark()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var point := _ground_point(event.position)
 		if point.is_finite():
@@ -115,6 +124,28 @@ func _unhandled_input(event: InputEvent) -> void:
 				_viewer_one.position = point
 			else:
 				_viewer_one.position = Vector3(point.x, 0.4, point.y)
+
+
+## A scan: team 0 sees SCAN_RADIUS around `point` for SCAN_SECONDS, through walls. Returns the reveal handle.
+func scan(point: Vector2) -> int:
+	if not point.is_finite():
+		return 0
+	return _manager.reveal_area(0, point, SCAN_RADIUS, _steps(SCAN_SECONDS))
+
+
+## A mark: the enemy behind the wall stays visible to team 0 for MARK_SECONDS, alone (radius 0). Marking it
+## again while the mark runs extends it. Returns the reveal handle.
+func mark() -> int:
+	if _manager.get_reveal_ticks_left(_mark) > 0:
+		_manager.extend_reveal(_mark, _steps(MARK_SECONDS))
+	else:
+		_mark = _manager.reveal_entity(0, _enemies[MARKED_ENEMY].entity_id, 0.0, _steps(MARK_SECONDS))
+	return _mark
+
+
+# Reveals last a number of vision steps: one per physics tick while the manager steps itself.
+func _steps(seconds: float) -> int:
+	return ceili(seconds * Engine.physics_ticks_per_second)
 
 
 func _ground_point(screen: Vector2) -> Vector2:

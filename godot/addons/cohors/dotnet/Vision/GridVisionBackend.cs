@@ -26,6 +26,24 @@ public enum VisionPolicy
 /// </summary>
 public sealed record HeightAwareOptions(float DefaultBlockerHeight = 2f, float CellSampleHeight = 0f, float HeightBand = 0f);
 
+/// <summary>
+/// A timed reveal (#446): sight that a team gets without a viewer entity. It shows the cells within
+/// <see cref="Radius"/> (world units) of its centre to <see cref="Team"/>, through blockers and heights unless
+/// <see cref="LineOfSight"/> is set; then it sees like a viewer with eye <see cref="EyeHeight"/> above
+/// <see cref="Height"/> (NaN: on the ground). With a valid <see cref="Entity"/> its centre and height are that tracked
+/// target's, and the entity itself is always visible to the team, also with a radius of 0; while the entity is not
+/// tracked the reveal shows nothing. A reveal is no viewer and no target: it never appears in an event of its own.
+/// </summary>
+public readonly record struct VisionReveal(
+	ushort Team,
+	float X,
+	float Y,
+	float Radius,
+	bool LineOfSight = false,
+	float EyeHeight = 0f,
+	float Height = float.NaN,
+	EntityId Entity = default);
+
 /// <summary>One cell a debug trace sampled: ray height at the cell, the cell's occluder top, and whether it occluded.</summary>
 public readonly record struct VisionRaySample(CellCoord Cell, double T, double RayHeight, double OccluderTop, bool Occludes, bool Blocks = false);
 
@@ -91,6 +109,9 @@ public sealed class GridVisionBackend : IVisionBackend
 	// height band) of an entry changes nothing visible, so it does not mark the grid dirty (see UpdateViewers).
 	private readonly Dictionary<ulong, VisionViewer> _viewers = new();
 	private readonly Dictionary<ulong, VisionTarget> _targets = new();
+	// Timed reveals by handle (#446), and per team the tracked entities they keep visible.
+	private readonly Dictionary<int, VisionReveal> _reveals = new();
+	private HashSet<ulong>[] _revealedTargets = Array.Empty<HashSet<ulong>>();
 	private HashSet<ulong>[] _visibleTargets = Array.Empty<HashSet<ulong>>();
 	// Per team: targets above their cell that a viewer sees at their own height although their cell is hidden.
 	private HashSet<ulong>[] _elevatedTargets = Array.Empty<HashSet<ulong>>();
@@ -135,6 +156,7 @@ public sealed class GridVisionBackend : IVisionBackend
 		_next = new byte[teamCount][];
 		_visibleTargets = new HashSet<ulong>[teamCount];
 		_elevatedTargets = new HashSet<ulong>[teamCount];
+		_revealedTargets = new HashSet<ulong>[teamCount];
 		_elevatedTargetsLeft = false;
 		for (var t = 0; t < teamCount; t++)
 		{
@@ -142,9 +164,11 @@ public sealed class GridVisionBackend : IVisionBackend
 			_next[t] = new byte[_width * _height];
 			_visibleTargets[t] = new HashSet<ulong>();
 			_elevatedTargets[t] = new HashSet<ulong>();
+			_revealedTargets[t] = new HashSet<ulong>();
 		}
 		_viewers.Clear();
 		_targets.Clear();
+		_reveals.Clear();
 		_configured = true;
 		_dirty = true;
 		SyncBlockers(world);
@@ -434,6 +458,35 @@ public sealed class GridVisionBackend : IVisionBackend
 		return removed;
 	}
 
+	/// <summary>
+	/// Adds or replaces the timed reveal <paramref name="handle"/> (#446). False (and nothing changes) for a team out of
+	/// range, a non-finite centre, a negative or non-finite radius or eye height, or an infinite height. The backend
+	/// keeps no time: the caller removes the reveal when it ends. Visibility is recomputed on the next tick.
+	/// </summary>
+	public bool SetReveal(int handle, in VisionReveal reveal)
+	{
+		RequireConfigured();
+		if (reveal.Team >= _teamCount || !float.IsFinite(reveal.X) || !float.IsFinite(reveal.Y) || !float.IsFinite(reveal.Radius)
+			|| reveal.Radius < 0f || !float.IsFinite(reveal.EyeHeight) || float.IsInfinity(reveal.Height))
+		{
+			return false;
+		}
+		_reveals[handle] = reveal;
+		_dirty = true;
+		return true;
+	}
+
+	/// <summary>Removes a timed reveal; false when unknown. What only it showed is hidden on the next tick.</summary>
+	public bool RemoveReveal(int handle)
+	{
+		var removed = _reveals.Remove(handle);
+		_dirty |= removed;
+		return removed;
+	}
+
+	/// <summary>How many timed reveals are set.</summary>
+	public int RevealCount => _reveals.Count;
+
 	public VisionBatch Compute(ulong tick)
 	{
 		RequireConfigured();
@@ -459,6 +512,7 @@ public sealed class GridVisionBackend : IVisionBackend
 		{
 			Mark(viewer, _next[viewer.Team]);
 		}
+		MarkReveals();
 		if (heightActive)
 		{
 			MarkElevatedTargets();
@@ -526,9 +580,10 @@ public sealed class GridVisionBackend : IVisionBackend
 	/// </summary>
 	private void ResolveSights()
 	{
-		if (_sights.Length < _viewers.Count)
+		var sources = _viewers.Count + _reveals.Count;
+		if (_sights.Length < sources)
 		{
-			var size = Math.Max(_viewers.Count, _sights.Length * 2);
+			var size = Math.Max(sources, _sights.Length * 2);
 			_sights = new Sight[size];
 			_sightScratch = new Sight[size];
 		}
@@ -541,6 +596,15 @@ public sealed class GridVisionBackend : IVisionBackend
 		foreach (var viewer in _viewers.Values)
 		{
 			if (SightOf(viewer, out var sight))
+			{
+				_sightScratch[count++] = sight;
+				_teamSights[sight.Team + 1]++;
+			}
+		}
+		foreach (var reveal in _reveals.Values)
+		{
+			// A reveal that ignores heights already shows every cell in its radius, so it adds no sight line.
+			if (reveal.LineOfSight && RevealViewer(reveal, out var viewer) && SightOf(viewer, out var sight))
 			{
 				_sightScratch[count++] = sight;
 				_teamSights[sight.Team + 1]++;
@@ -652,6 +716,83 @@ public sealed class GridVisionBackend : IVisionBackend
 				if (heightActive ? HeightLineOfSight(vx, vy, eye, x, y, TargetHeight(x, y), null) : HasLineOfSight(vx, vy, x, y))
 				{
 					grid[y * _width + x] = Visible;
+				}
+			}
+		}
+	}
+
+	/// <summary>
+	/// Marks what the timed reveals show in <c>_next</c> and fills <c>_revealedTargets</c> with the entities they keep
+	/// visible. A reveal that ignores line of sight marks every in-grid cell whose centre is within its radius of its
+	/// centre cell (that cell always), through blockers and heights; one with line of sight marks like a viewer.
+	/// </summary>
+	private void MarkReveals()
+	{
+		for (var t = 0; t < _teamCount; t++)
+		{
+			_revealedTargets[t].Clear();
+		}
+		foreach (var reveal in _reveals.Values)
+		{
+			if (!RevealViewer(reveal, out var viewer))
+			{
+				continue; // its entity is not tracked now
+			}
+			if (reveal.Entity.IsValid)
+			{
+				_revealedTargets[reveal.Team].Add(reveal.Entity.Packed);
+				if (reveal.Radius <= 0f)
+				{
+					continue; // radius 0: the entity alone, not its cell
+				}
+			}
+			if (reveal.LineOfSight)
+			{
+				Mark(viewer, _next[reveal.Team]);
+			}
+			else
+			{
+				MarkDisc(viewer.X, viewer.Y, viewer.Radius, _next[reveal.Team]);
+			}
+		}
+	}
+
+	/// <summary>The viewer a reveal sees as: at its entity's tracked position and height, or at its own centre. False while its entity is not tracked.</summary>
+	private bool RevealViewer(in VisionReveal reveal, out VisionViewer viewer)
+	{
+		float x = reveal.X, y = reveal.Y, height = reveal.Height;
+		if (reveal.Entity.IsValid)
+		{
+			if (!_targets.TryGetValue(reveal.Entity.Packed, out var target))
+			{
+				viewer = default;
+				return false;
+			}
+			(x, y, height) = (target.X, target.Y, target.Height);
+		}
+		viewer = new VisionViewer(reveal.Entity, reveal.Team, x, y, reveal.Radius, EyeHeight: reveal.EyeHeight, Height: height);
+		return true;
+	}
+
+	/// <summary>Marks every in-grid cell whose centre is within <paramref name="radius"/> world units of the centre of the cell at (<paramref name="x"/>, <paramref name="y"/>), ignoring blockers and heights.</summary>
+	private void MarkDisc(float x, float y, float radius, byte[] grid)
+	{
+		var (cx, cy) = CellOf(x, y);
+		var radiusCells = (double)radius / _cellSize;
+		var limit = radiusCells * radiusCells;
+		var reach = (int)Math.Floor(radiusCells);
+		var x0 = Math.Max(0, cx - reach);
+		var x1 = Math.Min(_width - 1, cx + reach);
+		var y0 = Math.Max(0, cy - reach);
+		var y1 = Math.Min(_height - 1, cy + reach);
+		for (var gy = y0; gy <= y1; gy++)
+		{
+			for (var gx = x0; gx <= x1; gx++)
+			{
+				int dx = gx - cx, dy = gy - cy;
+				if ((double)(dx * dx + dy * dy) <= limit)
+				{
+					grid[gy * _width + gx] = Visible;
 				}
 			}
 		}
@@ -921,7 +1062,8 @@ public sealed class GridVisionBackend : IVisionBackend
 		{
 			var (x, y) = CellOf(target.X, target.Y);
 			var visible = (InBounds(x, y) && (_state[team][y * _width + x] & Visible) != 0)
-				|| (_elevatedTargetsLeft && _elevatedTargets[team].Contains(key));
+				|| (_elevatedTargetsLeft && _elevatedTargets[team].Contains(key))
+				|| _revealedTargets[team].Contains(key);
 			if (visible && !seen.Contains(key))
 			{
 				gained.Add(key);

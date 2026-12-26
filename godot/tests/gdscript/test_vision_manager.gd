@@ -317,3 +317,162 @@ func test_an_inactive_unit_that_becomes_owned_is_shown() -> void:
 	other.team = 1
 	manager.step_backend()
 	assert_bool(other.visible).is_false()
+
+
+# --- #446: timed reveals of an area or an entity ---------------------------------------------------------------
+
+func _names() -> Array:
+	return log.map(func(e: GameEvent) -> StringName: return e.name)
+
+
+func test_reveal_area_shows_cells_and_enemies_for_its_ticks_then_leaves_them_explored() -> void:
+	manager.auto_step = false
+	_unit(0, Vector3(2.5, 0, 2.5), 2)
+	var enemy := _unit(1, Vector3(31.5, 0, 30.5), 1)
+	manager.step_backend()
+	var live := registry.live_count()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	var handle := manager.reveal_area(0, Vector3(30.5, 0, 30.5), 3.0, 2)
+	assert_int(handle).is_greater(0)
+	assert_int(manager.get_reveal_ticks_left(handle)).is_equal(2)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	assert_bool(manager.get_vision_grid().is_entity_visible(0, enemy.entity_id)).is_true() # what target acquisition reads
+	assert_bool(enemy.visible).is_true()
+	assert_int(manager.get_fog_image().get_pixel(30, 30).r8).is_equal(255)
+	assert_int(manager.get_fog_image().get_pixel(33, 30).r8).is_equal(255) # 3 cells away: in the radius
+	assert_int(manager.get_fog_image().get_pixel(34, 30).r8).is_equal(0)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	assert_int(manager.get_reveal_ticks_left(handle)).is_equal(0) # it ran its two steps
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	assert_bool(enemy.visible).is_false()
+	assert_int(manager.get_fog_image().get_pixel(30, 30).r8).is_equal(manager.explored_alpha)
+	# A reveal is no entity: nothing registered, no viewer, no marker source.
+	assert_int(registry.live_count()).is_equal(live)
+	assert_int(manager.get_viewers().size()).is_equal(2) # the two units, no viewer for the reveal
+	assert_bool(manager.cancel_reveal(handle)).is_false()
+
+
+func test_reveal_emits_only_the_events_of_what_it_shows() -> void:
+	manager.auto_step = false
+	var enemy := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	manager.step_backend()
+	log.clear()
+	manager.reveal_area(0, Vector2(20.5, 20.5), 1.0, 1)
+	manager.step_backend()
+	var revealed := log.filter(func(e: GameEvent) -> bool: return e.name == GameEvents.ENTITY_REVEALED)
+	assert_int(revealed.size()).is_equal(1)
+	assert_array(revealed[0].payload["entities"]).is_equal([enemy.entity_id])
+
+
+func test_cancel_and_extend_a_reveal() -> void:
+	manager.auto_step = false
+	var enemy := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	var handle := manager.reveal_area(0, Vector3(20.5, 0, 20.5), 2.0, 1)
+	assert_bool(manager.extend_reveal(handle, 2)).is_true()
+	assert_int(manager.get_reveal_ticks_left(handle)).is_equal(3)
+	for i in 3:
+		manager.step_backend()
+		assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	handle = manager.reveal_area(0, Vector3(20.5, 0, 20.5), 2.0, 100)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	assert_bool(manager.cancel_reveal(handle)).is_true()
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	assert_bool(manager.extend_reveal(handle, 5)).is_false()
+	assert_bool(manager.cancel_reveal(handle)).is_false()
+
+
+func test_bad_reveals_return_no_handle() -> void:
+	var enemy := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	assert_int(manager.reveal_area(2, Vector3.ZERO, 2.0, 5)).is_equal(0)
+	assert_int(manager.reveal_area(0, Vector3.ZERO, -1.0, 5)).is_equal(0)
+	assert_int(manager.reveal_area(0, Vector3.ZERO, 2.0, 0)).is_equal(0)
+	assert_int(manager.reveal_area(0, "here", 2.0, 5)).is_equal(0)
+	assert_int(manager.reveal_entity(0, EntityId.INVALID, 2.0, 5)).is_equal(0)
+	assert_int(manager.reveal_entity(0, enemy.entity_id, 2.0, 5)).is_greater(0)
+
+
+func test_a_reveal_ignores_walls_unless_it_respects_line_of_sight() -> void:
+	manager.auto_step = false
+	var enemy := _unit(1, Vector3(10.5, 0, 5.5), 0)
+	var wall: Array[Vector2i] = [Vector2i(8, 5)]
+	manager.set_blocked_cells(wall)
+	var through := manager.reveal_area(0, Vector3(5.5, 0, 5.5), 8.0, 10)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+	manager.cancel_reveal(through)
+	manager.reveal_area(0, Vector3(5.5, 0, 5.5), 8.0, 10, true)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_false()
+	assert_int(manager.get_fog_image().get_pixel(7, 5).r8).is_equal(255)
+
+
+func test_reveal_entity_follows_it_and_radius_zero_shows_it_alone() -> void:
+	manager.auto_step = false
+	var marked := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	var beside := _unit(1, Vector3(20.6, 0, 20.6), 0) # same cell as the marked entity
+	var handle := manager.reveal_entity(0, marked.entity_id, 0.0, 10)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(marked.entity_id)).is_true()
+	assert_bool(marked.visible).is_true()
+	assert_bool(manager.is_entity_visible(beside.entity_id)).is_false() # the entity alone, not its cell
+	assert_int(manager.get_fog_image().get_pixel(20, 20).r8).is_equal(0)
+	marked.position = Vector3(35.5, 0, 35.5)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(marked.entity_id)).is_true()
+	manager.cancel_reveal(handle)
+	manager.reveal_entity(0, marked.entity_id, 2.0, 10)
+	manager.step_backend()
+	assert_int(manager.get_fog_image().get_pixel(35, 35).r8).is_equal(255)
+	assert_int(manager.get_fog_image().get_pixel(37, 35).r8).is_equal(255)
+	marked.position = Vector3(5.5, 0, 35.5)
+	manager.step_backend()
+	assert_int(manager.get_fog_image().get_pixel(5, 35).r8).is_equal(255)
+	assert_int(manager.get_fog_image().get_pixel(35, 35).r8).is_equal(manager.explored_alpha) # it followed
+
+
+func test_two_reveals_of_one_entity_last_until_both_end() -> void:
+	manager.auto_step = false
+	var marked := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	var short := manager.reveal_entity(0, marked.entity_id, 0.0, 1)
+	var long := manager.reveal_entity(0, marked.entity_id, 0.0, 3)
+	assert_int(long).is_not_equal(short)
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(marked.entity_id)).is_true()
+	manager.step_backend() # the short one has ended
+	assert_int(manager.get_reveal_ticks_left(short)).is_equal(0)
+	assert_bool(manager.is_entity_visible(marked.entity_id)).is_true()
+	assert_bool(manager.cancel_reveal(long)).is_true()
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(marked.entity_id)).is_false()
+
+
+func test_an_entity_reveal_ends_when_the_entity_dies() -> void:
+	manager.auto_step = false
+	var marked := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	var handle := manager.reveal_entity(0, marked.entity_id, 3.0, 100)
+	manager.step_backend()
+	var id := marked.entity_id
+	assert_int(manager.get_fog_image().get_pixel(22, 20).r8).is_equal(255)
+	marked.free()
+	manager.step_backend()
+	assert_int(manager.get_reveal_ticks_left(handle)).is_equal(0)
+	assert_bool(manager.cancel_reveal(handle)).is_false()
+	assert_bool(manager.is_entity_visible(id)).is_false()
+	assert_int(manager.get_fog_image().get_pixel(22, 20).r8).is_equal(manager.explored_alpha)
+	assert_int(manager.get_vision_grid().get_reveal_count()).is_equal(0)
+
+
+func test_reveals_survive_a_resize() -> void:
+	manager.auto_step = false
+	var enemy := _unit(1, Vector3(20.5, 0, 20.5), 0)
+	manager.reveal_area(0, Vector3(20.5, 0, 20.5), 2.0, 10)
+	manager.resize(Vector2(50, 50))
+	manager.step_backend()
+	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()

@@ -288,6 +288,20 @@ facade over `GridVisionBackend`. No circle or shape node is created per unit.
 - **Events (E-07).** Signals `vision_changed`, `entity_revealed`, `entity_hidden` and, with an
   `events` channel, `GameEvents.VISION_CHANGED / ENTITY_REVEALED / ENTITY_HIDDEN`: one per team and
   tick, never per cell or viewer.
+- **Timed reveals (#446).** `reveal_area(team, center, radius, ticks, line_of_sight = false)` and
+  `reveal_entity(team, entity_id, radius, ticks, line_of_sight = false)` return a handle for
+  `extend_reveal()`, `cancel_reveal()` and `get_reveal_ticks_left()`. The manager counts the time in vision
+  steps (it ages each reveal after the step's `compute`, so a reveal of `ticks` is in the result of the next
+  `ticks` steps) and ends an entity reveal when its entity is neither a target this step nor live in the
+  registry. The backend holds the reveals by handle (`VisionGrid.set_reveal` / `remove_reveal`,
+  `GridVisionBackend.SetReveal` with a `VisionReveal`) and keeps no time. In `Compute` each reveal marks the
+  cells within its radius of its centre cell, ignoring blockers and heights, or, with `LineOfSight`, like a
+  viewer (and as a sight for elevated targets); an entity reveal takes its centre and height from the tracked
+  target, so it follows it with no extra boundary call, and adds the entity to a per-team set that
+  `DiffTargets` treats as visible, also with radius 0 (then no cell is marked). A reveal is neither a viewer
+  nor a target: no registry entry, no minimap marker, no event of its own; only what it shows changes the
+  batch. Reveals survive `resize()` (the manager pushes them again). The native backend has no reveals; the
+  manager always uses `GridVisionBackend`.
 - **`revealed_units` group and `legacy_vision`.** Both are gone (M5-05). The old manager scanned the
   group and created a fog circle, a shroud circle and an `Area3D` shape per unit; those scenes and
   scripts (`dynamic_circle_2d`, `visibility_shape_3d`, `UnitVisionData`, the `VisibilityField` node,

@@ -286,6 +286,32 @@ public partial class VisionGrid : RefCounted
 	}
 
 	/// <summary>
+	/// Adds or replaces the timed reveal <paramref name="handle"/> (#446): <paramref name="team"/> sees every cell within
+	/// <paramref name="radius"/> world units of <paramref name="position"/> (plane x, y; x, z in 3D), through blockers and
+	/// heights, unless <paramref name="line_of_sight"/> is set; then it sees like a viewer whose eye is
+	/// <paramref name="eye_offset"/> above <paramref name="height"/> (NaN: on the ground). With a valid
+	/// <paramref name="entity_id"/> (a tracked target) the reveal follows that entity instead of
+	/// <paramref name="position"/> and keeps the entity itself visible, also with a radius of 0. The grid keeps no
+	/// time: call <see cref="remove_reveal"/> when it ends. False on a bad team, position, radius or height.
+	/// </summary>
+	public bool set_reveal(int handle, int team, Vector2 position, float height, float radius, bool line_of_sight, float eye_offset,
+		long entity_id)
+	{
+		if (_world == null || team < 0 || team >= _backend.TeamCount)
+		{
+			return false;
+		}
+		return _backend.SetReveal(handle, new VisionReveal((ushort)team, position.X, position.Y, radius, line_of_sight, eye_offset, height,
+			EntityId.FromGodot(entity_id)));
+	}
+
+	/// <summary>Removes a timed reveal; false when unknown. What only it showed is hidden on the next <c>compute</c>.</summary>
+	public bool remove_reveal(int handle) => _world != null && _backend.RemoveReveal(handle);
+
+	/// <summary>How many timed reveals are set.</summary>
+	public int get_reveal_count() => _backend.RevealCount;
+
+	/// <summary>
 	/// Recomputes visibility and returns the E-07 batch: <c>tick</c>, <c>vision_changed</c> (per team:
 	/// <c>team</c>, <c>revealed</c> and <c>hidden</c> cell indices y * width + x, <c>newly_explored</c>),
 	/// <c>entity_revealed</c> and <c>entity_hidden</c> (per team: <c>team</c>, <c>ids</c>). Empty arrays when nothing changed.
