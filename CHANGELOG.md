@@ -36,11 +36,14 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   start is off the ground grid or on a blocked cell, that every start reaches every other start and its
   nearest spawn of each resource type, that no spawn is off the grid, that starts standing in another domain
   reach each other there, that the scene's start markers number the slots, and the definition's own fields.
+  Without the .NET build it skips the grid checks and does not say so; `can_check_grids()` tells a direct
+  caller, and `CohorsValidation` adds a warning.
   `CohorsValidation` reports it in the inspector and `validate_project.gd`. `MapPreview` and **Bake preview**
-  render the ground grid for the map list; `bake_minimap_texture()` renders it for
-  `Minimap.background_texture`. `NavigationGridResource.blocked_cells()` reads every blocked flag in one
+  render the ground grid for the map list; `bake_minimap_texture()` renders it over the map rectangle for
+  `Minimap.background_texture`, so a grid with another origin or extent lines up. `NavigationGridResource.blocked_cells()` reads every blocked flag in one
   call. The movement and domains demos have a `MapDefinition`. The *New RTS map* template places two start
-  markers (`StartPositions`), and the new nodes and Resources are in Create Node with their icons.
+  markers (`StartPositions`). The new nodes are in Create Node and the new Resources in the inspector's
+  **New …** menu, with their icons.
   **Updating:** these are new global class names (`MapDefinition`, `MapPlayerSlot`, `MapResourceSpawn`,
   `MapPreview`, `MapGridView`, `StartPosition2D`, `StartPosition3D`, `ResourceSpawn2D`, `ResourceSpawn3D`). A
   game script with the same `class_name` fails with "hides a global script class"; rename it when updating.

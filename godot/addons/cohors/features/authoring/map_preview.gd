@@ -36,6 +36,24 @@ static func bake(map: MapDefinition, pixels_per_cell := 4, markers := true) -> I
 	return image
 
 
+
+## The ground grid without markers on an image of the map rectangle, (0, 0) to `map.size`, at the
+## grid's resolution: the grid at its origin, the rest of the map blocked. Minimap.background_texture
+## stretches the image over that rectangle. Null without a readable ground grid or a map size.
+static func bake_map_area(map: MapDefinition, pixels_per_cell := 2) -> Image:
+	var grid_image := bake(map, pixels_per_cell, false)
+	if grid_image == null or map.size.x <= 0.0 or map.size.y <= 0.0:
+		return null
+	var grid := MapGridView.from_grid(map.get_grid(MovementDomain.GROUND))
+	var pixels_per_unit := float(clampi(pixels_per_cell, 1, 32)) / grid.cell_size
+	var size := Vector2i((map.size * pixels_per_unit).ceil()).max(Vector2i.ONE)
+	if size.x > 16384 or size.y > 16384:
+		return null
+	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
+	image.fill(BLOCKED_COLOR)
+	image.blit_rect(grid_image, Rect2i(Vector2i.ZERO, grid_image.get_size()), Vector2i((grid.origin * pixels_per_unit).round()))
+	return image
+
 static func _square(image: Image, center: Vector2, side: float, color: Color) -> void:
 	var half := side * 0.5
 	var rect := Rect2i(Vector2i((center - Vector2(half, half)).round()), Vector2i(ceili(side), ceili(side)))

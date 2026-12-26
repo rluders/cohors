@@ -228,7 +228,9 @@ without it they are skipped with a warning.
 
 `MapPreview` renders the ground grid: walkable ground and blockers, and, for the map list, each start in its
 slot colour and each resource spawn. `bake_minimap_texture()` renders the ground and blockers only, as a
-texture for `Minimap.background_texture`, which stretches it over the map rectangle:
+texture for `Minimap.background_texture`, which stretches it over the map rectangle from (0, 0) to `size`.
+The texture covers that rectangle: a grid with another origin, or one that covers part of the map, is
+drawn at its place and the rest of the map is blocked, so the background lines up with the markers:
 
 ```gdscript
 var map: MapDefinition = preload("res://maps/lake_and_ridge.tres")

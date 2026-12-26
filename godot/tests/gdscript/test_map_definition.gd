@@ -289,6 +289,70 @@ func test_scene_markers_in_sub_scenes_and_inherited_scenes_count() -> void:
 		"scene has no start marker for slot 1"])
 
 
+# #468 review: an override of a marker's slot on an editable child of an instanced sub-scene wins, and
+# a marker whose script extends StartPosition3D counts, as read_markers() sees both.
+func test_scene_markers_with_editable_children_overrides_and_derived_scripts_count() -> void:
+	var twice := Node3D.new()
+	for i in 2:
+		var marker := StartPosition3D.new()
+		marker.name = "S%d" % i
+		marker.slot = 0
+		twice.add_child(marker)
+		marker.owner = twice
+	var twice_scene := PackedScene.new()
+	assert_int(twice_scene.pack(twice)).is_equal(OK)
+	twice.free()
+	var twice_path := _save(twice_scene, "user://map_markers_twice.tscn")
+	var outer := Node3D.new()
+	var sub := (load(twice_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_INSTANCE)
+	sub.name = "Twice"
+	outer.add_child(sub)
+	sub.owner = outer
+	outer.set_editable_instance(sub, true)
+	(sub.get_node("S1") as StartPosition3D).slot = 1
+	var outer_scene := PackedScene.new()
+	assert_int(outer_scene.pack(outer)).is_equal(OK)
+	var map := _map()
+	assert_array(map.read_markers(outer)).is_empty()
+	outer.free()
+	map = _map()
+	map.scene = _save(outer_scene, "user://map_markers_editable.tscn")
+	assert_array(map.get_warnings()).is_empty()
+
+	var derived := GDScript.new()
+	derived.source_code = "extends StartPosition3D\n"
+	assert_int(derived.reload()).is_equal(OK)
+	var derived_path := _save(derived, "user://derived_start_position.gd")
+	var root := Node3D.new()
+	for slot in 2:
+		var marker := Marker3D.new()
+		marker.set_script(load(derived_path))
+		marker.set("slot", slot)
+		root.add_child(marker)
+		marker.owner = root
+	var derived_scene := PackedScene.new()
+	assert_int(derived_scene.pack(root)).is_equal(OK)
+	root.free()
+	map = _map()
+	map.scene = _save(derived_scene, "user://map_markers_derived.tscn")
+	assert_array(map.get_warnings()).is_empty()
+
+
+func test_read_markers_respects_top_level() -> void:
+	var root := Node3D.new()
+	var group := Node3D.new()
+	group.position = Vector3(5, 0, 5)
+	root.add_child(group)
+	var marker := StartPosition3D.new()
+	marker.top_level = true
+	marker.position = Vector3(2, 0, 3)
+	group.add_child(marker)
+	var map := _map()
+	assert_array(map.read_markers(root)).is_empty()
+	assert_vector(map.slots[0].start_position).is_equal(Vector2(2, 3))
+	root.free()
+
+
 func test_validation_supports_map_definitions() -> void:
 	assert_bool(CohorsValidation.is_supported(MapDefinition.new())).is_true()
 	assert_array(CohorsValidation.messages(CohorsValidation.validate_resource(MapDefinition.new()))).contains_exactly([
@@ -389,6 +453,27 @@ func test_the_minimap_texture_has_ground_and_blockers_only() -> void:
 	var minimap: TextureRect = auto_free((load("res://addons/cohors/features/vision/minimap.tscn") as PackedScene).instantiate())
 	minimap.background_texture = texture
 	assert_object(minimap.background_texture).is_same(texture)
+
+
+# #468 review: a grid that starts away from (0, 0) or covers part of the map is drawn at its place on
+# the map rectangle the minimap stretches the texture over; the rest is blocked.
+func test_the_minimap_texture_covers_the_map_rectangle() -> void:
+	var cost := PackedInt32Array()
+	cost.resize(WIDTH * HEIGHT)
+	cost.fill(100)
+	var elevation := PackedFloat32Array()
+	elevation.resize(WIDTH * HEIGHT)
+	var blocked := PackedByteArray()
+	blocked.resize(WIDTH * HEIGHT)
+	var grid: Resource = load(GRID_RESOURCE).new()
+	assert_str(grid.set_cells(WIDTH, HEIGHT, 1.0, 8, Vector2(10, 0), cost, elevation, blocked)).is_empty()
+	var map := _map(grid)
+	map.size = Vector2(WIDTH + 20, HEIGHT)
+	var image := map.bake_minimap_texture(2).get_image()
+	assert_vector(Vector2(image.get_size())).is_equal(Vector2((WIDTH + 20) * 2, HEIGHT * 2))
+	assert_bool(_same_color(image.get_pixel(5, 5), MapPreview.BLOCKED_COLOR)).is_true()  # x = 2.5, off the grid
+	assert_bool(_same_color(image.get_pixel(25, 5), MapPreview.GROUND_COLOR)).is_true()  # x = 12.5, on it
+	assert_bool(_same_color(image.get_pixel((WIDTH + 15) * 2, 5), MapPreview.BLOCKED_COLOR)).is_true()
 
 
 func test_without_a_ground_grid_there_is_no_preview() -> void:

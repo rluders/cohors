@@ -133,9 +133,11 @@ func bake_preview_image(pixels_per_cell := 4) -> Image:
 
 
 ## The ground and blockers of the ground grid as a texture for Minimap.background_texture, which
-## stretches it over the map rectangle. Null without a readable ground grid.
+## stretches it over the map rectangle from (0, 0) to `size`. The image covers that rectangle, so a
+## grid with another origin or extent lines up with the minimap's markers: the grid is drawn at its
+## place, and the part of the map it does not cover is blocked. Null without a readable ground grid.
 func bake_minimap_texture(pixels_per_cell := 2) -> ImageTexture:
-	var image := MapPreview.bake(self, pixels_per_cell, false)
+	var image := MapPreview.bake_map_area(self, pixels_per_cell)
 	return ImageTexture.create_from_image(image) if image != null else null
 
 
@@ -224,6 +226,8 @@ static func _collect_markers(state: SceneState, prefix: String, nodes: Dictionar
 	_collect_markers(state.get_base_scene_state(), prefix, nodes, depth + 1)
 	for node in state.get_node_count():
 		var relative := String(state.get_node_path(node))
+		if relative.begins_with("./"):
+			relative = relative.substr(2)  # "./S1" and "S1" are the same node: one key per node
 		var path := prefix if relative == "." else (relative if prefix == "." else prefix + "/" + relative)
 		var instance := state.get_node_instance(node)
 		if instance != null:
@@ -233,10 +237,21 @@ static func _collect_markers(state: SceneState, prefix: String, nodes: Dictionar
 			var property_name := state.get_node_property_name(node, property)
 			var value: Variant = state.get_node_property_value(node, property)
 			if property_name == &"script":
-				entry["start"] = value == StartPosition2D or value == StartPosition3D
+				entry["start"] = _is_start_script(value)
 			elif property_name == &"slot" and value is int:
 				entry["slot"] = value
 		nodes[path] = entry
+
+## Whether `value` is StartPosition2D/3D or a script that extends one, as `is` sees it in read_markers().
+static func _is_start_script(value: Variant) -> bool:
+	var script := value as Script
+	var depth := 0
+	while script != null and depth < 32:
+		if script == StartPosition2D or script == StartPosition3D:
+			return true
+		script = script.get_base_script()
+		depth += 1
+	return false
 
 # --- Grid checks ------------------------------------------------------------------------------
 
@@ -362,6 +377,9 @@ static func _transform_3d(node: Node, root: Node) -> Transform3D:
 	while current != null:
 		if current is Node3D:
 			result = (current as Node3D).transform * result
+			# A top_level node ignores its ancestors' transforms, as Godot places it.
+			if (current as Node3D).top_level:
+				break
 		if current == root:
 			break
 		current = current.get_parent()
@@ -374,6 +392,8 @@ static func _transform_2d(node: Node, root: Node) -> Transform2D:
 	while current != null:
 		if current is Node2D:
 			result = (current as Node2D).transform * result
+			if (current as Node2D).top_level:
+				break
 		if current == root:
 			break
 		current = current.get_parent()

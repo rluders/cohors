@@ -73,8 +73,9 @@ Resources the runtime uses; none of them instantiates a scene. Problems are the 
 messages (missing dependency, cycle, disabled dependency, unknown backend) plus an enabled module
 that lists backends but selects none. `FormationLayout` is checked through its C# generator and is
 reported as "not checked" on a build without .NET. A `MapDefinition` (#404) is checked against its
-navigation grids (starts on walkable cells, every start reaching every other start and its nearest
-resources, per movement domain) and its scene's saved start markers; the scene is loaded, never
+navigation grids (on the ground grid: starts on walkable cells, every start reaching every other start
+and its nearest spawn of each resource type, no spawn off the grid; on each other domain's grid: the
+starts that stand on it reach each other, with no resource check) and its scene's saved start markers; the scene is loaded, never
 instantiated, and the grid checks are skipped with a warning without .NET.
 
 ```sh

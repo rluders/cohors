@@ -123,7 +123,7 @@ Renders a `MapDefinition`'s ground grid to an `Image`: ground and blockers, opti
 
 Extends `RefCounted`. Source: `addons/cohors/features/authoring/map_preview.gd`.
 
-- **Methods:** `bake(map, pixels_per_cell, markers) -> Image` (static)
+- **Methods:** `bake(map, pixels_per_cell, markers) -> Image` (static), `bake_map_area(map, pixels_per_cell) -> Image` (static: the grid at its origin on the map rectangle from (0, 0) to `map.size`, the rest blocked)
 
 ### `MapResourceSpawn`
 
