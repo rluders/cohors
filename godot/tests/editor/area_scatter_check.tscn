@@ -1,0 +1,39 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://tests/editor/area_scatter_check.gd" id="1_check"]
+[ext_resource type="Script" path="res://addons/cohors/features/authoring/area_scatter_3d.gd" id="2_scatter"]
+[ext_resource type="Script" path="res://addons/cohors/features/authoring/area_scatter_layer.gd" id="3_layer"]
+[ext_resource type="Resource" path="res://tests/editor/area_scatter_check_grid.tres" id="4_grid"]
+[ext_resource type="Script" path="res://addons/cohors/dotnet/Navigation/NavigationGridRuntime.cs" id="5_runtime"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_check"]
+
+[sub_resource type="Resource" id="Layer_walkable"]
+script = ExtResource("3_layer")
+meshes = Array[Mesh]([SubResource("BoxMesh_check")])
+density = 1.0
+navigation_filter = 1
+
+[sub_resource type="Resource" id="Layer_blocked"]
+script = ExtResource("3_layer")
+meshes = Array[Mesh]([SubResource("BoxMesh_check")])
+density = 1.0
+random_seed = 9
+navigation_filter = 2
+
+[node name="AreaScatterCheck" type="Node3D"]
+script = ExtResource("1_check")
+
+[node name="NavigationGrid" type="Node" parent="."]
+script = ExtResource("5_runtime")
+Grid = ExtResource("4_grid")
+
+[node name="FromGrid" type="Node3D" parent="."]
+script = ExtResource("2_scatter")
+layers = Array[ExtResource("3_layer")]([SubResource("Layer_walkable")])
+navigation_grid = ExtResource("4_grid")
+
+[node name="FromRuntime" type="Node3D" parent="."]
+script = ExtResource("2_scatter")
+layers = Array[ExtResource("3_layer")]([SubResource("Layer_blocked")])
+navigation_runtime_path = NodePath("../NavigationGrid")

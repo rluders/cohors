@@ -16,6 +16,12 @@ extends Node3D
 ## keep them as plain, saved MultiMeshInstance3D nodes under the parent and remove this node (one
 ## undoable editor action). At runtime, clear_area() removes the instances inside a rectangle, under
 ## a new building for example; a regeneration brings them back.
+##
+## A layer with a navigation filter places nothing while neither navigation_grid nor the runtime at
+## navigation_runtime_path has a grid. The node then watches for one each frame and regenerates once
+## when it first appears (a runtime that gets its Grid late, a grid filled after _ready); in a game it
+## pushes one warning if the grid is still missing on the first frame. Later cell changes do not
+## regenerate: call clear_area() under a new building, or regenerate().
 
 ## Emitted after every regeneration with the number of instances placed and whether a limit
 ## (max_instances or MAX_CANDIDATES) cut the placement short.
@@ -113,6 +119,9 @@ const _FLOATS := 12
 var _instance_count := 0
 var _capped := false
 var _regenerate_queued := false
+# Set while a layer filters on navigation cells and no grid was there at the last regeneration.
+var _waiting_for_navigation := false
+var _warned_no_navigation := false
 # Set for the length of one regeneration: where navigation cells are read, and their states.
 var _nav_source: Object
 var _nav_size := Vector2i.ZERO
@@ -123,6 +132,17 @@ var _to_global := Transform3D.IDENTITY
 func _ready() -> void:
 	set_notify_transform(true)
 	regenerate()
+
+
+# Runs only while _waiting_for_navigation: one cheap has_grid() check per frame.
+func _process(_delta: float) -> void:
+	if not _waiting_for_navigation:
+		set_process(false)
+	elif _has_navigation():
+		regenerate()
+	elif not _warned_no_navigation and not Engine.is_editor_hint():
+		_warned_no_navigation = true
+		push_warning("AreaScatter3D %s: a layer filters on navigation cells, but neither navigation_grid nor navigation_runtime_path has a grid; it places nothing until one does." % get_path())
 
 
 func _notification(what: int) -> void:
@@ -241,6 +261,8 @@ func regenerate() -> int:
 			var transforms: Array = chunks[key]
 			_add_chunk(layer, layer_index, meshes[key.x], key, transforms)
 			_instance_count += transforms.size()
+	_waiting_for_navigation = _uses_navigation() and _nav_source == null
+	set_process(_waiting_for_navigation)
 	_nav_source = null
 	_nav_cache.clear()
 	update_configuration_warnings()

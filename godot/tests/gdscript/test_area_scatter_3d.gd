@@ -184,6 +184,59 @@ func test_navigation_filter_reads_the_live_runtime_and_needs_a_grid() -> void:
 		assert_float(point.x).is_greater_equal(5.0)
 
 
+func test_a_grid_that_arrives_after_ready_regenerates_once() -> void:
+	# #440: a runtime that gets its Grid late, and a grid resource filled late, fill the layer without a
+	# manual regenerate(); later cell changes do not regenerate (clear_area() is for that).
+	var runtime: Node = load(RUNTIME).new()
+	_world.add_child(runtime)
+	var layer := _layer(1.0)
+	layer.navigation_filter = AreaScatterLayer.NavigationFilter.WALKABLE
+	var from_runtime := _scatter(func(s: AreaScatter3D) -> void:
+		s.navigation_runtime_path = NodePath("../" + runtime.name), layer)
+	var blocked := _layer(1.0, 9)
+	blocked.navigation_filter = AreaScatterLayer.NavigationFilter.BLOCKED
+	var empty_grid: Resource = load(GRID_RESOURCE).new()
+	var from_grid := _scatter(func(s: AreaScatter3D) -> void: s.navigation_grid = empty_grid, blocked)
+	await get_tree().process_frame
+	assert_int(from_runtime.instance_count()).is_equal(0)
+	assert_int(from_grid.instance_count()).is_equal(0)
+	var generations := {from_runtime: 0, from_grid: 0}
+	for scatter: AreaScatter3D in generations:
+		scatter.generated.connect(func(_count: int, _capped: bool) -> void: generations[scatter] += 1)
+	runtime.set("Grid", _grid())
+	var filled: Resource = _grid()
+	empty_grid.Data = filled.Data
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_int(from_runtime.instance_count()).is_between(150, 250)
+	assert_int(from_grid.instance_count()).is_between(150, 250)
+	for point in _points(from_grid):
+		assert_float(point.x).is_less(0.0)
+	assert_dict(generations).is_equal({from_runtime: 1, from_grid: 1})
+	var count := from_runtime.instance_count()
+	runtime.set_area_blocked(Rect2(0, -10, 10, 20), true)
+	empty_grid.Data = PackedByteArray()
+	empty_grid.Data = filled.Data
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_dict(generations).is_equal({from_runtime: 1, from_grid: 1})
+	assert_int(from_runtime.instance_count()).is_equal(count)
+
+
+func test_a_filtered_layer_without_a_grid_warns_once_at_run_time() -> void:
+	var layer := _layer(1.0)
+	layer.navigation_filter = AreaScatterLayer.NavigationFilter.WALKABLE
+	var scatter := _scatter(Callable(), layer)
+	var plain := _scatter()
+	assert_bool(scatter._warned_no_navigation).is_false()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(scatter._warned_no_navigation).is_true()
+	assert_bool(scatter.is_processing()).is_true()
+	assert_bool(plain._warned_no_navigation).is_false()
+	assert_bool(plain.is_processing()).is_false()
+
+
 func test_clear_area_removes_instances_in_a_world_rectangle() -> void:
 	var scatter := _scatter(func(s: AreaScatter3D) -> void:
 		s.position = Vector3(100, 0, 50)

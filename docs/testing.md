@@ -29,7 +29,8 @@ they exist.
 godot/
 ├── tests/
 │   ├── gdscript/test_*.gd        # GdUnit4 suites: `extends GdUnitTestSuite`, functions `test_*`
-│   └── csharp/*Test.cs           # GdUnit4Net suites: `[TestSuite]` classes, `[TestCase]` methods
+│   ├── csharp/*Test.cs           # GdUnit4Net suites: `[TestSuite]` classes, `[TestCase]` methods
+│   └── editor/                   # scenes a check opens in a headless editor (not GdUnit4 suites)
 ├── .runsettings                  # GdUnit4Net settings for `dotnet test`
 └── addons/gdUnit4/               # GDScript runner (vendored)
 ```
@@ -52,6 +53,17 @@ cd godot
   res://addons/gdUnit4/bin/GdUnitCmdTool.gd --add res://tests/gdscript --ignoreHeadlessMode -c
 # C#
 GODOT_BIN="$GODOT" dotnet test Cohors.csproj --settings .runsettings
+```
+
+## Editor checks
+
+Tool scripts run in the editor, where C# classes without `[Tool]` are placeholders whose methods do
+not exist. GdUnit4 runs as a game, so it cannot see that. `tools/ci/check-area-scatter-editor.sh`
+opens `tests/editor/area_scatter_check.tscn` in a headless editor and then runs it as a game, and fails
+on a script error or when the two report different `AreaScatter3D` instance counts (#440):
+
+```sh
+GODOT=/path/to/Godot_v4.8-stable_mono tools/ci/check-area-scatter-editor.sh godot
 ```
 
 Reports: GDScript writes `godot/reports/` (JUnit XML and HTML), C# writes `godot/TestResults/` (TRX).

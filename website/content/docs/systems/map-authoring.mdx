@@ -117,11 +117,18 @@ Each `AreaScatterLayer` has:
 | `random_seed` | seed of every random value of the layer; the same seed and settings always give the same instances |
 | `cast_shadows` | whether the layer's MultiMeshes cast shadows (off is cheaper for grass) |
 | `mask_texture`, `mask_threshold` | a texture stretched over the area's bounds; an instance is kept only where its red channel is at least the threshold. A `NoiseTexture2D` works: it is generated on a thread, and the node regenerates when it is ready |
-| `navigation_filter` | `ANY`, `WALKABLE` (only walkable cells), or `BLOCKED` (only blocked cells); cells outside the grid pass neither filter, and a filtering layer places nothing until a grid is set |
+| `navigation_filter` | `ANY`, `WALKABLE` (only walkable cells), or `BLOCKED` (only blocked cells); cells outside the grid pass neither filter, and a filtering layer places nothing until a grid is set (see below) |
 
 Every candidate draws all its random values, so changing a mask, an exclusion, or the navigation grid
 removes instances without moving the others. Navigation cells are read in world space at the instance's
 position, so moving the node changes what a filter allows (it regenerates when it moves).
+
+A grid that arrives after the node is ready (a `NavigationGridRuntime` that gets its `Grid` late, or a
+grid filled after `_ready`) fills the filtering layers once, on the next frame. Later cell changes do
+not regenerate the cover, since buildings change cells all the time: call `clear_area()` under a new
+building, or `regenerate()`. In a game, a filtering layer that still has no grid on the first frame
+pushes one warning. Both grid classes are tool classes, so filters read a saved grid or an edited
+scene's runtime in the editor too.
 
 ### Output, limits, and runtime clearing
 

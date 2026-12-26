@@ -41,7 +41,7 @@ cohors/
 │   │                             # domains, formation, harvesting, line_of_fire, movement, multimesh, navigation, path_scatter,
 │   │                             # presentation, projectiles, sandbox, simulation, squads, suppression, teams, vision
 │   ├── addons/gdUnit4/           # GDScript test runner (test dependency, not shipped)
-│   ├── tests/{gdscript,csharp,data,fixtures}/   # see docs/testing.md; test_tutorials.gd runs the tutorials
+│   ├── tests/{gdscript,csharp,editor,data,fixtures}/   # see docs/testing.md; test_tutorials.gd runs the tutorials
 │   ├── benchmarks/               # harness, runner, report schema, scenarios; see docs/benchmarks.md
 │   └── script_templates/
 ├── native/                       # C++20 core (rts_core, no Godot types) and the GDExtension adapter

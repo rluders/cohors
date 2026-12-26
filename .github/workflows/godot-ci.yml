@@ -76,6 +76,10 @@ jobs:
       - name: Run GDScript and C# tests
         run: tools/ci/run-tests.sh godot
 
+      # Tool scripts see C# classes without [Tool] as placeholders in the editor (#440).
+      - name: Check AreaScatter3D in the editor
+        run: tools/ci/check-area-scatter-editor.sh godot
+
       - name: Validate module specs
         run: '"$GODOT" --headless --path godot --script res://addons/cohors/core/modules/validate_modules.gd'
 

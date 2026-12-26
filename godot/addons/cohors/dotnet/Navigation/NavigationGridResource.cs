@@ -8,8 +8,11 @@ namespace Cohors.Navigation;
 /// <summary>
 /// A baked <see cref="NavigationWorld"/> saved as a resource (M2-04). <see cref="Data"/> holds the
 /// versioned binary format (magic CNWG); the world is decoded on first use. GDScript fills it with
-/// <see cref="set_cells"/> (the grid bake) and reads it through the query methods.
+/// <see cref="set_cells"/> (the grid bake) and reads it through the query methods. It is a tool
+/// class so editor tool scripts (AreaScatter3D, #440) can query a saved grid; it only stores and
+/// decodes data, so nothing of the running game happens in the editor.
 /// </summary>
+[Tool]
 [GlobalClass]
 [Icon("res://addons/cohors/icons/navigation_grid_resource.svg")]
 public partial class NavigationGridResource : Resource

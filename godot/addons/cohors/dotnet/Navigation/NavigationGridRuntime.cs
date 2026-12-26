@@ -9,8 +9,11 @@ namespace Cohors.Navigation;
 /// The runtime grid (M2-05): owns a working copy of a baked <see cref="NavigationGridResource"/>
 /// and lets gameplay block, unblock, or clear areas. Each call, or each <see cref="apply_updates"/>
 /// batch, bumps every changed chunk once and emits <c>chunks_changed</c> once with those chunks.
-/// Areas are on the grid plane: (x, y) in 2D, (x, z) in 3D. Main thread only in M2.
+/// Areas are on the grid plane: (x, y) in 2D, (x, z) in 3D. Main thread only in M2. It is a tool
+/// class so editor tool scripts (AreaScatter3D, #440) can read it in an edited scene; it has no
+/// process or tree callbacks, so it changes nothing in the editor unless a script calls it.
 /// </summary>
+[Tool]
 [GlobalClass]
 [Icon("res://addons/cohors/icons/navigation_grid_runtime.svg")]
 public partial class NavigationGridRuntime : Node
