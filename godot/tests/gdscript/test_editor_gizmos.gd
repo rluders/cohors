@@ -259,6 +259,39 @@ func test_dragging_the_range_handle_sets_attack_range_and_undo_restores_it() -> 
 	assert_float(attack.attack_range).is_equal(10.0)
 
 
+# #475 review: a click on a handle, or a drag back to the start, records no undo action.
+func test_a_commit_that_changes_nothing_records_no_undo_action() -> void:
+	var attack := _attack(10.0, UnitStances.Stance.HOLD)
+	_with_components(Entity3D.new(), [attack])
+	var module := GizmosModule.new()
+	var plugin := FakePlugin.new()
+	module._plugin = plugin
+	module.commit(attack, &"attack_range", 10.0, 10.0, "Set Attack Range")
+	assert_int(plugin.undo_redo.actions.size()).is_equal(0)
+	module.commit(attack, &"attack_range", 12.0, 10.0, "Set Attack Range")
+	assert_int(plugin.undo_redo.actions.size()).is_equal(1)
+
+
+# #475 review: the plugin going away during a 2D drag puts the value back and records nothing.
+func test_exiting_during_a_2d_drag_restores_the_value() -> void:
+	var attack := _attack(10.0, UnitStances.Stance.HOLD)
+	_with_components(Entity3D.new(), [attack])
+	var module := GizmosModule.new()
+	var plugin := FakePlugin.new()
+	module._plugin = plugin
+	var overlay: RefCounted = load("res://addons/cohors/editor/gizmos/gizmo_overlay_2d.gd").new(module)
+	overlay._drag = {"entity": null, "handle": {"target": attack, "property": &"attack_range", "name": "Attack Range"}, "restore": 10.0}
+	attack.attack_range = 17.0
+	overlay.exit(RefCounted.new())
+	assert_float(attack.attack_range).is_equal(10.0)
+	assert_int(plugin.undo_redo.actions.size()).is_equal(0)
+
+
+# #475 review: the gizmos call VisionOverlayModel in the editor, so it must be a tool script.
+func test_the_vision_model_the_gizmos_call_runs_in_the_editor() -> void:
+	assert_bool((load("res://addons/cohors/debug/vision_overlay_model.gd") as GDScript).is_tool()).is_true()
+
+
 func test_entity_of_finds_the_entity_from_a_component() -> void:
 	var attack := _attack(5.0, UnitStances.Stance.HOLD)
 	var entity := _with_components(Entity3D.new(), [attack])

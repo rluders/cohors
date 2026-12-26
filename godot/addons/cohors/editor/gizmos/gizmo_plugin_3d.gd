@@ -16,7 +16,7 @@ var _state: Object
 func _init(kind: CohorsGizmoGeometry.Kind, state: Object) -> void:
 	_kind = kind
 	_state = state
-	create_material("lines", Color.WHITE, false, true, false)
+	create_material("lines", Color.WHITE, false, true, true)  # vertex colours: add_lines() modulates per shape
 	create_handle_material("handles")
 
 
@@ -71,7 +71,8 @@ func _set_handle(gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool, cam
 	var node := gizmo.get_node_3d()
 	if handle.is_empty():
 		return
-	var offset := CohorsGizmoGeometry.ray_to_plane_offset(node.global_position,
+	# The plane the handles are drawn on (LIFT above the entity), so the handle stays under the cursor.
+	var offset := CohorsGizmoGeometry.ray_to_plane_offset(node.global_position + Vector3.UP * LIFT,
 			camera.project_ray_origin(screen_pos), camera.project_ray_normal(screen_pos))
 	if offset.is_finite():
 		handle["target"].set(handle["property"], CohorsGizmoGeometry.handle_value(handle, offset))

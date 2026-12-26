@@ -39,6 +39,8 @@ func enter(plugin: Object) -> void:
 
 
 func exit(plugin: Object) -> void:
+	if not _drag.is_empty():
+		_cancel()  # an interrupted drag leaves the value as it was, with no undo action
 	_drag = {}
 	if _menu != null:
 		plugin.remove_control_from_container(EditorPlugin.CONTAINER_CANVAS_EDITOR_MENU, _menu)

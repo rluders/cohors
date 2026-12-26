@@ -95,6 +95,8 @@ func context_for(node: Node) -> Dictionary:
 
 ## Records the drag of a handle as one undoable action: `value` is the new value, `restore` the one before.
 func commit(target: Object, property: StringName, value: Variant, restore: Variant, action_name: String) -> void:
+	if value == restore:
+		return  # a click or a drag back to the start changes nothing: no undo action, redo history kept
 	var undo_redo: Object = _plugin.get_undo_redo() # EditorUndoRedoManager in the editor
 	undo_redo.create_action(action_name, UndoRedo.MERGE_DISABLE, target)
 	undo_redo.add_do_property(target, property, value)

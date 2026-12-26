@@ -1,3 +1,4 @@
+@tool
 class_name VisionOverlayModel
 extends RefCounted
 ## What the vision overlays (M5-05) draw, independent of 2D or 3D: the state of every cell for the
