@@ -14,7 +14,7 @@ spending and no unlock progression here: evaluation reads a context and writes n
 | `IRequirementEvaluator` | The game's custom predicate. Must be pure. |
 | `RequirementEvaluator` | Evaluates a tree or a batch against one context. Copies the registry at construction. |
 | `RequirementCatalog` / `IRequirementGate` | Named definitions. Production, placement and abilities depend on `IRequirementGate.Check(id, context)` only. |
-| `RequirementModule` | GDScript face: `define(id, dict)`, `check(id, context)`, `explain(id, context)`. |
+| `RequirementModule` | GDScript face, a global class (`RequirementModule.new()`): `define(id, dict)`, `check(id, context)`, `explain(id, context)`. |
 
 ## Results
 
@@ -62,7 +62,7 @@ if (gate.Check("barracks_unit", context).Passed) { queue.Enqueue(item); }
 ```
 
 ```gdscript
-var req := load("res://addons/cohors/dotnet/Requirements/RequirementModule.cs").new()
+var req := RequirementModule.new()
 req.define("barracks_unit", {"type": "all", "children": [
 	{"type": "unlocked", "key": "barracks"},
 	{"type": "integer_at_least", "key": "wood", "value": 50}]})

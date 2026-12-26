@@ -9,11 +9,11 @@ Three plain C# modules that build on [unlocks](./unlocks) and [attributes](./att
 
 ### Types you use from GDScript
 
-These are Godot classes: create them with `load("res://addons/cohors/dotnet/<path>.cs").new()` and call the methods by the names listed here.
+These are Godot classes: create them with `load("res://addons/cohors/dotnet/<path>.cs").new()`, or by name where a class says it is a global class, and call the methods by the names listed here.
 
 #### `RequirementModule`
 
-The Godot face of the requirement evaluator. GDScript authors definitions as plain Dictionaries, registers them under an ID, and checks them against a context Dictionary. Custom predicates are registered from C# through `Registry` before the first `define`.
+The Godot face of the requirement evaluator. GDScript authors definitions as plain Dictionaries, registers them under an ID, and checks them against a context Dictionary. Custom predicates are registered from C# through `Registry` before the first `define`. A global class: create it with `RequirementModule.new()`.
 Source: `addons/cohors/dotnet/Requirements/RequirementModule.cs`.
 
 - **Methods:** `define(id, definition) -> bool`, `has(id) -> bool`, `check(id, context) -> Dictionary` (short-circuits: the first failing branch is reported), `explain(id, context) -> Dictionary` (evaluates every branch and lists all reasons)

@@ -205,6 +205,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 - `ProductionComponent.follow_simulation` and `unfollow_simulation` no longer call `set_physics_process`: while
   it follows a driver, `_physics_process` does not advance it, so it never advances twice, and a game's own
   `set_physics_process(false)` is no longer turned back on by `unfollow_simulation`.
+- `RequirementModule` is a C# global class (#441): GDScript creates it by name (`RequirementModule.new()`)
+  and can type variables with it, instead of loading `res://addons/cohors/dotnet/Requirements/RequirementModule.cs`
+  by path. Loading by path still works. `Catalog.register_requirements` keeps a `RefCounted` parameter, so
+  the addon still compiles before the C# classes are registered (#370, #371).
 - `EconomyModule` and `PopulationModule` are C# global classes (#388): GDScript creates them by name
   (`EconomyModule.new()`, `PopulationModule.new()`) and can type variables with them, instead of loading
   `res://addons/cohors/dotnet/Economy/*.cs` by path. Loading by path still works. The base builder and

@@ -61,7 +61,7 @@ entry's id. It passes when all of the entry's `requires` pass:
   e.g. `{&"age_2": {"type": "integer_at_least", "key": "age", "value": 2}}`.
 
 ```gdscript
-var requirements: RefCounted = load("res://addons/cohors/dotnet/Requirements/RequirementModule.cs").new()
+var requirements := RequirementModule.new()
 catalog.register_requirements(requirements)
 var result: Dictionary = requirements.check("armor", {"unlocked": ["footman"], "values": {"age": 2}})
 ```
