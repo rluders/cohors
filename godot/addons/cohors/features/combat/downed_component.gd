@@ -138,37 +138,37 @@ func is_downed() -> bool:
 
 ## Ticks left before the entity bleeds out (paused while it is rescued); -1 when it is not down or has no timer.
 func get_ticks_left() -> int:
-	return damageable.get_model().get_bleed_out_ticks_left() if is_downed() else -1
+	return _model().get_bleed_out_ticks_left() if is_downed() else -1
 
 
 ## Ticks of rescue work still needed; -1 when it is not down.
 func get_rescue_ticks_left() -> int:
-	return damageable.get_model().get_rescue_ticks_left() if is_downed() else -1
+	return _model().get_rescue_ticks_left() if is_downed() else -1
 
 
 ## Rescue work done, 0..1 (for a progress bar).
 func get_rescue_progress() -> float:
-	return damageable.get_model().get_rescue_progress() if is_downed() else 0.0
+	return _model().get_rescue_progress() if is_downed() else 0.0
 
 
 ## The first rescuer still working (its EntityId), or EntityId.INVALID.
 func get_rescuer() -> int:
-	return damageable.get_model().get_rescuer() if is_downed() else EntityId.INVALID
+	return _model().get_rescuer() if is_downed() else EntityId.INVALID
 
 
 ## Every rescuer working, in the order they started.
 func get_rescuers() -> PackedInt64Array:
-	return PackedInt64Array(damageable.get_model().get_rescuers()) if is_downed() else PackedInt64Array()
+	return PackedInt64Array(_model().get_rescuers()) if is_downed() else PackedInt64Array()
 
 
 ## Who put the entity down (it gets the kill if the entity is lost), or EntityId.INVALID.
 func get_downed_by() -> int:
-	return damageable.get_model().get_downed_by() if is_downed() else EntityId.INVALID
+	return _model().get_downed_by() if is_downed() else EntityId.INVALID
 
 
 ## Damage taken while down.
 func get_downed_damage() -> int:
-	return damageable.get_model().get_downed_damage() if is_downed() else 0
+	return _model().get_downed_damage() if is_downed() else 0
 
 
 ## "" when `rescuer` (an entity node) can rescue this entity now, otherwise the reason: not_downed, no_rescuer,
@@ -196,7 +196,7 @@ func begin_rescue(rescuer: Node) -> String:
 	if not reason.is_empty():
 		return reason
 	var id := BaseComponent.entity_id_of(rescuer)
-	if not damageable.get_model().start_rescue(id):
+	if not _model().start_rescue(id):
 		return "already_rescuing"
 	_rescuers[id] = rescuer
 	rescue_started.emit(id)
@@ -274,7 +274,7 @@ func notify_lost(killer: int, cause: StringName) -> void:
 
 func _stop(id: int, reason: StringName) -> void:
 	_rescuers.erase(id)
-	damageable.get_model().stop_rescue(id)
+	_model().stop_rescue(id)
 	rescue_interrupted.emit(id, reason)
 
 
@@ -295,6 +295,13 @@ func _rescuer_problem(rescuer: Variant) -> StringName:
 	if AttackComponent._ground_of(owner).distance_to(AttackComponent._ground_of(rescuer)) > rescue_range:
 		return &"out_of_range"
 	return &""
+
+
+# The DamageModelBridge behind the DamageableComponent, reached dynamically: its type is C#, and naming it here would
+# stop this script (and everything that names DownedComponent, such as VisionManager and the editor gizmos) from
+# compiling on a clean install before the C# assembly is built (#370).
+func _model() -> Object:
+	return damageable.call(&"get_model")
 
 
 func _configure() -> void:
