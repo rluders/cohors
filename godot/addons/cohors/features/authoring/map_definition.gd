@@ -186,7 +186,8 @@ func _spawn_warnings() -> PackedStringArray:
 
 
 ## The scene's StartPosition2D/3D markers must number the slots 0..n-1. Read from the saved scene
-## state: markers inside instanced sub-scenes are not seen.
+## state without instantiating it, following instanced sub-scenes and the base of an inherited scene,
+## so it finds the same markers as read_markers() on the instantiated scene.
 func _scene_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
 	if scene.is_empty():
@@ -195,20 +196,13 @@ func _scene_warnings() -> PackedStringArray:
 	if packed == null:
 		warnings.append("scene %s cannot be loaded" % scene)
 		return warnings
-	var state := packed.get_state()
+	var nodes: Dictionary[String, Dictionary] = {}
+	_collect_markers(packed.get_state(), ".", nodes, 0)
 	var marked: Dictionary[int, int] = {}
-	for node in state.get_node_count():
-		var is_start := false
-		var slot := 0
-		for property in state.get_node_property_count(node):
-			var property_name := state.get_node_property_name(node, property)
-			var value: Variant = state.get_node_property_value(node, property)
-			if property_name == &"script" and (value == StartPosition2D or value == StartPosition3D):
-				is_start = true
-			elif property_name == &"slot" and value is int:
-				slot = value
-		if is_start:
-			marked[slot] = marked.get(slot, 0) + 1
+	for path in nodes:
+		var entry := nodes[path]
+		if entry["start"]:
+			marked[entry["slot"]] = marked.get(entry["slot"], 0) + 1
 	for slot in marked:
 		if marked[slot] > 1:
 			warnings.append("scene has %d start markers for slot %d" % [marked[slot], slot])
@@ -219,6 +213,30 @@ func _scene_warnings() -> PackedStringArray:
 			warnings.append("scene has no start marker for slot %d" % i)
 	return warnings
 
+
+
+## Fills `nodes` (node path in the instantiated scene -> {"start": bool, "slot": int}) from `state`,
+## mounted at `prefix`: first its base scene (an inherited scene), then each node, an instanced
+## sub-scene first and then the properties this state sets on it, so a later override wins.
+static func _collect_markers(state: SceneState, prefix: String, nodes: Dictionary[String, Dictionary], depth: int) -> void:
+	if state == null or depth > 32:
+		return
+	_collect_markers(state.get_base_scene_state(), prefix, nodes, depth + 1)
+	for node in state.get_node_count():
+		var relative := String(state.get_node_path(node))
+		var path := prefix if relative == "." else (relative if prefix == "." else prefix + "/" + relative)
+		var instance := state.get_node_instance(node)
+		if instance != null:
+			_collect_markers(instance.get_state(), path, nodes, depth + 1)
+		var entry: Dictionary = nodes.get(path, {"start": false, "slot": 0})
+		for property in state.get_node_property_count(node):
+			var property_name := state.get_node_property_name(node, property)
+			var value: Variant = state.get_node_property_value(node, property)
+			if property_name == &"script":
+				entry["start"] = value == StartPosition2D or value == StartPosition3D
+			elif property_name == &"slot" and value is int:
+				entry["slot"] = value
+		nodes[path] = entry
 
 # --- Grid checks ------------------------------------------------------------------------------
 

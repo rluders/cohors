@@ -41,6 +41,9 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `Minimap.background_texture`. `NavigationGridResource.blocked_cells()` reads every blocked flag in one
   call. The movement and domains demos have a `MapDefinition`. The *New RTS map* template places two start
   markers (`StartPositions`), and the new nodes and Resources are in Create Node with their icons.
+  **Updating:** these are new global class names (`MapDefinition`, `MapPlayerSlot`, `MapResourceSpawn`,
+  `MapPreview`, `MapGridView`, `StartPosition2D`, `StartPosition3D`, `ResourceSpawn2D`, `ResourceSpawn3D`). A
+  game script with the same `class_name` fails with "hides a global script class"; rename it when updating.
 - **Team memory of seen enemies and dangerous places (#454).** `TeamMemoryBridge` (C# core `TeamMemory`) keeps,
   per team, the last known position, tick, kind and team of every enemy the team has seen, fed only by what it
   sees in a `VisionGrid`. A sighting is forgotten when the team sees its place empty, sees the enemy die

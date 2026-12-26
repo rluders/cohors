@@ -220,7 +220,8 @@ godot --headless --path godot --script res://addons/cohors/editor/validate_proje
 Reachability is 4-connected over walkable cells: what a path crosses with the `NO_CORNER_CUTTING` and
 `NEVER` diagonal policies. A start that is off another domain (a land start on a water grid) is not checked
 in that domain. The scene's markers are read from its saved state, so validation loads the scene but never
-instantiates it; markers inside an instanced sub-scene are not seen. The grid checks need the .NET build;
+instantiates it. It follows instanced sub-scenes and the base of an inherited scene, so it finds the same
+markers as **Read markers from scene**. The grid checks need the .NET build;
 without it they are skipped with a warning.
 
 ### Preview and minimap

@@ -244,6 +244,51 @@ func test_scene_markers_must_number_the_slots() -> void:
 	assert_array(map.get_warnings()).contains_exactly(["scene res://nothing_here.tscn cannot be loaded"])
 
 
+# #404 review: markers in an instanced sub-scene and in the base of an inherited scene count, as
+# read_markers() sees them in the instantiated scene; an override of a marker's slot wins.
+func test_scene_markers_in_sub_scenes_and_inherited_scenes_count() -> void:
+	var markers := Node3D.new()
+	for slot in [0, 1]:
+		var marker := StartPosition3D.new()
+		marker.name = "Start%d" % slot
+		marker.slot = slot
+		markers.add_child(marker)
+		marker.owner = markers
+	var markers_scene := PackedScene.new()
+	assert_int(markers_scene.pack(markers)).is_equal(OK)
+	markers.free()
+	var markers_path := _save(markers_scene, "user://map_markers_sub.tscn")
+	var map := _map()
+
+	var outer := Node3D.new()
+	var sub := (load(markers_path) as PackedScene).instantiate()
+	outer.add_child(sub)
+	sub.owner = outer
+	var outer_scene := PackedScene.new()
+	assert_int(outer_scene.pack(outer)).is_equal(OK)
+	outer.free()
+	map.scene = _save(outer_scene, "user://map_markers_outer.tscn")
+	assert_array(map.get_warnings()).is_empty()
+
+	var inherited := (load(markers_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_MAIN_INHERITED)
+	var inherited_scene := PackedScene.new()
+	assert_int(inherited_scene.pack(inherited)).is_equal(OK)
+	inherited.free()
+	map.scene = _save(inherited_scene, "user://map_markers_inherited.tscn")
+	assert_array(map.get_warnings()).is_empty()
+
+	# The inheriting scene moves Start1 to slot 0: two markers for slot 0, none for slot 1.
+	var moved := (load(markers_path) as PackedScene).instantiate(PackedScene.GEN_EDIT_STATE_MAIN_INHERITED)
+	(moved.get_node("Start1") as StartPosition3D).slot = 0
+	var moved_scene := PackedScene.new()
+	assert_int(moved_scene.pack(moved)).is_equal(OK)
+	moved.free()
+	map.scene = _save(moved_scene, "user://map_markers_moved.tscn")
+	assert_array(map.get_warnings()).contains_exactly([
+		"scene has 2 start markers for slot 0",
+		"scene has no start marker for slot 1"])
+
+
 func test_validation_supports_map_definitions() -> void:
 	assert_bool(CohorsValidation.is_supported(MapDefinition.new())).is_true()
 	assert_array(CohorsValidation.messages(CohorsValidation.validate_resource(MapDefinition.new()))).contains_exactly([
