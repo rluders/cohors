@@ -217,9 +217,10 @@ While down a unit is out of action, through the existing seams:
 
 | Seam | Rule |
 |---|---|
-| `CommandValidator` | a downed recipient is `recipient_downed`: no orders and no abilities. It is dropped like a stale simulated recipient, so the rest of a selection still gets the order; an order with only downed recipients is refused |
-| `AttackComponent` | `check_target` answers `attacker_downed` for a downed attacker. A downed target can be attacked: the hit adds to the damage that finishes it |
-| `TargetAcquisitionFeed` | a downed entity is left out of the target table unless `targetable_while_downed`; a downed unit gets IDLE (it stops chasing) |
+| Movement | going down calls the owner's `stop()` (`UnitEntity`, `UnitEntity2D`): a move in progress ends where the unit falls |
+| `CommandValidator` | a downed recipient is `recipient_downed`: no orders and no abilities through the validator. `AbilityRuntimeBridge.submit` called directly is not checked: a game that calls it checks `DownedComponent.is_entity_downed` first. It is dropped like a stale simulated recipient, so the rest of a selection still gets the order; an order with only downed recipients is refused |
+| `AttackComponent` | `check_target` answers `attacker_downed` for a downed attacker, and `ProjectileAttackComponent.launch` fires nothing, with or without a target handle. A downed target can be attacked: the hit adds to the damage that finishes it |
+| `TargetAcquisitionFeed` | a downed entity is left out of the target table unless `targetable_while_downed`; a downed unit gets IDLE (it stops chasing). Each decision is checked again as it is handed out, so an attack earlier in the same step that puts the attacker or the target down cancels it |
 | `VisionManager` | with `counts_while_downed` off, a downed viewer sees nothing (it can still be seen) |
 | `PopulationModule` | with `counts_while_downed` off and `DownedComponent.population` set, `set_counted(id, false)` takes the unit out of its team's numbers and the rescue puts it back. The host still `add`s and `remove`s it; a later `remove` subtracts nothing twice |
 | `MatchRulesBridge` | with `counts_while_downed` off and `DownedComponent.match_rules` set, `report_downed` counts it as lost from the next `commit` (so a team whose last unit goes down is defeated) and `report_rescued` as alive again; its later `report_destroyed` changes no count |

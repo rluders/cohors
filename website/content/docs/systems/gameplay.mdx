@@ -59,8 +59,9 @@ flowchart LR
   shield fraction and the hit event; the look is yours. Entities without a layer are unchanged.
 - **Downed state** (#455), opt-in per entity with a `DownedComponent` next to the `DamageableComponent` (or
   `DamageSystem.SetDownedRules` for a simulation entity): at zero health the entity goes down instead of being
-  destroyed (`ENTITY_DOWNED`). While down a bleed-out timer runs in ticks; it takes no orders or abilities, does not
-  attack, and is not picked by target acquisition (unless `targetable_while_downed`); damage adds up and above
+  destroyed (`ENTITY_DOWNED`) and a move in progress ends. While down a bleed-out timer runs in ticks; it takes no
+  orders or abilities through the `CommandValidator` (a direct `AbilityRuntimeBridge.submit` is the game's to check),
+  does not attack, and is not picked by target acquisition (unless `targetable_while_downed`); damage adds up and above
   `finish_damage` finishes it. A rescuer in `rescue_range` that calls `begin_rescue` stops the timer, and after
   `rescue_ticks` the entity is back with `rescue_health_share` of its health (`ENTITY_RESCUED`); a rescuer killed,
   downed, ordered away or out of range stops, and the work continues or starts again (`restart_interrupted_rescue`).

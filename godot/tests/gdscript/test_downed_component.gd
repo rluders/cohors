@@ -421,9 +421,13 @@ func test_a_rescue_begun_by_an_entity_downed_subscriber_is_kept() -> void:
 	_put_down(soldier, enemy)
 	assert_array(started).is_equal([""])
 	assert_array(Array(_downed(soldier).get_rescuers())).is_equal([medic.entity_id])
+	# The rescuer is checked every tick like any other: walking out of range stops it.
+	medic.position = Vector3(8, 0, 0)
+	var reasons: Array[StringName] = []
+	_downed(soldier).rescue_interrupted.connect(func(_id: int, reason: StringName) -> void: reasons.append(reason))
 	_tick(soldier, 4)
-	assert_bool(_downed(soldier).is_downed()).is_false()
-	assert_bool(_health(soldier).is_alive()).is_true()
+	assert_array(reasons).is_equal([&"out_of_range"])
+	assert_bool(_downed(soldier).is_downed()).is_true()
 
 
 # #474 review: a rescuer whose team changes during the rescue stops (rescuer_hostile).
