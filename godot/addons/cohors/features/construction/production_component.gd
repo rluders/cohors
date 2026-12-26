@@ -268,6 +268,7 @@ func cancel(index: int = 0) -> int:
 	var key: StringName = _items.get(handle, &"")
 	var refund: int = _model.cancel(index)
 	if refund >= 0:
+		_emit_event(GameEvents.PRODUCTION_CANCELLED, handle, {"index": index})
 		_scenes.erase(handle)
 		if is_item:
 			_items.erase(handle)

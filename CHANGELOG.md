@@ -28,6 +28,21 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **The HUD kit's shared structure and a resource bar (#412, part of #401).** `HudContext` (under
+  `addons/cohors/ui/`) holds the modules the HUD reads: the selection and command managers and the event
+  channels as exports; the economy, population and ability modules, the `local_team` and an optional
+  `team_of` callable through one `bind({...})` call. A widget whose context lacks a module warns once and
+  does not fail (`require()`). Each widget is a `Control` scene that draws a `RefCounted` model. The model
+  updates from signals and events only. `HudContext` is a full-rect control that ignores the mouse, and its
+  theme, the neutral `ui/theme/hud_theme.tres` by default, styles every widget. `ResourceBar`
+  (`ui/resource_bar/resource_bar.tscn`, model `ResourceBarModel`) shows one item per resource type of the
+  local team's stock, with an icon, the amount and the optional capacity. It also shows population
+  `used / capacity`, highlighted (`HudWarningLabel`) while population blocks production. It updates from
+  `stock_changed`, `population_changed` and the production channel, and stops the mouse. The base-builder
+  demo shows it in 2D and 3D, and its label no longer repeats gold and population.
+- **`PRODUCTION_CANCELLED` (E-06, #412).** `ProductionComponent.cancel()` sends it to the component's
+  `channel` with the cancelled item's `index`, so a listener (the resource bar's population highlight) knows
+  that a held item left the queue.
 - **Settings and key rebinding (#418).** `CohorsSettings` keeps the player's settings in one `ConfigFile`
   (`user://cohors_settings.cfg` by default): bindings in `input`, `master_volume` in `audio`, `window_mode` in
   `video`, plus the values (`register_setting`, with an optional validator) and actions (`register_action`) a

@@ -2,7 +2,7 @@
 
 | Scene | What it shows |
 | --- | --- |
-| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit, see it produced and the population counter; units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
+| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit, see it produced and the HUD resource bar (gold, population); units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
 | `base_builder_3d.tscn` | the same with `Node3D` visuals; same script, same modules |
 
 An example built **only from public modules**, not framework internals: `CollectableComponent` and an
@@ -17,8 +17,12 @@ the mine into the stockpile; a unit costs 40 and takes 2 s. Cancelling a queued 
 `barracks` producer (`ProductionComponent.producer_kind`) with the stock attached (`use_economy`), so
 `request_entry()` charges the entry's cost and a cancel puts it back; the demo holds no cost of its own.
 
-The label shows **population used/capacity**. The building provides 2 and each unit costs 1, so the third
-unit waits as **population blocked** (queued, not refused) until **K** removes a unit; then it is produced.
+**HUD (#412).** A `HudContext` bound to the economy, the population and the production channel holds a
+`ResourceBar` (top right). It shows the team's **gold** and **population used/capacity** from `stock_changed`
+and `population_changed`. The building provides 2 and each unit costs 1, so the third unit waits as
+**population blocked** (queued, not refused) until **K** removes a unit; then it is produced. While it waits,
+the bar highlights the population and the label says `population blocked`. The label keeps the rest of the
+state (mine, queue, units, rally, fog, speed).
 
 **Rally and exit (#344).** The building rallies to the mine by default, an entity rally: each produced unit
 walks there and harvests too. **Right-click** (the `command` action) on the ground sets a point rally, on the

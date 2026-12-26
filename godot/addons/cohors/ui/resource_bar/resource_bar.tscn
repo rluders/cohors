@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/ui/resource_bar/resource_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://addons/cohors/ui/resource_bar/resource_bar_item.tscn" id="2_item"]
+
+[node name="ResourceBar" type="PanelContainer"]
+offset_right = 240.0
+offset_bottom = 32.0
+mouse_filter = 0
+script = ExtResource("1_bar")
+item_scene = ExtResource("2_item")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Resources" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+mouse_filter = 1
+
+[node name="Population" parent="Row" instance=ExtResource("2_item")]
+layout_mode = 2

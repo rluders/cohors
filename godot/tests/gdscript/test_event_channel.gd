@@ -122,7 +122,7 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED).validate()).is_not_empty()
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED, EntityId.INVALID, EntityId.INVALID, null,
 		{"team": 0, "type": "gold", "amount": 20, "delta": 0}).validate()).is_not_empty()
-	assert_int(GameEvents.all().size()).is_equal(35)
+	assert_int(GameEvents.all().size()).is_equal(36)
 
 
 func test_channel_saves_and_loads_as_a_resource() -> void:

@@ -1,0 +1,58 @@
+---
+title: "HUD"
+description: HudContext, the resource bar and its model.
+---
+
+The HUD kit (#401) under `addons/cohors/ui/`. Every widget reads one `HudContext` and draws a `RefCounted`
+model. See [HUD](../../systems/hud) for the structure and the theme.
+
+## GDScript types
+
+### `HudContext`
+
+The root of a HUD. It holds the modules the widgets read and tells them to rebind after `bind()`. It is a
+full-rect control that ignores the mouse, and its `theme` (the neutral `DEFAULT_THEME` unless set) styles
+every widget below it.
+
+Extends `Control`. Source: `addons/cohors/ui/hud_context.gd`.
+
+- **Exports:** `selection`, `commands`, `local_team` (0), `selection_channel`, `orders_channel`, `combat_channel`, `economy_channel`, `production_channel`
+
+- **Properties:** `economy`, `population`, `abilities`, `team_of` (optional `func(entity_id) -> int`), `warnings`
+
+- **Constants:** `MODULES` (the keys `bind()` accepts), `DEFAULT_THEME`
+
+- **Signals:** `bound`
+
+- **Methods:** `bind(modules) -> bool` (false when a key was unknown or a value of the wrong type; each skipped with a warning), `has_module(module) -> bool`, `require(widget, modules) -> bool` (warns once per widget and missing module), `static find_for(widget, path) -> HudContext` (the context at `path`, else the nearest ancestor; null with a warning)
+
+### `ResourceBarModel`
+
+What a resource bar shows, without rendering: one item per resource type of the local team's stock, the
+stock's per-type capacity, population used and capacity, and whether population holds production. It updates
+from `stock_changed`, `population_changed` and the production channel (`PRODUCTION_BLOCKED`, released by
+`PRODUCTION_STARTED`, `PRODUCTION_COMPLETED` or a `PRODUCTION_CANCELLED` of index 0).
+
+Extends `RefCounted`. Source: `addons/cohors/ui/resource_bar/resource_bar_model.gd`.
+
+- **Properties:** `context`
+
+- **Signals:** `item_changed`, `items_changed`, `population_updated`
+
+- **Methods:** `bind(hud, types, show_population, widget) -> bool`, `release() -> void`, `item_count() -> int`, `get_type(index) -> String`, `index_of(type) -> int`, `get_amount(index) -> int`, `get_capacity() -> int` (-1 when unlimited), `get_amount_text(index) -> String`, `has_population() -> bool`, `get_population_used() -> int`, `get_population_capacity() -> int`, `get_population_text() -> String`, `is_population_blocked() -> bool`
+
+### `ResourceBar`
+
+The resource bar widget (`resource_bar.tscn`). It draws a `ResourceBarModel` with one `item_scene` per type
+plus the population item. A highlighted amount uses the theme type variation `HudWarningLabel`. It stops the
+mouse and has no per-frame work.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/resource_bar/resource_bar.gd`.
+
+- **Exports:** `context_path`, `resource_types`, `icons`, `population_icon`, `show_population` (true), `item_scene`
+
+- **Properties:** `model`, `context`
+
+- **Constants:** `WARNING_VARIATION`, `ITEM_SCENE`
+
+- **Methods:** `rebind() -> void`, `get_item(type) -> Control`, `get_population_item() -> Control`

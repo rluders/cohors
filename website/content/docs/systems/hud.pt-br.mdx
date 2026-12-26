@@ -1,0 +1,73 @@
+---
+title: HUD
+description: Widgets de HUD sem estilo e ligados aos dados, que leem os módulos do framework por um único HudContext e recebem a aparência de um tema.
+---
+
+<Status state="done" milestone="#412" />
+
+O kit de HUD é um conjunto de cenas `Control` em `addons/cohors/ui/` que mostram o estado dos módulos do
+framework. Elas não têm uma aparência final: o jogo aplica o próprio tema. O primeiro widget é a **barra de
+recursos**. O painel de seleção, o painel de comandos, a fila de produção, os grupos de controle e a moldura do
+minimapa seguem a mesma estrutura.
+
+## Adicionando um HUD
+
+Coloque um `HudContext` em uma `CanvasLayer`, adicione os widgets abaixo dele e ligue os módulos uma vez:
+
+```gdscript
+var layer := CanvasLayer.new()
+var hud := HudContext.new()
+layer.add_child(hud)
+var bar: ResourceBar = load("res://addons/cohors/ui/resource_bar/resource_bar.tscn").instantiate()
+bar.resource_types = PackedStringArray(["gold", "wood"])
+bar.icons = {"gold": preload("res://my_game/icons/gold.svg")}
+hud.add_child(bar)
+add_child(layer)
+hud.bind({"economy": economy, "population": population, "production_channel": production_channel,
+	"local_team": 0})
+```
+
+O `HudContext` guarda o que os widgets leem. Os nós e os canais podem ser definidos como exports: `selection`
+(`SelectionManager`), `commands` (`CommandManager`) e os canais de seleção, ordens, combate, economia e
+produção. Os módulos C# só podem ser definidos com `bind()`: `economy` (`EconomyModule`), `population`
+(`PopulationModule`) e `abilities` (`AbilityRuntimeBridge`). O `bind()` também define `local_team` e um
+`team_of(entity_id) -> int` opcional, que os widgets usam para manter só os eventos do time local de um canal
+compartilhado. O `bind()` avisa sobre uma chave desconhecida ou um valor de tipo errado e o ignora. Cada chamada
+avisa os widgets para lerem o contexto de novo.
+
+## Como cada widget funciona
+
+- **Um modelo e uma cena.** Cada widget é um modelo `RefCounted` e uma cena `Control`. O modelo escuta os
+  sinais dos módulos e os eventos dos canais e guarda o estado de exibição. Você pode testá-lo sem renderizar.
+  A cena desenha o modelo quando ele muda e não faz nada a cada quadro.
+- **Encontrando o contexto.** Defina o `context_path` do widget, ou deixe-o vazio para usar o `HudContext`
+  mais próximo acima dele. Se você ligar o contexto no seu próprio `_ready`, os widgets o pegam no mesmo quadro.
+- **Módulos ausentes.** Um widget cujo contexto não tem um módulo de que precisa avisa uma vez, por exemplo
+  `ResourceBar: the HudContext has no economy; set it on the context or with bind({"economy": ...})`. Depois ele
+  mostra o que puder.
+- **Tema.** O `HudContext` cobre a tela, ignora o mouse e começa com o tema neutro
+  `addons/cohors/ui/theme/hud_theme.tres`. Defina o `theme` dele para mudar o estilo de todos os widgets de uma
+  vez. Os widgets só trocam variações de tipo do tema, como `HudWarningLabel` para um valor destacado, então
+  trocar o tema muda a aparência e nada mais.
+- **Cliques.** Os widgets param o mouse onde recebem cliques, e os gerenciadores de seleção e de comandos
+  ignoram cliques que a interface já tratou. Um clique no HUD nunca seleciona nem dá ordens atrás dele.
+
+## Barra de recursos
+
+A `ResourceBar` (`ui/resource_bar/resource_bar.tscn`) mostra um item por tipo de recurso do estoque do time
+local (`EconomyModule.create_team_stock`): um ícone de `icons`, ou o nome do tipo quando não há ícone, depois a
+quantidade, depois a capacidade do estoque quando ele tem uma (`120 / 500`). Depois deles mostra a população
+`usada / capacidade`.
+
+- Os tipos de `resource_types` vêm primeiro, na ordem, e aparecem mesmo em 0. Qualquer outro tipo que o estoque
+  mude é adicionado no fim.
+- Ela se atualiza com `stock_changed` e `population_changed`. Uma mudança de capacidade não tem sinal, então a
+  barra a mostra na próxima mudança do estoque.
+- Enquanto a população bloqueia a produção (um `PRODUCTION_BLOCKED` no canal de produção do contexto), o item de
+  população fica destacado. O destaque some quando o item daquele produtor começa, termina ou é cancelado. Com
+  `team_of` definido, só contam os produtores do time local.
+- Cada item é uma instância de `item_scene`, com um `Icon` (`TextureRect`) e um `Amount` (`Label`). Troque-a
+  para mudar o layout.
+
+A demo de construção de base (`demo/base_builder/`) mostra a barra em 2D e 3D. Coloque três unidades na fila
+para ver a população bloquear a terceira.

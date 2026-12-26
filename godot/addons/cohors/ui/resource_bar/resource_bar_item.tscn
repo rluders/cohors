@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[node name="ResourceBarItem" type="HBoxContainer"]
+mouse_filter = 1
+
+[node name="Icon" type="TextureRect" parent="."]
+custom_minimum_size = Vector2(20, 20)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Amount" type="Label" parent="."]
+layout_mode = 2

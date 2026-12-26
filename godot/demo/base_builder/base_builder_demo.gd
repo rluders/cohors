@@ -29,6 +29,10 @@ extends Node
 ## step(): it pays RESEARCH_COST gold from the team stock and adds +2 armor (an AttributeBridge attribute) to
 ## every footman, those alive and those produced later (UpgradeModule.add_entity). The mine holds enough
 ## for the research and three footmen, so autoplay still reaches the population block.
+##
+## HUD (#412): a HudContext bound to the economy, population and production channel holds a ResourceBar
+## (the team's gold and population used/capacity, highlighted while population blocks the queue). The
+## label below it keeps the rest of the demo's state.
 
 const STEP := 1.0 / 30.0
 ## Research (30) and three footmen (40 each).
@@ -55,6 +59,7 @@ const ROCKS := Rect2(-3, -1, 1, 2)
 const MINE_PICK_RADIUS := 1.5
 ## Vision cells of the demo's fog (VisionManager.fog_size).
 const FOG_SIZE := Vector2i(16, 8)
+const RESOURCE_BAR_SCENE := "res://addons/cohors/ui/resource_bar/resource_bar.tscn"
 
 @export_enum("2D:2", "3D:3") var dimension := 2
 ## Steps itself from _process when true; tests turn it off and call step().
@@ -92,6 +97,9 @@ var debug_channel := EventChannel.new()
 var log_console: Array[String] = []
 ## The fog `reveal` and `fog` change (it steps itself; the demo has no viewers).
 var vision: VisionManager
+## The HUD (#412): its context and the resource bar in it.
+var hud: HudContext
+var resource_bar: ResourceBar
 ## Fixed steps run so far.
 var tick := 0
 ## The clock the console drives: simulated seconds per real second, and whether _process steps.
@@ -134,6 +142,7 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.add_child(_label)
 	add_child(layer)
+	_make_hud()
 	_make_console()
 	_refresh()
 
@@ -457,6 +466,20 @@ func _make_vision() -> void:
 	add_child(vision)
 
 
+func _make_hud() -> void:
+	var layer := CanvasLayer.new()
+	hud = HudContext.new()
+	layer.add_child(hud)
+	resource_bar = (load(RESOURCE_BAR_SCENE) as PackedScene).instantiate()
+	resource_bar.resource_types = PackedStringArray(["gold"])
+	resource_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	resource_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(resource_bar)
+	add_child(layer)
+	hud.bind({"economy": economy, "population": population, "economy_channel": economy_channel,
+		"production_channel": production_channel, "local_team": TEAM})
+
+
 func _make_console() -> void:
 	console_overlay = DevConsoleOverlay.new()
 	debug_channel.domain = &"debug"
@@ -532,10 +555,9 @@ func _refresh() -> void:
 		rally = {ProductionComponent.RALLY_NONE: "none", ProductionComponent.RALLY_POINT: "point",
 			ProductionComponent.RALLY_ENTITY: "mine"}[production.get_rally()["kind"]]
 	var armor := "owned" if upgrades != null and upgrades.is_owned(TEAM, RESEARCH_ID) else ("researching" if is_researching() else "-")
-	_label.text = "gold %d | mine %d | building %s | population %d/%d | queue %d (%.0f%%)%s | units %d (%d harvesting) | rally %s | plate armor %s | fog %s | speed %.2f%s\nB: place building  Q: queue a unit  R: research plate armor  K: remove a unit  right-click: rally (ground or mine)  `: console" % [
-		gold() if economy != null else 0, mine.resource_amount if mine != null else 0,
+	_label.text = "mine %d | building %s | queue %d (%.0f%%)%s | units %d (%d harvesting) | rally %s | plate armor %s | fog %s | speed %.2f%s\nB: place building  Q: queue a unit  R: research plate armor  K: remove a unit  right-click: rally (ground or mine)  `: console" % [
+		mine.resource_amount if mine != null else 0,
 		"yes" if building != null else "no",
-		population.used(TEAM) if population != null else 0, population.capacity(TEAM) if population != null else 0,
 		production.get_count() if production != null else 0,
 		(production.get_progress() * 100.0) if production != null else 0.0,
 		" population blocked" if blocked else "", units.size(), _unit_harvests.size(), rally, armor,

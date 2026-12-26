@@ -111,6 +111,41 @@ func test_base_builder_population_blocks_the_third_unit_until_one_is_removed(dim
 	assert_int(demo.population.used(demo.TEAM)).is_equal(2)
 
 
+## #412: the HUD's resource bar shows the team's gold and population from their signals, and highlights
+## population while it blocks the queue; it stops the mouse so clicks on it never reach the world.
+func test_base_builder_resource_bar_follows_gold_and_population(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(BASE_BUILDER[dimension])
+	var bar: ResourceBar = demo.resource_bar
+	assert_object(HudContext.find_for(bar)).is_same(demo.hud)
+	assert_array(Array(demo.hud.warnings)).is_empty()
+	assert_int(bar.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+	var gold_label := bar.get_item("gold").get_node(^"Amount") as Label
+	var pop_label := bar.get_population_item().get_node(^"Amount") as Label
+	assert_str(gold_label.text).is_equal("gold 0")
+	demo.place_building(demo.BUILDING_GROUND)
+	for i in 600:
+		demo.step()
+	assert_str(gold_label.text).is_equal("gold %d" % demo.gold())
+	assert_str(pop_label.text).is_equal("pop 0 / %d" % demo.BUILDING_POPULATION)
+	for i in 3:
+		demo.queue_unit()
+	var steps := 0
+	while demo.units.size() < 2 and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	demo.step()
+	assert_bool(demo.production.is_population_blocked()).is_true()
+	assert_bool(bar.model.is_population_blocked()).is_true()
+	assert_str(pop_label.text).is_equal("pop 2 / 2")
+	assert_str(String(pop_label.theme_type_variation)).is_equal(String(ResourceBar.WARNING_VARIATION))
+	assert_str(gold_label.text).is_equal("gold %d" % demo.gold())
+	# A unit dies: the held unit starts and the highlight goes.
+	demo.remove_unit()
+	demo.step()
+	assert_bool(bar.model.is_population_blocked()).is_false()
+	assert_str(String(pop_label.theme_type_variation)).is_empty()
+
+
 ## #344: the unit appears on a free exit cell (the rocks block the nearest ones), never inside the
 ## footprint, and the default entity rally sends it to the mine to harvest.
 func test_base_builder_unit_exits_free_and_harvests_at_the_entity_rally(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:

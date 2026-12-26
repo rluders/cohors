@@ -49,9 +49,10 @@ extends RefCounted
 ##                                                                            (new), delta: int (signed, never 0)
 ## E-06 production         PRODUCTION_QUEUED, PRODUCTION_STARTED,             subject (the producer) required;
 ##                          PRODUCTION_PROGRESS, PRODUCTION_COMPLETED,        payload.kind: String; QUEUED adds
-##                          PRODUCTION_BLOCKED (#343)                         index, PROGRESS adds progress
-##                                                                            (0..1), COMPLETED adds scene,
-##                                                                            exit_position, rally (#344)
+##                          PRODUCTION_BLOCKED (#343),                        index, PROGRESS adds progress
+##                          PRODUCTION_CANCELLED (#412)                       (0..1), COMPLETED adds scene,
+##                                                                            exit_position, rally (#344);
+##                                                                            CANCELLED adds index
 ## E-07 vision (M5-03)      VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN     one event per team and tick;
 ##                                                                            payload.tick, payload.team; no subject
 ## E-11 ownership (M9-03)  OWNERSHIP_CHANGED                                 subject (the entity) required; other =
@@ -100,6 +101,8 @@ const PRODUCTION_PROGRESS := &"production_progress"
 const PRODUCTION_COMPLETED := &"production_completed"
 ## The head item waits for population capacity; PRODUCTION_STARTED follows when it fits.
 const PRODUCTION_BLOCKED := &"production_blocked"
+## An item left the queue unfinished (ProductionComponent.cancel); payload.index is where it was (#412).
+const PRODUCTION_CANCELLED := &"production_cancelled"
 const VISION_CHANGED := &"vision_changed"
 const ENTITY_REVEALED := &"entity_revealed"
 const ENTITY_HIDDEN := &"entity_hidden"
@@ -115,7 +118,7 @@ const DOMAINS := {
 	&"orders": [ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED],
 	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED],
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED, POPULATION_CHANGED, STOCK_CHANGED],
-	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED],
+	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED, PRODUCTION_CANCELLED],
 	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
 	&"ownership": [OWNERSHIP_CHANGED],
 	&"framework": [MODULE_REGISTERED, MODULE_WARNING],
@@ -128,7 +131,7 @@ const _NEEDS_SUBJECT: Array[StringName] = [
 	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED,
 	RESOURCE_COLLECTED, RESOURCE_DEPLETED,
 	PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED,
-	OWNERSHIP_CHANGED,
+	PRODUCTION_CANCELLED, OWNERSHIP_CHANGED,
 ]
 
 

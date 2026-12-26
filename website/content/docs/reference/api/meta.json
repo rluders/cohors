@@ -1,4 +1,4 @@
 {
   "title": "API reference",
-  "pages": ["index", "core", "entities", "orders", "navigation-movement", "simulation", "vision", "world", "gameplay", "attributes", "unlocks", "progression", "tasks", "editor"]
+  "pages": ["index", "core", "entities", "orders", "navigation-movement", "simulation", "vision", "world", "gameplay", "attributes", "unlocks", "progression", "tasks", "hud", "editor"]
 }

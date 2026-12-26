@@ -1,0 +1,70 @@
+---
+title: HUD
+description: Unstyled, data-bound HUD widgets that read the framework's modules through one HudContext and take their look from a theme.
+---
+
+<Status state="done" milestone="#412" />
+
+The HUD kit is a set of `Control` scenes under `addons/cohors/ui/` that show the state of the framework's
+modules. They have no finished look: a game themes them. The first widget is the **resource bar**. The
+selection panel, command card, production queue, control groups and minimap frame follow the same structure.
+
+## Adding a HUD
+
+Put a `HudContext` in a `CanvasLayer`, add the widgets under it, and bind the modules once:
+
+```gdscript
+var layer := CanvasLayer.new()
+var hud := HudContext.new()
+layer.add_child(hud)
+var bar: ResourceBar = load("res://addons/cohors/ui/resource_bar/resource_bar.tscn").instantiate()
+bar.resource_types = PackedStringArray(["gold", "wood"])
+bar.icons = {"gold": preload("res://my_game/icons/gold.svg")}
+hud.add_child(bar)
+add_child(layer)
+hud.bind({"economy": economy, "population": population, "production_channel": production_channel,
+	"local_team": 0})
+```
+
+`HudContext` holds what the widgets read. The nodes and channels can be set as exports: `selection`
+(`SelectionManager`), `commands` (`CommandManager`), and the selection, orders, combat, economy and production
+channels. The C# modules can only be set with `bind()`: `economy` (`EconomyModule`), `population`
+(`PopulationModule`) and `abilities` (`AbilityRuntimeBridge`). `bind()` also sets `local_team` and an optional
+`team_of(entity_id) -> int`, which widgets use to keep only the local team's events from a shared channel.
+`bind()` warns about an unknown key or a value of the wrong type and skips it. Each call tells the widgets to
+read the context again.
+
+## How every widget works
+
+- **A model and a scene.** Each widget is a `RefCounted` model and a `Control` scene. The model listens to
+  the modules' signals and the channels' events and keeps the display state. You can test it without
+  rendering. The scene draws the model when it changes and does nothing per frame.
+- **Finding the context.** Set a widget's `context_path`, or leave it empty to use the nearest `HudContext`
+  above it. If you bind the context in your own `_ready`, the widgets pick it up in the same frame.
+- **Missing modules.** A widget whose context lacks a module it needs warns once, for example `ResourceBar: the
+  HudContext has no economy; set it on the context or with bind({"economy": ...})`. It then shows what it can.
+- **Theme.** `HudContext` covers the screen, ignores the mouse, and starts with the neutral theme
+  `addons/cohors/ui/theme/hud_theme.tres`. Set its `theme` to restyle every widget at once. Widgets only switch
+  theme type variations, such as `HudWarningLabel` for a highlighted amount, so a theme swap changes the look
+  and nothing else.
+- **Clicks.** Widgets stop the mouse where they take clicks, and the selection and command managers ignore
+  clicks that the GUI handled. A click on the HUD never selects or orders behind it.
+
+## Resource bar
+
+`ResourceBar` (`ui/resource_bar/resource_bar.tscn`) shows one item per resource type of the local team's stock
+(`EconomyModule.create_team_stock`): an icon from `icons`, or the type name when there is none, then the amount,
+then the stock's capacity when it has one (`120 / 500`). After them it shows population `used / capacity`.
+
+- The types in `resource_types` come first, in order, and show even at 0. Any other type the stock changes is
+  added at the end.
+- It updates from `stock_changed` and `population_changed`. A capacity change has no signal, so the bar shows it
+  at the next change of the stock.
+- While population blocks production (a `PRODUCTION_BLOCKED` on the context's production channel), the
+  population item is highlighted. The highlight goes when that producer's item starts, completes, or is
+  cancelled. With `team_of` set, only the local team's producers count.
+- Each item is an instance of `item_scene`, with an `Icon` (`TextureRect`) and an `Amount` (`Label`). Replace it
+  to change the layout.
+
+The base-builder demo (`demo/base_builder/`) shows the bar in 2D and 3D. Queue three units to see population
+block the third.
