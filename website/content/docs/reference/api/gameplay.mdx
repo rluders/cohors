@@ -422,7 +422,7 @@ Source: `addons/cohors/dotnet/Economy/EconomyModule.cs`. Contracts and events: C
 
 - **Methods:** `add_node(id, type, amount)`, `remove_node(id)`, `has_node(id)`, `remaining(id)`, `revision(id) -> int`, `type_of(id)`, `is_depleted(id)`, `extract(source, type, requested, collector)`, `deplete(node, collector)`, `create_stock(capacity)`, `create_team_stock(team, capacity) -> int`, `stock_of_team(team) -> int`, `team_of_stock(stock) -> int`, `stock_amount(stock, type)`, `stock_capacity(stock)`, `set_stock_capacity(stock, capacity) -> bool`, `deposit(stock, type, amount)`, `withdraw(stock, type, amount)`, `extract_into(source, type, stock, requested, collector, expected_revision)`
 
-`extract_into` moves up to `requested` of `type` from `source` into `stock`, limited by what the source holds and the room in the stock. The source loses exactly what the stock accepted. Pass `revision(source)` as `expected_revision` to make the move conditional: if the source changed since you read it, nothing moves and the call returns 0. A negative `expected_revision` skips the check.
+`extract_into` moves up to `requested` of `type` from `source` into `stock`, limited by what the source holds and the room in the stock. The source loses exactly what the stock accepted. Pass `revision(source)` as `expected_revision` to make the move conditional: if the source changed since you read it, nothing moves and the call returns 0. A negative `expected_revision` skips the check. The revision counts changes since the source was added: a source that is removed and added again under the same ID starts again at 0, so a revision read before that can still match.
 
 #### `PopulationModule`
 
