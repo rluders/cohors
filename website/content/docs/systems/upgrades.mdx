@@ -32,10 +32,42 @@ delivered only after a successful commit.
 
 ## Scopes
 
-- `ExistingEntities`: modifiers are added to the named entities. Entities created later are not affected.
+- `ExistingEntities`: modifiers are added to the named entities; a modifier with an `AppliesTo` kind only to the
+  entities of that kind. An entity created later gets the modifiers of everything its team holds through
+  `UpgradeSystem.ApplyToNewEntity`, once per application; a revoke removes them too.
 - `FutureProduction`: team-wide entries in `ProductionUpgradePolicies`, read by the production host when it
   enqueues an item. Items already queued or in progress keep their values.
 
 ## Revoke
 
 Revoking is explicit per upgrade (`Revocable`). It removes the effects and resets the count; it never refunds.
+
+## From GDScript: `UpgradeModule`
+
+`UpgradeModule` is the GDScript face of the system. It pays from the team stocks of an `EconomyModule`, puts the
+modifiers into an `AttributeBridge` and checks requirements with a `RequirementModule` (against the context you set
+per team with `set_requirement_context`). Define an upgrade from an `UpgradeData` resource or a Dictionary with the
+same keys, tell the module which entities each team has (`add_entity(entity, team, kind)`), then `submit` and
+`step(tick)` on your game's tick. `upgrade_applied`, `upgrade_refused` (with the status, such as
+`already_applied` or `unaffordable`) and `upgrade_revoked` follow after the step. `is_owned`, `application_count`
+and `owned_by` answer what a team holds, and `add_entity` gives a unit produced later everything its team owns.
+
+Research takes a slot of the building's queue: `ProductionComponent.request_item(key, seconds)` queues an item
+that is not a scene, and `item_completed(key)` reports it. The upgrade pays when its step applies it, so a cancelled
+research costs nothing and a one-time upgrade asked twice in one step is paid once.
+
+```gdscript
+var upgrades := UpgradeModule.new()
+upgrades.configure(attributes, economy)  # an AttributeBridge with "armor", an EconomyModule with team stocks
+upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
+	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
+barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
+barracks.request_item(&"plate_armor", 1.5)
+
+# Each tick, after the queue advanced:
+upgrades.step(tick)
+# Each produced footman:
+upgrades.add_entity(unit_id, team, "footman")
+```
+
+The base-builder demo researches `plate_armor` this way (key **R**).

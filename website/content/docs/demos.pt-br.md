@@ -17,7 +17,7 @@ lançadora lista todas.
 | Multidão | 1.000 unidades por um gargalo | M3 |
 | Simulação | 5.000 unidades desenhadas a partir de snapshots | M4 |
 | Visão | névoa de guerra em grade, revelação, minimapa | M5 |
-| Construtor de base | posicionar um edifício, coletar, enfileirar e produzir uma unidade; um contador de população que segura a fila quando cheia (#343); novas unidades saem por uma célula livre e vão ao ponto de reunião (#344) | M6 |
+| Construtor de base | posicionar um edifício, coletar, enfileirar e produzir uma unidade; um contador de população que segura a fila quando cheia (#343); novas unidades saem por uma célula livre e vão ao ponto de reunião (#344); pesquisar um upgrade de armadura na mesma fila, em unidades vivas e nas seguintes (#444) | M6 |
 | Combate e esquadrões | dois esquadrões em formação recebem ordens de esquadrão; corpo a corpo, projéteis e uma habilidade com recarga destroem um alvo (M6-08); dano tipado contra classes de armadura (#337), um projétil em arco com dano em área (#341), um escudo de energia no alvo que absorve, quebra e se regenera (#378), unidades vermelhas que escolhem alvos pela postura (#339) e um aviso de VITÓRIA / DERROTA das regras da partida (#345); sobreposição de depuração | M6 |
 | Abatido e resgate | uma torre derruba três soldados em vez de destruí-los; um médico resgata dois antes que sangrem até a morte e chega tarde demais para o terceiro, cuja baixa vai para a torre (#455) | M6 |
 | Projéteis | projéteis instantâneos, em trajetória e em arco resolvidos pela simulação (M6-03), atingindo um alvo no chão e uma aeronave em altitude em 3D (#353) | M6 |

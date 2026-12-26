@@ -32,11 +32,42 @@ entregues depois de um commit bem-sucedido.
 
 ## Escopos
 
-- `ExistingEntities`: os modificadores são adicionados às entidades indicadas. Entidades criadas depois não são
-  afetadas.
+- `ExistingEntities`: os modificadores são adicionados às entidades indicadas; um modificador com um tipo em
+  `AppliesTo`, só às entidades desse tipo. Uma entidade criada depois recebe os modificadores de tudo o que o seu
+  time tem por `UpgradeSystem.ApplyToNewEntity`, uma vez por aplicação; uma revogação também os remove.
 - `FutureProduction`: entradas do time em `ProductionUpgradePolicies`, lidas pelo host de produção ao enfileirar
   um item. Itens já na fila ou em andamento mantêm seus valores.
 
 ## Revogação
 
 A revogação é explícita por upgrade (`Revocable`). Remove os efeitos e zera a contagem; nunca reembolsa.
+
+## Em GDScript: `UpgradeModule`
+
+`UpgradeModule` é a face GDScript do sistema. Ele paga com os estoques de time de um `EconomyModule`, coloca os
+modificadores em um `AttributeBridge` e verifica requisitos com um `RequirementModule` (contra o contexto que você
+define por time com `set_requirement_context`). Defina um upgrade a partir de um recurso `UpgradeData` ou de um
+Dictionary com as mesmas chaves, diga ao módulo quais entidades cada time tem (`add_entity(entity, team, kind)`) e
+então chame `submit` e `step(tick)` no tick do seu jogo. `upgrade_applied`, `upgrade_refused` (com o status, como
+`already_applied` ou `unaffordable`) e `upgrade_revoked` vêm depois do passo. `is_owned`, `application_count` e
+`owned_by` dizem o que um time tem, e `add_entity` dá a uma unidade produzida depois tudo o que o seu time possui.
+
+A pesquisa ocupa um lugar na fila do prédio: `ProductionComponent.request_item(key, seconds)` enfileira um item que
+não é uma cena, e `item_completed(key)` o informa. O upgrade é pago quando o seu passo o aplica; assim uma pesquisa
+cancelada não custa nada, e um upgrade único pedido duas vezes no mesmo passo é pago uma vez.
+
+```gdscript
+var upgrades := UpgradeModule.new()
+upgrades.configure(attributes, economy)  # um AttributeBridge com "armor", um EconomyModule com estoques de time
+upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
+	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
+barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
+barracks.request_item(&"plate_armor", 1.5)
+
+# A cada tick, depois de a fila avançar:
+upgrades.step(tick)
+# A cada footman produzido:
+upgrades.add_entity(unit_id, team, "footman")
+```
+
+A demo base builder pesquisa `plate_armor` assim (tecla **R**).

@@ -47,6 +47,14 @@ class_name ProductionComponent
 ## reconfiguring in _ready) drops queued items and gives their charges back in full. Freeing the
 ## component refunds nothing: a destroyed building loses what it had paid for. request() items are
 ## never charged: their listener pays and refunds, as before.
+##
+## Items that are not scenes (#444): request_item(key) queues research, an upgrade or any other job by a
+## key of your own, in the same queue, with the same time, progress, population, cancel and E-06 events
+## (their `kind` is the key). production_queued, production_started, production_progress and
+## production_blocked fire for them with a null scene (get_item(index) gives the key); instead of
+## production_completed and production_cancelled they fire item_completed and item_cancelled with the
+## key, so a spawning listener never sees them. Research: connect item_completed to
+## UpgradeModule.submit(team, key); the upgrade pays when its step applies it.
 
 signal production_queued(scene: PackedScene, index: int)
 signal production_started(scene: PackedScene)
@@ -59,6 +67,10 @@ signal production_cancelled(scene: PackedScene, refund: int)
 signal production_blocked(scene: PackedScene)
 ## The rally point was set or cleared; `rally` is get_rally().
 signal rally_changed(rally: Dictionary)
+## A request_item() item finished: do what `key` means (e.g. UpgradeModule.submit(team, key)).
+signal item_completed(key: StringName)
+## A request_item() item was cancelled; `refund` as for production_cancelled.
+signal item_cancelled(key: StringName, refund: int)
 
 ## Rally kinds (get_rally()["kind"]).
 const RALLY_NONE := &"none"
@@ -103,6 +115,7 @@ const MODEL_SCRIPT := "res://addons/cohors/dotnet/Production/ProductionModel.cs"
 ## The C# ProductionModel (C-18); the rules live there.
 var _model: RefCounted = load(MODEL_SCRIPT).new()
 var _scenes: Dictionary = {}
+var _items: Dictionary = {}  # handle -> StringName key (request_item items)
 var _durations: Dictionary = {}
 var _entries: Dictionary = {}  # handle -> CatalogEntry (request_entry items)
 var _charged: Dictionary = {}  # handle -> {economy, stock, cost} it was charged from
@@ -143,6 +156,7 @@ func use_population(population: RefCounted, team: int) -> void:
 	_team = team
 	_ensure_configured()
 	_scenes.clear()
+	_items.clear()
 	_model.use_population(_population, _team)
 	_entries.clear()
 	_return_charges()
@@ -174,6 +188,25 @@ func request(scene: PackedScene, duration: float = -1.0, cost: int = 0, populati
 	_scenes[handle] = scene
 	if not _model.enqueue_with_population(handle, scene.resource_path, seconds, cost, population):
 		_scenes.erase(handle)
+		return false
+	return true
+
+
+## Queues an item that is not a scene, named by `key` (a research, an upgrade...): the same queue, time,
+## population and cancel as request(), and `cost` is only reported for the refund, as there. Completion
+## fires item_completed(key) instead of production_completed. Returns false (with a warning) for an
+## empty key or a full queue.
+func request_item(key: StringName, duration: float = -1.0, cost: int = 0, population: int = 0) -> bool:
+	if key.is_empty():
+		push_warning("ProductionComponent: cannot queue an item with an empty key.")
+		return false
+	_ensure_configured()
+	var handle := _next_handle
+	_next_handle += 1  # reserved before enqueue: a production_queued listener may queue again
+	var seconds := default_production_time if duration < 0.0 else duration
+	_items[handle] = key
+	if not _model.enqueue_with_population(handle, String(key), seconds, cost, population):
+		_items.erase(handle)
 		return false
 	return true
 
@@ -233,6 +266,11 @@ func cancel(index: int = 0) -> int:
 	var refund: int = _model.cancel(index)
 	if refund >= 0:
 		_scenes.erase(handle)
+		if _items.has(handle):
+			var key: StringName = _items[handle]
+			_items.erase(handle)
+			item_cancelled.emit(key, refund)
+			return refund
 		_entries.erase(handle)
 		if _charged.has(handle):
 			_refund(_charged[handle], cancel_refund_fraction)
@@ -301,6 +339,11 @@ func get_progress() -> float:
 ## The scene queued at `index` (0 = in progress), or null.
 func get_scene(index: int) -> PackedScene:
 	return _scenes.get(_model.get_handle(index)) as PackedScene
+
+
+## The key of the request_item() item at `index` (0 = in progress), or &"" (no such item, or a scene).
+func get_item(index: int) -> StringName:
+	return _items.get(_model.get_handle(index), &"")
 
 
 ## The CatalogEntry queued at `index` (0 = in progress), or null (no such item, or queued with request()).
@@ -439,6 +482,7 @@ func _configure() -> void:
 		_model.clear()  # releases the population the replaced queue held
 	_model = load(MODEL_SCRIPT).new()
 	_entries.clear()
+	_items.clear()
 	_return_charges()
 	_model.configure(producer, max_queue_size, cancel_refund_fraction)
 	if _population != null:
@@ -466,6 +510,12 @@ func _on_progress(handle: int, progress: float) -> void:
 
 
 func _on_completed(handle: int) -> void:
+	if _items.has(handle):
+		var key: StringName = _items[handle]
+		_emit_event(GameEvents.PRODUCTION_COMPLETED, handle, {"scene": null, "item": key})
+		_items.erase(handle)
+		item_completed.emit(key)
+		return
 	var scene := _scenes.get(handle) as PackedScene
 	var exit := find_exit_position()
 	_emit_event(GameEvents.PRODUCTION_COMPLETED, handle, {"scene": scene, "exit_position": exit, "rally": get_rally()})
@@ -484,7 +534,7 @@ func _emit_event(event_name: StringName, handle: int, data: Dictionary) -> void:
 	if channel == null or not EntityId.is_valid(BaseComponent.entity_id_of(owner)):
 		return
 	var scene: PackedScene = _scenes.get(handle)
-	data["kind"] = scene.resource_path if scene != null else ""
+	data["kind"] = scene.resource_path if scene != null else String(_items.get(handle, &""))
 	channel.emit(GameEvent.create(event_name, owner.entity_id, EntityId.INVALID, null, data))
 
 

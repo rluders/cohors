@@ -17,7 +17,8 @@ public readonly record struct UpgradeId(string Value)
 /// <summary>
 /// Where an upgrade lands. The two scopes are independent policies: <see cref="ExistingEntities"/> installs
 /// effects on the entities the request names now; <see cref="FutureProduction"/> records a team policy that
-/// production reads when it enqueues later items. Neither touches the other's targets.
+/// production reads when it enqueues later items. Neither touches the other's targets. An entity created after
+/// the commit gets the modifiers through <see cref="UpgradeSystem.ApplyToNewEntity"/>.
 /// </summary>
 [Flags]
 public enum UpgradeScope : byte
@@ -38,8 +39,11 @@ public enum UpgradeRepeatPolicy : byte
 /// <summary>One line of an upgrade's price. The framework never interprets <see cref="Resource"/>: the economy adapter does.</summary>
 public readonly record struct UpgradeCostLine(string Resource, long Amount);
 
-/// <summary>An M10-01 modifier installed on every existing target entity.</summary>
-public readonly record struct UpgradeModifier(AttributeId Attribute, ModifierOp Op, float Value, int Priority = 0);
+/// <summary>
+/// An M10-01 modifier installed on the target entities. <see cref="AppliesTo"/> narrows it to one kind of entity
+/// (the game's own label, "footman"), read through the system's <c>kindOf</c> adapter; "" means every target.
+/// </summary>
+public readonly record struct UpgradeModifier(AttributeId Attribute, ModifierOp Op, float Value, int Priority = 0, string AppliesTo = "");
 
 /// <summary>
 /// One entry of the team production policy (consumed by C-18 hosts through <see cref="ProductionUpgradePolicies"/>).

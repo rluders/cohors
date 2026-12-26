@@ -21,6 +21,15 @@ Both paths run the same `ProductionQueue`, so a Node building and a simulation b
 `ProductionComponent.request_entry(entry)` queues a `CatalogEntry` with its own time, population and cost and,
 after `use_economy(economy, stock)`, charges and refunds that stock itself; see [game-data.md](game-data.md) (#405).
 
+`ProductionComponent.request_item(key, duration, cost, population)` queues an item that is not a scene (#444): a
+research, an upgrade, any job named by a key of the game. It is the same queue item (the key is its `Kind`), so time,
+progress, population, cancel and the E-06 events (`payload.kind` is the key; COMPLETED has `scene` null and `item`
+the key) are the same. `production_queued`, `production_started`, `production_progress` and `production_blocked`
+fire with a null scene (`get_item(index)` gives the key); completion and cancel fire `item_completed(key)` and
+`item_cancelled(key, refund)` instead of `production_completed` / `production_cancelled`, so a spawner never sees
+them. `cost` is only reported for the refund, as with `request()`. Research applies through `UpgradeModule.submit`
+on `item_completed`; see [upgrades.md](upgrades.md).
+
 ## Rules
 
 - An item is `(Handle, Kind, DurationSeconds, Cost)`. `Handle` is an opaque key the caller owns (the component

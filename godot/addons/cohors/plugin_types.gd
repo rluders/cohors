@@ -107,6 +107,7 @@ const TYPES: Array[Dictionary] = [
 	{"name": "BuildingDefinition", "base": "Resource", "script": "res://addons/cohors/dotnet/Construction/BuildingDefinition.cs"},
 	{"name": "AbilityDefinition", "base": "Resource", "script": "res://addons/cohors/dotnet/Gameplay/AbilityDefinition.cs"},
 	{"name": "StatusEffectData", "base": "Resource", "script": "res://addons/cohors/dotnet/Gameplay/StatusEffectData.cs"},
+	{"name": "UpgradeData", "base": "Resource", "script": "res://addons/cohors/dotnet/Upgrades/UpgradeData.cs"},
 	{"name": "AreaScatterLayer", "base": "Resource", "script": "res://addons/cohors/features/authoring/area_scatter_layer.gd"},
 	{"name": "MapDefinition", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_definition.gd"},
 	{"name": "MapPlayerSlot", "base": "Resource", "script": "res://addons/cohors/features/authoring/map_player_slot.gd"},

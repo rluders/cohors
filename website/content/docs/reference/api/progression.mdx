@@ -20,6 +20,24 @@ Source: `addons/cohors/dotnet/Requirements/RequirementModule.cs`.
 - **Definition:** `{type: "all"|"any", children: [...]}`, `{type: "not", child: {...}}`, or a predicate `{type: "flag_set"|"integer_at_least"|"unlocked", key, value}`.
 - **Context:** `{revision, flags: [...], values: {key: int}, unlocked: [...]}`. **Result:** `{passed, status, revision, failures: [{path, code, status, key}]}`.
 
+#### `UpgradeModule`
+
+The GDScript face of `UpgradeSystem` (#444): researched upgrades per team. `configure` binds it to the `AttributeBridge` the modifiers go into and the `EconomyModule` whose team stocks pay; `use_requirements` adds a `RequirementModule`, checked against the context the game sets per team. The game names each team's entities (`add_entity(entity, team, kind)`): an apply lands on them, and an entity added later gets everything its team owns in that call. `step(tick)` commits the staged requests in order, each a transaction (check, pay, install, or change nothing); the signals follow after the whole step, in request order. `configure`, `use_requirements` and `define` are refused after the first step. A global class: create it with `UpgradeModule.new()`. See [Upgrades](../../systems/upgrades).
+Source: `addons/cohors/dotnet/Upgrades/UpgradeModule.cs`.
+
+- **Signals:** `upgrade_applied(team: int, upgrade: String, applications: int)`, `upgrade_refused(team: int, upgrade: String, status: String)`, `upgrade_revoked(team: int, upgrade: String)`
+- **Methods:** `configure(attributes, economy) -> String` (`""` or the reason), `is_configured()`, `use_requirements(requirements) -> String`, `set_requirement_context(team, context: Dictionary)` (a `RequirementModule` context, read at each step; a team without one fails the check), `define(data) -> String` (an `UpgradeData` or a Dictionary; `""` or a readable reason), `has_upgrade(id) -> bool`, `add_entity(entity, team, kind) -> String`, `remove_entity(entity) -> bool`, `has_entity(entity) -> bool`, `submit(team, id)`, `submit_revoke(team, id)`, `staged_count() -> int`, `step(tick) -> Array[Dictionary]` (`team`, `upgrade`, `status`, `applications`, `detail`), `is_owned(team, id) -> bool`, `application_count(team, id) -> int`, `owned_by(team) -> PackedStringArray` (definition order)
+- **Statuses:** `applied`, `revoked`, `unknown_upgrade`, `already_applied`, `cap_reached`, `exclusive_group_conflict`, `prerequisite_failed`, `unaffordable`, `effect_failed`, `commit_failed`, `not_applied`, `not_revocable`, `not_configured`.
+- **Definition keys:** `id`, `cost` (`{type: amount}`), `modifiers` (`{attribute, op, value, priority, applies_to}`; `op` 0 add, 1 multiply, 2 override; `applies_to` an entity kind, empty for all), `repeat` (`one_time` or `repeatable`), `max_applications` (0 = no cap), `exclusive_group`, `requirement`, `revocable`. An unknown key is refused.
+
+#### `UpgradeData`
+
+A Resource with one upgrade's data for the inspector (#444), registered with `UpgradeModule.define`; the same keys as the Dictionary form. A global class.
+Source: `addons/cohors/dotnet/Upgrades/UpgradeData.cs`.
+
+- **Exports:** `Id`, `Cost`, `Modifiers`, `Repeat` (`one_time` or `repeatable`), `MaxApplications`, `ExclusiveGroup`, `Requirement`, `Revocable`
+- **Methods:** `to_dictionary() -> Dictionary`
+
 #### `TeamContextBridge`
 
 The GDScript handle on one `TeamContext`. It reuses the attribute registry of an `AttributeBridge`, so team modifiers and entity values share attribute IDs, and optionally the runtime of an `AbilityRuntimeBridge`, so a strategic activation is a request in that runtime. Changes are staged and applied by `commit`; call it once per tick, before the ability runtime's `tick`.
@@ -54,11 +72,11 @@ One request is one transaction: validate, hold the cost through the economy adap
 
 | Type | Kind | What it is | Contracts and events |
 |---|---|---|---|
-| `UpgradeSystem` | class | Transactional upgrade application: stages requests and applies them at the tick boundary. |  |
+| `UpgradeSystem` | class | Transactional upgrade application: stages requests and applies them at the tick boundary. `ApplyToNewEntity` gives an entity created later the modifiers of everything its team holds. |  |
 | `UpgradeDefinition` | class | An immutable, game-authored upgrade: cost, modifiers, production and capability effects, scopes, repeat policy and cap, exclusive group, optional unlock and requirement, and a `Revision` that changes whenever the game edits it. |  |
 | `UpgradeId` | record struct | The stable, game-authored identity of one upgrade; empty is invalid. |  |
 | `UpgradeCostLine` | record struct | One line of the price; only the economy adapter interprets its resource. |  |
-| `UpgradeModifier` | record struct | An attribute modifier installed on every existing target entity. |  |
+| `UpgradeModifier` | record struct | An attribute modifier installed on the target entities; `AppliesTo` narrows it to one entity kind. |  |
 | `UpgradeProductionEffect` | record struct | One entry of the team production policy, read by production hosts through `ProductionUpgradePolicies`. | C-18 |
 | `IUpgradeCapabilityEffect` | interface | An effect through a public capability contract instead of a modifier, such as unlocking an ability; failing to install fails the whole transaction. |  |
 | `UpgradeInstall` | record struct | What a capability effect is installed for: one application of one upgrade. |  |

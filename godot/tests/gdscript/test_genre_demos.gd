@@ -215,6 +215,50 @@ func test_base_builder_console_finishes_production_and_steps_while_paused(dimens
 	assert_int(demo.tick - ticks).is_equal(2)
 
 
+## #444: the building researches plate armor in its production queue; the upgrade pays from the team stock
+## when it is applied and lands on the living footman and on the next one produced.
+func test_base_builder_research_lands_on_living_and_later_units(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(BASE_BUILDER[dimension])
+	assert_bool(demo.research()).override_failure_message("research needs a building").is_false()
+	demo.place_building(Vector2(-4, 0))
+	var steps := 0
+	while not demo.queue_unit() and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	while demo.units.is_empty() and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_float(demo.armor_of(0)).is_equal(0.0)
+	while demo.gold() < demo.RESEARCH_COST and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_bool(demo.research()).is_true()
+	assert_bool(demo.research()).override_failure_message("one research in the queue at a time").is_false()
+	assert_bool(demo.is_researching()).is_true()
+	var paid := func() -> int:
+		return demo.economy_events.filter(func(e: GameEvent) -> bool:
+			return e.name == GameEvents.STOCK_CHANGED and e.payload["delta"] == -demo.RESEARCH_COST).size()
+	while demo.is_researching() and steps < MAX_STEPS:
+		assert_int(paid.call()).override_failure_message("the research pays when it is applied").is_equal(0)
+		demo.step()
+		steps += 1
+	# The step that completed the research also applied it, paying once from the team stock.
+	assert_bool(demo.upgrades.is_owned(demo.TEAM, demo.RESEARCH_ID)).override_failure_message(
+		"refused: %s" % [demo.research_refusals]).is_true()
+	assert_int(paid.call()).is_equal(1)
+	assert_float(demo.armor_of(0)).is_equal(demo.ARMOR_BONUS)
+	assert_bool(demo.research()).override_failure_message("an owned upgrade is not researched again").is_false()
+	# The next footman is produced with the armor already on.
+	while not demo.queue_unit() and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	while demo.units.size() < 2 and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_int(demo.units.size()).is_equal(2)
+	assert_float(demo.armor_of(1)).is_equal(demo.ARMOR_BONUS)
+
+
 func test_demo_scripts_touch_no_private_member() -> void:
 	var pattern := RegEx.create_from_string("[A-Za-z_\\)\\]]\\._[a-z]")
 	for dir in ["res://demo/base_builder", "res://demo/combat", "res://demo/squads", "res://demo/common/genre"]:

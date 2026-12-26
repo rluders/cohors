@@ -353,3 +353,68 @@ func test_rally_point_entity_and_clear_through_commands() -> void:
 	assert_bool(production.has_rally()).is_false()
 	assert_array(changes.map(func(r: Dictionary) -> StringName: return r["kind"])).is_equal(
 		[ProductionComponent.RALLY_POINT, ProductionComponent.RALLY_ENTITY, ProductionComponent.RALLY_NONE])
+
+
+## #444: an item that is not a scene shares the queue, time, progress, population, cancel and events, and
+## reports its key on completion instead of production_completed.
+func test_an_item_key_goes_through_the_same_queue_and_completes_with_its_key() -> void:
+	var channel := EventChannel.new()
+	channel.warn_without_listeners = false
+	var events: Array[GameEvent] = []
+	channel.subscribe(func(e: GameEvent) -> void: events.append(e))
+	var production := _make(5, 0.5, channel)
+	var done: Array = []
+	production.item_completed.connect(func(key: StringName) -> void: done.append(key))
+	var scenes: Array[PackedScene] = []
+	production.production_completed.connect(func(s: PackedScene, _e: Vector2, _r: Dictionary) -> void: scenes.append(s))
+	var progress: Array[float] = []
+	production.production_progress.connect(func(s: PackedScene, p: float) -> void:
+		if s == null:
+			progress.append(p))
+
+	assert_bool(production.request_item(&"plate_armor", 0.5)).is_true()
+	assert_bool(production.request(scene_a, 0.5)).is_true()
+	assert_bool(production.request_item(&"", 0.5)).is_false()
+	assert_str(String(production.get_item(0))).is_equal("plate_armor")
+	assert_object(production.get_scene(0)).is_null()
+	assert_str(String(production.get_item(1))).is_empty()
+	assert_object(production.get_scene(1)).is_same(scene_a)
+	production.advance(0.25)
+	assert_float(production.get_progress()).is_equal_approx(0.5, 0.001)
+	production.advance(0.25)
+	assert_array(done).is_equal([&"plate_armor"])
+	assert_array(scenes).is_empty()
+	assert_float(progress.back()).is_equal(1.0)
+	production.advance(0.5)
+	assert_array(scenes).contains_exactly([scene_a])
+	assert_array(done).is_equal([&"plate_armor"])
+	assert_int(trail.count(&"completed")).is_equal(1)
+
+	var item_completion: GameEvent = events.filter(func(e: GameEvent) -> bool: return e.name == GameEvents.PRODUCTION_COMPLETED)[0]
+	assert_str(item_completion.payload["kind"]).is_equal("plate_armor")
+	assert_str(String(item_completion.payload["item"])).is_equal("plate_armor")
+	assert_object(item_completion.payload["scene"]).is_null()
+
+
+func test_cancelling_an_item_reports_its_key_and_the_refund() -> void:
+	var production := _make(5, 0.5)
+	var population := _population()
+	population.add(EntityId.pack(40, 1), 0, 2, 0)
+	production.use_population(population, 0)
+	var cancelled: Array = []
+	production.item_cancelled.connect(func(key: StringName, refund: int) -> void: cancelled.append([key, refund]))
+	var scene_cancels: Array = []
+	production.production_cancelled.connect(func(s: PackedScene, _r: int) -> void: scene_cancels.append(s))
+	var done: Array = []
+	production.item_completed.connect(func(key: StringName) -> void: done.append(key))
+
+	assert_bool(production.request_item(&"drills", 1.0, 100, 1)).is_true()
+	assert_int(population.used(0)).is_equal(1)
+	production.advance(0.5)
+	assert_int(production.cancel(0)).is_equal(50)
+	assert_array(cancelled).is_equal([[&"drills", 50]])
+	assert_array(scene_cancels).is_empty()
+	assert_int(population.used(0)).is_equal(0)
+	production.advance(2.0)
+	assert_array(done).is_empty()
+	assert_bool(production.is_empty()).is_true()

@@ -11,7 +11,7 @@ demo's overlay also draws per dimension.
 
 | Genre reference | Demo | Public modules used |
 |---|---|---|
-| Base builder (place, harvest, produce, rally) | `base_builder` | `CollectableComponent` + `EconomyModule` stock (C-17, E-05), `PopulationModule` (#343), `ProductionComponent` (C-18, E-06) with exit cell and rally point (#344), `Catalog` / `CatalogEntry` and `request_entry` (#405), `RouteMarkers2D` / `RouteMarkers3D` |
+| Base builder (place, harvest, produce, rally) | `base_builder` | `CollectableComponent` + `EconomyModule` stock (C-17, E-05), `PopulationModule` (#343), `ProductionComponent` (C-18, E-06) with exit cell and rally point (#344), `Catalog` / `CatalogEntry` and `request_entry` (#405), research through `request_item` and `UpgradeModule` over an `AttributeBridge` (#444), `RouteMarkers2D` / `RouteMarkers3D` |
 | Squads, abilities, mixed melee and ranged fire (form up, attack, destroy) | `combat` | `SquadRegistryBridge` / `SquadBridge` (C-19), `FormationLayout` (C-11), `AttackBridge` and `DamageableComponent` (C-16), `ProjectileSimulationBridge` + `ProjectilePresenter` (M6-03), `AbilityLibraryBridge` / `AbilityBridge` (C-19), E-03/E-04 on `EventChannel` |
 
 `godot/demo/combat/README.md` maps each combat mechanic to the reference styles of plan/09 §4.

@@ -25,7 +25,9 @@ public sealed class UpgradeSystem
 {
 	private sealed class Installation
 	{
-		public ModifierId[] Modifiers = Array.Empty<ModifierId>();
+		public readonly List<ModifierId> Modifiers = new();
+		/// <summary>Entities that joined after the commit and got this application's modifiers (<see cref="ApplyToNewEntity"/>).</summary>
+		public readonly HashSet<EntityId> Joined = new();
 		public bool Production;
 		public UpgradeInstall Context;
 		public int CapabilitiesInstalled;
@@ -46,6 +48,7 @@ public sealed class UpgradeSystem
 	private readonly UnlockState? _unlocks;
 	private readonly IRequirementGate? _requirements;
 	private readonly Func<TeamId, RequirementContext?>? _requirementContext;
+	private readonly Func<EntityId, string>? _kindOf;
 	private ulong _eventSeq;
 
 	/// <param name="definitions">The upgrades. Validated and indexed; a duplicate or invalid one throws.</param>
@@ -55,6 +58,7 @@ public sealed class UpgradeSystem
 	/// <param name="requirements">Required when any definition names a <see cref="UpgradeDefinition.RequirementId"/>.</param>
 	/// <param name="requirementContext">The team's requirement context at the tick boundary; null result = missing context, which fails the check.</param>
 	/// <param name="isValidTarget">Whether the team may target the entity (alive, owned...). Default: a valid ID.</param>
+	/// <param name="kindOf">The kind of an entity, matched against <see cref="UpgradeModifier.AppliesTo"/>; required when any modifier names one.</param>
 	public UpgradeSystem(
 		IEnumerable<UpgradeDefinition> definitions,
 		AttributeSet attributes,
@@ -63,7 +67,8 @@ public sealed class UpgradeSystem
 		UpgradeEventSink? sink = null,
 		UnlockState? unlocks = null,
 		IRequirementGate? requirements = null,
-		Func<TeamId, RequirementContext?>? requirementContext = null)
+		Func<TeamId, RequirementContext?>? requirementContext = null,
+		Func<EntityId, string>? kindOf = null)
 	{
 		ArgumentNullException.ThrowIfNull(definitions);
 		_attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
@@ -73,6 +78,7 @@ public sealed class UpgradeSystem
 		_unlocks = unlocks;
 		_requirements = requirements;
 		_requirementContext = requirementContext;
+		_kindOf = kindOf;
 		foreach (var definition in definitions)
 		{
 			ArgumentNullException.ThrowIfNull(definition);
@@ -85,6 +91,13 @@ public sealed class UpgradeSystem
 			if (definition.RequirementId.Length > 0 && (_requirements == null || _requirementContext == null))
 			{
 				throw new ArgumentException($"{definition.Id} names a requirement but no gate and context provider were given.", nameof(requirements));
+			}
+			foreach (var m in definition.Modifiers)
+			{
+				if (!string.IsNullOrEmpty(m.AppliesTo) && _kindOf == null)
+				{
+					throw new ArgumentException($"{definition.Id} has a modifier for '{m.AppliesTo}' but no kindOf adapter was given.", nameof(kindOf));
+				}
 			}
 			if (!_definitions.TryAdd(definition.Id, definition))
 			{
@@ -105,6 +118,95 @@ public sealed class UpgradeSystem
 		_applied.TryGetValue((team, upgrade), out var a) ? a.Installations.Count : 0;
 
 	public bool IsApplied(TeamId team, UpgradeId upgrade) => ApplicationCount(team, upgrade) > 0;
+
+	/// <summary>The upgrades the team holds (committed state), in no particular order.</summary>
+	public IEnumerable<UpgradeId> AppliedUpgrades(TeamId team)
+	{
+		foreach (var ((t, upgrade), applied) in _applied)
+		{
+			if (t == team && applied.Installations.Count > 0) { yield return upgrade; }
+		}
+	}
+
+	/// <summary>
+	/// Installs the modifiers of everything the team holds on <paramref name="entity"/>, an entity created after
+	/// those upgrades were committed (a produced unit): once per application, filtered by
+	/// <see cref="UpgradeModifier.AppliesTo"/>, whatever scope each application was requested with. Applications
+	/// the entity already has (it was a target, or joined before) are skipped, so a second call adds nothing.
+	/// The modifiers belong to their application: a revoke removes them. Capability effects and production
+	/// policies are team-wide and are not run again. All or nothing: on an error nothing is installed.
+	/// Not a staged request: it takes effect at once and fires no event.
+	/// </summary>
+	/// <returns><see cref="AttributeError.None"/>, or <see cref="AttributeError.InvalidEntity"/> when the entity is
+	/// invalid or <c>isValidTarget</c> refuses it for the team, or the attribute set's error.</returns>
+	public AttributeError ApplyToNewEntity(TeamId team, EntityId entity, out int added)
+	{
+		added = 0;
+		if (!entity.IsValid || !_isValidTarget(team, entity))
+		{
+			return AttributeError.InvalidEntity;
+		}
+		var specs = new List<ModifierSpec>();
+		var owners = new List<Installation>();
+		foreach (var ((t, upgrade), applied) in _applied)
+		{
+			if (t != team) { continue; }
+			var def = _definitions[upgrade];
+			if (def.Modifiers.Count == 0) { continue; }
+			var source = ModifierSource.FromOwner(def.SourceKey);
+			foreach (var install in applied.Installations)
+			{
+				if (install.Joined.Contains(entity) || Contains(install.Context.Targets, entity)) { continue; }
+				foreach (var m in def.Modifiers)
+				{
+					if (Fits(m, entity))
+					{
+						specs.Add(new ModifierSpec(entity, m.Attribute, m.Op, m.Value, source, m.Priority));
+						owners.Add(install);
+					}
+				}
+			}
+		}
+		if (specs.Count == 0)
+		{
+			MarkJoined(team, entity);
+			return AttributeError.None;
+		}
+		var ids = new ModifierId[specs.Count];
+		var error = _attributes.AddModifiers(specs.ToArray(), ids, out _);
+		if (error != AttributeError.None)
+		{
+			return error;
+		}
+		for (var i = 0; i < ids.Length; i++)
+		{
+			owners[i].Modifiers.Add(ids[i]);
+		}
+		MarkJoined(team, entity);
+		added = ids.Length;
+		return AttributeError.None;
+	}
+
+	private void MarkJoined(TeamId team, EntityId entity)
+	{
+		foreach (var ((t, _), applied) in _applied)
+		{
+			if (t != team) { continue; }
+			foreach (var install in applied.Installations) { install.Joined.Add(entity); }
+		}
+	}
+
+	private static bool Contains(IReadOnlyList<EntityId> targets, EntityId entity)
+	{
+		foreach (var t in targets)
+		{
+			if (t == entity) { return true; }
+		}
+		return false;
+	}
+
+	private bool Fits(in UpgradeModifier modifier, EntityId entity) =>
+		string.IsNullOrEmpty(modifier.AppliesTo) || _kindOf!(entity) == modifier.AppliesTo;
 
 	/// <summary>Stages a request for the next <see cref="Step"/>.</summary>
 	public void Submit(UpgradeRequest request)
@@ -282,22 +384,24 @@ public sealed class UpgradeSystem
 		if ((request.Scope & UpgradeScope.ExistingEntities) != 0 && def.Modifiers.Count > 0)
 		{
 			var source = ModifierSource.FromOwner(def.SourceKey);
-			var specs = new ModifierSpec[request.Targets.Count * def.Modifiers.Count];
-			var n = 0;
+			var specs = new List<ModifierSpec>(request.Targets.Count * def.Modifiers.Count);
 			foreach (var target in request.Targets)
 			{
 				foreach (var m in def.Modifiers)
 				{
-					specs[n++] = new ModifierSpec(target, m.Attribute, m.Op, m.Value, source, m.Priority);
+					if (Fits(m, target))
+					{
+						specs.Add(new ModifierSpec(target, m.Attribute, m.Op, m.Value, source, m.Priority));
+					}
 				}
 			}
-			var ids = new ModifierId[specs.Length];
-			var error = _attributes.AddModifiers(specs, ids, out var failedIndex);
+			var ids = new ModifierId[specs.Count];
+			var error = _attributes.AddModifiers(specs.ToArray(), ids, out var failedIndex);
 			if (error != AttributeError.None)
 			{
 				return $"modifier {failedIndex}: {error}";
 			}
-			install.Modifiers = ids;
+			install.Modifiers.AddRange(ids);
 		}
 		if ((request.Scope & UpgradeScope.FutureProduction) != 0 && def.Production.Count > 0)
 		{
@@ -339,9 +443,9 @@ public sealed class UpgradeSystem
 		{
 			Production.RemoveApplication(install.Context.Team, install.Context.Upgrade, install.Context.Application);
 		}
-		if (install.Modifiers.Length > 0)
+		if (install.Modifiers.Count > 0)
 		{
-			_attributes.RemoveModifiers(install.Modifiers);
+			_attributes.RemoveModifiers(install.Modifiers.ToArray());
 		}
 		return problems;
 	}

@@ -36,6 +36,12 @@ public partial class RequirementModule : RefCounted
 
 	public bool has(string id) => _catalog?.Has(id) ?? false;
 
+	/// <summary>The catalog behind this module, for other C# faces that check by id (the upgrade module).</summary>
+	internal IRequirementGate Gate => _catalog ??= new RequirementCatalog(new RequirementEvaluator(Registry));
+
+	/// <summary>A context Dictionary as <see cref="check"/> reads it; null (missing context) for a null one.</summary>
+	internal static RequirementContext? ContextFrom(Dictionary? data) => ParseContext(data);
+
 	/// <summary>Evaluates with short-circuiting: the first failing branch is reported.</summary>
 	public Dictionary check(string id, Dictionary context) => Run(id, context, false);
 
