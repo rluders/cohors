@@ -13,6 +13,8 @@ native port can mirror it.
 - Zero and negative amounts change nothing.
 - Optional absorption layers (shields, barriers) take a hit before health and regenerate with the tick; see
   [Absorption layers](#absorption-layers-shields-and-barriers-378).
+- Optional downed rules put an entity down at zero health instead of destroying it; see
+  [Downed state and rescue](#downed-state-and-rescue-455).
 - `Repair(amount)` restores up to `MaxHealth`, returns the health restored, and does nothing for a
   dead model or when `IsRepairable` is false.
 - Damage types and armor classes do not live in the model: one resolver turns the raw amount into the
@@ -166,6 +168,68 @@ Tests: `tests/csharp/AbsorptionLayerTest.cs` (absorb, overflow and its stop, sev
 regeneration delay, broken and restored once each, typed damage against the layer's class, area damage, attributes,
 replay equality, unchanged results without a layer), `tests/gdscript/test_shield_component.gd`. Demo: the combat
 demo's red target carries a plasma shield (2D and 3D).
+
+## Downed state and rescue (#455)
+
+A medic game, a hero that can be revived or a vehicle that can be recovered needs a state between alive and
+destroyed. It is opt-in per entity: `DamageModel.SetDownedRules(DownedRules)` (simulation entities:
+`DamageSystem.SetDownedRules`; node entities: a `DownedComponent` next to the `DamageableComponent`). The rules and
+the state live in the model (`addons/cohors/dotnet/Combat/DownedState.cs`, `DamageModel.cs`); the node only holds the
+authored values and checks the rescuers. Counts are simulation ticks, so a replay at the same tick rate repeats them.
+
+- **Down.** The hit that takes health to zero reports `DamageResult.Downed` instead of `Destroyed`. The entity is
+  still alive (`IsAlive`) and `IsDowned`; `DownedState.DownedBy` keeps the hit's source (the kill credit), damage type
+  and kind. Layers neither absorb nor regenerate and `Repair` does nothing: only a rescue brings it back.
+- **Bleed out.** `TickDowned()`, once per tick, counts `BleedOutTicks` down while nobody works on it; at zero it is
+  destroyed (`DownedOutcome.BledOut`). `BleedOutTicks <= 0` has no timer.
+- **Finished off.** Damage while down (resolved, so armor still applies) adds up in `DamageTaken`; the hit that takes
+  it above `FinishDamage` destroys the entity (`0`: any hit; negative: never). It is reported as
+  `DamageResult.DownedDamage`, not as `Applied`: there is no health to remove, so no `DAMAGE_APPLIED` follows.
+- **Rescue.** `StartRescue(rescuer)` adds a rescuer; while at least one works, the timer stops and each tick adds one
+  tick of work, whatever the number of rescuers. After `RescueTicks` the entity is back with
+  `RescuedHealth(MaxHealth)` (`RescueHealthShare` of the maximum, half away from zero, at least 1) and
+  `DownedOutcome.Rescued`. `StopRescue` removes one; when the last one leaves, the work waits
+  (`RestartInterrupted` false) or starts again from zero (true), and the timer runs on. `Rescuer` is the first one
+  still working, so a second rescuer keeps a rescue going when the first is killed.
+- **Destroyed once.** The destruction is reported once, when it bleeds out or is finished off, and its killer is
+  `DownedBy`, not the finisher: kill credit goes to whoever put it down. `EntityDestroyed` (and the node's
+  `ENTITY_DESTROYED`) carry the downing hit's damage type and kind. A model without rules behaves as before; its
+  `DamageResult`s are the same values.
+
+`DamageSystem.Tick` advances every downed entity once, in packed `EntityId` order, after the layers, and records
+`EntityRescued` and the bleed-out's `EntityDestroyed`; `Apply` records `EntityDowned`. `StartRescue` and `StopRescue`
+are the host's: range and who may rescue are game rules on the simulation path.
+
+**Node entities.** `DownedComponent` (`addons/cohors/features/combat/downed_component.gd`) exports `bleed_out_ticks`,
+`finish_damage`, `rescue_ticks`, `rescue_health_share`, `restart_interrupted_rescue`, `rescue_range`,
+`targetable_while_downed`, `counts_while_downed` and `auto_step`. `begin_rescue(rescuer)` returns `""` or the
+`check_rescue` reason (`not_downed`, `no_rescuer`, `rescuer_is_target`, `rescuer_hostile`, `rescuer_dead`,
+`rescuer_downed`, `contained`, `out_of_range`, `already_rescuing`); `end_rescue(rescuer)` is an order away. Each
+`tick()` drops the rescuers that died, went down, left `rescue_range` (ground plane) or entered a container, with
+`rescue_interrupted(rescuer, reason)`, then runs the model. Signals: `downed(source)`, `rescued(rescuer)`,
+`lost(killer, cause)`, `rescue_started`, `rescue_interrupted`, `damaged_while_down(amount, source)`; reads:
+`is_downed()`, `get_ticks_left()`, `get_rescuer()`, `get_rescuers()`, `get_rescue_ticks_left()`,
+`get_rescue_progress()`, `get_downed_by()`, `get_downed_damage()`. The `DamageableComponent` publishes
+`ENTITY_DOWNED` (other: the source) and `ENTITY_RESCUED` (other: the rescuer, `payload.health`), and
+`ENTITY_DESTROYED` with `payload.downed`, `cause` (`bled_out`, `finished`) and `finished_by`.
+
+While down a unit is out of action, through the existing seams:
+
+| Seam | Rule |
+|---|---|
+| `CommandValidator` | a downed recipient is `recipient_downed`: no orders and no abilities. It is dropped like a stale simulated recipient, so the rest of a selection still gets the order; an order with only downed recipients is refused |
+| `AttackComponent` | `check_target` answers `attacker_downed` for a downed attacker. A downed target can be attacked: the hit adds to the damage that finishes it |
+| `TargetAcquisitionFeed` | a downed entity is left out of the target table unless `targetable_while_downed`; a downed unit gets IDLE (it stops chasing) |
+| `VisionManager` | with `counts_while_downed` off, a downed viewer sees nothing (it can still be seen) |
+| `PopulationModule` | with `counts_while_downed` off and `DownedComponent.population` set, `set_counted(id, false)` takes the unit out of its team's numbers and the rescue puts it back. The host still `add`s and `remove`s it; a later `remove` subtracts nothing twice |
+| `MatchRulesBridge` | with `counts_while_downed` off and `DownedComponent.match_rules` set, `report_downed` counts it as lost from the next `commit` (so a team whose last unit goes down is defeated) and `report_rescued` as alive again; its later `report_destroyed` changes no count |
+| `ContainmentBridge` | a transport can load a downed unit (`enter`). The timer keeps running inside; with `DownedComponent.containment` set, no rescue while either end is contained. Its bleed-out reaches containment like any destruction |
+
+Out of scope: animation, dragging and stretchers. Tests: `tests/csharp/DownedStateTest.cs` (down, bleed out, finished
+off, rescued, continue and restart, two rescuers, the system events and kill credit, replay equality, population and
+match rules, an unchanged model without rules), `tests/gdscript/test_downed_component.gd` (the node path: the same
+cases plus a rescuer killed or ordered away, orders, attacks, acquisition, vision, containment). Demo:
+`demo/downed/` (2D and 3D), a medic rescuing soldiers a turret put down.
 
 ## Area damage (#341)
 

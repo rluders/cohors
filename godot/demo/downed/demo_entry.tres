@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DemoEntry" format=3]
+
+[ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+
+[resource]
+script = ExtResource("1_entry")
+title = "Downed and rescue"
+description = "A turret puts three soldiers down instead of destroying them; a medic rescues two before they bleed out and is too late for the third, whose kill goes to the turret (#455)."
+order = 112
+scene_2d = "res://demo/downed/downed_2d.tscn"
+scene_3d = "res://demo/downed/downed_3d.tscn"

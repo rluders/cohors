@@ -170,9 +170,23 @@ Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohor
 
 - **Enums:** `DamageSource` (`ATTACK`, `PROJECTILE`, `ABILITY`, `AREA`)
 
-- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`; absorption layers take it first and the result is the health removed), `repair(amount) -> int`, `is_alive() -> bool`, `add_shield(shield, spec) -> int`, `remove_shield(key)`, `tick_shield(key, delta) -> bool`, `get_shield(key) -> Dictionary`, `bind_shield_attributes(attributes)` (used by `ShieldComponent`)
+- **Methods:** `apply_damage(amount, source = EntityId.INVALID, damage_type = &"", kind = DamageSource.ATTACK) -> int` (resolves a typed hit once through `damage_types`; absorption layers take it first and the result is the health removed; 0 for a downed entity), `repair(amount) -> int`, `is_alive() -> bool` (a downed entity is alive), `is_downed() -> bool`, `add_shield(shield, spec) -> int`, `remove_shield(key)`, `tick_shield(key, delta) -> bool`, `get_shield(key) -> Dictionary`, `bind_shield_attributes(attributes)` (used by `ShieldComponent`), `set_downed(component, rules)`, `clear_downed(component)`, `tick_downed() -> Dictionary`, `get_model() -> DamageModelBridge` (used by `DownedComponent`)
 
-With a `ShieldComponent` on the entity, a hit publishes `damage_absorbed` per layer it reached and `shield_broken` for the layer it took to zero, before `damage_applied` (health removed).
+With a `ShieldComponent` on the entity, a hit publishes `damage_absorbed` per layer it reached and `shield_broken` for the layer it took to zero, before `damage_applied` (health removed). With a `DownedComponent`, the hit that takes health to zero publishes `entity_downed` instead of `entity_destroyed`.
+
+### `DownedComponent`
+
+A downed state between alive and destroyed (#455), opt-in per entity: next to the `DamageableComponent`, the hit that takes health to zero puts the entity down instead of destroying it. The rules live in the C# `DamageModel`; this node holds the authored values, checks the rescuers each tick (alive, not down, same team, in `rescue_range` on the ground plane, not inside a container) and hands out signals and reads. While down the unit takes no orders or abilities (`CommandValidator`: `recipient_downed`), does not attack (`attacker_downed`) and is not acquired as a target unless `targetable_while_downed`; an explicit attack still reaches it. `ENTITY_DESTROYED` comes once, when it bleeds out or is finished off, with the one that put it down as the killer.
+
+Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohors/features/combat/downed_component.gd`.
+
+- **Exports:** `bleed_out_ticks` (0: no timer), `finish_damage` (damage while down that finishes it once exceeded; 0: any hit, -1: never), `rescue_ticks`, `rescue_health_share` (0..1, at least 1 health), `restart_interrupted_rescue` (off: an interrupted rescue continues), `rescue_range`, `targetable_while_downed`, `counts_while_downed` (off: no vision, out of `population` and `match_rules` counts while down), `auto_step` (off: call `tick()` from your own tick)
+
+- **Properties:** `damageable`, `containment` (a `ContainmentBridge`), `population` (a `PopulationModule`), `match_rules` (a `MatchRulesBridge`)
+
+- **Signals:** `downed(source)`, `rescued(rescuer)`, `lost(killer, cause)` (`cause`: `bled_out`, `finished`), `rescue_started(rescuer)`, `rescue_interrupted(rescuer, reason)` (`stopped`, `out_of_range`, `rescuer_gone`, `rescuer_dead`, `rescuer_downed`, `contained`), `damaged_while_down(amount, source)`
+
+- **Methods:** `tick()`, `is_downed() -> bool`, `get_ticks_left() -> int`, `get_rescue_ticks_left() -> int`, `get_rescue_progress() -> float`, `get_rescuer() -> int`, `get_rescuers() -> PackedInt64Array`, `get_downed_by() -> int`, `get_downed_damage() -> int`, `check_rescue(rescuer) -> String` (`""` or `not_downed`, `no_rescuer`, `rescuer_is_target`, `rescuer_hostile`, `rescuer_dead`, `rescuer_downed`, `contained`, `out_of_range`, `already_rescuing`), `begin_rescue(rescuer) -> String`, `end_rescue(rescuer) -> bool`; static `is_entity_downed(entity)`, `counts(entity)`, `is_targetable(entity)`
 
 ### `ShieldComponent`
 
@@ -404,7 +418,7 @@ Source: `addons/cohors/dotnet/Combat/AttackBridge.cs`.
 The GDScript-facing handle on one damage model.
 Source: `addons/cohors/dotnet/Combat/DamageModelBridge.cs`.
 
-- **Methods:** `configure(maxHealth, isRepairable)`, `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`, `absorbed`, `layers`), `repair(amount) -> int`, `add_layer(spec: Dictionary) -> bool`, `remove_layer(key) -> bool`, `tick_layer(key, delta) -> bool`, `get_layer(key) -> Dictionary`, `bind_attributes(attributes, entity)`
+- **Methods:** `configure(maxHealth, isRepairable)`, `set_repairable(isRepairable)`, `set_damage_types(types, armorClass)`, `get_max_health()`, `get_current_health()`, `is_alive()`, `apply_damage(amount) -> Dictionary` (untyped), `apply_typed_damage(amount, source, target, damageType, sourceKind) -> Dictionary` (`raw`, `requested`, `applied`, `overkill`, `remaining`, `destroyed`, `absorbed`, `layers`, `downed`, `downed_damage`, `killer`), `repair(amount) -> int`, `add_layer(spec: Dictionary) -> bool`, `remove_layer(key) -> bool`, `tick_layer(key, delta) -> bool`, `get_layer(key) -> Dictionary`, `bind_attributes(attributes, entity)`, `configure_downed(rules: Dictionary)` (`bleed_out_ticks`, `finish_damage`, `rescue_ticks`, `rescue_health_share`, `restart_interrupted`), `clear_downed()`, `has_downed_rules()`, `is_downed()`, `start_rescue(rescuer) -> bool`, `stop_rescue(rescuer) -> bool`, `tick_downed() -> Dictionary` (`outcome`: 0 none, 1 bled out, 2 rescued; `killer`, `rescuer`, `health`), `get_bleed_out_ticks_left()`, `get_rescue_ticks_left()`, `get_rescue_progress()`, `get_rescuer()`, `get_rescuers()`, `get_downed_by()`, `get_downed_damage()`
 
 #### `DamageTypeMatrixResource`
 
@@ -431,7 +445,7 @@ Source: `addons/cohors/dotnet/Economy/PopulationModule.cs`. Contracts and events
 
 - **Signals:** `population_changed(team, used, capacity)`
 
-- **Methods:** `add(entity, team, provides, costs) -> bool`, `remove(entity) -> bool`, `has(entity) -> bool`, `capacity(team) -> int`, `used(team) -> int`, `reserved(team) -> int`, `available(team) -> int`, `can_afford(team, amount) -> bool`, `get_hard_maximum() -> int`, `set_hard_maximum(hard_maximum) -> bool`
+- **Methods:** `add(entity, team, provides, costs) -> bool`, `remove(entity) -> bool`, `has(entity) -> bool`, `set_counted(entity, counted) -> bool` (#455: takes a registered entity out of its team's numbers and back; a later `remove` subtracts nothing twice), `is_counted(entity) -> bool`, `capacity(team) -> int`, `used(team) -> int`, `reserved(team) -> int`, `available(team) -> int`, `can_afford(team, amount) -> bool`, `get_hard_maximum() -> int`, `set_hard_maximum(hard_maximum) -> bool`
 
 #### `SquadBridge`
 
@@ -518,7 +532,7 @@ Source: `addons/cohors/dotnet/Combat/LineOfFireBridge.cs`.
 The GDScript handle on `MatchRules` (#345): teams in alliances, one defeat condition per team, the entities that count, and the match events. Report each death with `report_destroyed` and call `commit(tick)` once per simulation tick; a commit without deaths checks nothing. A condition is `{"type": "key_entity", "tag": "hq"}` or `{"type": "elimination"}`. `get_winning_alliance()` is -1 for a draw.
 Source: `addons/cohors/dotnet/Gameplay/MatchRulesBridge.cs`.
 
-- **Methods:** `reset()`, `add_team(team, alliance, condition: Dictionary) -> bool`, `add_entity(entity, team, tags: PackedStringArray) -> bool`, `report_destroyed(entity) -> bool`, `commit(tick) -> bool` (true when it ended the match), `is_ended()`, `is_draw()`, `is_defeated(team)`, `get_alliance(team)`, `get_winners()`, `get_winning_alliance()`, `get_alive(team)`, `get_alive_tagged(team, tag)`, `drain_events() -> Array[Dictionary]` (`team_defeated`, then `match_ended` with `winners`, `alliance`, `draw`)
+- **Methods:** `reset()`, `add_team(team, alliance, condition: Dictionary) -> bool`, `add_entity(entity, team, tags: PackedStringArray) -> bool`, `report_destroyed(entity) -> bool`, `report_downed(entity) -> bool` and `report_rescued(entity) -> bool` (#455: a downed entity that does not count is lost from the next commit until it is rescued; its later destruction changes no count), `commit(tick) -> bool` (true when it ended the match), `is_ended()`, `is_draw()`, `is_defeated(team)`, `get_alliance(team)`, `get_winners()`, `get_winning_alliance()`, `get_alive(team)`, `get_alive_tagged(team, tag)`, `drain_events() -> Array[Dictionary]` (`team_defeated`, then `match_ended` with `winners`, `alliance`, `draw`)
 
 #### `SquadRegistryBridge`
 
@@ -597,17 +611,22 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 | `DamageAbsorbed` | record struct | One absorption layer took part of a hit: target, source, layer key, amount, the layer's value after it; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageApplied` | record struct | E-04 DamageApplied: emitted once per application that removed health; `DamageType` and `Kind` are those of its request. | E-04 |
 | `DamageBoltEffect` | class | The minimal example effect: removes AbilityDefinition.Amount health from the target through DamageSystem (an `Ability` request of `AbilityDefinition.DamageType`), so it emits the usual E-04 events. | C-16, E-04 |
-| `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`). | C-16 |
-| `DamageResult` | record struct | What one DamageModel.Apply call did; `Absorbed` is what the layers took. | C-16 |
+| `DamageModel` | class | The damage model: maximum health, current health, damage, overkill, death and repair in one place, plus up to `MaxLayers` absorption layers (`AddLayer`, `RemoveLayer`, `FindLayer`, `Apply(in DamageRequest, IDamageResolver?)`, `Tick`, `LastLayerHits`).; opt-in downed rules (#455): `SetDownedRules`, `IsDowned`, `Downed`, `StartRescue`, `StopRescue`, `TickDowned`. | C-16 |
+| `DamageResult` | record struct | What one DamageModel.Apply call did; `Absorbed` is what the layers took; `Downed` (the call that put the entity down, #455) and `DownedDamage` (damage a downed entity took). | C-16 |
 | `DamageRequest` | record struct | One request to remove health before resolution: attacker, target, raw amount, `DamageTypeId` and `DamageSourceKind`. | C-16 |
 | `DamageRounding` | enum | How `DamageTypeMatrix` rounds the scaled amount: `HalfUp`, `Down`, `Up`. | C-16 |
 | `DamageSourceKind` | enum | Which path a damage request came from: `Attack`, `Projectile`, `Ability`, `Area`. | C-16 |
-| `DamageSystem` | class | How damage reaches a simulation entity: `Apply(in DamageRequest)` runs the optional `Resolver` once, looks up the target's DamageModel and appends E-04 events to a buffer the host drains after the tick (and forwards to the event channel). Also the armor-class registry (`Register(..., armor)`, `SetArmorClass`, `ArmorClassOf`), an `IProjectileDamageSink`, and the absorption layers of simulation entities (`AddLayer`, `RemoveLayer`, `Tick(delta)`, `Attributes`; `AbsorbedEvents`, `BrokenEvents`, `RestoredEvents`). | C-16, E-04 |
+| `DamageSystem` | class | How damage reaches a simulation entity: `Apply(in DamageRequest)` runs the optional `Resolver` once, looks up the target's DamageModel and appends E-04 events to a buffer the host drains after the tick (and forwards to the event channel). Also the armor-class registry (`Register(..., armor)`, `SetArmorClass`, `ArmorClassOf`), an `IProjectileDamageSink`, and the absorption layers of simulation entities (`AddLayer`, `RemoveLayer`, `Tick(delta)`, `Attributes`; `AbsorbedEvents`, `BrokenEvents`, `RestoredEvents`), and downed entities (#455: `SetDownedRules`, `StartRescue`, `StopRescue`, advanced by `Tick`; `DownedEvents`, `RescuedEvents`). | C-16, E-04 |
 | `DamageTypeId` | record struct | An opaque damage type; `DamageTypeMatrix` passes `Untyped` (0) through unchanged (a custom resolver decides for itself). | C-16 |
 | `DamageTypeMatrix` | class | Damage types × armor classes → multiplier; applies it once, rounds once and floors a positive hit at `MinimumDamage`. | C-16 |
 | `DamageTypeMatrixResolver` | class | The shipped `IDamageResolver`: the target's armor class from an `IArmorClassSource` and a `DamageTypeMatrix`. | C-16 |
+| `DownedOutcome` | enum | What one `DamageModel.TickDowned` step ended in (#455): `None`, `BledOut`, `Rescued`. | C-16 |
+| `DownedRules` | record struct | The downed rules of one entity (#455): `BleedOutTicks` (0 or less: no timer), `FinishDamage` (damage while down that finishes it once exceeded; negative: never), `RescueTicks`, `RescueHealthShare`, `RestartInterrupted`; `RescuedHealth(maxHealth)`. | C-16 |
+| `DownedState` | class | The state of one downed entity (#455): `DownedBy` (the kill credit), `DamageType`, `Kind`, `BleedOutTicksLeft`, `DamageTaken`, `RescueProgress`, `Rescuers`, `Rescuer`. | C-16 |
 | `EnqueueStatus` | enum | The outcome of queueing a production item: accepted, full, or invalid item. |  |
-| `EntityDestroyed` | record struct | E-04 EntityDestroyed: emitted once, by the application that took health to zero; `DamageType` and `Kind` are those of the killing request. | E-04 |
+| `EntityDestroyed` | record struct | E-04 EntityDestroyed: emitted once, by the application that took health to zero; `DamageType` and `Kind` are those of the killing request; for a downed entity (#455) the killer, type and kind of the hit that put it down. | E-04 |
+| `EntityDowned` | record struct | #455: the hit from `Source` took a downed-capable entity's health to zero; it is down. | E-04 |
+| `EntityRescued` | record struct | #455: the rescue of a downed entity was done; `Rescuer` is the first rescuer still working, `Health` what it came back with. | E-04 |
 | `IAbility` | interface | An ability bound to one caster slot: definition, cooldown, target rule and effect hook. | C-19 |
 | `IAbilityEffect` | interface | The extension point for game-specific abilities: implement it with public contracts only (damage, economy, commands) and register it by id with AbilityLibrary. |  |
 | `IAreaDamageSink` | interface | Where an area effect goes (`AreaDamage` is one); a projectile with a blast calls it on impact. | C-16 |

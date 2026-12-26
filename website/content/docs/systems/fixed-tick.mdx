@@ -21,6 +21,7 @@ Every self-stepping node has the same export and the same meaning:
 | `VisionManager` | `step_backend()` | feeds the units to the vision backend, computes the tick's batch (E-07), repaints the fog when it changed |
 | `AttackComponent` (and `MeleeAttackComponent`, `ProjectileAttackComponent`) | `tick(delta)` | advances the attack cooldown |
 | `ShieldComponent` | `tick(delta)` | advances the regeneration delay and the regeneration |
+| `DownedComponent` | `tick()` | drops the rescuers that can no longer work, then advances the rescue or the bleed-out timer by one tick |
 | `ProductionComponent` | `advance(seconds)` | advances the production queue (start, progress, completion) |
 | `ConstructionSidebar` | `advance(seconds)` | advances the construction queue of the build menu |
 

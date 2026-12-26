@@ -57,6 +57,16 @@ flowchart LR
   `ShieldComponent` on a node entity or `DamageSystem.AddLayer` for a simulation entity. `DamageApplied` keeps
   meaning health removed; layers report `DamageAbsorbed`, `ShieldBroken` and `ShieldRestored`. Presentation gets the
   shield fraction and the hit event; the look is yours. Entities without a layer are unchanged.
+- **Downed state** (#455), opt-in per entity with a `DownedComponent` next to the `DamageableComponent` (or
+  `DamageSystem.SetDownedRules` for a simulation entity): at zero health the entity goes down instead of being
+  destroyed (`ENTITY_DOWNED`). While down a bleed-out timer runs in ticks; it takes no orders or abilities, does not
+  attack, and is not picked by target acquisition (unless `targetable_while_downed`); damage adds up and above
+  `finish_damage` finishes it. A rescuer in `rescue_range` that calls `begin_rescue` stops the timer, and after
+  `rescue_ticks` the entity is back with `rescue_health_share` of its health (`ENTITY_RESCUED`); a rescuer killed,
+  downed, ordered away or out of range stops, and the work continues or starts again (`restart_interrupted_rescue`).
+  `ENTITY_DESTROYED` comes once, when it bleeds out or is finished off, and credits the kill to whoever put it down.
+  With `counts_while_downed` off, a downed unit sees nothing and leaves its team's population and match counts until
+  it is rescued. A transport can carry a downed unit. Animation, dragging and stretchers are the game's.
 - **Area damage** (`AreaDamage`, `AreaDamageBridge` for GDScript) finds the entities within a radius of a
   point, measured in 3D with heights (the edge is inside; an air burst reaches aircraft, a ground blast does not), keeps enemies only or every team (friendly fire), filters by target layer, scales
   the damage with a falloff (none, linear to 0 at the edge, or a curve), optionally keeps only the nearest

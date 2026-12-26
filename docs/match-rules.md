@@ -18,6 +18,11 @@ registered entities count: a game registers what matters to its rules, not every
 `ReportDestroyed(entity)` stages its death; a second report, or a report of an unknown entity, returns false
 and changes nothing.
 
+A downed unit (#455) that does not count (`DownedComponent.counts_while_downed` off) is reported with
+`ReportDowned(entity)`: from the next `Commit` it counts as lost (so a team whose last unit goes down is defeated)
+until `ReportRescued(entity)` counts it as alive again. Its later `ReportDestroyed` marks it destroyed without
+counting it twice. Both are staged like deaths; the last downed or rescued report of an entity in a tick wins.
+
 ## Defeat conditions
 
 A condition reads `IMatchForces`: live and lost registered entities of a team, in total and by tag. It must

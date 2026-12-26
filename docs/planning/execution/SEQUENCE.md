@@ -558,6 +558,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/construction/` | placement preview/commit, builder work, cancellation, host-spawned buildings; C&C build sidebar with ghost placement | M8-04 (#283), #14 |
 | `demo/line_of_fire/` | a wall blocks a shot until it is destroyed; batched line-of-fire queries | M8-08; own folder M6-08 |
 | `demo/cover/` | directional cover from light and heavy walls, terrain tags | M8-09 |
+| `demo/downed/` | a turret puts soldiers down; a medic rescues two, the third bleeds out with the kill for the turret | #455 |
 | `demo/squads/` | squads and individual units on one shared squad registry | M9-01 |
 | `demo/teams/` | two teams with a doctrine each: passive modifier and strategic ability, no commander entity | M10-04 |
 | `demo/domains/` | ground, water and air units on their own grid backends, with domain connectors; a ridge, a lake and a structure for the game test matrix; its `MapDefinition` (`domains_map.tres`) with ground, water and air grids | M11-01 (#297), #346, #404 |
