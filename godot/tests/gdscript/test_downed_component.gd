@@ -13,15 +13,6 @@ var events: Array[GameEvent] = []
 var nodes: Array[Node] = []
 
 
-## A UnitEntity that counts stop() calls (#474 review: going down ends a move in progress).
-class StopCountingUnit extends UnitEntity:
-	var stops := 0
-
-	func stop() -> void:
-		stops += 1
-		super()
-
-
 func before_test() -> void:
 	registry = auto_free(EntityRegistry.new())
 	add_child(registry)
@@ -40,9 +31,8 @@ func after_test() -> void:
 
 ## A 3D unit with 40 health at (x, 0, z) and, when `downable`, a DownedComponent ticked by hand: 10 ticks to bleed
 ## out, finished above 5 damage, 4 ticks of rescue work, back with a quarter of its health, rescue range 2.
-func _unit(team: int, x: float, downable := true, restart := false, unit: UnitEntity = null) -> UnitEntity:
-	if unit == null:
-		unit = UnitEntity.new()
+func _unit(team: int, x: float, downable := true, restart := false) -> UnitEntity:
+	var unit := UnitEntity.new()
 	unit.team = team
 	unit.position = Vector3(x, 0, 0)
 	var components := Node.new()
@@ -411,11 +401,12 @@ func _viewer_ids(vision: VisionManager) -> Array:
 
 # #474 review: going down ends the move in progress, so the unit stays where it fell.
 func test_going_down_stops_the_unit() -> void:
-	var soldier := _unit(0, 0, true, false, StopCountingUnit.new()) as StopCountingUnit
+	var soldier := _unit(0, 0)
 	var enemy := _unit(1, 10, false)
-	var before := soldier.stops
+	soldier.mover.request(Vector3(20, 0, 0))  # a move order in progress (pending its path)
+	assert_bool(soldier.is_moving()).is_true()
 	_put_down(soldier, enemy)
-	assert_int(soldier.stops).is_equal(before + 1)
+	assert_bool(soldier.is_moving()).is_false()
 
 
 # #474 review: the component's bookkeeping runs before ENTITY_DOWNED, so a subscriber's rescue is kept.
