@@ -88,7 +88,10 @@ func step(entities: Array, tick: int) -> void:
 	var decisions := bridge.step(tick)
 	var stepped: PackedInt64Array = decisions["ids"]
 	var by_id := {}
-	for component: AttackComponent in _components:
+	# A snapshot: an IDLE handed out below can make a listener remove a component.
+	for component: AttackComponent in _components.keys():
+		if not _components.has(component) or not is_instance_valid(component):
+			continue
 		if DownedComponent.is_entity_downed(component.owner):
 			component.follow_acquisition(UnitStances.Action.IDLE, null, Vector2.ZERO)
 			continue

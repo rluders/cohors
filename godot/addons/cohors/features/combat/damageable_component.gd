@@ -104,6 +104,9 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 		if _downed != null:
 			_downed.notify_downed(source)
 		_publish(GameEvents.ENTITY_DOWNED, source, {"damage_type": damage_type, "kind": kind})
+		# The node signal after the event, so a handler that changes the state again publishes after it.
+		if _downed != null:
+			_downed.announce_downed(source)
 	elif result["destroyed"]:
 		if downed_damage > 0:
 			_lose(result["killer"], &"finished", source)
@@ -161,6 +164,8 @@ func tick_downed() -> Dictionary:
 			if _downed != null:
 				_downed.notify_rescued(result["rescuer"])
 			_publish(GameEvents.ENTITY_RESCUED, result["rescuer"], {"health": result["health"]})
+			if _downed != null:
+				_downed.announce_rescued(result["rescuer"])
 	return result
 
 

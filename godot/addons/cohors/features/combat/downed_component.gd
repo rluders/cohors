@@ -17,6 +17,9 @@ class_name DownedComponent
 ##
 ## Containment works as for any entity: a transport can load a downed unit (ContainmentBridge.enter). The timer keeps
 ## running inside; a rescue needs both ends outside a container (set `containment`).
+##
+## Keep the component while its entity is down: removing it then leaves the episode without a tick and the gates
+## treat the entity as up (#478). Reparenting (exit and enter in the same frame) keeps the episode.
 
 ## The hit from `source` took health to 0: the entity is down.
 signal downed(source: int)
@@ -73,6 +76,7 @@ signal damaged_while_down(amount: int, source: int)
 # Loaded by path, never named: DamageableComponent names C# bridge types, and DownedComponent is named by scripts the
 # editor compiles on a clean install before the C# assembly is built (VisionManager, CommandValidator, #370).
 const DAMAGEABLE_COMPONENT_PATH := "res://addons/cohors/features/combat/damageable_component.gd"
+const ATTACK_COMPONENT_PATH := "res://addons/cohors/features/combat/attack_component.gd"
 
 ## The DamageableComponent this opts in; null finds the entity's own (BaseComponent.find_on).
 var damageable: Node
@@ -129,6 +133,8 @@ func tick() -> void:
 	if not is_downed():
 		return
 	for id: int in _rescuers.keys():
+		if not _rescuers.has(id):
+			continue  # an earlier rescue_interrupted handler ended it, or finished the unit
 		var reason := _rescuer_problem(_rescuers[id])
 		if not reason.is_empty():
 			_stop(id, reason)
@@ -235,12 +241,17 @@ static func is_targetable(entity: Node) -> bool:
 	return component == null or component.targetable_while_downed or not component.is_downed()
 
 
-## Called by the DamageableComponent: the hit from `source` put the entity down. A move in progress ends (the
-## owner's stop(), as UnitEntity and UnitEntity2D have), so the unit stays where it fell.
-func notify_downed(source: int) -> void:
+## Called by the DamageableComponent: the hit from `source` put the entity down. Bookkeeping only; the
+## DamageableComponent then publishes ENTITY_DOWNED and calls announce_downed(). A move in progress ends (the
+## owner's stop(), as UnitEntity and UnitEntity2D have), so the unit stays where it fell, and its attack drops the
+## acquisition it was following, so it starts afresh after a rescue.
+func notify_downed(_source: int) -> void:
 	_rescuers.clear()
 	if owner != null and owner.has_method(&"stop"):
 		owner.stop()
+	var attack: Node = BaseComponent.find_on(owner, load(ATTACK_COMPONENT_PATH))
+	if attack != null:
+		attack.follow_acquisition(UnitStances.Action.IDLE, null, Vector2.ZERO)
 	if not counts_while_downed:
 		var id := BaseComponent.entity_id_of(owner)
 		if population != null:
@@ -248,6 +259,10 @@ func notify_downed(source: int) -> void:
 		if match_rules != null:
 			match_rules.report_downed(id)
 		_excluded = population != null or match_rules != null
+
+
+## Called by the DamageableComponent after ENTITY_DOWNED: emits `downed`.
+func announce_downed(source: int) -> void:
 	downed.emit(source)
 
 
@@ -256,8 +271,9 @@ func notify_damage(amount: int, source: int) -> void:
 	damaged_while_down.emit(amount, source)
 
 
-## Called by the DamageableComponent: the rescue was done.
-func notify_rescued(rescuer: int) -> void:
+## Called by the DamageableComponent: the rescue was done. Bookkeeping only; announce_rescued() emits `rescued`
+## after ENTITY_RESCUED is published.
+func notify_rescued(_rescuer: int) -> void:
 	_rescuers.clear()
 	if _excluded:
 		var id := BaseComponent.entity_id_of(owner)
@@ -266,6 +282,10 @@ func notify_rescued(rescuer: int) -> void:
 		if match_rules != null:
 			match_rules.report_rescued(id)
 		_excluded = false
+
+
+## Called by the DamageableComponent after ENTITY_RESCUED: emits `rescued`.
+func announce_rescued(rescuer: int) -> void:
 	rescued.emit(rescuer)
 
 

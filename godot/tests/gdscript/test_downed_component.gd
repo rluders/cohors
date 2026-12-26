@@ -476,6 +476,49 @@ func test_rescue_progress_stays_in_range_when_the_work_needed_drops() -> void:
 	assert_int(_downed(soldier).get_rescue_ticks_left()).is_equal(0)
 
 
+# #474 review: the node signal comes after the event, so a `downed` handler that finishes the unit publishes
+# ENTITY_DESTROYED after ENTITY_DOWNED.
+func test_a_downed_handler_that_finishes_the_unit_keeps_the_event_order() -> void:
+	var soldier := _unit(0, 0)
+	var enemy := _unit(1, 10, false)
+	_downed(soldier).downed.connect(func(_source: int) -> void:
+		_health(soldier).apply_damage(6, enemy.entity_id))
+	_health(soldier).apply_damage(60, enemy.entity_id)
+	var names := events.filter(func(e: GameEvent) -> bool:
+		return e.name == GameEvents.ENTITY_DOWNED or e.name == GameEvents.ENTITY_DESTROYED).map(
+		func(e: GameEvent) -> StringName: return e.name)
+	assert_array(names).is_equal([GameEvents.ENTITY_DOWNED, GameEvents.ENTITY_DESTROYED])
+
+
+# #474 review: a rescue_interrupted handler that ends another rescue does not break the tick.
+func test_an_interruption_handler_that_ends_another_rescue_is_safe() -> void:
+	var soldier := _unit(0, 0)
+	var first := _unit(0, 1.5)
+	var second := _unit(0, -1.5)
+	var enemy := _unit(1, 10, false)
+	_put_down(soldier, enemy)
+	assert_str(_downed(soldier).begin_rescue(first)).is_empty()
+	assert_str(_downed(soldier).begin_rescue(second)).is_empty()
+	_downed(soldier).rescue_interrupted.connect(func(id: int, _reason: StringName) -> void:
+		if id == first.entity_id:
+			_downed(soldier).end_rescue(second))
+	first.position = Vector3(8, 0, 0)
+	_tick(soldier)
+	assert_array(Array(_downed(soldier).get_rescuers())).is_empty()
+	assert_bool(_downed(soldier).is_downed()).is_true()
+
+
+# #474 review: going down drops the attack's acquisition, so it starts afresh after a quick rescue.
+func test_going_down_resets_the_attack_acquisition() -> void:
+	var soldier := _unit(0, 0)
+	var enemy := _unit(1, 10, false)
+	var attack := _attack(soldier, UnitStances.Stance.AGGRESSIVE)
+	attack.follow_acquisition(UnitStances.Action.CHASE, enemy, Vector2(10, 0))
+	_put_down(soldier, enemy)
+	assert_int(attack._acquisition_action).is_equal(UnitStances.Action.IDLE)
+	assert_object(attack._acquired).is_null()
+
+
 func test_a_transport_carries_a_downed_unit_and_reports_its_loss() -> void:
 	var soldier := _unit(0, 0)
 	var medic := _unit(0, 1)
