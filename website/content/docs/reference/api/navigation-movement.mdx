@@ -143,7 +143,7 @@ Source: `addons/cohors/dotnet/Navigation/NavigationGridResource.cs`. Contracts a
 
 - **Exports:** `Data` (the serialized grid bytes; set by the baker, not by hand)
 
-- **Methods:** `set_cells(width, height, cellSize, chunkSize, origin, cost, elevation, blocked)`, `has_grid()`, `width_cells()`, `height_cells()`, `cell_size()`, `chunk_size()`, `chunk_of(cell)`, `chunk_revision(chunk)`, `origin()`, `is_blocked(x, y)`, `cost_at(x, y)`, `world_to_cell(point)`, `blocked_count()`, `content_hash()`
+- **Methods:** `set_cells(width, height, cellSize, chunkSize, origin, cost, elevation, blocked)`, `has_grid()`, `width_cells()`, `height_cells()`, `cell_size()`, `chunk_size()`, `chunk_of(cell)`, `chunk_revision(chunk)`, `origin()`, `is_blocked(x, y)`, `cost_at(x, y)`, `world_to_cell(point)`, `blocked_count()`, `blocked_cells()` (every blocked flag, row-major, in one call), `content_hash()`
 
 #### `NavigationGridRuntime`
 

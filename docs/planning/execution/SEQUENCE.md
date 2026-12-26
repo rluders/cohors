@@ -545,7 +545,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/sandbox/` | spatial adapter, camera, input seam; click/box selection, control groups, ID-based orders | M0-09, M0-11, M0-10; selection M1-10 |
 | `demo/navigation/` | grid, costs, chunks, flow arrows and A* paths in a debug overlay | M2-11 |
 | `demo/formation/` | line, grid, wedge and circle `FormationLayout` slots | M3-06 |
-| `demo/movement/` | units follow grid paths through one `MovementSystem` with the C# steering stages; a slow and a root through the `movement_speed` attribute | M3-02, #342 |
+| `demo/movement/` | units follow grid paths through one `MovementSystem` with the C# steering stages; a slow and a root through the `movement_speed` attribute; its `MapDefinition` (`movement_map.tres`) | M3-02, #342, #404 |
 | `demo/crowd/` | 1,000 units through a choke point, C# vs C++ steering | M3-09 |
 | `demo/presentation/` | a node-based visual bound to an `EntityId`, driven by a fake snapshot | M4-04 |
 | `demo/multimesh/` | 1,000 units rendered from snapshots through one MultiMesh | M4-05 |
@@ -560,7 +560,7 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 | `demo/cover/` | directional cover from light and heavy walls, terrain tags | M8-09 |
 | `demo/squads/` | squads and individual units on one shared squad registry | M9-01 |
 | `demo/teams/` | two teams with a doctrine each: passive modifier and strategic ability, no commander entity | M10-04 |
-| `demo/domains/` | ground, water and air units on their own grid backends, with domain connectors; a ridge, a lake and a structure for the game test matrix | M11-01 (#297), #346 |
+| `demo/domains/` | ground, water and air units on their own grid backends, with domain connectors; a ridge, a lake and a structure for the game test matrix; its `MapDefinition` (`domains_map.tres`) with ground, water and air grids | M11-01 (#297), #346, #404 |
 | `demo/control_points/` | a sample objective mode: capture, contest and neutralize three control points | M11-02 (#295) |
 | `demo/path_scatter/` | `PathScatter3D` map authoring: fence posts and seeded trees along `Path3D`s, ground snap | #46 |
 | `demo/area_scatter/` | `AreaScatter3D` map authoring: seeded MultiMesh grass, bushes and rocks over an area, noise mask, exclusions, walkable/blocked navigation cells, cover cleared under a building | #379 |

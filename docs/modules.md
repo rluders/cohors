@@ -64,7 +64,7 @@ project setting `cohors/editor/<id>` set to `false`.
 
 | Editor module | Adds |
 |---|---|
-| `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, and `MovementProfile` in the inspector. Nodes keep `_get_configuration_warnings`. |
+| `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog`, and `MapDefinition` in the inspector. Nodes keep `_get_configuration_warnings`. |
 | `module_graph` | A read-only *Cohors Modules* bottom panel: inputs, outputs, dependencies (missing ones marked), backends (selected one in brackets), enabled state, and every problem. |
 | `project_setup` | **Project > Tools > Cohors: Set up project...** (#395): a dialog with the plan of `CohorsProjectSetup` (`editor/project_setup.gd`): the missing Cohors InputMap actions with default keys, the recommended settings with their current values, the C# project and build, and optionally the folder layout and the script templates in `editor/script_templates/<BaseClass>/`, copied to `res://script_templates/`. Apply adds only what is missing and saves `project.godot`. |
 
@@ -72,7 +72,10 @@ The inspector, the panel, and the headless command all call `CohorsValidation` a
 Resources the runtime uses; none of them instantiates a scene. Problems are the registry's own
 messages (missing dependency, cycle, disabled dependency, unknown backend) plus an enabled module
 that lists backends but selects none. `FormationLayout` is checked through its C# generator and is
-reported as "not checked" on a build without .NET.
+reported as "not checked" on a build without .NET. A `MapDefinition` (#404) is checked against its
+navigation grids (starts on walkable cells, every start reaching every other start and its nearest
+resources, per movement domain) and its scene's saved start markers; the scene is loaded, never
+instantiated, and the grid checks are skipped with a warning without .NET.
 
 ```sh
 "$GODOT" --headless --path godot --script res://addons/cohors/editor/validate_project.gd -- [--require-setup] [res://a.tres ...]

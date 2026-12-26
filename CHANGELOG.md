@@ -28,6 +28,18 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Map definitions and a reachability check (#404).** `MapDefinition` describes a playable map: name, size,
+  preview, player slots (`MapPlayerSlot`: start, facing, starting units by catalog id, starting resources),
+  team presets, resource spawns (`MapResourceSpawn`) and one `NavigationGridResource` per movement domain.
+  `StartPosition2D`/`StartPosition3D` and `ResourceSpawn2D`/`ResourceSpawn3D` markers place them in the map
+  scene, and **Read markers from scene** (`read_markers(root)`) copies them in. `get_warnings()` checks that no
+  start is off the ground grid or on a blocked cell, that every start reaches every other start and its
+  nearest spawn of each resource type, that no spawn is off the grid, that starts standing in another domain
+  reach each other there, that the scene's start markers number the slots, and the definition's own fields.
+  `CohorsValidation` reports it in the inspector and `validate_project.gd`. `MapPreview` and **Bake preview**
+  render the ground grid for the map list; `bake_minimap_texture()` renders it for
+  `Minimap.background_texture`. `NavigationGridResource.blocked_cells()` reads every blocked flag in one
+  call. The movement and domains demos have a `MapDefinition`.
 - **Team memory of seen enemies and dangerous places (#454).** `TeamMemoryBridge` (C# core `TeamMemory`) keeps,
   per team, the last known position, tick, kind and team of every enemy the team has seen, fed only by what it
   sees in a `VisionGrid`. A sighting is forgotten when the team sees its place empty, sees the enemy die

@@ -1,9 +1,9 @@
 ---
 title: Editor, debug, and plugin
-description: Editor modules and validation, scene templates, the debug dock, the navigation overlays, map authoring, and the plugin registration table.
+description: Editor modules and validation, scene templates, the debug dock, the navigation overlays, map authoring and map definitions, and the plugin registration table.
 ---
 
-Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the scene templates, the debug dock, the navigation grid overlays, and the `PathScatter3D` and `AreaScatter3D` map-authoring nodes (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
+Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the scene templates, the debug dock, the navigation grid overlays, the `PathScatter3D` and `AreaScatter3D` map-authoring nodes, and `MapDefinition` with its start and resource markers (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
 
 ## GDScript types
 
@@ -31,7 +31,7 @@ Extends `Resource`. Source: `addons/cohors/features/authoring/area_scatter_layer
 
 ### `CohorsValidation`
 
-The one validation path the editor inspector, the module graph, and the headless `validate_project.gd` command share, so a problem reads the same everywhere. It checks `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile` and `Catalog` resources.
+The one validation path the editor inspector, the module graph, and the headless `validate_project.gd` command share, so a problem reads the same everywhere. It checks `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog` and `MapDefinition` resources.
 
 Extends `RefCounted`. Source: `addons/cohors/editor/cohors_validation.gd`.
 
@@ -89,6 +89,52 @@ Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/
 
 - **Methods:** `enter_all(scripts, plugin) -> PackedStringArray`, `enter_modules(modules, plugin) -> PackedStringArray`, `exit_all(plugin) -> void`, `is_entered(module_id) -> bool`, `entered_ids() -> Array[StringName]`, `is_enabled(module_id) -> bool`, `duplicate_ids(scripts) -> PackedStringArray`
 
+### `MapDefinition`
+
+A playable map: `display_name`, `description`, `scene`, `size`, `preview`, the player `slots`, `team_presets` (preset name to one team per slot), `resource_spawns`, an optional `catalog` for the starting unit ids, and `navigation_grids` (movement domain id to `NavigationGridResource`; `&"ground"` is required). **Read markers from scene** copies the scene's `StartPosition2D`/`StartPosition3D` and `ResourceSpawn2D`/`ResourceSpawn3D` markers in; **Bake preview** renders `preview`. `get_warnings()` checks the fields, the scene's start markers, and every start's reachability per domain grid; `CohorsValidation` reports it in the inspector and `validate_project.gd`. See [Map authoring](../../systems/map-authoring#map-definition).
+
+Extends `Resource`. Source: `addons/cohors/features/authoring/map_definition.gd`.
+
+- **Exports:** `read_markers_action`, `bake_preview_action`, `display_name`, `description`, `scene`, `size`, `preview`, `catalog`, `navigation_grids`, `slots`, `team_presets`, `resource_spawns`
+
+- **Methods:** `get_warnings() -> PackedStringArray`, `is_valid() -> bool`, `can_check_grids() -> bool` (static), `get_grid(domain) -> Resource`, `read_markers(root) -> PackedStringArray`, `bake_preview_image(pixels_per_cell) -> Image`, `bake_minimap_texture(pixels_per_cell) -> ImageTexture`, `preview_texture(image) -> PortableCompressedTexture2D` (static)
+
+### `MapGridView`
+
+A read-only copy of a `NavigationGridResource`'s size, origin, cell size and blocked flags (read in one `blocked_cells()` call), with its walkable areas labelled 4-connected. `MapDefinition` validation and `MapPreview` read grids through it.
+
+Extends `RefCounted`. Source: `addons/cohors/features/authoring/map_grid_view.gd`.
+
+- **Methods:** `from_grid(grid) -> MapGridView` (static), `cell_of(point) -> Vector2i`, `has_cell(cell) -> bool`, `index(cell) -> int`, `is_blocked(cell) -> bool`, `cell_center(cell) -> Vector2`, `labels() -> PackedInt32Array`, `reaches(area_labels, area, point, radius) -> bool`
+
+### `MapPlayerSlot`
+
+One player slot of a `MapDefinition`: `start_position` and `facing` on the grid plane, `starting_units` (catalog entry id to count) and `starting_resources` (resource type to amount).
+
+Extends `Resource`. Source: `addons/cohors/features/authoring/map_player_slot.gd`.
+
+- **Exports:** `start_position`, `facing`, `starting_units`, `starting_resources`
+
+- **Methods:** `facing_direction() -> Vector2`
+
+### `MapPreview`
+
+Renders a `MapDefinition`'s ground grid to an `Image`: ground and blockers, optionally the starts in slot colours and the resource spawns. Grid row y is image row y, the orientation `Minimap.background_texture` expects.
+
+Extends `RefCounted`. Source: `addons/cohors/features/authoring/map_preview.gd`.
+
+- **Methods:** `bake(map, pixels_per_cell, markers) -> Image` (static)
+
+### `MapResourceSpawn`
+
+One resource node of a `MapDefinition`: `position` on the grid plane, `resource_type`, `amount`, and footprint `radius`.
+
+Extends `Resource`. Source: `addons/cohors/features/authoring/map_resource_spawn.gd`.
+
+- **Exports:** `position`, `resource_type`, `amount`, `radius`
+
+- **Methods:** `make(at, type, spawn_amount, spawn_radius) -> MapResourceSpawn` (static)
+
 ### `ModuleGraphModel`
 
 The read-only module graph: each module's inputs, outputs, dependencies, and backends, plus validation problems.
@@ -135,6 +181,22 @@ Extends `Node3D`. Source: `addons/cohors/features/authoring/path_scatter_3d.gd`.
 
 - **Methods:** `placement_offsets(length, placement_mode, step, copies, start, end, closed) -> PackedFloat32Array` (static), `generated_nodes() -> Array[Node]`, `placement_transforms() -> Array[Transform3D]`, `regenerate() -> Array[Node]`, `bake(undo_redo) -> Array[Node]`
 
+### `ResourceSpawn2D`
+
+A map marker for a resource node in 2D: `resource_type`, `amount`, footprint `radius`. `MapDefinition.read_markers()` copies it into `resource_spawns`.
+
+Extends `Marker2D`. Source: `addons/cohors/features/authoring/resource_spawn_2d.gd`.
+
+- **Exports:** `resource_type`, `amount`, `radius`
+
+### `ResourceSpawn3D`
+
+The 3D resource marker; its (x, z) position is the spawn on the grid plane.
+
+Extends `Marker3D`. Source: `addons/cohors/features/authoring/resource_spawn_3d.gd`.
+
+- **Exports:** `resource_type`, `amount`, `radius`
+
 ### `ResourceWarningsPanel`
 
 The warnings the inspector shows above a supported Resource.
@@ -142,6 +204,22 @@ The warnings the inspector shows above a supported Resource.
 Extends `RefCounted`. Source: `addons/cohors/editor/modules/resource_warnings_panel.gd`.
 
 - **Methods:** `build(resource) -> Control`
+
+### `StartPosition2D`
+
+A map marker for where player slot `slot` starts in 2D; its rotation is the facing (0 faces +x). `MapDefinition.read_markers()` copies it into `slots`, and validation checks that a map scene's markers number the slots 0..n-1.
+
+Extends `Marker2D`. Source: `addons/cohors/features/authoring/start_position_2d.gd`.
+
+- **Exports:** `slot`
+
+### `StartPosition3D`
+
+The 3D start marker; its (x, z) position is the start on the grid plane and its forward axis (-Z) the facing.
+
+Extends `Marker3D`. Source: `addons/cohors/features/authoring/start_position_3d.gd`.
+
+- **Exports:** `slot`
 
 ## Scene templates
 

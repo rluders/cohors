@@ -172,7 +172,7 @@ func test_panel_says_no_problems_for_a_valid_resource() -> void:
 
 
 func test_inspector_handles_exactly_the_supported_resources() -> void:
-	for resource: Resource in [ModuleSpec.new(), NavigationProfile.new(), FormationLayout.new(), MovementProfile.new(), Catalog.new()]:
+	for resource: Resource in [ModuleSpec.new(), NavigationProfile.new(), FormationLayout.new(), MovementProfile.new(), Catalog.new(), MapDefinition.new()]:
 		assert_bool(CohorsValidation.is_supported(resource)).is_true()
 	assert_bool(CohorsValidation.is_supported(Resource.new())).is_false()
 

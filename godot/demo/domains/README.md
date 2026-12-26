@@ -33,3 +33,8 @@ fires over the ridge while the tank cannot fire over it at the aircraft.
 The scene is built in code by `movement_domains_demo.gd`. Tests: `tests/gdscript/test_domains_matrix.gd`
 and `tests/csharp/DomainCombatTest.cs`. See `docs/navigation.md` ("Movement domains: game test matrix"
 lists the rows and the missing contracts) and `docs/movement.md`.
+
+`domains_map.tres` is the map as a `MapDefinition` (#404) with the ground, water and air grids the demo
+builds, a land start west and east of the lake, and a crystal spawn by each. Validation checks that the
+starts reach each other around the ridge and the lake on the ground grid and over everything on the air
+grid; the water grid has no start on it, so it is not paired.

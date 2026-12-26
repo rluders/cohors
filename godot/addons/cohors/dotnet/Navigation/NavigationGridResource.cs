@@ -113,6 +113,27 @@ public partial class NavigationGridResource : Resource
 		return count;
 	}
 
+	/// <summary>
+	/// Every cell's blocked flag (0 or 1), row-major (index = y * width + x), in one call: the batch
+	/// read map validation and the preview bake use (#404). Empty without a grid.
+	/// </summary>
+	public byte[] blocked_cells()
+	{
+		if (World is not { } w)
+		{
+			return Array.Empty<byte>();
+		}
+		var cells = new byte[w.WidthCells * w.HeightCells];
+		for (var y = 0; y < w.HeightCells; y++)
+		{
+			for (var x = 0; x < w.WidthCells; x++)
+			{
+				cells[y * w.WidthCells + x] = w.GetCell(new CellCoord(x, y)).Blocked ? (byte)1 : (byte)0;
+			}
+		}
+		return cells;
+	}
+
 	/// <summary>NavigationWorld.ContentHash as 16 hex digits; empty without a grid.</summary>
 	public string content_hash() => World is { } w ? w.ContentHash().ToString("x16") : string.Empty;
 }

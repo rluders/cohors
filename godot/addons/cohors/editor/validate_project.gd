@@ -1,8 +1,10 @@
 extends SceneTree
 ## Headless Cohors validation (C-21, M7-01): the same CohorsValidation the editor shows. Loads the
 ## built-in module specs and every supported Resource (ModuleSpec, NavigationProfile, FormationLayout,
-## MovementProfile, Catalog) under res:// (or the res:// paths given after `--`), prints the module graph and
-## every problem, and exits 1 when any is an error. Never instantiates a scene.
+## MovementProfile, Catalog, MapDefinition) under res:// (or the res:// paths given after `--`), prints
+## the module graph and every problem, and exits 1 when any is an error. A MapDefinition is checked
+## against its navigation grids (starts, reachability, resource spawns) and, when it names one, its
+## scene's saved start markers. Never instantiates a scene.
 ##
 ## It also runs the project setup checks of "Cohors: Set up project..." (#395, CohorsProjectSetup): a
 ## missing Cohors input action, a recommended setting still at the engine default, and an unbuilt or

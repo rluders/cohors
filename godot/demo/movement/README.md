@@ -24,3 +24,6 @@ The speed modifiers (#342) are `AttributeBridge` modifiers on a `movement_speed`
 
 The scene is built in code by `movement_demo.gd`. See `docs/movement.md` ("Units and the movement
 system").
+
+`movement_map.tres` is the field as a `MapDefinition` (#404): the same grid the demo builds, two starts at
+opposite corners and a gold spawn by each. It passes `validate_project.gd`; the walls leave a way round.

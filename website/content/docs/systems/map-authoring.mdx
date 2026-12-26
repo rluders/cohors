@@ -1,11 +1,12 @@
 ---
 title: Map authoring
-description: Place fence posts and trees along a Path3D with PathScatter3D, cover an area with seeded MultiMesh grass and rocks with AreaScatter3D, then bake them into plain nodes.
+description: Place fence posts and trees along a Path3D with PathScatter3D, cover an area with seeded MultiMesh grass and rocks with AreaScatter3D, bake them into plain nodes, and describe a playable map with a MapDefinition checked for reachability.
 ---
 
 <Status state="done" /> Two `@tool` nodes place map dressing: `PathScatter3D` puts real copies of a scene along a
 path (fences, rows of trees), and [`AreaScatter3D`](#area-scatter) covers an area with MultiMesh ground cover
-(grass, rocks, debris).
+(grass, rocks, debris). A [`MapDefinition`](#map-definition) describes the finished map as a playable one:
+its player slots and starts, resources and team presets, checked for reachability on its navigation grids.
 
 `PathScatter3D` is a `@tool` node that places copies of a scene along its parent
 `Path3D`. Draw the path with Godot's path tools; the copies follow it while you edit. It runs at runtime
@@ -165,3 +166,73 @@ cover.clear_area(Rect2(37, 9, 6, 6))
 
 The demo is `godot/demo/area_scatter/area_scatter_3d.tscn` (launcher entry **Area scatter**). Out of scope:
 terrain, collision of scattered objects, painting by hand, and a 2D version.
+
+## Map definition
+
+A `MapDefinition` is a Resource that says what a map is to play on: its name, size and preview, its player
+slots (start position, facing, starting units and resources), team presets, its resource nodes, and the
+navigation grids it is checked against. The skirmish setup and the match loader read it; the map list shows
+`display_name` and `preview`.
+
+<Steps>
+  <Step>Bake the map's ground grid with a `NavigationGridBaker` (and one grid per other movement domain, water or air, if the map has them).</Step>
+  <Step>In the map scene, add a `StartPosition2D` or `StartPosition3D` per player (set `slot`, 0 to n-1, and turn it to the facing) and a `ResourceSpawn2D` or `ResourceSpawn3D` per resource node (`resource_type`, `amount`, footprint `radius`).</Step>
+  <Step>Create a `MapDefinition` `.tres`: set `display_name`, `size`, `scene`, and `navigation_grids` (`&"ground"` is required; other keys are movement domain ids).</Step>
+  <Step>Press **Read markers from scene**: the slots take the markers' starts and facings, and `resource_spawns` the resource markers. Then set each slot's `starting_units` and `starting_resources`, and the `team_presets`.</Step>
+  <Step>Read the problems at the top of the inspector, and press **Bake preview** for the map list picture.</Step>
+</Steps>
+
+| Export | Meaning |
+|---|---|
+| `display_name`, `description` | shown in the map list |
+| `scene` | the map scene; optional, and when set its start markers are checked against the slots |
+| `size` | the playable area on the grid plane, in world units |
+| `preview` | the map list picture; **Bake preview** renders one, saved inside the `.tres` |
+| `catalog` | optional: the `Catalog` the slots' starting unit ids name |
+| `navigation_grids` | movement domain id to `NavigationGridResource`; `&"ground"` is required |
+| `slots` | `MapPlayerSlot`s: `start_position` and `facing` (radians on the grid plane, 0 faces +x), `starting_units` (entry id to count), `starting_resources` (resource type to amount) |
+| `team_presets` | preset name to one team per slot, e.g. `{"2v2": [0, 0, 1, 1]}` |
+| `resource_spawns` | `MapResourceSpawn`s: `position`, `resource_type`, `amount`, `radius` |
+
+Positions are on the grid plane, like the navigation grid: `(x, y)` in 2D and `(x, z)` in 3D. A slot's number
+is its index in `slots`. Markers are plain `Marker2D`/`Marker3D` nodes; nothing runs at play time.
+
+### Validation
+
+`get_warnings()` lists every problem, and `CohorsValidation` reports each one as an error in the inspector
+and in the headless command, which checks every `MapDefinition` of the project:
+
+```bash
+godot --headless --path godot --script res://addons/cohors/editor/validate_project.gd
+```
+
+| Check | Message |
+|---|---|
+| every start is on the ground grid, on a walkable cell | `slot 2 start (30.0, 5.0) is off the ground grid`, `slot 0 start (2.5, 5.5) is on a blocked cell (2, 5) of the ground grid` |
+| every start reaches every other start on the ground grid | `slot 0 cannot reach slot 1 on the ground grid` |
+| every start reaches its nearest spawn of each resource type, from a walkable cell within the spawn's `radius` plus one cell | `slot 0 cannot reach its nearest gold (resource spawn 0 at (4.5, 2.5)) on the ground grid` |
+| no resource spawn is off the ground grid | `resource spawn 2 (wood) at (-3.0, 4.0) is off the ground grid` |
+| on every other domain grid, the starts that stand on a walkable cell of it reach each other | `slot 0 cannot reach slot 1 on the water grid` |
+| the scene's start markers number the slots 0 to n-1 | `scene has no start marker for slot 1` |
+| team presets have one team per slot | `team preset '2v2' lists 3 teams for 2 slots` |
+| starting units are catalog ids with a count of at least 1; amounts are not negative | `slot 0 starts with 'dragon', which is not in the catalog` |
+
+Reachability is 4-connected over walkable cells: what a path crosses with the `NO_CORNER_CUTTING` and
+`NEVER` diagonal policies. A start that is off another domain (a land start on a water grid) is not checked
+in that domain. The scene's markers are read from its saved state, so validation loads the scene but never
+instantiates it; markers inside an instanced sub-scene are not seen. The grid checks need the .NET build;
+without it they are skipped with a warning.
+
+### Preview and minimap
+
+`MapPreview` renders the ground grid: walkable ground and blockers, and, for the map list, each start in its
+slot colour and each resource spawn. `bake_minimap_texture()` renders the ground and blockers only, as a
+texture for `Minimap.background_texture`, which stretches it over the map rectangle:
+
+```gdscript
+var map: MapDefinition = preload("res://maps/lake_and_ridge.tres")
+minimap.background_texture = map.bake_minimap_texture()
+```
+
+The demo maps are `godot/demo/movement/movement_map.tres` and `godot/demo/domains/domains_map.tres` (ground,
+water and air grids). They describe the same grids the demos build, and pass validation.
