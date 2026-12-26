@@ -54,6 +54,7 @@ const TYPES: Array[Dictionary] = [
 	{"name": "ProjectileAttackComponent", "base": "Node", "script": "res://addons/cohors/features/combat/projectile_attack_component.gd"},
 	{"name": "DamageableComponent", "base": "Node", "script": "res://addons/cohors/features/combat/damageable_component.gd"},
 	{"name": "ShieldComponent", "base": "Node", "script": "res://addons/cohors/features/combat/shield_component.gd"},
+	{"name": "DownedComponent", "base": "Node", "script": "res://addons/cohors/features/combat/downed_component.gd"},
 	{"name": "CombatFx2D", "base": "Node2D", "script": "res://addons/cohors/features/combat/presentation/combat_fx_2d.gd"},
 	{"name": "CombatFx3D", "base": "Node3D", "script": "res://addons/cohors/features/combat/presentation/combat_fx_3d.gd"},
 	{"name": "BattlefieldMarks2D", "base": "Node2D", "script": "res://addons/cohors/features/combat/presentation/battlefield_marks_2d.gd"},

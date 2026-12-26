@@ -10,6 +10,10 @@ class_name DamageableComponent
 ## health. A hit then publishes DAMAGE_ABSORBED per layer it reached and SHIELD_BROKEN for the layer it took
 ## to zero, before DAMAGE_APPLIED (which keeps meaning "health removed"). Both carry the hit's `damage_type`
 ## and `kind` (#393), so a presenter can react to a hit the shield took whole.
+## Downed state (#455): a DownedComponent on the same entity opts it in. The hit that takes health to 0 then
+## publishes ENTITY_DOWNED instead of ENTITY_DESTROYED; the entity stays alive (`is_alive()`) and `is_downed()`.
+## ENTITY_DESTROYED (and `on_destroyed`) still come exactly once, when it bleeds out or is finished off, with the
+## one that put it down as the killer. Without a DownedComponent nothing changes.
 
 ## Which path a hit came from (the C# DamageSourceKind values). A damage type table may be read per path
 ## by a C# resolver; the shipped DamageTypeMatrixResource treats every path the same.
@@ -17,7 +21,8 @@ enum DamageSource { ATTACK = 0, PROJECTILE = 1, ABILITY = 2, AREA = 3 }
 
 ## Emitted when damage is applied (shim for one milestone; prefer `event_channel`).
 signal on_damage(damage: int)
-## Emitted once when health reaches 0 (shim for one milestone; prefer `event_channel`).
+## Emitted once when the entity is destroyed: health reached 0, or a downed entity was lost (#455) (shim for one
+## milestone; prefer `event_channel`).
 signal on_destroyed()
 
 ## Maximum health value for this entity
@@ -43,6 +48,10 @@ var _model := DamageModelBridge.new()
 # Layer key -> ShieldComponent (#378).
 var _shields: Dictionary = {}
 var _next_layer := 1
+# The DownedComponent that opted this entity in (#455), and the hit that put it down.
+var _downed: Node
+var _downed_type := &""
+var _downed_kind := DamageSource.ATTACK
 
 var current_health : int :
 	get:
@@ -61,6 +70,8 @@ func _ready() -> void:
 ## Dead entities and resolved amounts <= 0 return 0 and emit nothing. DAMAGE_APPLIED and ENTITY_DESTROYED
 ## carry `damage_type` (as passed, empty = untyped) and `kind` in their payload (#375), as do DAMAGE_ABSORBED
 ## and SHIELD_BROKEN (#393).
+## A downed entity (#455) has no health to remove: a hit returns 0, adds to the damage taken while down
+## (DownedComponent.damaged_while_down) and, above the component's `finish_damage`, destroys it.
 func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: StringName = &"",
 		kind: DamageSource = DamageSource.ATTACK) -> int:
 	var result: Dictionary = _model.apply_typed_damage(amount, source, BaseComponent.entity_id_of(owner),
@@ -77,16 +88,27 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 		if shield != null:
 			shield.notify_hit(hit["absorbed"], source, hit["broken"])
 	var applied: int = result["applied"]
-	if applied <= 0:
-		return 0
-	on_damage.emit(applied)
-	_publish(GameEvents.DAMAGE_APPLIED, source, {
-		"amount": applied, "overkill": result["overkill"], "remaining": result["remaining"],
-		"damage_type": damage_type, "kind": kind,
-	})
-	if result["destroyed"]:
-		on_destroyed.emit()
-		_publish(GameEvents.ENTITY_DESTROYED, source, {"damage_type": damage_type, "kind": kind})
+	if applied > 0:
+		on_damage.emit(applied)
+		_publish(GameEvents.DAMAGE_APPLIED, source, {
+			"amount": applied, "overkill": result["overkill"], "remaining": result["remaining"],
+			"damage_type": damage_type, "kind": kind,
+		})
+	var downed_damage: int = result["downed_damage"]
+	if downed_damage > 0 and _downed != null:
+		_downed.notify_damage(downed_damage, source)
+	if result["downed"]:
+		_downed_type = damage_type
+		_downed_kind = kind
+		_publish(GameEvents.ENTITY_DOWNED, source, {"damage_type": damage_type, "kind": kind})
+		if _downed != null:
+			_downed.notify_downed(source)
+	elif result["destroyed"]:
+		if downed_damage > 0:
+			_lose(result["killer"], &"finished", source)
+		else:
+			on_destroyed.emit()
+			_publish(GameEvents.ENTITY_DESTROYED, source, {"damage_type": damage_type, "kind": kind})
 	return applied
 
 
@@ -96,8 +118,49 @@ func repair(amount: int) -> int:
 	return _model.repair(amount)
 
 
+## False once the entity is destroyed. A downed entity (#455) is alive.
 func is_alive() -> bool:
 	return _model.is_alive()
+
+
+## True between the hit that put the entity down and its rescue or loss (#455).
+func is_downed() -> bool:
+	return _model.is_downed()
+
+
+## Called by a DownedComponent: opts this entity into the downed state with `rules`
+## (DamageModelBridge.configure_downed keys). One DownedComponent per entity.
+func set_downed(component: Node, rules: Dictionary) -> void:
+	_downed = component
+	_model.configure_downed(rules)
+
+
+## Called by a DownedComponent leaving the entity: health at 0 destroys it again. A downed entity stays down.
+func clear_downed(component: Node) -> void:
+	if _downed == component:
+		_downed = null
+		_model.clear_downed()
+
+
+## The model behind this component, for reads and for the rescue calls of a DownedComponent
+## (start_rescue, stop_rescue, the downed getters). Health changes go through this component.
+func get_model() -> DamageModelBridge:
+	return _model
+
+
+## One simulation tick of the downed state (#455), driven by the DownedComponent: publishes ENTITY_RESCUED or,
+## when it bleeds out, ENTITY_DESTROYED (once, the killer is who put it down). Returns
+## DamageModelBridge.tick_downed's Dictionary.
+func tick_downed() -> Dictionary:
+	var result: Dictionary = _model.tick_downed()
+	match result["outcome"]:
+		1:
+			_lose(result["killer"], &"bled_out", EntityId.INVALID)
+		2:
+			_publish(GameEvents.ENTITY_RESCUED, result["rescuer"], {"health": result["health"]})
+			if _downed != null:
+				_downed.notify_rescued(result["rescuer"])
+	return result
 
 
 ## Adds `shield`'s absorption layer (#378) and returns its layer key, or 0 when the entity already holds
@@ -140,6 +203,16 @@ func get_shield(key: int) -> Dictionary:
 ## Binds the attribute set (M10-01) layers with attribute keys read their maximum and regeneration from.
 func bind_shield_attributes(attributes: AttributeBridge) -> void:
 	_model.bind_attributes(attributes, BaseComponent.entity_id_of(owner))
+
+
+# The destruction of a downed entity: once, credited to who put it down, with that hit's type and kind.
+func _lose(killer: int, cause: StringName, finished_by: int) -> void:
+	on_destroyed.emit()
+	_publish(GameEvents.ENTITY_DESTROYED, killer, {
+		"damage_type": _downed_type, "kind": _downed_kind, "downed": true, "cause": cause, "finished_by": finished_by,
+	})
+	if _downed != null:
+		_downed.notify_lost(killer, cause)
 
 
 func _configure_types() -> void:

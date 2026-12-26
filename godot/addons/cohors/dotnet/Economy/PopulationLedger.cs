@@ -31,7 +31,7 @@ public sealed class PopulationLedger
 {
 	public const int DefaultHardMaximum = 200;
 
-	private readonly record struct Entry(int Team, int Provides, int Costs);
+	private readonly record struct Entry(int Team, int Provides, int Costs, bool Counted = true);
 
 	private sealed class Totals
 	{
@@ -114,6 +114,10 @@ public sealed class PopulationLedger
 		{
 			return false;
 		}
+		if (!entry.Counted)
+		{
+			return true;
+		}
 		var totals = TotalsOf(entry.Team);
 		totals.Provided -= entry.Provides;
 		totals.Consumed -= entry.Costs;
@@ -123,6 +127,36 @@ public sealed class PopulationLedger
 		}
 		return true;
 	}
+
+	/// <summary>
+	/// Takes a registered entity out of its team's numbers, or puts it back (#455: a downed unit that does not count).
+	/// It stays registered, so <see cref="Remove"/> still works and subtracts nothing twice. False when it is not
+	/// registered; a call that changes nothing returns true.
+	/// </summary>
+	public bool SetCounted(EntityId entity, bool counted)
+	{
+		if (!_entities.TryGetValue(entity, out var entry))
+		{
+			return false;
+		}
+		if (entry.Counted == counted)
+		{
+			return true;
+		}
+		_entities[entity] = entry with { Counted = counted };
+		int sign = counted ? 1 : -1;
+		var totals = TotalsOf(entry.Team);
+		totals.Provided += sign * entry.Provides;
+		totals.Consumed += sign * entry.Costs;
+		if (entry.Provides != 0 || entry.Costs != 0)
+		{
+			Raise(entry.Team);
+		}
+		return true;
+	}
+
+	/// <summary>False for an entity taken out with <see cref="SetCounted"/> or not registered.</summary>
+	public bool IsCounted(EntityId entity) => _entities.TryGetValue(entity, out var entry) && entry.Counted;
 
 	public bool Contains(EntityId entity) => _entities.ContainsKey(entity);
 

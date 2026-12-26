@@ -36,6 +36,12 @@ public partial class MatchRulesBridge : RefCounted
 	/// <summary>Stages a death for the next <c>commit</c>. False for an unknown or already destroyed entity.</summary>
 	public bool report_destroyed(long entity) => _rules.ReportDestroyed(EntityId.FromGodot(entity));
 
+	/// <summary>Stages that a downed entity does not count (#455): it counts as lost until <c>report_rescued</c>. False for an unknown or destroyed entity.</summary>
+	public bool report_downed(long entity) => _rules.ReportDowned(EntityId.FromGodot(entity));
+
+	/// <summary>Stages that a downed entity is back and counts again (#455). False for an unknown or destroyed entity.</summary>
+	public bool report_rescued(long entity) => _rules.ReportRescued(EntityId.FromGodot(entity));
+
 	/// <summary>Applies the staged deaths and checks the teams that lost an entity. True when this commit ended the match.</summary>
 	public bool commit(long tick) => _rules.Commit(tick);
 

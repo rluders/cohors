@@ -442,6 +442,8 @@ func _feed_backend() -> void:
 				continue
 			if entity.has_method("is_revealing") and not entity.is_revealing():
 				continue
+			if not DownedComponent.counts(entity):
+				continue # down and not counting (#455): seen, but sees nothing
 			v_ids.append(id)
 			v_teams.append(int(team))
 			v_pos.append(pos)

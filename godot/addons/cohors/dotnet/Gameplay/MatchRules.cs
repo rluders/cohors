@@ -7,14 +7,15 @@ using Cohors.Unlocks;
 
 /// <summary>
 /// What a defeat condition reads about one team: its registered entities, live and lost, in total and by
-/// tag. Counts include only entities registered with <see cref="MatchRules.AddEntity"/>.
+/// tag. Counts include only entities registered with <see cref="MatchRules.AddEntity"/>. An entity reported downed
+/// (<see cref="MatchRules.ReportDowned"/>, #455) counts as lost until it is reported rescued.
 /// </summary>
 public interface IMatchForces
 {
-	/// <summary>Registered entities of <paramref name="team"/> not yet reported destroyed.</summary>
+	/// <summary>Registered entities of <paramref name="team"/> not yet reported destroyed (nor downed).</summary>
 	int Alive(TeamId team);
 
-	/// <summary>Registered entities of <paramref name="team"/> reported destroyed.</summary>
+	/// <summary>Registered entities of <paramref name="team"/> reported destroyed (or downed and not rescued).</summary>
 	int Lost(TeamId team);
 
 	/// <summary>Live registered entities of <paramref name="team"/> that carry <paramref name="tag"/>.</summary>
@@ -81,7 +82,8 @@ public sealed record MatchEnded(IReadOnlyList<TeamId> Winners, int Alliance, lon
 ///
 /// The host registers the teams and the entities that count (<see cref="AddEntity"/>, with tags such as
 /// <c>hq</c>) and reports each death with <see cref="ReportDestroyed"/>. Deaths are staged and applied by
-/// <see cref="Commit"/> at the tick boundary: (1) every death of the tick, then (2) the defeat condition of each
+/// <see cref="Commit"/> at the tick boundary: (1) every downed and rescued report (#455, <see cref="ReportDowned"/>)
+/// and every death of the tick, then (2) the defeat condition of each
 /// standing team that lost an entity, in ascending team order, then (3) the match end. A commit without deaths
 /// checks nothing. Because the whole tick is applied before any check, two alliances that fall on the same tick
 /// end the match as a draw. Results depend only on the calls, never on their order inside a tick, so a replay
@@ -109,12 +111,16 @@ public sealed class MatchRules : IMatchForces
 		public TeamId Team;
 		public string[] Tags = Array.Empty<string>();
 		public bool Destroyed;
+		// Downed and not counting (#455): already counted as lost.
+		public bool Out;
 	}
 
 	private readonly SortedDictionary<int, Team> _teams = new();
 	private readonly Dictionary<EntityId, Entity> _entities = new();
 	// Order inside a tick does not matter: every death is applied before any team is checked.
 	private readonly HashSet<EntityId> _staged = new();
+	// Downed (true) or rescued (false) reports of the tick (#455); the last report of an entity in a tick wins.
+	private readonly SortedDictionary<ulong, bool> _outStaged = new();
 	private readonly SortedSet<int> _dirty = new();
 	private readonly List<TeamDefeated> _defeated = new();
 	private readonly List<MatchEnded> _ended = new();
@@ -212,28 +218,50 @@ public sealed class MatchRules : IMatchForces
 	}
 
 	/// <summary>
-	/// Applies the tick boundary for <paramref name="tick"/>: staged deaths, the defeat checks of the teams that lost
-	/// an entity, and the match end. Returns true when this commit ended the match.
+	/// Stages that a registered entity is down and does not count (#455): from the next <see cref="Commit"/> it counts as
+	/// lost, so defeat conditions see it gone, until <see cref="ReportRescued"/>. Its later destruction changes no count.
+	/// False for an unknown or destroyed entity.
+	/// </summary>
+	public bool ReportDowned(EntityId entity) => StageOut(entity, true);
+
+	/// <summary>Stages that a downed entity is back (#455): it counts as alive again. False for an unknown or destroyed entity.</summary>
+	public bool ReportRescued(EntityId entity) => StageOut(entity, false);
+
+	/// <summary>
+	/// Applies the tick boundary for <paramref name="tick"/>: staged downed and rescued reports, staged deaths, the
+	/// defeat checks of the teams that lost an entity, and the match end. Returns true when this commit ended the match.
 	/// </summary>
 	public bool Commit(long tick)
 	{
-		if (_staged.Count == 0)
+		if (_staged.Count == 0 && _outStaged.Count == 0)
 		{
 			return false;
 		}
 		_dirty.Clear();
+		foreach (var (packed, isOut) in _outStaged)
+		{
+			var record = _entities[EntityId.FromPacked(packed)];
+			if (record.Destroyed || record.Out == isOut)
+			{
+				continue;
+			}
+			record.Out = isOut;
+			Count(record, isOut ? -1 : 1);
+			if (isOut)
+			{
+				_dirty.Add(record.Team.Value);
+			}
+		}
+		_outStaged.Clear();
 		foreach (var id in _staged)
 		{
 			var record = _entities[id];
 			record.Destroyed = true;
-			var team = _teams[record.Team.Value];
-			team.Alive--;
-			team.Lost++;
-			foreach (var tag in record.Tags)
+			if (record.Out)
 			{
-				var counts = team.Tags[tag];
-				team.Tags[tag] = (counts.Alive - 1, counts.Lost + 1);
+				continue; // counted as lost when it went down
 			}
+			Count(record, -1);
 			_dirty.Add(record.Team.Value);
 		}
 		_staged.Clear();
@@ -260,6 +288,29 @@ public sealed class MatchRules : IMatchForces
 	{
 		_defeated.Clear();
 		_ended.Clear();
+	}
+
+	private bool StageOut(EntityId entity, bool isOut)
+	{
+		if (!_entities.TryGetValue(entity, out var record) || record.Destroyed)
+		{
+			return false;
+		}
+		_outStaged[entity.Packed] = isOut;
+		return true;
+	}
+
+	// Moves one entity between alive (+1) and lost (-1), in total and per tag.
+	private void Count(Entity record, int alive)
+	{
+		var team = _teams[record.Team.Value];
+		team.Alive += alive;
+		team.Lost -= alive;
+		foreach (var tag in record.Tags)
+		{
+			var counts = team.Tags[tag];
+			team.Tags[tag] = (counts.Alive + alive, counts.Lost - alive);
+		}
 	}
 
 	// ---- IMatchForces -------------------------------------------------------------------------

@@ -29,6 +29,11 @@ public partial class PopulationModule : RefCounted
 
 	public bool has(long entity) => _ledger.Contains(EntityId.FromGodot(entity));
 
+	/// <summary>Takes a registered entity out of its team's numbers or puts it back (#455, a downed unit). False when it is not registered.</summary>
+	public bool set_counted(long entity, bool counted) => _ledger.SetCounted(EntityId.FromGodot(entity), counted);
+
+	public bool is_counted(long entity) => _ledger.IsCounted(EntityId.FromGodot(entity));
+
 	public int capacity(int team) => _ledger.Capacity(team);
 
 	public int used(int team) => _ledger.Used(team);

@@ -9,7 +9,8 @@ class_name TargetAcquisitionFeed
 ## The table holds the entities with a live DamageableComponent and an EntityId: ground position ((x, z) in 3D,
 ## (x, y) in 2D), team, TargetLayers.of and the extent (#380, TargetExtents), so scan, leash and weapon range reach
 ## the edge of a building. Visibility fails closed like the bridge's: call `reveal_all()` or
-## `set_vision(grid)` first.
+## `set_vision(grid)` first. A downed entity (DownedComponent, #455) is left out of the table unless it is
+## `targetable_while_downed`, and a downed unit gets no decision: it stops (IDLE) until it is back.
 
 ## The bridge this feed drives; use it for settings such as `scan_interval`.
 var bridge := TargetAcquisitionBridge.new()
@@ -57,7 +58,7 @@ func notify_attacked(id: int, attacker: int) -> void:
 	bridge.notify_attacked(id, attacker)
 
 
-## One acquisition step: publishes `entities` (Nodes; invalid, dead and unregistered ones are skipped), updates
+## One acquisition step: publishes `entities` (Nodes; invalid, dead, unregistered and downed ones are skipped), updates
 ## every component's unit and hands it its decision. Call it once per simulation tick with a growing `tick`.
 func step(entities: Array, tick: int) -> void:
 	_entities.clear()
@@ -72,7 +73,7 @@ func step(entities: Array, tick: int) -> void:
 			continue
 		var id := BaseComponent.entity_id_of(node)
 		var health := BaseComponent.find_on(node, DamageableComponent) as DamageableComponent
-		if not EntityId.is_valid(id) or health == null or not health.is_alive():
+		if not EntityId.is_valid(id) or health == null or not health.is_alive() or not DownedComponent.is_targetable(node):
 			continue
 		_entities[id] = node
 		ids.append(id)
@@ -88,6 +89,9 @@ func step(entities: Array, tick: int) -> void:
 	var stepped: PackedInt64Array = decisions["ids"]
 	var by_id := {}
 	for component: AttackComponent in _components:
+		if DownedComponent.is_entity_downed(component.owner):
+			component.follow_acquisition(UnitStances.Action.IDLE, null, Vector2.ZERO)
+			continue
 		by_id[_components[component]] = component
 	for i in stepped.size():
 		var component: AttackComponent = by_id.get(stepped[i])

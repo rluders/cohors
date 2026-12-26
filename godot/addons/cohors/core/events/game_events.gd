@@ -20,7 +20,14 @@ extends RefCounted
 ##                                                                            (StringName, &"" = untyped), kind
 ##                                                                            (DamageableComponent.DamageSource)
 ##                          ENTITY_DESTROYED                                  subject required; other = killer;
-##                                                                            payload.damage_type, kind (killing hit)
+##                                                                            payload.damage_type, kind (killing hit;
+##                                                                            for a downed entity the hit that put it
+##                                                                            down), downed: bool, cause (#455:
+##                                                                            "bled_out", "finished"; "" otherwise),
+##                                                                            finished_by (EntityId or INVALID)
+##                          ENTITY_DOWNED, ENTITY_RESCUED (#455)              subject required; DOWNED: other = source,
+##                                                                            payload.damage_type, kind; RESCUED: other
+##                                                                            = rescuer, payload.health: int
 ##                          DAMAGE_ABSORBED (#378)                            subject (target) required; other =
 ##                                                                            source; payload.amount, layer,
 ##                                                                            remaining: int (one per layer hit),
@@ -75,6 +82,10 @@ const ENTITY_DESTROYED := &"entity_destroyed"
 const DAMAGE_ABSORBED := &"damage_absorbed"
 const SHIELD_BROKEN := &"shield_broken"
 const SHIELD_RESTORED := &"shield_restored"
+## A downed-capable entity's health reached zero: it is down (DownedComponent, #455), not destroyed.
+const ENTITY_DOWNED := &"entity_downed"
+## A downed entity was rescued and is back with part of its health.
+const ENTITY_RESCUED := &"entity_rescued"
 const RESOURCE_COLLECTED := &"resource_collected"
 const RESOURCE_DEPLETED := &"resource_depleted"
 const POPULATION_CHANGED := &"population_changed"
@@ -97,7 +108,7 @@ const DOMAINS := {
 	&"entity": [ENTITY_SPAWNED, ENTITY_DESPAWNED],
 	&"selection": [ENTITY_SELECTED, ENTITY_DESELECTED, SELECTION_CHANGED],
 	&"orders": [ORDER_ISSUED, ORDER_COMPLETED, ORDER_FAILED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED],
-	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED],
+	&"combat": [DAMAGE_APPLIED, ENTITY_DESTROYED, DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED],
 	&"economy": [RESOURCE_COLLECTED, RESOURCE_DEPLETED, POPULATION_CHANGED, STOCK_CHANGED],
 	&"production": [PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED],
 	&"vision": [VISION_CHANGED, ENTITY_REVEALED, ENTITY_HIDDEN],
@@ -108,7 +119,7 @@ const DOMAINS := {
 const _NEEDS_SUBJECT: Array[StringName] = [
 	ENTITY_SPAWNED, ENTITY_DESPAWNED, ENTITY_SELECTED, ENTITY_DESELECTED,
 	ORDER_ISSUED, ORDER_COMPLETED, ORDER_QUEUED, ORDER_STARTED, ORDER_CANCELLED, ORDER_EXECUTION_FAILED, DAMAGE_APPLIED, ENTITY_DESTROYED,
-	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED,
+	DAMAGE_ABSORBED, SHIELD_BROKEN, SHIELD_RESTORED, ENTITY_DOWNED, ENTITY_RESCUED,
 	RESOURCE_COLLECTED, RESOURCE_DEPLETED,
 	PRODUCTION_QUEUED, PRODUCTION_STARTED, PRODUCTION_PROGRESS, PRODUCTION_COMPLETED, PRODUCTION_BLOCKED,
 	OWNERSHIP_CHANGED,

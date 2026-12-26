@@ -109,6 +109,8 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 		GameEvent.create(GameEvents.ORDER_FAILED, id, EntityId.INVALID, null, {"reason": "unreachable"}),
 		GameEvent.create(GameEvents.DAMAGE_APPLIED, id, EntityId.INVALID, null, {"amount": 5}),
 		GameEvent.create(GameEvents.ENTITY_DESTROYED, id),
+		GameEvent.create(GameEvents.ENTITY_DOWNED, id),
+		GameEvent.create(GameEvents.ENTITY_RESCUED, id, EntityId.INVALID, null, {"health": 25}),
 		GameEvent.create(GameEvents.POPULATION_CHANGED, EntityId.INVALID, EntityId.INVALID, null, {"team": 0, "used": 3, "capacity": 10}),
 		GameEvent.create(GameEvents.STOCK_CHANGED, EntityId.INVALID, EntityId.INVALID, null, {"team": 0, "type": "gold", "amount": 20, "delta": -5}),
 		GameEvent.create(GameEvents.PRODUCTION_BLOCKED, id, EntityId.INVALID, null, {"kind": "unit"}),
@@ -120,7 +122,7 @@ func test_well_formed_events_of_every_domain_pass() -> void:
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED).validate()).is_not_empty()
 	assert_str(GameEvent.create(GameEvents.STOCK_CHANGED, EntityId.INVALID, EntityId.INVALID, null,
 		{"team": 0, "type": "gold", "amount": 20, "delta": 0}).validate()).is_not_empty()
-	assert_int(GameEvents.all().size()).is_equal(32)
+	assert_int(GameEvents.all().size()).is_equal(34)
 
 
 func test_channel_saves_and_loads_as_a_resource() -> void:

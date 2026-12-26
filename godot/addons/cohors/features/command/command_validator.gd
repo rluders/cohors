@@ -18,6 +18,9 @@ const REASON_UNSUPPORTED_FOR_SIMULATED := "unsupported_for_simulated"
 const REASON_INVALID_POLICY := "invalid_policy"
 ## An ABILITY command without an integer `payload.slot` (#408).
 const REASON_INVALID_ABILITY := "invalid_ability"
+## The recipient is down (DownedComponent, #455): it takes no orders and casts no abilities. Like a missing
+## recipient of a simulation, it is dropped on its own; the order is refused only when no recipient is left.
+const REASON_RECIPIENT_DOWNED := "recipient_downed"
 ## The command types a simulated unit carries out (SimulationFacade orders).
 const SIMULATED_TYPES: Array[StringName] = [Command.MOVE, Command.STOP, Command.ATTACK_MOVE, Command.HOLD]
 
@@ -41,9 +44,9 @@ func validate(command: Command, world: EntityRegistryView) -> String:
 		var problem := recipient_problem(command, id, world)
 		if problem.is_empty():
 			usable += 1
-		elif problem == REASON_RECIPIENT_MISSING and world.has_simulation():
+		elif (problem == REASON_RECIPIENT_MISSING and world.has_simulation()) or problem == REASON_RECIPIENT_DOWNED:
 			# With a simulation, a stale recipient is dropped on its own (the world counts it); the other
-			# recipients of a selection-wide order still get the order.
+			# recipients of a selection-wide order still get the order. A downed recipient is dropped the same way.
 			if first_problem.is_empty():
 				first_problem = problem
 		else:
@@ -80,7 +83,7 @@ func validate(command: Command, world: EntityRegistryView) -> String:
 	return ""
 
 
-## "" when `id` is a live entity owned by the command's team; checked again at dispatch.
+## "" when `id` is a live entity owned by the command's team and not down; checked again at dispatch.
 func recipient_problem(command: Command, id: int, world: EntityRegistryView) -> String:
 	var entity := world.resolve(id)
 	if entity == null and world.is_simulated(id):
@@ -91,6 +94,8 @@ func recipient_problem(command: Command, id: int, world: EntityRegistryView) -> 
 		return REASON_RECIPIENT_MISSING
 	if not "team" in entity or entity.team != command.team:
 		return REASON_RECIPIENT_NOT_OWNED
+	if DownedComponent.is_entity_downed(entity):
+		return REASON_RECIPIENT_DOWNED
 	return ""
 
 

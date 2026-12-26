@@ -14,7 +14,9 @@ public readonly record struct DamageApplied(EntityId Target, EntityId Source, in
 
 /// <summary>
 /// E-04 <c>EntityDestroyed</c>: emitted once, by the application that took health to zero.
-/// <see cref="DamageType"/> and <see cref="Kind"/> are those of the killing request (#375).
+/// <see cref="DamageType"/> and <see cref="Kind"/> are those of the killing request (#375). For a downed entity
+/// (#455) it comes when it bleeds out or is finished off; <see cref="Killer"/>, <see cref="DamageType"/> and
+/// <see cref="Kind"/> are then those of the hit that put it down.
 /// </summary>
 public readonly record struct EntityDestroyed(EntityId Entity, EntityId Killer,
 	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
@@ -34,6 +36,13 @@ public readonly record struct DamageAbsorbed(EntityId Target, EntityId Source, i
 public readonly record struct ShieldBroken(EntityId Target, EntityId Source, int Layer,
 	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
 
+/// <summary>#455: the hit from <see cref="Source"/> took a downed-capable entity's health to zero; it is down.</summary>
+public readonly record struct EntityDowned(EntityId Entity, EntityId Source,
+	DamageTypeId DamageType = default, DamageSourceKind Kind = DamageSourceKind.Attack);
+
+/// <summary>#455: the rescue of a downed entity was done; <see cref="Rescuer"/> is the first rescuer still working.</summary>
+public readonly record struct EntityRescued(EntityId Entity, EntityId Rescuer, int Health);
+
 /// <summary>#378: emitted once when a broken layer regenerates above zero.</summary>
 public readonly record struct ShieldRestored(EntityId Target, int Layer);
 
@@ -49,6 +58,9 @@ public readonly record struct ShieldRestored(EntityId Target, int Layer);
 /// Absorption layers (#378): <see cref="AddLayer"/> gives an entity a shield or a barrier, <see cref="Tick"/>
 /// regenerates them once per simulation tick, and hits record <see cref="DamageAbsorbed"/> and
 /// <see cref="ShieldBroken"/> before the E-04 events; <see cref="DamageApplied"/> keeps meaning "health removed".
+/// Downed state (#455): <see cref="SetDownedRules"/> opts an entity in; the hit that takes its health to zero records
+/// <see cref="EntityDowned"/> instead of <see cref="EntityDestroyed"/>, <see cref="Tick"/> runs the bleed-out and the
+/// rescues (<see cref="StartRescue"/>) and records <see cref="EntityRescued"/>, and the destruction comes once.
 /// </summary>
 public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 {
@@ -59,6 +71,10 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	private readonly List<DamageAbsorbed> _absorbed = new();
 	private readonly List<ShieldBroken> _broken = new();
 	private readonly List<ShieldRestored> _restored = new();
+	private readonly List<EntityDowned> _downedEvents = new();
+	private readonly List<EntityRescued> _rescued = new();
+	// Entities with downed rules, sorted by packed id: Tick walks them in a fixed order.
+	private readonly List<EntityId> _downable = new();
 	// Entities with at least one layer, sorted by packed id: Tick walks them in a fixed order.
 	private readonly List<EntityId> _shielded = new();
 	private long _attributesRevision = -1;
@@ -93,6 +109,7 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		var model = new DamageModel(maxHealth, isRepairable);
 		_models[id] = model;
 		RemoveShielded(id);
+		RemoveSorted(_downable, id);
 		SetArmorClass(id, armor);
 		return model;
 	}
@@ -101,8 +118,42 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	{
 		_armor.Remove(id);
 		RemoveShielded(id);
+		RemoveSorted(_downable, id);
 		return _models.Remove(id);
 	}
+
+	/// <summary>
+	/// Opts a registered entity into the downed state (#455), or out with null. False for an unknown entity.
+	/// </summary>
+	public bool SetDownedRules(EntityId id, DownedRules? rules)
+	{
+		if (!_models.TryGetValue(id, out var model))
+		{
+			return false;
+		}
+		model.SetDownedRules(rules);
+		if (rules == null)
+		{
+			RemoveSorted(_downable, id);
+		}
+		else
+		{
+			int at = _downable.BinarySearch(id, IdOrder.Instance);
+			if (at < 0)
+			{
+				_downable.Insert(~at, id);
+			}
+		}
+		return true;
+	}
+
+	/// <summary><paramref name="rescuer"/> starts working on the downed <paramref name="target"/> (#455; <see cref="DamageModel.StartRescue"/>).</summary>
+	public bool StartRescue(EntityId target, EntityId rescuer) =>
+		_models.TryGetValue(target, out var model) && model.StartRescue(rescuer);
+
+	/// <summary><paramref name="rescuer"/> stopped working on <paramref name="target"/> (#455; <see cref="DamageModel.StopRescue"/>).</summary>
+	public bool StopRescue(EntityId target, EntityId rescuer) =>
+		_models.TryGetValue(target, out var model) && model.StopRescue(rescuer);
 
 	/// <summary>
 	/// Adds a full absorption layer to a registered entity, or replaces its layer with the same key (#378).
@@ -144,6 +195,8 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	/// Advances every layer by <paramref name="deltaSeconds"/> (#378), entities in packed <see cref="EntityId"/>
 	/// order, and records a <see cref="ShieldRestored"/> per layer that came back. Call it once per simulation
 	/// tick with the fixed step. Attribute-driven layers are refreshed first when <see cref="Attributes"/> changed.
+	/// Then every downed entity (#455) advances one tick, in packed id order: rescues record <see cref="EntityRescued"/>,
+	/// bleed-outs <see cref="EntityDestroyed"/>.
 	/// </summary>
 	public void Tick(float deltaSeconds)
 	{
@@ -173,6 +226,18 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		if (refresh)
 		{
 			_attributesRevision = _attributes!.Revision;
+		}
+		foreach (var id in _downable)
+		{
+			switch (_models[id].TickDowned(out var ended))
+			{
+				case DownedOutcome.Rescued:
+					_rescued.Add(new EntityRescued(id, ended!.Rescuer, _models[id].CurrentHealth));
+					break;
+				case DownedOutcome.BledOut:
+					_destroyed.Add(new EntityDestroyed(id, ended!.DownedBy, ended.DamageType, ended.Kind));
+					break;
+			}
 		}
 	}
 
@@ -213,6 +278,7 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		}
 		var target = request.Target;
 		var source = request.Attacker;
+		var wasDown = model.Downed;
 		var result = model.Apply(request, Resolver);
 		foreach (var hit in model.LastLayerHits)
 		{
@@ -228,9 +294,15 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 			_applied.Add(new DamageApplied(target, source, result.Applied, result.Overkill, result.Remaining,
 				request.Type, request.Source));
 		}
+		if (result.Downed)
+		{
+			_downedEvents.Add(new EntityDowned(target, source, request.Type, request.Source));
+		}
 		if (result.Destroyed)
 		{
-			_destroyed.Add(new EntityDestroyed(target, source, request.Type, request.Source));
+			_destroyed.Add(wasDown != null
+				? new EntityDestroyed(target, wasDown.DownedBy, wasDown.DamageType, wasDown.Kind)
+				: new EntityDestroyed(target, source, request.Type, request.Source));
 		}
 		return result;
 	}
@@ -246,6 +318,8 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 	public IReadOnlyList<DamageAbsorbed> AbsorbedEvents => _absorbed;
 	public IReadOnlyList<ShieldBroken> BrokenEvents => _broken;
 	public IReadOnlyList<ShieldRestored> RestoredEvents => _restored;
+	public IReadOnlyList<EntityDowned> DownedEvents => _downedEvents;
+	public IReadOnlyList<EntityRescued> RescuedEvents => _rescued;
 
 	/// <summary>Clears every buffer once the host has delivered them.</summary>
 	public void ClearEvents()
@@ -255,14 +329,18 @@ public sealed class DamageSystem : IArmorClassSource, IProjectileDamageSink
 		_absorbed.Clear();
 		_broken.Clear();
 		_restored.Clear();
+		_downedEvents.Clear();
+		_rescued.Clear();
 	}
 
-	private void RemoveShielded(EntityId id)
+	private void RemoveShielded(EntityId id) => RemoveSorted(_shielded, id);
+
+	private static void RemoveSorted(List<EntityId> list, EntityId id)
 	{
-		int at = _shielded.BinarySearch(id, IdOrder.Instance);
+		int at = list.BinarySearch(id, IdOrder.Instance);
 		if (at >= 0)
 		{
-			_shielded.RemoveAt(at);
+			list.RemoveAt(at);
 		}
 	}
 

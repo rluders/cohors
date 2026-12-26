@@ -9,12 +9,16 @@ using Cohors.Core;
 /// GDScript-facing handle on one <see cref="DamageModel"/> (M6-01). Node entities' DamageableComponent
 /// owns one and delegates every health rule to it; it holds no health arithmetic of its own. Results
 /// cross the boundary as a Dictionary: raw (before resolution), requested (the resolved amount that reached health),
-/// applied, overkill, remaining, destroyed, absorbed (by layers) and layers (one Dictionary per layer reached).
+/// applied, overkill, remaining, destroyed, absorbed (by layers), layers (one Dictionary per layer reached), downed,
+/// downed_damage and killer (#455).
 /// With <see cref="set_damage_types"/> (#337), every hit first goes through a
 /// <see cref="DamageTypeMatrixResolver"/> for this entity's armor class: the same seam, resolved once, as
 /// <see cref="DamageSystem"/>. Without it the raw amount is applied unchanged.
 /// Absorption layers (#378): <see cref="add_layer"/> gives the model a shield or barrier (the Node
 /// <c>ShieldComponent</c> adds one), <see cref="tick_layer"/> regenerates it, and hit results list what each layer took.
+/// Downed state (#455): <see cref="configure_downed"/> opts the entity in (the Node <c>DownedComponent</c> does);
+/// hit results then carry <c>downed</c>, <c>downed_damage</c> and <c>killer</c>, and <see cref="tick_downed"/>,
+/// <see cref="start_rescue"/> and <see cref="stop_rescue"/> drive the bleed-out and the rescue.
 /// </summary>
 [GlobalClass]
 public partial class DamageModelBridge : RefCounted
@@ -40,9 +44,92 @@ public partial class DamageModelBridge : RefCounted
 
 	public void configure(int maxHealth, bool isRepairable)
 	{
+		var rules = _model.DownedRules;
 		_model = new DamageModel(maxHealth, isRepairable);
+		_model.SetDownedRules(rules);
 		_layerArmor.Clear();
 	}
+
+	/// <summary>
+	/// Opts the entity into the downed state (#455). <paramref name="rules"/> keys: <c>bleed_out_ticks</c> (int, 0 or
+	/// less: no timer), <c>finish_damage</c> (int, damage while down that finishes it once exceeded; negative: never),
+	/// <c>rescue_ticks</c> (int, at least 1), <c>rescue_health_share</c> (0..1) and <c>restart_interrupted</c> (bool).
+	/// </summary>
+	public void configure_downed(Dictionary rules)
+	{
+		_model.SetDownedRules(new DownedRules(
+			rules.TryGetValue("bleed_out_ticks", out var bleed) ? bleed.AsInt32() : 0,
+			rules.TryGetValue("finish_damage", out var finish) ? finish.AsInt32() : 0,
+			rules.TryGetValue("rescue_ticks", out var rescue) ? rescue.AsInt32() : 1,
+			rules.TryGetValue("rescue_health_share", out var share) ? share.AsSingle() : 0f,
+			rules.TryGetValue("restart_interrupted", out var restart) && restart.AsBool()));
+	}
+
+	/// <summary>Opts the entity out of the downed state: health at zero destroys it again.</summary>
+	public void clear_downed() => _model.SetDownedRules(null);
+
+	public bool has_downed_rules() => _model.DownedRules != null;
+
+	public bool is_downed() => _model.IsDowned;
+
+	/// <summary><paramref name="rescuer"/> (an EntityId) starts working on this downed entity. False when it is not down or the rescuer already works.</summary>
+	public bool start_rescue(long rescuer) => _model.StartRescue(EntityId.FromGodot(rescuer));
+
+	/// <summary>The rescuer stopped. False when it was not working on this entity.</summary>
+	public bool stop_rescue(long rescuer) => _model.StopRescue(EntityId.FromGodot(rescuer));
+
+	/// <summary>
+	/// One simulation tick of the downed state: a Dictionary with <c>outcome</c> (a <see cref="DownedOutcome"/> value:
+	/// 0 none, 1 bled out, 2 rescued), <c>killer</c> (who put it down), <c>rescuer</c> (the first rescuer still working)
+	/// and <c>health</c> (after the step).
+	/// </summary>
+	public Dictionary tick_downed()
+	{
+		var outcome = _model.TickDowned(out var ended);
+		return new Dictionary
+		{
+			["outcome"] = (int)outcome,
+			["killer"] = (ended?.DownedBy ?? EntityId.Invalid).ToGodot(),
+			["rescuer"] = (ended?.Rescuer ?? EntityId.Invalid).ToGodot(),
+			["health"] = _model.CurrentHealth,
+		};
+	}
+
+	/// <summary>Ticks left before the downed entity bleeds out; -1 when it is not down or the rules have no timer.</summary>
+	public int get_bleed_out_ticks_left() => _model.Downed?.BleedOutTicksLeft ?? -1;
+
+	/// <summary>Ticks of rescue work still needed; -1 when it is not down.</summary>
+	public int get_rescue_ticks_left() =>
+		_model.Downed is { } d && _model.DownedRules is { } r ? System.Math.Max(System.Math.Max(r.RescueTicks, 1) - d.RescueProgress, 0) : -1;
+
+	/// <summary>Rescue work done (0..1); 0 when it is not down.</summary>
+	public float get_rescue_progress() =>
+		_model.Downed is { } d && _model.DownedRules is { } r ? (float)d.RescueProgress / System.Math.Max(r.RescueTicks, 1) : 0f;
+
+	/// <summary>The first rescuer still working, or EntityId.INVALID.</summary>
+	public long get_rescuer() => (_model.Downed?.Rescuer ?? EntityId.Invalid).ToGodot();
+
+	/// <summary>Every rescuer working, in the order they started.</summary>
+	public long[] get_rescuers()
+	{
+		var rescuers = _model.Downed?.Rescuers;
+		if (rescuers == null)
+		{
+			return System.Array.Empty<long>();
+		}
+		var ids = new long[rescuers.Count];
+		for (int i = 0; i < ids.Length; i++)
+		{
+			ids[i] = rescuers[i].ToGodot();
+		}
+		return ids;
+	}
+
+	/// <summary>Who put the entity down (it gets the kill), or EntityId.INVALID when it is not down.</summary>
+	public long get_downed_by() => (_model.Downed?.DownedBy ?? EntityId.Invalid).ToGodot();
+
+	/// <summary>Damage taken while down.</summary>
+	public int get_downed_damage() => _model.Downed?.DamageTaken ?? 0;
 
 	public void set_repairable(bool isRepairable) => _model.IsRepairable = isRepairable;
 
@@ -226,6 +313,7 @@ public partial class DamageModelBridge : RefCounted
 		}
 		var request = new DamageRequest(EntityId.FromGodot(source), EntityId.FromGodot(target), amount, type,
 			(DamageSourceKind)sourceKind);
+		var wasDown = _model.Downed;
 		var r = _model.Apply(request, resolver);
 		var layers = new Array<Dictionary>();
 		foreach (var hit in _model.LastLayerHits)
@@ -248,6 +336,10 @@ public partial class DamageModelBridge : RefCounted
 			["destroyed"] = r.Destroyed,
 			["absorbed"] = r.Absorbed,
 			["layers"] = layers,
+			["downed"] = r.Downed,
+			["downed_damage"] = r.DownedDamage,
+			// Who gets the kill (#455): the one that put a downed entity down, otherwise the attacker.
+			["killer"] = (r.Destroyed ? wasDown?.DownedBy ?? request.Attacker : EntityId.Invalid).ToGodot(),
 		};
 	}
 

@@ -185,10 +185,13 @@ func in_range(target_ground: Vector2) -> bool:
 	return _bridge.in_range(_ground_of(owner), target_ground, 0.0, Vector2.ZERO)
 
 
-## "" when `target` (an entity node) can be attacked now, otherwise the reason: no_target,
-## target_missing (also for a target inside a container), target_dead, target_friendly, target_layer,
-## out_of_range, height_out_of_range, on_cooldown, line_of_fire_blocked or line_of_fire_unavailable.
+## "" when `target` (an entity node) can be attacked now, otherwise the reason: attacker_downed (this unit is
+## down, #455), no_target, target_missing (also for a target inside a container), target_dead, target_friendly,
+## target_layer, out_of_range, height_out_of_range, on_cooldown, line_of_fire_blocked or line_of_fire_unavailable.
+## A downed target (#455) can be attacked: the hit adds to the damage that finishes it.
 func check_target(target: Node) -> String:
+	if DownedComponent.is_entity_downed(owner):
+		return "attacker_downed"
 	if target == null or not is_instance_valid(target):
 		return "no_target"
 	var damageable := BaseComponent.find_on(target, DamageableComponent) as DamageableComponent
@@ -201,6 +204,8 @@ func check_target(target: Node) -> String:
 
 ## Like check_target, for a shared AttackTarget (any entity, or a point).
 func check_attack_target(target: AttackTarget) -> String:
+	if DownedComponent.is_entity_downed(owner):
+		return "attacker_downed"
 	if target == null or not target.has_target():
 		return "no_target"
 	if target.get_target_entity() != null:
