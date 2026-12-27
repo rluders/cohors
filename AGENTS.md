@@ -60,6 +60,7 @@ The current CI workflows are not yet the complete target gates. Do not treat a s
 - Update website/content/docs/ (English and .pt-br.md) for user-facing setup, API, tutorials, and release documentation in the same PR that changes the behaviour.
 - Keep docs/STRUCTURE.md, root README, website README, and task plans synchronized with actual repository structure. When two pages disagree, follow the precedence in docs/planning/README.md.
 - Add concise examples and link to repository files rather than copying large code blocks.
+- Add a CHANGELOG.md entry under `## [Unreleased]` (Added, Changed, Fixed, Deprecated or Removed) in the same PR for every change a user of the add-on can notice: new or changed public API, behaviour, editor tools, demos, docs pages, or a fixed bug. Start it with a bold one-line summary and the issue number, e.g. `- **Reveal an area to a team (#446).**`, then say what changed and what to do differently. Only test-, CI- or internal-only changes need no entry; say so in the PR.
 
 ## Workflow rules
 
