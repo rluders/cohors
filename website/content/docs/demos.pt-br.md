@@ -38,7 +38,9 @@ filtro, busca e categoria, e o cartão da demonstração em foco.
 
 **Settings**, no cabeçalho do lançador e no menu de pausa, lê e grava por meio de
 [`CohorsSettings`](./systems/settings.mdx), então os valores persistem em `user://cohors_settings.cfg`.
-As mudanças valem na hora; **Reset to defaults** restaura tudo.
+As mudanças valem na hora; **Reset to defaults** restaura tudo. Uma execução com `--script` (o
+executor de benchmarks, o de testes, a captura de miniaturas) não carrega as configurações salvas,
+então seus resultados não dependem do que um jogador escolheu.
 
 - **Vídeo:** uma predefinição de qualidade, modo de janela, VSync, FPS máximo, escala de renderização
   3D, MSAA 2D e 3D, qualidade de sombras e SSAO. **Low** usa escala de 75 %, sem MSAA, sombras baixas e

@@ -34,8 +34,6 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var font_size := int(clampf(size.y * 0.16, 12, 48))
 	var label_size := maxi(10, font_size / 2)
-	draw_string(font, Vector2(size.x * 0.06, size.y * 0.18 + label_size), DemoCatalog.category_label(entry.category).to_upper(),
-		HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.88, label_size, Color(1, 1, 1, 0.7))
 	draw_multiline_string(font, Vector2(size.x * 0.06, size.y * 0.5), entry.title, HORIZONTAL_ALIGNMENT_LEFT,
 		size.x * 0.88, font_size, 2, Color.WHITE)
 	var x := size.x * 0.94

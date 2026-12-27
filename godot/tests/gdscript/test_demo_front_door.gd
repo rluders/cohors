@@ -43,10 +43,16 @@ func _delete_settings() -> void:
 
 
 ## Makes a demo scene the current scene, as when the launcher or F6 opens it.
-func _enter_demo() -> void:
-	_demo = load("res://demo/formation/formation_layout_2d.tscn").instantiate()
+func _enter_demo(path := "res://demo/formation/formation_layout_2d.tscn") -> void:
+	_demo = load(path).instantiate()
 	get_tree().root.add_child(_demo)
 	get_tree().current_scene = _demo
+	DemoShell._on_scene_changed()
+
+
+func _leave_demo() -> void:
+	get_tree().current_scene = _previous_scene
+	_demo.free()
 	DemoShell._on_scene_changed()
 
 
@@ -156,6 +162,33 @@ func test_page_keys_and_shoulder_buttons_change_the_page() -> void:
 	launcher._unhandled_input(key)
 	assert_int(launcher.page).is_equal(1)
 	assert_object(launcher.get_viewport().gui_get_focus_owner()).is_equal(launcher.cards()[0])
+
+
+func test_the_badges_stay_inside_a_card_with_a_three_line_summary() -> void:
+	var launcher := await _launcher()
+	var longest: DemoCard = null
+	for card: DemoCard in _all_cards(launcher):
+		if longest == null or card.entry.summary.length() > longest.entry.summary.length():
+			longest = card
+	launcher.set_query(longest.entry.title)
+	await await_idle_frame()
+	var card: DemoCard = launcher.cards()[0]
+	# The card as wide as a 1080p column, with a summary of three lines or more.
+	var probe := DemoEntry.new()
+	probe.title = card.entry.title
+	probe.summary = " ".join(PackedStringArray([card.entry.summary, card.entry.summary, card.entry.summary]))
+	probe.scene_2d = card.entry.scene_2d
+	probe.scene_3d = card.entry.scene_3d
+	var tall := DemoCard.new(probe)
+	launcher.find_child("Grid", true, false).add_child(tall)
+	await await_idle_frame()
+	await await_idle_frame()
+	var summary := tall.find_child("Summary", true, false) as Label
+	assert_int(summary.get_visible_line_count()).is_equal(3)
+	var badges := tall.find_child("Badges", true, false) as Control
+	var inside := tall.get_global_rect().end.y
+	assert_float(badges.get_global_rect().end.y).override_failure_message(
+		"the badges end at %.0f, the card at %.0f" % [badges.get_global_rect().end.y, inside]).is_less_equal(inside - 4)
 
 
 # --- Filters ------------------------------------------------------------------------------------------------
@@ -297,12 +330,61 @@ func test_esc_pauses_a_demo_and_resumes_it() -> void:
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
-	DemoShell._input(cancel)
+	DemoShell._unhandled_input(cancel)
 	assert_bool(DemoShell.is_menu_open()).is_true()
 	assert_bool(get_tree().paused).is_true()
-	DemoShell._input(cancel)
+	DemoShell._unhandled_input(cancel)
 	assert_bool(DemoShell.is_menu_open()).is_false()
 	assert_bool(get_tree().paused).is_false()
+
+
+## Esc as a key press through the viewport, the way a player sends it.
+func _press_escape() -> void:
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.physical_keycode = KEY_ESCAPE
+	escape.pressed = true
+	get_tree().root.push_input(escape)
+
+
+func test_esc_cancels_targeting_in_a_demo_before_it_opens_the_menu() -> void:
+	# The 2D scene: the 3D one shares the CommandManager wiring (SimulationDemoWorld) and the shell's path.
+	for path in ["res://demo/simulation/simulation_2d.tscn"]:
+		_enter_demo(path)
+		for i in 3:
+			await get_tree().process_frame
+		var world: SimulationDemoWorld = _demo.world
+		var ids: Array[int] = []
+		ids.assign(world.ids)
+		world.selection.select_ids(ids)
+		assert_bool(world.commands.begin_targeting(Command.ATTACK_MOVE)).override_failure_message(path).is_true()
+		_press_escape()
+		assert_bool(world.commands.is_targeting()).override_failure_message("%s: Esc kept targeting" % path).is_false()
+		assert_bool(DemoShell.is_menu_open()).override_failure_message("%s: Esc opened the menu" % path).is_false()
+		_press_escape()
+		assert_bool(DemoShell.is_menu_open()).override_failure_message(path).is_true()
+		DemoShell.close_menu()
+		_leave_demo()
+
+
+func test_esc_cancels_a_placement_in_a_demo_before_it_opens_the_menu() -> void:
+	for path in ["res://demo/construction/construction_2d.tscn", "res://demo/construction/construction_3d.tscn"]:
+		_enter_demo(path)
+		await get_tree().process_frame
+		var sidebar: ConstructionSidebar = _demo.sidebar
+		var tower: BuildingDefinition = _demo.TOWER
+		assert_bool(sidebar.press(tower)).is_true()
+		for i in 30: # the tower's 30 work at 10 work/s
+			_demo.step_tick()
+		assert_bool(sidebar.press(tower)).override_failure_message(path).is_true()
+		assert_bool(sidebar.is_placing()).override_failure_message(path).is_true()
+		_press_escape()
+		assert_bool(sidebar.is_placing()).override_failure_message("%s: Esc kept placing" % path).is_false()
+		assert_bool(DemoShell.is_menu_open()).override_failure_message("%s: Esc opened the menu" % path).is_false()
+		_press_escape()
+		assert_bool(DemoShell.is_menu_open()).override_failure_message(path).is_true()
+		DemoShell.close_menu()
+		_leave_demo()
 
 
 func test_without_a_current_scene_esc_does_not_pause() -> void:
@@ -311,7 +393,7 @@ func test_without_a_current_scene_esc_does_not_pause() -> void:
 	var cancel := InputEventAction.new()
 	cancel.action = &"ui_cancel"
 	cancel.pressed = true
-	DemoShell._input(cancel)
+	DemoShell._unhandled_input(cancel)
 	assert_bool(DemoShell.is_menu_open()).is_false()
 	assert_bool(get_tree().paused).is_false()
 	assert_bool(DemoShell.is_menu_button_visible()).is_false()

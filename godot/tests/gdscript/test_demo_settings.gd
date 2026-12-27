@@ -222,3 +222,12 @@ func test_esc_closes_the_screen() -> void:
 	screen._input(cancel)
 	assert_bool(screen.is_open()).is_false()
 	assert_array(closed).is_equal([true])
+
+
+func test_a_script_run_keeps_the_engine_defaults_instead_of_the_saved_settings() -> void:
+	# The test runner is a --script run, like the benchmark runner and the thumbnail capture.
+	assert_object(get_tree().get_script()).is_not_null()
+	assert_bool(DemoShell.loads_saved_settings()).is_false()
+	assert_float(get_tree().root.scaling_3d_scale).is_equal(1.0)
+	assert_int(get_tree().root.positional_shadow_atlas_size).is_equal(
+		int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_size", 4096)))

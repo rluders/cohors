@@ -182,4 +182,4 @@ size_flags_horizontal = 3
 [node name="Hint" type="Label" parent="Margin/Column/Footer"]
 layout_mode = 2
 theme_type_variation = &"MutedLabel"
-text = "Enter: details · PageUp / PageDown or LB / RB: page · Esc: close"
+text = "Enter: details · PageUp / PageDown or LB / RB: page · Esc: close a panel"

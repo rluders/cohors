@@ -4,7 +4,7 @@ extends CanvasLayer
 ## hidden in the launcher and when there is no current scene (a test runner or a tool script). Esc, the
 ## Start button or the menu button opens a pause panel (Resume, Settings, Back to demos, Quit) and
 ## pauses the scene tree. It also owns the demos' settings
-## (DemoSettings, loaded at startup) and the Settings screen, and keeps the launcher's page, filter and
+## (DemoSettings, loaded at startup when no --script runs) and the Settings screen, and keeps the launcher's page, filter and
 ## focus while a demo runs so that Back to demos returns to the same card.
 
 signal menu_toggled(open: bool)
@@ -33,10 +33,18 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	settings = DemoSettings.new(get_tree().root)
-	settings.load_settings()
+	if loads_saved_settings():
+		settings.load_settings()
 	_build()
 	get_tree().scene_changed.connect(_on_scene_changed)
 	_on_scene_changed.call_deferred()
+
+
+## Whether the player's saved settings apply: only when the project runs its scenes. Under `--script`
+## (benchmarks, the test runner, tools/demo/capture-thumbnails.gd) the engine keeps its project defaults,
+## so that a render scale or shadow atlas chosen in the Settings screen cannot change their results.
+func loads_saved_settings() -> bool:
+	return get_tree().get_script() == null
 
 
 ## Uses another settings store (tests use one with their own file); returns the one it replaces.
@@ -135,7 +143,9 @@ func quit() -> void:
 	get_tree().quit()
 
 
-func _input(event: InputEvent) -> void:
+## Unhandled input, so that the demo uses Esc first (cancel targeting, cancel a placement): the menu
+## opens only when nothing in the scene used the key.
+func _unhandled_input(event: InputEvent) -> void:
 	if not _in_demo or _settings_screen.is_open():
 		return
 	var start: bool = event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START

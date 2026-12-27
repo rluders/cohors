@@ -36,7 +36,9 @@ with the same filter, search and category, and the demo's card focused.
 
 **Settings**, in the launcher header and in the pause menu, reads and writes through
 [`CohorsSettings`](./systems/settings.mdx), so the values persist in `user://cohors_settings.cfg`.
-Changes apply at once; **Reset to defaults** puts everything back.
+Changes apply at once; **Reset to defaults** puts everything back. A run under `--script` (the
+benchmark runner, the test runner, the thumbnail capture) does not load the saved settings, so its
+results do not depend on what a player chose.
 
 - **Video:** a quality preset, window mode, VSync, max FPS, 3D render scale, MSAA 2D and 3D, shadow
   quality and SSAO. **Low** sets a render scale of 75 %, no MSAA, low shadows and no SSAO; **Medium**

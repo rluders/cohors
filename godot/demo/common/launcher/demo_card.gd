@@ -3,7 +3,7 @@ extends Button
 ## One card of the demo launcher (#489): the 16:9 thumbnail, the title, the one-line summary and a
 ## badge for each variant the demo has. Pressing it opens the details panel.
 
-const MIN_SIZE := Vector2(540, 178)
+const MIN_SIZE := Vector2(540, 200)
 
 var entry: DemoEntry
 var _badges: HBoxContainer
