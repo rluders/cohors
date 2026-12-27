@@ -14,6 +14,9 @@ class_name DamageableComponent
 ## publishes ENTITY_DOWNED instead of ENTITY_DESTROYED; the entity stays alive (`is_alive()`) and `is_downed()`.
 ## ENTITY_DESTROYED (and `on_destroyed`) still come exactly once, when it bleeds out or is finished off, with the
 ## one that put it down as the killer. Without a DownedComponent nothing changes.
+## A DownedComponent removed while its entity is down (freed, or out of the tree without coming back by the end of the
+## frame) ends the episode through the same loss: ENTITY_DESTROYED once, cause "component_removed" (#478). Reparenting
+## it (exit and enter in the same frame) keeps the episode.
 
 ## Which path a hit came from (the C# DamageSourceKind values). A damage type table may be read per path
 ## by a C# resolver; the shipped DamageTypeMatrixResource treats every path the same.
@@ -72,6 +75,8 @@ var _applying_max := false
 # MAX_HEALTH_CHANGED subscriber or a max_health_changed handler is announced after the one in progress.
 var _max_notices: Array[Dictionary] = []
 var _announcing_max := false
+# The DownedComponent that left while the entity was down (#478), so its `lost` still fires if it outlives the loss.
+var _removed_downed: WeakRef
 
 var current_health : int :
 	get:
@@ -84,6 +89,13 @@ func _ready() -> void:
 	max_health = _model.get_max_health()  # A negative export is 0 in the model.
 	_configured = true
 	_configure_types()
+
+
+func _enter_tree() -> void:
+	# Back in the tree while down without a DownedComponent (it was freed while the entity was out of the tree): the
+	# episode has no driver left (#478).
+	if not Engine.is_editor_hint() and _model.is_downed() and _downed == null:
+		_resolve_driverless_downed.call_deferred()
 
 
 ## Applies damage and returns the health actually removed. `amount` is the raw damage; `source` is the
@@ -131,7 +143,7 @@ func apply_damage(amount: int, source: int = EntityId.INVALID, damage_type: Stri
 			_downed.announce_downed(source)
 	elif result["destroyed"]:
 		if downed_damage > 0:
-			_lose(result["killer"], &"finished", source)
+			_lose(result["killer"], &"finished", source, _downed)
 		else:
 			on_destroyed.emit()
 			_publish(GameEvents.ENTITY_DESTROYED, source, {"damage_type": damage_type, "kind": kind})
@@ -194,11 +206,16 @@ func set_downed(component: Node, rules: Dictionary) -> void:
 	_model.configure_downed(rules)
 
 
-## Called by a DownedComponent leaving the entity: health at 0 destroys it again. A downed entity stays down.
+## Called by a DownedComponent leaving the entity: health at 0 destroys it again. A downed entity stays down until
+## the end of the frame: unless a DownedComponent opted it in again by then (reparenting), it is lost with cause
+## "component_removed" (#478).
 func clear_downed(component: Node) -> void:
 	if _downed == component:
 		_downed = null
 		_model.clear_downed()
+		if _model.is_downed():
+			_removed_downed = weakref(component)
+			_resolve_driverless_downed.call_deferred()
 
 
 ## The model behind this component, for reads and for the rescue calls of a DownedComponent
@@ -214,7 +231,7 @@ func tick_downed() -> Dictionary:
 	var result: Dictionary = _model.tick_downed()
 	match result["outcome"]:
 		1:
-			_lose(result["killer"], &"bled_out", EntityId.INVALID)
+			_lose(result["killer"], &"bled_out", EntityId.INVALID, _downed)
 		2:
 			if _downed != null:
 				_downed.notify_rescued(result["rescuer"])
@@ -266,14 +283,28 @@ func bind_shield_attributes(attributes: AttributeBridge) -> void:
 	_model.bind_attributes(attributes, BaseComponent.entity_id_of(owner))
 
 
-# The destruction of a downed entity: once, credited to who put it down, with that hit's type and kind.
-func _lose(killer: int, cause: StringName, finished_by: int) -> void:
+# The destruction of a downed entity: once, credited to who put it down, with that hit's type and kind. `component`
+# (the DownedComponent, or null) hears of it.
+func _lose(killer: int, cause: StringName, finished_by: int, component: Node) -> void:
+	_removed_downed = null
 	on_destroyed.emit()
 	_publish(GameEvents.ENTITY_DESTROYED, killer, {
 		"damage_type": _downed_type, "kind": _downed_kind, "downed": true, "cause": cause, "finished_by": finished_by,
 	})
-	if _downed != null:
-		_downed.notify_lost(killer, cause)
+	if component != null:
+		component.notify_lost(killer, cause)
+
+
+# Deferred after a DownedComponent left a downed entity (#478): still down with no DownedComponent opted in, and the
+# entity in the tree, the episode has nothing left to tick it, so it is lost now. A component that came back
+# (reparenting), a loss in between, or an entity out of the tree as a whole (it ticks again once it is back) keep it.
+func _resolve_driverless_downed() -> void:
+	if _downed != null or not _model.is_downed() or not is_inside_tree():
+		return
+	var killer := _model.get_downed_by()
+	_model.lose_downed()
+	var component: Node = _removed_downed.get_ref() as Node if _removed_downed != null else null
+	_lose(killer, &"component_removed", EntityId.INVALID, component)
 
 
 func _configure_types() -> void:

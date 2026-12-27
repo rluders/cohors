@@ -247,7 +247,15 @@ are the host's: range and who may rescue are game rules on the simulation path.
 `is_downed()`, `get_ticks_left()`, `get_rescuer()`, `get_rescuers()`, `get_rescue_ticks_left()`,
 `get_rescue_progress()`, `get_downed_by()`, `get_downed_damage()`. The `DamageableComponent` publishes
 `ENTITY_DOWNED` (other: the source) and `ENTITY_RESCUED` (other: the rescuer, `payload.health`), and
-`ENTITY_DESTROYED` with `payload.downed`, `cause` (`bled_out`, `finished`) and `finished_by`.
+`ENTITY_DESTROYED` with `payload.downed`, `cause` (`bled_out`, `finished`, `component_removed`) and `finished_by`.
+
+Removing the `DownedComponent` while its entity is down ends the episode through the same loss (#478): unless a
+`DownedComponent` is back on the entity by the end of the frame (reparenting, exit and enter in the same frame, keeps
+the episode), the `DamageableComponent` destroys it with `ENTITY_DESTROYED` once, `other` the one that put it down,
+`cause` `component_removed` and `finished_by` INVALID, and `lost(killer, &"component_removed")` if the component still
+exists. A loss rather than a rescue: nothing did the rescue work, and the host removes a destroyed entity from the
+population and match counts as usual, so an exclusion made with `counts_while_downed` off ends with it. An entity
+taken out of the tree as a whole keeps its episode; it resolves the same way if it comes back without the component.
 
 While down a unit is out of action, through the existing seams:
 

@@ -96,6 +96,12 @@ public partial class DamageModelBridge : RefCounted
 		};
 	}
 
+	/// <summary>
+	/// Destroys the downed entity now (#478; read <see cref="get_downed_by"/> first for the killer). False when it
+	/// was not down and nothing changed.
+	/// </summary>
+	public bool lose_downed() => _model.LoseDowned(out _);
+
 	/// <summary>Ticks left before the downed entity bleeds out; -1 when it is not down or the rules have no timer.</summary>
 	public int get_bleed_out_ticks_left() => _model.Downed?.BleedOutTicksLeft ?? -1;
 

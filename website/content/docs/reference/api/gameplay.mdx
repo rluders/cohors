@@ -184,7 +184,7 @@ Extends `BaseComponent`. Contracts and events: C-16, E-04. Source: `addons/cohor
 
 - **Properties:** `damageable`, `containment` (a `ContainmentBridge`), `population` (a `PopulationModule`), `match_rules` (a `MatchRulesBridge`)
 
-- **Signals:** `downed(source)`, `rescued(rescuer)`, `lost(killer, cause)` (`cause`: `bled_out`, `finished`), `rescue_started(rescuer)`, `rescue_interrupted(rescuer, reason)` (`stopped`, `out_of_range`, `rescuer_gone`, `rescuer_dead`, `rescuer_downed`, `contained`), `damaged_while_down(amount, source)`
+- **Signals:** `downed(source)`, `rescued(rescuer)`, `lost(killer, cause)` (`cause`: `bled_out`, `finished`, `component_removed`), `rescue_started(rescuer)`, `rescue_interrupted(rescuer, reason)` (`stopped`, `out_of_range`, `rescuer_gone`, `rescuer_dead`, `rescuer_downed`, `contained`), `damaged_while_down(amount, source)`
 
 - **Methods:** `tick()`, `is_downed() -> bool`, `get_ticks_left() -> int`, `get_rescue_ticks_left() -> int`, `get_rescue_progress() -> float`, `get_rescuer() -> int`, `get_rescuers() -> PackedInt64Array`, `get_downed_by() -> int`, `get_downed_damage() -> int`, `check_rescue(rescuer) -> String` (`""` or `not_downed`, `no_rescuer`, `rescuer_is_target`, `rescuer_hostile`, `rescuer_dead`, `rescuer_downed`, `contained`, `out_of_range`, `already_rescuing`), `begin_rescue(rescuer) -> String`, `end_rescue(rescuer) -> bool`; static `is_entity_downed(entity)`, `counts(entity)`, `is_targetable(entity)`
 

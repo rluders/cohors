@@ -23,7 +23,8 @@ extends RefCounted
 ##                                                                            payload.damage_type, kind (killing hit;
 ##                                                                            for a downed entity the hit that put it
 ##                                                                            down), downed: bool, cause (#455:
-##                                                                            "bled_out", "finished"; "" otherwise),
+##                                                                            "bled_out", "finished", #478:
+##                                                                            "component_removed"; "" otherwise),
 ##                                                                            finished_by (EntityId or INVALID)
 ##                          ENTITY_DOWNED, ENTITY_RESCUED (#455)              subject required; DOWNED: other = source,
 ##                                                                            payload.damage_type, kind; RESCUED: other

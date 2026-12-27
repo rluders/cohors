@@ -18,15 +18,17 @@ class_name DownedComponent
 ## Containment works as for any entity: a transport can load a downed unit (ContainmentBridge.enter). The timer keeps
 ## running inside; a rescue needs both ends outside a container (set `containment`).
 ##
-## Keep the component while its entity is down: removing it then leaves the episode without a tick and the gates
-## treat the entity as up (#478). Reparenting (exit and enter in the same frame) keeps the episode.
+## Removing the component while its entity is down ends the episode (#478): unless it is back in the tree by the end
+## of the frame (reparenting keeps the episode), the entity is lost as if it bled out, ENTITY_DESTROYED once with who
+## put it down as the killer and cause "component_removed" (and `lost` if the component still exists). Removing the
+## whole entity from the tree keeps the episode for when it comes back.
 
 ## The hit from `source` took health to 0: the entity is down.
 signal downed(source: int)
 ## The rescue was done: the entity is back. `rescuer` is the first rescuer still working.
 signal rescued(rescuer: int)
-## The downed entity was destroyed: it bled out (`cause` "bled_out") or was finished off ("finished"). `killer` is
-## who put it down.
+## The downed entity was destroyed: it bled out (`cause` "bled_out"), was finished off ("finished") or lost this
+## component while down ("component_removed", #478). `killer` is who put it down.
 signal lost(killer: int, cause: StringName)
 ## `rescuer` started working on this entity.
 signal rescue_started(rescuer: int)

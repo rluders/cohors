@@ -377,6 +377,23 @@ public sealed class DamageModel
 	/// <summary><see cref="TickDowned(out DownedState?)"/> without the ended state.</summary>
 	public DownedOutcome TickDowned() => TickDowned(out _);
 
+	/// <summary>
+	/// Ends the downed episode with the entity's destruction, outside the timer and the finishing damage: the host
+	/// lost the episode's driver (a DownedComponent removed while its entity is down, #478). The killer is
+	/// <see cref="DownedState.DownedBy"/>, as when it bleeds out. False, with <paramref name="ended"/> null, when the
+	/// entity is not down.
+	/// </summary>
+	public bool LoseDowned(out DownedState? ended)
+	{
+		ended = Downed;
+		if (ended == null)
+		{
+			return false;
+		}
+		Downed = null;
+		return true;
+	}
+
 	private bool HasHealth => CurrentHealth > 0;
 
 	// The call that took health to zero: with downed rules the entity goes down instead of being destroyed.

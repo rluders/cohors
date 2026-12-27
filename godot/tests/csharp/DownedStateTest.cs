@@ -90,6 +90,22 @@ public class DownedStateTest
 	}
 
 	[TestCase]
+	public void LoseDownedDestroysItOnceWithTheKillForWhoPutItDown()
+	{
+		var model = Down();
+		model.SetDownedRules(null);
+		AssertThat(model.LoseDowned(out var ended)).IsTrue();
+		AssertThat(ended!.DownedBy).IsEqual(Attacker);
+		AssertThat(model.IsAlive).IsFalse();
+		AssertThat(model.IsDowned).IsFalse();
+		AssertThat(model.LoseDowned(out ended)).IsFalse();
+		AssertThat(ended).IsNull();
+		AssertThat(model.TickDowned()).IsEqual(DownedOutcome.None);
+		AssertThat(model.Apply(Hit(5, Finisher), null).Ignored).IsTrue();
+		AssertThat(new DamageModel(40).LoseDowned(out _)).IsFalse();
+	}
+
+	[TestCase]
 	public void NoTimerStaysDownUntilRescued()
 	{
 		var model = Down(Rules with { BleedOutTicks = 0 });

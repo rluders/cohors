@@ -68,6 +68,8 @@ flowchart LR
   `rescue_ticks` the entity is back with `rescue_health_share` of its health (`ENTITY_RESCUED`); a rescuer killed,
   downed, ordered away or out of range stops, and the work continues or starts again (`restart_interrupted_rescue`).
   `ENTITY_DESTROYED` comes once, when it bleeds out or is finished off, and credits the kill to whoever put it down.
+  Removing the `DownedComponent` while the entity is down loses it the same way (cause `component_removed`) unless the
+  component is back by the end of the frame, so reparenting keeps the episode.
   With `counts_while_downed` off, a downed unit sees nothing, and leaves its team's population and match counts until
   it is rescued when the component's `population` and `match_rules` are set (the flag alone changes neither). A transport can carry a downed unit. Animation, dragging and stretchers are the game's.
 - **Area damage** (`AreaDamage`, `AreaDamageBridge` for GDScript) finds the entities within a radius of a

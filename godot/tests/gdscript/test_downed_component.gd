@@ -541,3 +541,129 @@ func test_a_transport_carries_a_downed_unit_and_reports_its_loss() -> void:
 	_tick(soldier, 12)
 	assert_array(left).is_equal([[soldier.entity_id, "destroyed"]])
 	assert_int(_named(GameEvents.ENTITY_DESTROYED).size()).is_equal(1)
+
+
+# #478: the events of a loss after the component left, with the subject, the killer, the cause and the finisher.
+func _losses_of(unit: Node) -> Array:
+	return _named(GameEvents.ENTITY_DESTROYED).filter(func(e: GameEvent) -> bool: return e.subject == unit.entity_id) \
+		.map(func(e: GameEvent) -> Array: return [e.other, e.payload["cause"], e.payload["finished_by"]])
+
+
+func test_freeing_the_component_while_down_loses_the_unit_once() -> void:
+	var soldier := _unit(0, 0)
+	var medic := _unit(0, 1.5)
+	var enemy := _unit(1, 10, false)
+	var population := PopulationModule.new()
+	population.add(soldier.entity_id, 0, 0, 2)
+	population.add(medic.entity_id, 0, 0, 1)
+	var rules := MatchRulesBridge.new()
+	rules.add_team(0, 0, {"type": "elimination"})
+	rules.add_team(1, 1, {"type": "elimination"})
+	rules.add_entity(soldier.entity_id, 0, PackedStringArray())
+	rules.add_entity(medic.entity_id, 0, PackedStringArray())
+	rules.add_entity(enemy.entity_id, 1, PackedStringArray())
+	# The host removes a destroyed entity from the counts as usual.
+	channel.subscribe(func(e: GameEvent) -> void:
+		if e.name == GameEvents.ENTITY_DESTROYED:
+			population.remove(e.subject)
+			rules.report_destroyed(e.subject))
+	var downed := _downed(soldier)
+	downed.counts_while_downed = false
+	downed.population = population
+	downed.match_rules = rules
+	var health := _health(soldier)
+	var destroyed := [0]
+	health.on_destroyed.connect(func() -> void: destroyed[0] += 1)
+	_put_down(soldier, enemy)
+	downed.begin_rescue(medic)
+	_tick(soldier, 2)
+	assert_int(population.used(0)).is_equal(1)
+	downed.free()
+	await get_tree().process_frame
+	assert_array(_losses_of(soldier)).is_equal([[enemy.entity_id, &"component_removed", EntityId.INVALID]])
+	assert_int(destroyed[0]).is_equal(1)
+	assert_bool(health.is_alive()).is_false()
+	assert_bool(health.is_downed()).is_false()
+	assert_bool(DownedComponent.is_entity_downed(soldier)).is_false()
+	assert_int(population.used(0)).is_equal(1)
+	rules.commit(1)
+	assert_int(rules.get_alive(0)).is_equal(1)
+	# No further ticks or losses: the episode is over.
+	assert_int(health.tick_downed()["outcome"]).is_equal(0)
+	assert_int(health.apply_damage(10, enemy.entity_id)).is_equal(0)
+	await get_tree().process_frame
+	assert_int(_named(GameEvents.ENTITY_DESTROYED).size()).is_equal(1)
+	assert_int(destroyed[0]).is_equal(1)
+
+
+func test_a_component_removed_and_kept_out_reports_the_loss() -> void:
+	var soldier := _unit(0, 0)
+	var enemy := _unit(1, 10, false)
+	var downed := _downed(soldier)
+	var lost: Array = []
+	downed.lost.connect(func(killer: int, cause: StringName) -> void: lost.append([killer, cause]))
+	_put_down(soldier, enemy)
+	downed.get_parent().remove_child(downed)
+	nodes.append(downed)
+	await get_tree().process_frame
+	assert_array(lost).is_equal([[enemy.entity_id, &"component_removed"]])
+	assert_array(_losses_of(soldier)).is_equal([[enemy.entity_id, &"component_removed", EntityId.INVALID]])
+	assert_bool(_health(soldier).is_alive()).is_false()
+	downed.tick()
+	await get_tree().process_frame
+	assert_int(lost.size()).is_equal(1)
+	assert_int(_named(GameEvents.ENTITY_DESTROYED).size()).is_equal(1)
+
+
+func test_reparenting_the_component_while_down_keeps_the_episode() -> void:
+	var soldier := _unit(0, 0)
+	var enemy := _unit(1, 10, false)
+	var downed := _downed(soldier)
+	var lost: Array = []
+	downed.lost.connect(func(killer: int, cause: StringName) -> void: lost.append([killer, cause]))
+	_put_down(soldier, enemy)
+	_tick(soldier, 3)
+	var components := downed.get_parent()
+	var other := Node.new()
+	soldier.add_child(other)
+	# Out and back within one frame: reparent() twice, then remove_child and add_child.
+	downed.reparent(other)
+	downed.reparent(components)
+	downed.owner = soldier
+	await get_tree().process_frame
+	assert_bool(downed.is_downed()).is_true()
+	assert_bool(DownedComponent.is_entity_downed(soldier)).is_true()
+	assert_int(downed.get_ticks_left()).is_equal(7)
+	assert_array(_named(GameEvents.ENTITY_DESTROYED)).is_empty()
+	components.remove_child(downed)
+	components.add_child(downed)
+	downed.owner = soldier
+	await get_tree().process_frame
+	assert_bool(downed.is_downed()).is_true()
+	assert_array(_named(GameEvents.ENTITY_DESTROYED)).is_empty()
+	downed.tick()
+	assert_int(downed.get_ticks_left()).is_equal(6)
+	downed.tick()
+	_tick(soldier, 6)
+	assert_array(lost).is_equal([[enemy.entity_id, &"bled_out"]])
+	assert_array(_losses_of(soldier)).is_equal([[enemy.entity_id, &"bled_out", EntityId.INVALID]])
+
+
+func test_an_entity_out_of_the_tree_keeps_its_episode_and_loses_it_without_the_component() -> void:
+	var soldier := _unit(0, 0)
+	var enemy := _unit(1, 10, false)
+	_put_down(soldier, enemy)
+	remove_child(soldier)
+	await get_tree().process_frame
+	add_child(soldier)
+	await get_tree().process_frame
+	assert_bool(_downed(soldier).is_downed()).is_true()
+	assert_array(_named(GameEvents.ENTITY_DESTROYED)).is_empty()
+	# Out of the tree again, the component freed meanwhile: back in the tree, nothing ticks it, so it is lost.
+	remove_child(soldier)
+	_downed(soldier).free()
+	await get_tree().process_frame
+	assert_array(_named(GameEvents.ENTITY_DESTROYED)).is_empty()
+	add_child(soldier)
+	await get_tree().process_frame
+	assert_array(_losses_of(soldier)).is_equal([[enemy.entity_id, &"component_removed", EntityId.INVALID]])
