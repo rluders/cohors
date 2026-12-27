@@ -129,11 +129,11 @@ Extends `CanvasLayer`. Source: `addons/cohors/debug/dev_console_overlay.gd`.
 
 ### `EditorModule`
 
-One optional editor feature (C-21). Subclass it, override the enter, exit, and name methods, and list the script in `editor_modules.gd`. A module that draws over the 2D viewport also overrides `handles` and the two `forward_canvas_*` methods, which the plugin forwards. A module that returns a page from `main_screen_page()` adds a tab to the Cohors main screen; the registry owns and frees the page.
+One optional editor feature (C-21). Subclass it, override the enter, exit, and name methods, and list the script in `editor_modules.gd`. A module that draws over the 2D viewport also overrides `handles` and the two `forward_canvas_*` methods, and one that takes 3D viewport input overrides `handles` and `forward_3d_gui_input`; the plugin forwards them. A module that returns a page from `main_screen_page()` adds a tab to the Cohors main screen; the registry owns and frees the page.
 
 Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/editor_module.gd`.
 
-- **Methods:** `id() -> StringName`, `enter(_plugin) -> void`, `exit(_plugin) -> void`, `handles(_object) -> bool`, `forward_canvas_draw_over_viewport(_overlay) -> void`, `forward_canvas_gui_input(_event) -> bool`, `main_screen_page() -> Control`, `main_screen_title() -> String`, `main_screen_icon() -> Texture2D`
+- **Methods:** `id() -> StringName`, `enter(_plugin) -> void`, `exit(_plugin) -> void`, `handles(_object) -> bool`, `forward_canvas_draw_over_viewport(_overlay) -> void`, `forward_canvas_gui_input(_event) -> bool`, `forward_3d_gui_input(_camera, _event) -> bool`, `main_screen_page() -> Control`, `main_screen_title() -> String`, `main_screen_icon() -> Texture2D`
 
 ### `EditorModuleRegistry`
 
@@ -141,7 +141,7 @@ Enters and exits `EditorModule`s for the plugin; entering twice does nothing, an
 
 Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/editor_module_registry.gd`.
 
-- **Methods:** `enter_all(scripts, plugin) -> PackedStringArray`, `enter_modules(modules, plugin) -> PackedStringArray`, `exit_all(plugin) -> void`, `mount_main_screen(host) -> TabContainer`, `main_screen() -> TabContainer`, `page_ids() -> Array[StringName]`, `handles(object) -> bool`, `forward_canvas_draw_over_viewport(overlay) -> void`, `forward_canvas_gui_input(event) -> bool`, `is_entered(module_id) -> bool`, `entered_ids() -> Array[StringName]`, `is_enabled(module_id) -> bool`, `duplicate_ids(scripts) -> PackedStringArray`
+- **Methods:** `enter_all(scripts, plugin) -> PackedStringArray`, `enter_modules(modules, plugin) -> PackedStringArray`, `exit_all(plugin) -> void`, `mount_main_screen(host) -> TabContainer`, `main_screen() -> TabContainer`, `page_ids() -> Array[StringName]`, `handles(object) -> bool`, `forward_canvas_draw_over_viewport(overlay) -> void`, `forward_canvas_gui_input(event) -> bool`, `forward_3d_gui_input(camera, event) -> bool`, `is_entered(module_id) -> bool`, `entered_ids() -> Array[StringName]`, `is_enabled(module_id) -> bool`, `duplicate_ids(scripts) -> PackedStringArray`
 
 ### `MapDefinition`
 

@@ -151,7 +151,9 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
   a building's footprint cells, exit cell and rally point; the formation slots of the scene's
   `CommandManager.formation`; a projectile's blast radius where the shot lands at full range. Drag the
   range handle to set `attack_range`, or the rally handle to set `ProductionComponent.rally_offset`; each
-  drag is one undoable action. In 3D the handles appear when the entity itself is selected (#477). Toggle each kind in 3D under *View > Gizmos*, and in 2D from the
+  drag is one undoable action, and right-click or Escape cancels it. The handles work the same with the
+  entity or one of its components selected; in 3D, with a component selected, they show as small blue
+  markers. Toggle each kind in 3D under *View > Gizmos*, and in 2D from the
   *Cohors Gizmos* toolbar menu. Editor-only: nothing ships in exports.
 - **Cohors main screen**: a *Cohors* tab next to 2D, 3D, and Script that editor modules fill with
   wide pages, one per module that returns one from `main_screen_page()`, in module order. The first

@@ -57,9 +57,9 @@ Tests: `tests/gdscript/test_module_registry.gd`.
 ## Editor modules, inspectors, and project validation (M7-01, C-21)
 
 Editor features are `EditorModule` subclasses (`addons/cohors/editor/editor_module.gd`: `id()`,
-`enter(plugin)`, `exit(plugin)`, and for 2D viewport drawing `handles(object)`,
-`forward_canvas_draw_over_viewport(overlay)` and `forward_canvas_gui_input(event)`, which `plugin.gd`
-forwards to every entered module) listed in `editor/editor_modules.gd`. `plugin.gd` enters them through
+`enter(plugin)`, `exit(plugin)`, and for viewport drawing and input `handles(object)`,
+`forward_canvas_draw_over_viewport(overlay)`, `forward_canvas_gui_input(event)` and
+`forward_3d_gui_input(camera, event)`, which `plugin.gd` forwards to every entered module) listed in `editor/editor_modules.gd`. `plugin.gd` enters them through
 `EditorModuleRegistry`, which skips a module that is already entered, so reloading the plugin never
 duplicates an inspector or dock; `_exit_tree` exits them in reverse. A project turns one off with the
 project setting `cohors/editor/<id>` set to `false`.
@@ -77,7 +77,7 @@ Tests: `tests/gdscript/test_editor_main_screen.gd`.
 | `inspectors` | A warnings box above `ModuleSpec`, `NavigationProfile`, `FormationLayout`, `MovementProfile`, `Catalog`, and `MapDefinition` in the inspector. Nodes warn through `_get_configuration_warnings`; the quick fixes they offer (`get_configuration_fixes()`, #398) get a *Cohors quick fixes* box of undoable buttons at the top of their inspector (`NodeQuickFix`). |
 | `module_graph` | A read-only *Cohors Modules* bottom panel: inputs, outputs, dependencies (missing ones marked), backends (selected one in brackets), enabled state, and every problem. |
 | `project_setup` | **Project > Tools > Cohors: Set up project...** (#395): a dialog with the plan of `CohorsProjectSetup` (`editor/project_setup.gd`): the missing Cohors InputMap actions with default keys, the recommended settings with their current values, the C# project and build, and optionally the folder layout and the script templates in `editor/script_templates/<BaseClass>/`, copied to `res://script_templates/`. Apply adds only what is missing and saves `project.godot`. |
-| `gizmos` | Viewport gizmos (#397) for the selected entity: attack range, acquisition radius and leash coloured by stance; vision radius, cone and (3D) eye height; building footprint cells, exit cell and rally point; formation slots of the scene's `CommandManager.formation`; projectile blast radius. 3D: one `EditorNode3DGizmoPlugin` per kind, each toggled in *View > Gizmos*; 2D: drawn over the viewport, toggled from the *Cohors Gizmos* toolbar menu. Dragging the range handle sets `attack_range` and the rally handle `ProductionComponent.rally_offset`, one undoable action each. Shapes come from `CohorsGizmoGeometry` (plain functions, tested in `tests/gdscript/test_editor_gizmos.gd`). |
+| `gizmos` | Viewport gizmos (#397) for the selected entity: attack range, acquisition radius and leash coloured by stance; vision radius, cone and (3D) eye height; building footprint cells, exit cell and rally point; formation slots of the scene's `CommandManager.formation`; projectile blast radius. 3D: one `EditorNode3DGizmoPlugin` per kind, each toggled in *View > Gizmos*; 2D: drawn over the viewport, toggled from the *Cohors Gizmos* toolbar menu. Dragging the range handle sets `attack_range` and the rally handle `ProductionComponent.rally_offset`, one undoable action each, also with a component selected: Godot gives 3D handles only to the selected node, so then the gizmo draws markers and the module drags them through `forward_3d_gui_input` (#477). Shapes come from `CohorsGizmoGeometry` (plain functions, tested in `tests/gdscript/test_editor_gizmos.gd`). |
 | `damage_matrix` | The damage matrix grid in the inspector of every `DamageTypeMatrixResource` (#409); see [combat.md](combat.md#the-damage-matrix-grid-in-the-inspector-409). |
 | `overview` | The **Overview** page of the Cohors main screen: the module rows above plus every problem `validate_project.gd` reports, read when the page is first shown and on **Refresh**. |
 

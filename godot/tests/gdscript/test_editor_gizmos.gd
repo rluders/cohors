@@ -2,11 +2,13 @@ extends GdUnitTestSuite
 ## #397: the editor viewport gizmos' geometry as plain functions (values in, shapes out), without the editor:
 ## attack rings per stance, the range and rally handles, vision outline and eye height, the building
 ## footprint and exit cell (the same cell ProductionComponent picks), formation slots, and the blast radius.
-## The handle drag and its undo go through a fake undo/redo with EditorUndoRedoManager's calls.
+## The handle drag and its undo go through a fake undo/redo with EditorUndoRedoManager's calls; the 3D drag
+## with a component selected (#477) goes through the module's 3D input path with a real camera.
 
 const Geometry := preload("res://addons/cohors/editor/gizmos/gizmo_geometry.gd")
 const GizmosModule := preload("res://addons/cohors/editor/modules/gizmos_editor_module.gd")
 const GizmoPlugin3D := preload("res://addons/cohors/editor/gizmos/gizmo_plugin_3d.gd")
+const GizmoInput3D := preload("res://addons/cohors/editor/gizmos/gizmo_input_3d.gd")
 
 
 class Entity3D extends Node3D:
@@ -310,3 +312,142 @@ func test_3d_points_keep_world_distances_on_a_scaled_turned_entity() -> void:
 	# Turned 90 degrees about +Y, -Z (forward) points to -X: local forward (0, -1) turns to (-1, 0).
 	var turned := Vector2(0, -1).rotated(GizmoPlugin3D.facing_angle(node))
 	assert_vector(turned).is_equal_approx(Vector2(-1, 0), Vector2(0.001, 0.001))
+
+
+# #477: a module that is entered with the fake plugin and has its 3D input path, `entities` active as if
+# one of their components were selected.
+func _module_with_input(plugin: FakePlugin, entities: Array[Node]) -> Object:
+	var module := GizmosModule.new()
+	module._plugin = plugin
+	module._input_3d = GizmoInput3D.new(module)
+	module._active = entities
+	return module
+
+
+# A camera above the origin looking down at the ground plane, in the test's viewport.
+func _top_camera() -> Camera3D:
+	var camera: Camera3D = auto_free(Camera3D.new())
+	add_child(camera)
+	camera.look_at_from_position(Vector3(0, 20, 2), Vector3.ZERO)
+	return camera
+
+
+# The screen point of world plane offset `point` on the handle plane of `entity`.
+func _screen(camera: Camera3D, entity: Node3D, point: Vector2) -> Vector2:
+	return camera.unproject_position(entity.global_position + Vector3(point.x, GizmoPlugin3D.LIFT, point.y))
+
+
+func _press(at: Vector2, button := MOUSE_BUTTON_LEFT, pressed := true) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = pressed
+	event.position = at
+	return event
+
+
+func _motion(at: Vector2) -> InputEventMouseMotion:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	return event
+
+
+func test_the_3d_input_path_is_for_a_selected_component_only() -> void:
+	var attack := _attack(5.0, UnitStances.Stance.HOLD)
+	var entity := _with_components(Entity3D.new(), [attack])
+	var module := GizmosModule.new()
+	assert_bool(module.handles(attack)).is_true()
+	# A selected 3D entity keeps the gizmo's own handles.
+	assert_bool(module.handles(entity)).is_false()
+	assert_bool(module.handles(entity.get_node("Components"))).is_false()
+	var attack_2d := _attack(5.0, UnitStances.Stance.HOLD)
+	var entity_2d := _with_components(Entity2D.new(), [attack_2d])
+	assert_bool(module.handles(entity_2d)).is_true()
+	assert_bool(module.handles(attack_2d)).is_true()
+
+
+func test_a_component_selected_3d_drag_sets_attack_range_and_undo_restores_it() -> void:
+	var attack := _attack(10.0, UnitStances.Stance.HOLD)
+	var entity: Node3D = _with_components(Entity3D.new(), [attack])
+	entity.position = Vector3(1, 2, -1)
+	var plugin := FakePlugin.new()
+	var module := _module_with_input(plugin, [entity])
+	var camera := _top_camera()
+	assert_bool(module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(10, 0))))).is_true()
+	assert_bool(module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(12, 0))))).is_true()
+	assert_bool(module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(0, 14))))).is_true()
+	assert_float(attack.attack_range).is_equal_approx(14.0, 0.0001)
+	assert_bool(module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(0, 14)), MOUSE_BUTTON_LEFT, false))).is_true()
+	# The whole drag is one undoable action.
+	assert_int(plugin.undo_redo.actions.size()).is_equal(1)
+	assert_str(plugin.undo_redo.actions[0]["name"]).is_equal("Set Attack Range")
+	assert_float(attack.attack_range).is_equal_approx(14.0, 0.0001)
+	plugin.undo_redo.undo()
+	assert_float(attack.attack_range).is_equal(10.0)
+
+
+func test_a_component_selected_3d_drag_sets_the_rally_offset() -> void:
+	var production := ProductionComponent.new()
+	production.footprint_size = Vector2(4, 4)
+	production.rally_offset = Vector2(6, 0)
+	var entity: Node3D = _with_components(Entity3D.new(), [production])
+	production.set_physics_process(false)
+	var plugin := FakePlugin.new()
+	var module := _module_with_input(plugin, [entity])
+	var camera := _top_camera()
+	assert_bool(module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(6, 0))))).is_true()
+	module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(-3, 5))))
+	module.forward_3d_gui_input(camera, _press(Vector2.ZERO, MOUSE_BUTTON_LEFT, false))
+	assert_vector(production.rally_offset).is_equal_approx(Vector2(-3, 5), Vector2(0.11, 0.11))
+	assert_int(plugin.undo_redo.actions.size()).is_equal(1)
+	plugin.undo_redo.undo()
+	assert_vector(production.rally_offset).is_equal(Vector2(6, 0))
+
+
+func test_cancelling_a_component_selected_3d_drag_restores_the_value() -> void:
+	var attack := _attack(10.0, UnitStances.Stance.HOLD)
+	var entity: Node3D = _with_components(Entity3D.new(), [attack])
+	var plugin := FakePlugin.new()
+	var module := _module_with_input(plugin, [entity])
+	var camera := _top_camera()
+	for cancel: InputEvent in [_press(Vector2.ZERO, MOUSE_BUTTON_RIGHT), _escape()]:
+		module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(10, 0))))
+		module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(16, 0))))
+		assert_float(attack.attack_range).is_equal_approx(16.0, 0.0001)
+		assert_bool(module.forward_3d_gui_input(camera, cancel)).is_true()
+		assert_float(attack.attack_range).is_equal(10.0)
+		# The release after a cancel is not consumed and records nothing.
+		assert_bool(module.forward_3d_gui_input(camera, _press(Vector2.ZERO, MOUSE_BUTTON_LEFT, false))).is_false()
+	assert_int(plugin.undo_redo.actions.size()).is_equal(0)
+	# Exiting during a drag restores the value too.
+	module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(10, 0))))
+	module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(18, 0))))
+	module._input_3d.exit()
+	assert_float(attack.attack_range).is_equal(10.0)
+	assert_int(plugin.undo_redo.actions.size()).is_equal(0)
+
+
+func test_a_click_away_from_the_handles_is_left_to_the_editor() -> void:
+	var attack := _attack(10.0, UnitStances.Stance.HOLD)
+	var entity: Node3D = _with_components(Entity3D.new(), [attack])
+	var module := _module_with_input(FakePlugin.new(), [entity])
+	var camera := _top_camera()
+	assert_bool(module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(5, 0))))).is_false()
+	assert_bool(module.forward_3d_gui_input(camera, _motion(_screen(camera, entity, Vector2(6, 0))))).is_false()
+	assert_float(attack.attack_range).is_equal(10.0)
+	# An entity that is not active has no handles to grab.
+	module._active.clear()
+	assert_bool(module.forward_3d_gui_input(camera, _press(_screen(camera, entity, Vector2(10, 0))))).is_false()
+
+
+func test_handle_markers_sit_on_the_handles() -> void:
+	var segments := GizmoPlugin3D.marker_segments(PackedVector2Array([Vector2(3, 4)]))
+	assert_int(segments.size()).is_equal(16 * 2 + 4)
+	for point in segments:
+		assert_float(point.distance_to(Vector2(3, 4))).is_less_equal(GizmoPlugin3D.MARKER_RADIUS + 0.001)
+
+
+func _escape() -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	return event

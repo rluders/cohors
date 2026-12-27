@@ -3,7 +3,8 @@ class_name EditorModule
 extends RefCounted
 ## IEditorModule (C-21, M7-01): one optional editor feature. Subclass it, override id(), enter() and exit(),
 ## and add the script to editor_modules.gd. A module that draws over the 2D viewport also overrides
-## handles() and the two forward_canvas_* methods (#397); the plugin forwards its own callbacks to them.
+## handles() and the two forward_canvas_* methods (#397), and one that takes 3D viewport input overrides
+## handles() and forward_3d_gui_input() (#477); the plugin forwards its own callbacks to them.
 ## A module with a page in the Cohors main screen overrides main_screen_page() (#410).
 ## The plugin enters every enabled module on load and exits it on unload; a project turns a module off
 ## with the project setting `cohors/editor/<id>` (bool, default true). A module must undo in exit() everything enter() added.
@@ -24,7 +25,7 @@ func exit(_plugin: Object) -> void:
 	pass
 
 
-## True when the module wants the 2D viewport callbacks for `object`, the object being edited.
+## True when the module wants the 2D or 3D viewport callbacks for `object`, the object being edited.
 func handles(_object: Object) -> bool:
 	return false
 
@@ -36,6 +37,12 @@ func forward_canvas_draw_over_viewport(_overlay: Control) -> void:
 
 ## 2D viewport input (EditorPlugin._forward_canvas_gui_input) while handles() is true; true consumes it.
 func forward_canvas_gui_input(_event: InputEvent) -> bool:
+	return false
+
+
+## 3D viewport input seen through `camera` (EditorPlugin._forward_3d_gui_input) while handles() is true;
+## true consumes it.
+func forward_3d_gui_input(_camera: Camera3D, _event: InputEvent) -> bool:
 	return false
 
 

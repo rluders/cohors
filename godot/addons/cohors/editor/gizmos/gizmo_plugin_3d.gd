@@ -3,10 +3,15 @@ extends EditorNode3DGizmoPlugin
 ## One 3D viewport gizmo kind (#397, CohorsGizmoGeometry.Kind) for Cohors entities: each kind is its own
 ## plugin, so each gets its own toggle in View > Gizmos. It draws only for the entities the gizmos module
 ## reports active (an entity, or one of its components, is selected); the shapes come from
-## CohorsGizmoGeometry.entity_shapes. Handles edit their value through the module's undo/redo.
+## CohorsGizmoGeometry.entity_shapes. Handles edit their value through the module's undo/redo. Godot gives
+## handles only to the selected node's gizmo, so for an entity that is active through a selected component
+## the handles are drawn as markers and dragged by the module's 3D input path (gizmo_input_3d.gd, #477).
 
 ## Height of the ground shapes above the entity's origin, so they do not sink into a flat floor.
 const LIFT := 0.05
+## Radius of the handle markers drawn for an entity active through a selected component (world units).
+const MARKER_RADIUS := 0.25
+const MARKER_COLOR := Color(0.2, 0.5, 1.0)
 
 var _kind: CohorsGizmoGeometry.Kind
 ## The gizmos module: is_active(node), context_for(node) and commit(target, property, value, restore, name).
@@ -49,11 +54,15 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 		marker.append_array([to_local * Vector3.ZERO, to_local * Vector3(0.0, eye, 0.0)])
 		gizmo.add_lines(marker, material, false, CohorsGizmoGeometry.VISION_COLOR)
 	var handles: Array[Dictionary] = shapes["handles"]
-	if gizmo.is_selected() and not handles.is_empty():
-		var points := PackedVector2Array()
-		for handle in handles:
-			points.append(handle["position"])
+	if handles.is_empty():
+		return
+	var points := PackedVector2Array()
+	for handle in handles:
+		points.append(handle["position"])
+	if gizmo.is_selected():
 		gizmo.add_handles(lift(points, to_local, LIFT), get_material("handles", gizmo), PackedInt32Array())
+	else:
+		gizmo.add_lines(lift(marker_segments(points), to_local, LIFT), material, false, MARKER_COLOR)
 
 
 func _get_handle_name(gizmo: EditorNode3DGizmo, handle_id: int, _secondary: bool) -> String:
@@ -98,6 +107,16 @@ static func facing_angle(node: Node3D) -> float:
 	var forward := -node.global_basis.z
 	var plane := Vector2(forward.x, forward.z)
 	return 0.0 if plane.is_zero_approx() else Vector2(0.0, -1.0).angle_to(plane)
+
+
+## The handle markers for plane offsets `points`: a small circle and a cross on each, as segments.
+static func marker_segments(points: PackedVector2Array) -> PackedVector2Array:
+	var segments := PackedVector2Array()
+	for point in points:
+		segments.append_array(CohorsGizmoGeometry.to_segments(CohorsGizmoGeometry.circle(MARKER_RADIUS, point, 16)))
+		segments.append_array([point + Vector2(-MARKER_RADIUS, 0.0), point + Vector2(MARKER_RADIUS, 0.0),
+				point + Vector2(0.0, -MARKER_RADIUS), point + Vector2(0.0, MARKER_RADIUS)])
+	return segments
 
 
 ## World plane offsets (x, y) at `height` above the entity, as gizmo-local points: `to_local` is the inverse

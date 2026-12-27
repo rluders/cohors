@@ -5,7 +5,7 @@ extends EditorPlugin
 ## hosts the "Cohors" main-screen tab that the modules' pages fill (#410); with no page there is no tab.
 ## The tab is an EditorDock in DOCK_SLOT_MAIN_SCREEN, Godot 4.8's main-screen API: the deprecated
 ## _has_main_screen() path wraps get_editor_main_screen() children in a dock it never frees.
-## The 2D viewport callbacks go to the entered modules (the viewport gizmos, #397).
+## The 2D viewport callbacks and 3D viewport input go to the entered modules (the viewport gizmos, #397).
 ## Disabling or reloading the plugin undoes all of them. Editor-only: exports exclude the editor folder.
 ## It also declares the `cohors/debug/console_in_release` project setting (off: release exports have no
 ## developer console, #403); the setting stays in the project when the plugin is disabled.
@@ -83,6 +83,10 @@ func _forward_canvas_draw_over_viewport(overlay: Control) -> void:
 
 func _forward_canvas_gui_input(event: InputEvent) -> bool:
 	return _modules.forward_canvas_gui_input(event)
+
+
+func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
+	return AFTER_GUI_INPUT_STOP if _modules.forward_3d_gui_input(camera, event) else AFTER_GUI_INPUT_PASS
 
 
 func _declare_settings() -> void:

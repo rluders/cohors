@@ -117,6 +117,14 @@ func forward_canvas_gui_input(event: InputEvent) -> bool:
 	return false
 
 
+## Hands 3D viewport input to the entered modules in order; the first that consumes it wins.
+func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> bool:
+	for module in _entered:
+		if module.forward_3d_gui_input(camera, event):
+			return true
+	return false
+
+
 func is_entered(module_id: StringName) -> bool:
 	return _entered.any(func(module: EditorModule) -> bool: return module.id() == module_id)
 

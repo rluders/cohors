@@ -4,7 +4,8 @@ extends EditorModule
 ## (and eye height in 3D), the building footprint, exit cell and rally point, formation slots, and the
 ## projectile blast radius. 3D: one EditorNode3DGizmoPlugin per kind, each with its own View > Gizmos toggle.
 ## 2D: drawn over the 2D viewport, toggled from the "Cohors Gizmos" toolbar menu. The range and rally handles
-## edit `attack_range` and `ProductionComponent.rally_offset` as one undoable action each. The shapes are
+## edit `attack_range` and `ProductionComponent.rally_offset` as one undoable action each; in 3D with a
+## component selected, through the module's own 3D input path (Godot gives handles only to the selected node). The shapes are
 ## CohorsGizmoGeometry's plain functions. Editor-only: exports exclude addons/cohors/editor/.
 ##
 ## An entity is active while it, or one of its components, is selected. The formation preview uses the
@@ -13,11 +14,13 @@ extends EditorModule
 
 const GizmoPlugin3D := preload("res://addons/cohors/editor/gizmos/gizmo_plugin_3d.gd")
 const GizmoOverlay2D := preload("res://addons/cohors/editor/gizmos/gizmo_overlay_2d.gd")
+const GizmoInput3D := preload("res://addons/cohors/editor/gizmos/gizmo_input_3d.gd")
 const DEFAULT_EYE_OFFSET := 1.6
 
 var _plugin: Object
 var _gizmos: Array[EditorNode3DGizmoPlugin] = []
 var _overlay: RefCounted
+var _input_3d: RefCounted
 var _active: Array[Node] = []
 var _context := {}
 var _formation_anchor: Node
@@ -35,6 +38,7 @@ func enter(plugin: Object) -> void:
 		_gizmos.append(gizmo)
 	_overlay = GizmoOverlay2D.new(self)
 	_overlay.enter(plugin)
+	_input_3d = GizmoInput3D.new(self)
 	EditorInterface.get_selection().selection_changed.connect(_refresh)
 	var undo_redo: EditorUndoRedoManager = plugin.get_undo_redo()
 	undo_redo.history_changed.connect(_refresh)
@@ -57,6 +61,9 @@ func exit(plugin: Object) -> void:
 	if _overlay != null:
 		_overlay.exit(plugin)
 		_overlay = null
+	if _input_3d != null:
+		_input_3d.exit()
+		_input_3d = null
 	_active.clear()
 	_context = {}
 	_formation_anchor = null
@@ -64,8 +71,10 @@ func exit(plugin: Object) -> void:
 
 
 ## 2D: the plugin edits a Node2D entity or one of its components, so the overlay gets the viewport calls.
+## 3D: only a component of a Node3D entity (#477); a selected entity keeps the gizmos' own handles.
 func handles(object: Object) -> bool:
-	return entity_of(object as Node) is Node2D
+	var entity := entity_of(object as Node)
+	return entity is Node2D or (entity is Node3D and entity != object)
 
 
 func forward_canvas_draw_over_viewport(overlay: Control) -> void:
@@ -75,6 +84,10 @@ func forward_canvas_draw_over_viewport(overlay: Control) -> void:
 
 func forward_canvas_gui_input(event: InputEvent) -> bool:
 	return _overlay != null and _overlay.gui_input(event)
+
+
+func forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> bool:
+	return _input_3d != null and _input_3d.gui_input(camera, event)
 
 
 func is_active(node: Node) -> bool:
