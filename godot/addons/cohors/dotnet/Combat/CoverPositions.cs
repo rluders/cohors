@@ -125,7 +125,8 @@ public sealed class CoverReservations
 /// cell at elevation plus <c>FireHeight</c> to the target height.
 ///
 /// Order: ascending score, then walking distance, then cell (y, then x). Candidates are scored cheapest bound
-/// first and the search stops once no unscored cell can beat the last kept one, so the result equals a full scan.
+/// first and the search stops once no unscored cell can beat the last kept one; a candidate stops tracing threats once
+/// its score already loses. The result equals a full scan.
 /// </summary>
 public sealed class CoverPositionFinder
 {
@@ -198,7 +199,11 @@ public sealed class CoverPositionFinder
 			var elevation = geometry.GetCell(b.X, b.Y).GroundElevation;
 			if (request.HasTarget && !HasLineOfFire(geometry, centre, elevation + request.FireHeight, request.TargetGround, request.TargetHeight)) continue;
 			LastEvaluated++;
-			var exposure = WorstExposure(geometry, centre, elevation + request.CoverHeight, request.UnitRadius, threats);
+			// Once the list is full, a candidate whose score already exceeds the last kept one cannot get in: exposure
+			// only grows with more threats, so the remaining threats need not be traced.
+			var cutoff = kept == limit && request.Weights.Exposure > 0f ? _kept[kept - 1].Score : float.PositiveInfinity;
+			var exposure = WorstExposure(geometry, centre, elevation + request.CoverHeight, request.UnitRadius, threats,
+				b.Partial, request.Weights.Exposure, cutoff);
 			var candidate = new CoverCandidate(b.X, b.Y, centre, elevation, exposure, b.Walk, b.Target, b.Partial + request.Weights.Exposure * exposure);
 			kept = Insert(candidate, kept, limit, walk.WidthCells);
 		}
@@ -226,7 +231,12 @@ public sealed class CoverPositionFinder
 	}
 
 	/// <summary>The worst (largest) exposure of a body at <paramref name="ground"/> and absolute <paramref name="height"/> over the threats; 0 without threats.</summary>
-	public static float WorstExposure(ICoverGeometry geometry, Vec2 ground, float height, float radius, ReadOnlySpan<CoverThreat> threats)
+	public static float WorstExposure(ICoverGeometry geometry, Vec2 ground, float height, float radius, ReadOnlySpan<CoverThreat> threats) =>
+		WorstExposure(geometry, ground, height, radius, threats, 0f, 0f, float.PositiveInfinity);
+
+	/// <summary>As above, but stops early once <c>partial + weight × worst</c> exceeds <paramref name="cutoff"/> (the result is then a lower bound that already loses).</summary>
+	private static float WorstExposure(ICoverGeometry geometry, Vec2 ground, float height, float radius, ReadOnlySpan<CoverThreat> threats,
+		float partial, float weight, float cutoff)
 	{
 		var worst = 0f;
 		foreach (var threat in threats)
@@ -235,7 +245,7 @@ public sealed class CoverPositionFinder
 			if (r.Status == EnvironmentQueryStatus.Ok && r.Exposure > worst)
 			{
 				worst = r.Exposure;
-				if (worst >= 1f) break;
+				if (worst >= 1f || partial + weight * worst > cutoff) break;
 			}
 		}
 		return worst;
