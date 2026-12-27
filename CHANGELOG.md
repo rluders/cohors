@@ -28,6 +28,14 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Configuration warnings on every public node, with quick fixes (#398).** Components, entities, combat
+  components, presenters, the selection and command managers, `MovementSystem`, `StateMachine`,
+  `CameraController`, `Minimap` and `FogOfWarManager` warn in the scene tree about wiring mistakes, with a
+  message that names the fix (shared wording in `NodeWarnings`). Where a fix is mechanical, the node offers it
+  through `get_configuration_fixes()`: add the missing `DamageableComponent`, assign the scene's event channel,
+  set `root_entity` or `initial_state`. `NodeQuickFix` applies it as one undoable action from a box at the top of
+  the inspector. `validate_project.gd` reports every node warning in scenes outside `addons/` as an error, so CI
+  fails on them. The nodes are tool scripts only for their warnings and stay idle in the editor.
 - **Reveal an area or an entity to a team for some time (#446).** `VisionManager.reveal_area(team, center,
   radius, ticks, line_of_sight = false)` and `reveal_entity(team, entity_id, radius, ticks, line_of_sight = false)`
   return a handle for `extend_reveal`, `cancel_reveal` and `get_reveal_ticks_left`. Time counts vision steps
