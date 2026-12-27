@@ -20,14 +20,17 @@ settings.load_settings()                      # reads the file and applies every
 
 Register the game's values and actions **before** `load_settings()`: an entry in the file for anything that
 is not registered is dropped with a warning. A missing file gives the defaults. A file that cannot be read
-(a corrupt file) gives the defaults with a warning, and so does a single entry with the wrong type;
+(a corrupt file) gives the defaults with a warning and is kept as `<path>.bad`, so a later save does not lose
+what it held. A single entry with the wrong type or an invalid value also falls back to its default with a warning;
 `get_warnings()` lists what the last load fell back on. `save_settings()` writes the file.
 
 ## Values
 
-`register_setting(section, key, default, apply)` adds a value. The default's type is the only type
+`register_setting(section, key, default, apply, validate)` adds a value. The default's type is the only type
 `set_value()` accepts (an int is taken for a float), and `apply` runs with the value whenever it is loaded, set
-or reset. `get_value()`, `set_value()` and `reset_value()` read and change a value; `setting_changed` reports
+or reset. The optional `validate` (a Callable that returns a bool) narrows the value further, for a range or an
+enum: `set_value()` refuses what it rejects, and a load uses the default with a warning. `video/window_mode`
+only takes a `DisplayServer.WindowMode`. `get_value()`, `set_value()` and `reset_value()` read and change a value; `setting_changed` reports
 each change.
 
 ## Key rebinding
@@ -35,7 +38,10 @@ each change.
 The rebindable actions are the Cohors actions your project defines (`select`, `command`, `queue_order`,
 `attack_move`, `hold_position`, `zoom_in`, `zoom_out`, `camera_rotate`, `control_group_0` to `9` and
 `control_group_save_0` to `9`), then the ones the game registers. Their defaults are the bindings in
-`project.godot`; the settings never rewrite that file.
+`project.godot`; the settings never rewrite that file. For an action your code adds to `InputMap` (it has no
+`input/<action>` setting), pass its defaults: `register_action(action, default_events)`. Without them the
+action's current `InputMap` events become its defaults, so a rebind made before the call is what `reset()`
+restores.
 
 ```gdscript
 func _input(event: InputEvent) -> void:
@@ -51,7 +57,8 @@ func _input(event: InputEvent) -> void:
   file on the next save. A captured press is fine: its state, position and device are dropped, and a key keeps
   its physical key. A rebind that conflicts is allowed; check `conflicts()` first.
 - `conflicts(action, event)` lists the other rebindable actions on `event` (or on the action's own events);
-  modifiers count, so Shift+A does not clash with A. `all_conflicts()` lists every clash.
+  modifiers count, so Shift+A does not clash with A. A physical key clashes with a logical key that the
+  keyboard layout maps it to. `all_conflicts()` lists every clash.
 - `reset(action)` and `reset_all_bindings()` go back to the project's bindings.
 - An action that is not rebindable is refused with an error, and nothing changes.
 

@@ -30,12 +30,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 - **Settings and key rebinding (#418).** `CohorsSettings` keeps the player's settings in one `ConfigFile`
   (`user://cohors_settings.cfg` by default): bindings in `input`, `master_volume` in `audio`, `window_mode` in
-  `video`, plus the values (`register_setting`) and actions (`register_action`) a game adds. `load_settings()`
-  reads and applies it at startup; a corrupt file or a bad entry falls back to the defaults with a warning
-  (`get_warnings()`), and `save_settings()` writes it. The headless rebinding API (`get_rebindable_actions`,
+  `video`, plus the values (`register_setting`, with an optional validator) and actions (`register_action`) a
+  game adds. `load_settings()` reads and applies it at startup; a corrupt file (kept as `<path>.bad`) or a bad
+  entry falls back to the defaults with a warning (`get_warnings()`), and `save_settings()` writes it. The headless rebinding API (`get_rebindable_actions`,
   `get_binding`, `rebind`, `conflicts`, `all_conflicts`, `reset`, `reset_all_bindings`) covers the Cohors
   actions the project defines and the game's own; it writes `InputMap` and the file, never `project.godot`,
-  and refuses an action that is not rebindable.
+  refuses an action that is not rebindable, and reports a physical key and a logical key on the same key as a
+  conflict.
 - **Researched upgrades from GDScript, and production items that are not scenes (#444).** `UpgradeModule` is the
   GDScript face of `UpgradeSystem`: define an upgrade from an `UpgradeData` resource or a Dictionary (cost,
   modifiers with an optional `applies_to` entity kind, repeat policy and cap, exclusive group, requirement,

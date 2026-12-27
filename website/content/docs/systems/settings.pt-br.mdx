@@ -20,14 +20,17 @@ settings.load_settings()                      # lê o arquivo e aplica tudo
 
 Registre os valores e ações do jogo **antes** de `load_settings()`: uma entrada do arquivo para algo que não
 está registrado é descartada com um aviso. Sem arquivo, valem os padrões. Um arquivo que não pode ser lido
-(corrompido) dá os padrões com um aviso, e o mesmo vale para uma única entrada com o tipo errado;
+(corrompido) dá os padrões com um aviso e é guardado como `<path>.bad`, para que um save posterior não perca o
+que ele tinha. Uma única entrada com o tipo errado ou um valor inválido também volta ao padrão com um aviso;
 `get_warnings()` lista o que a última leitura descartou. `save_settings()` grava o arquivo.
 
 ## Valores
 
-`register_setting(section, key, default, apply)` adiciona um valor. O tipo do padrão é o único que
+`register_setting(section, key, default, apply, validate)` adiciona um valor. O tipo do padrão é o único que
 `set_value()` aceita (um int vale para um float), e `apply` roda com o valor sempre que ele é lido, alterado ou
-restaurado. `get_value()`, `set_value()` e `reset_value()` leem e alteram um valor; `setting_changed` informa
+restaurado. O `validate` opcional (um Callable que devolve um bool) restringe o valor, para uma faixa ou um enum:
+`set_value()` recusa o que ele rejeita, e a leitura usa o padrão com um aviso. `video/window_mode` só aceita um
+`DisplayServer.WindowMode`. `get_value()`, `set_value()` e `reset_value()` leem e alteram um valor; `setting_changed` informa
 cada mudança.
 
 ## Remapeamento de teclas
@@ -35,7 +38,9 @@ cada mudança.
 As ações remapeáveis são as ações do Cohors que o seu projeto define (`select`, `command`, `queue_order`,
 `attack_move`, `hold_position`, `zoom_in`, `zoom_out`, `camera_rotate`, `control_group_0` a `9` e
 `control_group_save_0` a `9`) e depois as que o jogo registra. Os padrões são as teclas do `project.godot`; as
-configurações nunca reescrevem esse arquivo.
+configurações nunca reescrevem esse arquivo. Para uma ação que o seu código adiciona ao `InputMap` (sem a
+configuração `input/<action>`), passe os padrões: `register_action(action, default_events)`. Sem eles, os eventos
+atuais da ação no `InputMap` viram os padrões, e um remapeamento feito antes da chamada é o que `reset()` restaura.
 
 ```gdscript
 func _input(event: InputEvent) -> void:
@@ -51,7 +56,8 @@ func _input(event: InputEvent) -> void:
   próximo save. Um toque capturado serve: o estado, a posição e o dispositivo são descartados, e uma tecla
   guarda a tecla física. Um remapeamento em conflito é permitido; consulte `conflicts()` antes.
 - `conflicts(action, event)` lista as outras ações remapeáveis em `event` (ou nos eventos da própria ação); os
-  modificadores contam, então Shift+A não conflita com A. `all_conflicts()` lista todos os conflitos.
+  modificadores contam, então Shift+A não conflita com A. Uma tecla física conflita com a tecla lógica em que o
+  layout do teclado a transforma. `all_conflicts()` lista todos os conflitos.
 - `reset(action)` e `reset_all_bindings()` voltam às teclas do projeto.
 - Uma ação que não é remapeável é recusada com um erro, e nada muda.
 

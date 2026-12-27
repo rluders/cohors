@@ -1,26 +1,33 @@
 extends GdUnitTestSuite
 ## #418: CohorsSettings, the settings file and key rebinding. Every test restores InputMap from the
-## project settings and deletes its settings file.
+## project settings, the Master volume and the window mode, and deletes its settings files.
 
 const PATH := "user://test_cohors_settings.cfg"
+const BACKUP := PATH + ".bad"
 
 var _master_db: float
+var _window_mode: DisplayServer.WindowMode
 
 
 func before_test() -> void:
 	_master_db = AudioServer.get_bus_volume_db(0)
-	_delete_file()
+	_window_mode = DisplayServer.window_get_mode()
+	_delete_files()
 
 
 func after_test() -> void:
 	InputMap.load_from_project_settings()
 	AudioServer.set_bus_volume_db(0, _master_db)
-	_delete_file()
+	# A graphical run applies window_mode (headless skips it); later suites must not inherit fullscreen.
+	if DisplayServer.window_get_mode() != _window_mode:
+		DisplayServer.window_set_mode(_window_mode)
+	_delete_files()
 
 
-func _delete_file() -> void:
-	if FileAccess.file_exists(PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+func _delete_files() -> void:
+	for file in [PATH, BACKUP]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
 
 func _settings() -> CohorsSettings:
@@ -182,13 +189,19 @@ func test_an_unknown_action_is_refused() -> void:
 func test_a_corrupt_file_falls_back_to_the_defaults_with_a_warning() -> void:
 	var settings := _settings()
 	var defaults := _input_map(settings)
-	_write_file("[input\nattack_move = [ {\"type\": \"key\" ,,, not a config file")
+	var corrupt := "[input\nattack_move = [ {\"type\": \"key\" ,,, not a config file"
+	_write_file(corrupt)
 	var result := settings.load_settings()
 	assert_int(result).is_not_equal(OK)
 	assert_dict(_input_map(settings)).is_equal(defaults)
 	assert_float(settings.get_value(CohorsSettings.SECTION_AUDIO, CohorsSettings.MASTER_VOLUME)).is_equal(1.0)
 	assert_int(settings.get_warnings().size()).is_equal(1)
 	assert_str(settings.get_warnings()[0]).contains("using the default settings")
+	# The unreadable file is kept, so a save with the defaults does not lose what it held.
+	assert_str(settings.get_warnings()[0]).contains(BACKUP)
+	assert_str(FileAccess.get_file_as_string(BACKUP)).is_equal(corrupt)
+	assert_int(settings.save_settings()).is_equal(OK)
+	assert_str(FileAccess.get_file_as_string(BACKUP)).is_equal(corrupt)
 
 
 func test_bad_entries_fall_back_one_by_one_with_a_warning() -> void:
@@ -254,3 +267,79 @@ func test_a_game_adds_its_own_values_and_actions() -> void:
 	assert_int((loaded.get_binding(&"test_build_menu") as InputEventKey).physical_keycode).is_equal(KEY_N)
 	assert_bool(loaded.reset(&"test_build_menu")).is_true()
 	assert_int((loaded.get_binding(&"test_build_menu") as InputEventKey).physical_keycode).is_equal(KEY_B)
+
+
+func test_window_mode_out_of_range_is_refused_on_set_and_on_load() -> void:
+	var settings := _settings()
+	var default_mode: int = settings.get_value(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE)
+	var invalid := DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN + 1
+	assert_error(func() -> void: settings.set_value(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE, invalid)).is_push_error("CohorsSettings: %d is not a valid value for 'video/window_mode'" % invalid)
+	assert_bool(settings.set_value(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE, -1)).is_false()
+	assert_int(settings.get_value(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE)).is_equal(default_mode)
+	settings.save_settings()
+	var file := ConfigFile.new()
+	file.load(PATH)
+	assert_bool(file.has_section(CohorsSettings.SECTION_VIDEO)).is_false()
+
+	_write_file("[video]\nwindow_mode=%d\n" % invalid)
+	var loaded := _settings()
+	assert_int(loaded.load_settings()).is_equal(OK)
+	assert_int(loaded.get_value(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE)).is_equal(default_mode)
+	assert_int(loaded.get_warnings().size()).is_equal(1)
+	assert_str(loaded.get_warnings()[0]).contains("'video/window_mode'")
+	# A save after that load does not keep the invalid value.
+	loaded.save_settings()
+	file = ConfigFile.new()
+	file.load(PATH)
+	assert_bool(file.has_section_key(CohorsSettings.SECTION_VIDEO, CohorsSettings.WINDOW_MODE)).is_false()
+
+
+func test_a_game_validator_narrows_a_value() -> void:
+	var settings := _settings()
+	settings.register_setting("gameplay", "speed", 1, Callable(), func(value: Variant) -> bool: return value >= 1 and value <= 3)
+	assert_bool(settings.set_value("gameplay", "speed", 3)).is_true()
+	assert_bool(settings.set_value("gameplay", "speed", 4)).is_false()
+	assert_int(settings.get_value("gameplay", "speed")).is_equal(3)
+
+
+func test_appliers_are_kept_per_section_and_key() -> void:
+	var calls: Array = []
+	var settings := _settings()
+	# Both would be "gameplay/hud/visible" as one joined id.
+	settings.register_setting("gameplay/hud", "visible", true, func(value: Variant) -> void: calls.append(["section with a slash", value]))
+	settings.register_setting("gameplay", "hud/visible", true, func(value: Variant) -> void: calls.append(["key with a slash", value]))
+	settings.set_value("gameplay/hud", "visible", false)
+	assert_array(calls).contains_exactly([["section with a slash", false]])
+	calls.clear()
+	settings.set_value("gameplay", "hud/visible", false)
+	assert_array(calls).contains_exactly([["key with a slash", false]])
+	calls.clear()
+	settings.reset_value("gameplay/hud", "visible")
+	assert_array(calls).contains_exactly([["section with a slash", true]])
+
+
+func _logical_key(code: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = code
+	return event
+
+
+func test_physical_and_logical_keys_conflict() -> void:
+	var settings := _settings()
+	# hold_position on logical H only (a game or an older binding); attack_move keeps physical A.
+	InputMap.action_erase_events(&"hold_position")
+	InputMap.action_add_event(&"hold_position", _logical_key(KEY_H))
+	# A captured press of H carries both codes.
+	var press := _key(KEY_H)
+	press.keycode = KEY_H
+	assert_array(settings.conflicts(&"attack_move", press)).contains_exactly([&"hold_position"])
+	# A physical-only candidate is mapped through the layout.
+	assert_array(settings.conflicts(&"attack_move", _key(KEY_H))).contains_exactly([&"hold_position"])
+	# A logical-only candidate against attack_move's physical-only A default.
+	assert_array(settings.conflicts(&"hold_position", _logical_key(KEY_A))).contains_exactly([&"attack_move"])
+	# Stored bindings in mixed forms clash too, both ways.
+	assert_bool(settings.rebind(&"attack_move", press)).is_true()
+	assert_int((settings.get_binding(&"attack_move") as InputEventKey).keycode).is_equal(KEY_NONE)
+	assert_dict(settings.all_conflicts()).is_equal({&"attack_move": [&"hold_position"], &"hold_position": [&"attack_move"]})
+	# A different key is still no conflict.
+	assert_array(settings.conflicts(&"attack_move", _logical_key(KEY_J))).is_empty()

@@ -5,8 +5,8 @@ extends RefCounted
 ##
 ## Make one at startup, register the game's own actions and values, then call `load_settings()`: it reads the
 ## file and applies everything (bindings to `InputMap`, volume to the Master bus, window mode to the window).
-## A missing file gives the defaults; a file that cannot be read, or an entry with a wrong type or for an
-## unregistered action or value, falls back to the default with a warning. `save_settings()` writes the file.
+## A missing file gives the defaults; a file that cannot be read (kept as `<path>.bad`), or an entry with a
+## wrong type or value or for an unregistered action or value, falls back to the default with a warning. `save_settings()` writes the file.
 ## Nothing here touches `project.godot`: the project's bindings are the defaults that `reset()` restores.
 ##
 ## Key rebinding is headless: `get_rebindable_actions()`, `get_binding(action)`, `rebind(action, event)`,
@@ -47,8 +47,9 @@ var path: String = DEFAULT_PATH
 var _config := ConfigFile.new()
 ## section -> {key -> default value}, for every registered value.
 var _defaults: Dictionary = {}
-## "section/key" -> Callable(value) that applies a value.
+## section -> {key -> Callable(value)} that applies a value, and one that accepts it (returns a bool).
 var _appliers: Dictionary = {}
+var _validators: Dictionary = {}
 ## The rebindable actions in registration order, and action -> Array[InputEvent] of their defaults.
 var _actions: Array[StringName] = []
 var _default_events: Dictionary = {}
@@ -58,7 +59,7 @@ var _warnings := PackedStringArray()
 func _init(settings_path: String = DEFAULT_PATH) -> void:
 	path = settings_path
 	register_setting(SECTION_AUDIO, MASTER_VOLUME, 1.0, _apply_master_volume)
-	register_setting(SECTION_VIDEO, WINDOW_MODE, int(ProjectSettings.get_setting("display/window/size/mode", DisplayServer.WINDOW_MODE_WINDOWED)), _apply_window_mode)
+	register_setting(SECTION_VIDEO, WINDOW_MODE, int(ProjectSettings.get_setting("display/window/size/mode", DisplayServer.WINDOW_MODE_WINDOWED)), _apply_window_mode, _is_window_mode)
 	for action in COHORS_ACTIONS:
 		if InputMap.has_action(action):
 			register_action(action)
@@ -76,7 +77,7 @@ func load_settings() -> Error:
 		var file := ConfigFile.new()
 		result = file.load(path)
 		if result != OK:
-			_warn("cannot read %s (%s); using the default settings" % [path, error_string(result)])
+			_warn("cannot read %s (%s); using the default settings, the file is kept as %s" % [path, error_string(result), _keep_unreadable()])
 		else:
 			_read(file)
 	for action in _actions:
@@ -104,18 +105,23 @@ func get_warnings() -> PackedStringArray:
 # --- Values -----------------------------------------------------------------------------------------------
 
 
-## Adds a value a game stores, with its default and an optional `apply` Callable(value) run whenever the
-## value is loaded, set or reset. The type of `default_value` is the only type `set_value()` accepts (an int
-## is taken for a float). Registering an existing key replaces its default and applier. Refuses the `input`
-## section (use `register_action()`) and an empty section or key.
-func register_setting(section: String, key: String, default_value: Variant, apply: Callable = Callable()) -> bool:
+## Adds a value a game stores, with its default, an optional `apply` Callable(value) run whenever the value is
+## loaded, set or reset, and an optional `validate` Callable(value) -> bool. The type of `default_value` is the
+## only type `set_value()` accepts (an int is taken for a float), and `validate` can narrow it further (a range,
+## an enum): `set_value()` refuses a value it rejects, and `load_settings()` uses the default with a warning.
+## Registering an existing key replaces its default, applier and validator. Refuses the `input` section (use
+## `register_action()`) and an empty section or key.
+func register_setting(section: String, key: String, default_value: Variant, apply: Callable = Callable(), validate: Callable = Callable()) -> bool:
 	if section.is_empty() or key.is_empty() or section == SECTION_INPUT:
 		push_error("CohorsSettings: cannot register the value '%s/%s'" % [section, key])
 		return false
 	if not _defaults.has(section):
 		_defaults[section] = {}
+		_appliers[section] = {}
+		_validators[section] = {}
 	_defaults[section][key] = default_value
-	_appliers[_setting_id(section, key)] = apply
+	_appliers[section][key] = apply
+	_validators[section][key] = validate
 	return true
 
 
@@ -131,7 +137,8 @@ func get_value(section: String, key: String) -> Variant:
 	return _config.get_value(section, key, _defaults[section][key])
 
 
-## Sets and applies a value. Refuses an unregistered key or a value of another type than its default.
+## Sets and applies a value. Refuses an unregistered key, a value of another type than its default, or one
+## its validator rejects (for `video/window_mode`, anything that is not a `DisplayServer.WindowMode`).
 func set_value(section: String, key: String, value: Variant) -> bool:
 	if not has_setting(section, key):
 		push_error("CohorsSettings: unknown setting '%s/%s'" % [section, key])
@@ -139,6 +146,9 @@ func set_value(section: String, key: String, value: Variant) -> bool:
 	var accepted: Variant = _accepted(_defaults[section][key], value)
 	if accepted == null:
 		push_error("CohorsSettings: '%s/%s' takes a %s, not a %s" % [section, key, type_string(typeof(_defaults[section][key])), type_string(typeof(value))])
+		return false
+	if not _valid(section, key, accepted):
+		push_error("CohorsSettings: %s is not a valid value for '%s/%s'" % [accepted, section, key])
 		return false
 	_config.set_value(section, key, accepted)
 	_apply(section, key)
@@ -160,7 +170,8 @@ func reset_value(section: String, key: String) -> bool:
 
 ## Makes `action` rebindable. Its defaults are `default_events` when given (the action is added to
 ## `InputMap` if it is missing), else the project's `input/<action>` setting, else its current `InputMap`
-## events. Refuses an action `InputMap` does not have when no `default_events` are given.
+## events: for an action added in code, pass `default_events`, or a rebind made before this call becomes
+## the default that `reset()` restores. Refuses an action `InputMap` does not have when no `default_events` are given.
 func register_action(action: StringName, default_events: Array[InputEvent] = []) -> bool:
 	if action.is_empty():
 		push_error("CohorsSettings: cannot register an empty action")
@@ -243,7 +254,9 @@ func rebind(action: StringName, event: InputEvent) -> bool:
 
 
 ## The other rebindable actions bound to `event`, or to any current event of `action` when `event` is null.
-## Modifiers count: Shift+A does not conflict with A. Empty (with an error) when `action` is not rebindable.
+## Modifiers count: Shift+A does not conflict with A. A physical key and a logical key conflict when the
+## keyboard layout maps one onto the other (a captured press carries both; a stored binding is mapped through
+## `DisplayServer.keyboard_get_keycode_from_physical()`). Empty (with an error) when `action` is not rebindable.
 func conflicts(action: StringName, event: InputEvent = null) -> Array[StringName]:
 	var found: Array[StringName] = []
 	if not _known(action):
@@ -252,8 +265,7 @@ func conflicts(action: StringName, event: InputEvent = null) -> Array[StringName
 	if event == null:
 		probes = InputMap.action_get_events(action)
 	else:
-		var binding := _binding_of(event)
-		probes.append(binding if binding != null else event)
+		probes.append(_probe_of(event))
 	for other in _actions:
 		if other == action:
 			continue
@@ -308,6 +320,8 @@ func _read(file: ConfigFile) -> void:
 				var accepted: Variant = _accepted(_defaults[section][key], value)
 				if accepted == null:
 					_warn("%s: '%s/%s' is not a %s; using its default" % [path, section, key, type_string(typeof(_defaults[section][key]))])
+				elif not _valid(section, key, accepted):
+					_warn("%s: %s is not a valid value for '%s/%s'; using its default" % [path, accepted, section, key])
 				else:
 					_config.set_value(section, key, accepted)
 
@@ -326,7 +340,7 @@ func _write_input_map(action: StringName, events: Array[InputEvent]) -> void:
 
 func _apply(section: String, key: String) -> void:
 	var value: Variant = get_value(section, key)
-	var apply: Callable = _appliers.get(_setting_id(section, key), Callable())
+	var apply: Callable = _appliers[section][key]
 	if apply.is_valid():
 		apply.call(value)
 	setting_changed.emit(section, key, value)
@@ -349,8 +363,17 @@ func _warn(message: String) -> void:
 	push_warning("CohorsSettings: " + message)
 
 
-static func _setting_id(section: String, key: String) -> String:
-	return section + "/" + key
+func _valid(section: String, key: String, value: Variant) -> bool:
+	var validate: Callable = _validators[section][key]
+	return not validate.is_valid() or bool(validate.call(value))
+
+
+## Copies an unreadable settings file to `<path>.bad` so that a later save does not lose what it held;
+## returns the copy's path, or a note when the copy failed.
+func _keep_unreadable() -> String:
+	var backup := path + ".bad"
+	var copied := DirAccess.copy_absolute(path, backup)
+	return backup if copied == OK else "nothing (copying it to %s failed: %s)" % [backup, error_string(copied)]
 
 
 ## `value` as the type of `default_value`, or null when it is another type.
@@ -362,12 +385,42 @@ static func _accepted(default_value: Variant, value: Variant) -> Variant:
 	return null
 
 
+## Whether a press of one of `events` fires one of `others`, or the other way round. `is_match` reads the
+## receiver's codes only (logical when it has one, else physical), so each side is tested as a full press.
 static func _any_match(events: Array[InputEvent], others: Array[InputEvent]) -> bool:
 	for event in events:
+		var press := _as_press(event)
 		for other in others:
-			if event.is_match(other, true):
+			if other.is_match(press, true) or event.is_match(_as_press(other), true):
 				return true
 	return false
+
+
+## The binding `rebind` would store for `event`, keeping the logical and physical codes a captured press has,
+## for conflict checks; any other kind of event is returned as it is.
+static func _probe_of(event: InputEvent) -> InputEvent:
+	var probe := _binding_of(event)
+	if probe == null:
+		return event
+	if event is InputEventKey:
+		var key := probe as InputEventKey
+		key.keycode = (event as InputEventKey).keycode
+		key.physical_keycode = (event as InputEventKey).physical_keycode
+	return probe
+
+
+## A key event with both codes filled in, as a key press under the current layout would have them.
+static func _as_press(event: InputEvent) -> InputEvent:
+	if not event is InputEventKey:
+		return event
+	var press := event.duplicate() as InputEventKey
+	if press.keycode == KEY_NONE and press.physical_keycode != KEY_NONE:
+		var mapped := DisplayServer.keyboard_get_keycode_from_physical(press.physical_keycode)
+		press.keycode = mapped if mapped != KEY_NONE else press.physical_keycode
+	elif press.physical_keycode == KEY_NONE and press.keycode != KEY_NONE:
+		# No reverse mapping exists; the US layout, where the codes coincide, is the best guess.
+		press.physical_keycode = press.keycode
+	return press
 
 
 ## A clean, all-devices copy of a key or mouse button event, or null for anything else.
@@ -473,10 +526,11 @@ static func _apply_master_volume(value: Variant) -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(clampf(value, 0.0001, 1.0)))
 
 
+static func _is_window_mode(value: Variant) -> bool:
+	return value >= DisplayServer.WINDOW_MODE_WINDOWED and value <= DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+
+
 static func _apply_window_mode(value: Variant) -> void:
-	if value < DisplayServer.WINDOW_MODE_WINDOWED or value > DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
-		push_warning("CohorsSettings: %s is not a window mode; the window is left as it is" % value)
-		return
 	if DisplayServer.get_name() == "headless":
 		return
 	DisplayServer.window_set_mode(value)
