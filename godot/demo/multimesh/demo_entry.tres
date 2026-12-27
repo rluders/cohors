@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "MultiMesh crowd"
+summary = "1,000 units drawn from snapshots through one MultiMesh."
 description = "1,000 units rendered from snapshots through one MultiMesh, no per-unit nodes (M4-05). D: despawn a tenth; S: respawn."
+category = &"presentation"
+tags = PackedStringArray("multimesh", "snapshots", "rendering", "performance")
+controls = "D: despawn a tenth of the units.\nS: respawn them."
 order = 80
 scene_2d = "res://demo/multimesh/multimesh_2d.tscn"
 scene_3d = "res://demo/multimesh/multimesh_3d.tscn"

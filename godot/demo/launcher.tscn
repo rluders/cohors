@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/launcher.gd" id="1_launcher"]
+[ext_resource type="Theme" path="res://demo/common/theme/demo_theme.tres" id="2_theme"]
 
 [node name="Launcher" type="Control"]
 layout_mode = 3
@@ -9,7 +10,18 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("2_theme")
 script = ExtResource("1_launcher")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0784, 0.0902, 0.1098, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -19,24 +31,155 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 64
-theme_override_constants/margin_top = 48
+theme_override_constants/margin_top = 40
 theme_override_constants/margin_right = 64
-theme_override_constants/margin_bottom = 48
+theme_override_constants/margin_bottom = 28
 
 [node name="Column" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 16
 
-[node name="Heading" type="Label" parent="Margin/Column"]
+[node name="Header" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 40
-text = "Cohors — technical demos"
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Column/Header"]
+layout_mode = 2
+theme_type_variation = &"HeaderLarge"
+text = "Cohors"
+
+[node name="Version" type="Label" parent="Margin/Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"MutedLabel"
+text = "technical demos"
+
+[node name="Spacer" type="Control" parent="Margin/Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SettingsButton" type="Button" parent="Margin/Column/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Settings"
 
 [node name="Note" type="Label" parent="Margin/Column"]
 layout_mode = 2
+theme_type_variation = &"MutedLabel"
 text = "Each demo isolates one feature in a 2D and a 3D scene. These are technical scenes, not a game."
 
-[node name="List" type="VBoxContainer" parent="Margin/Column"]
+[node name="Toolbar" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Variant2D" type="Button" parent="Margin/Column/Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+toggle_mode = true
+text = "2D"
+
+[node name="Variant3D" type="Button" parent="Margin/Column/Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+toggle_mode = true
+text = "3D"
+
+[node name="VariantAll" type="Button" parent="Margin/Column/Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 40)
+layout_mode = 2
+toggle_mode = true
+text = "All"
+
+[node name="Gap" type="Control" parent="Margin/Column/Toolbar"]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+
+[node name="Search" type="LineEdit" parent="Margin/Column/Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 40)
+layout_mode = 2
+placeholder_text = "Search title, summary or tags"
+clear_button_enabled = true
+
+[node name="Chips" type="HFlowContainer" parent="Margin/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Grid" type="GridContainer" parent="Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+columns = 3
+
+[node name="Empty" type="Label" parent="Margin/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"MutedLabel"
+text = "No demo matches this filter."
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Paginator" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Previous" type="Button" parent="Margin/Column/Paginator"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Previous page (PageUp)"
+
+[node name="Dots" type="HBoxContainer" parent="Margin/Column/Paginator"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="Next" type="Button" parent="Margin/Column/Paginator"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 40)
+layout_mode = 2
+tooltip_text = "Next page (PageDown)"
+
+[node name="PageLabel" type="Label" parent="Margin/Column/Paginator"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Page 1 / 1"
+
+[node name="Footer" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Docs" type="LinkButton" parent="Margin/Column/Footer"]
+layout_mode = 2
+text = "Documentation"
+uri = "https://rluders.github.io/cohors/en/docs/demos"
+
+[node name="Repository" type="LinkButton" parent="Margin/Column/Footer"]
+layout_mode = 2
+text = "Repository"
+uri = "https://github.com/rluders/cohors"
+
+[node name="Spacer" type="Control" parent="Margin/Column/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Hint" type="Label" parent="Margin/Column/Footer"]
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+text = "Enter: details · PageUp / PageDown or LB / RB: page · Esc: close"

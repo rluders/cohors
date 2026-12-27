@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Downed and rescue"
+summary = "Soldiers go down instead of dying, and a medic rescues them."
 description = "A turret puts three soldiers down instead of destroying them; a medic rescues two before they bleed out and is too late for the third, whose kill goes to the turret (#455)."
+category = &"combat"
+tags = PackedStringArray("downed", "rescue", "medic", "bleed out")
+controls = "Watch: the medic reaches two soldiers in time and is too late for the third.\nLook for: the kill credited to the turret."
 order = 112
 scene_2d = "res://demo/downed/downed_2d.tscn"
 scene_3d = "res://demo/downed/downed_3d.tscn"

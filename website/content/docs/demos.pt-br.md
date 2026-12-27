@@ -5,8 +5,75 @@ description: Cenas técnicas que mostram cada módulo em 2D e 3D.
 
 As demonstrações são **cenas técnicas de recursos, não um jogo**. Cada uma isola um recurso, existe
 como cena 2D e 3D com os mesmos scripts (as de autoria de mapas, Distribuição em caminho e
-Distribuição em área, só em 3D) e tem um README com o que observar e os controles. Uma cena
-lançadora lista todas.
+Distribuição em área, só em 3D) e tem um README com o que observar e os controles. Um lançador
+mostra todas como cartões.
+
+## O lançador
+
+O projeto abre `demo/launcher.tscn`. Cada demonstração é um **cartão** com uma miniatura 16:9, o
+título, um resumo de uma linha e um selo **2D** / **3D** para cada variante que ela tem. Os cartões
+ficam em páginas: as colunas seguem a largura da janela e as linhas a altura (3 × 3 em 1080p), e o
+paginador abaixo deles mostra ◀ / ▶ e um ponto por página. PageUp / PageDown e os botões de ombro do
+gamepad mudam de página.
+
+No topo, **2D | 3D | Todas** mostra só as demonstrações com essa variante (a escolha fica guardada nas
+configurações), o campo de busca procura no título, no resumo e nas tags, e os chips de categoria
+(Basics, Navigation, Movement, Presentation, Simulation, Combat, Vision, Economy, Gameplay, Map
+authoring) mostram um grupo. Os cartões são agrupados nessa ordem.
+
+Um cartão abre o **painel de detalhes**: uma miniatura maior, a descrição completa, **What to try** (os
+controles e o que observar) e **Play 2D** / **Play 3D** para as variantes que a demonstração tem. A
+última variante jogada recebe o foco; Enter a inicia e Esc fecha o painel. Todo o lançador funciona com
+teclado e gamepad.
+
+## O menu dentro da demonstração
+
+Toda cena de demonstração, também uma executada direto com F6, tem um pequeno botão **Menu** no canto
+inferior direito (o autoload `DemoShell` do projeto de demonstração; ele não faz parte do addon e fica
+oculto no lançador). **Esc** (ou o botão Start do gamepad) pausa a árvore de cenas e abre **Resume**,
+**Settings**, **Back to demos** e **Quit**. Back to demos volta ao lançador na mesma página, com o mesmo
+filtro, busca e categoria, e o cartão da demonstração em foco.
+
+## Configurações
+
+**Settings**, no cabeçalho do lançador e no menu de pausa, lê e grava por meio de
+[`CohorsSettings`](./systems/settings.mdx), então os valores persistem em `user://cohors_settings.cfg`.
+As mudanças valem na hora; **Reset to defaults** restaura tudo.
+
+- **Vídeo:** uma predefinição de qualidade, modo de janela, VSync, FPS máximo, escala de renderização
+  3D, MSAA 2D e 3D, qualidade de sombras e SSAO. **Low** usa escala de 75 %, sem MSAA, sombras baixas e
+  sem SSAO; **Medium** (o padrão) escala de 100 %, sem MSAA e sombras médias, os padrões do motor no
+  projeto; **High** escala de 100 %, MSAA 2× em 2D e 4× em 3D, sombras altas e SSAO. Mudar um desses
+  valores à mão torna a predefinição **Custom**. O SSAO vale para o ambiente da cena mostrada, então só
+  muda demonstrações que têm um `WorldEnvironment`.
+- **Áudio:** o volume principal.
+- **Controles:** as ações remapeáveis; clique numa tecla e pressione uma tecla ou botão do mouse (Esc
+  cancela). Uma tecla usada por outra ação aparece ao lado.
+
+## Adicionar uma demonstração
+
+Uma demonstração é uma pasta `godot/demo/<feature>/` com suas cenas, um `README.md` e um
+`demo_entry.tres`, um `DemoEntry` que o lançador descobre; nenhum arquivo compartilhado lista as
+demonstrações.
+
+| Campo | Uso |
+| --- | --- |
+| `title` | o título do cartão e dos detalhes |
+| `summary` | o texto de uma linha no cartão |
+| `description` | o texto completo do painel de detalhes |
+| `category` | o chip e o grupo: `basics`, `navigation`, `movement`, `presentation`, `simulation`, `combat`, `vision`, `economy`, `gameplay` ou `map_authoring` |
+| `tags` | mais palavras que a busca encontra |
+| `controls` | a lista "What to try", uma linha cada |
+| `thumbnail` | a imagem do cartão e dos detalhes, cerca de 480 × 270 (opcional) |
+| `order` | a posição dentro da categoria |
+| `scene_2d`, `scene_3d` | as variantes; deixe uma vazia se a demonstração só tem a outra |
+
+Um teste verifica que toda entrada tem `summary`, uma `category` conhecida e `controls`. Sem
+`thumbnail`, o cartão mostra uma imagem provisória na cor da categoria, com o título e os selos. Para
+capturar uma, rode `GODOT=/caminho/do/godot tools/demo/capture-thumbnails.sh <feature>` numa máquina com
+tela (não no CI): ele abre a demonstração, espera alguns segundos, salva `demo/<feature>/thumbnail.png`,
+importa a imagem e preenche o `thumbnail` da entrada. Faça commit da imagem, do arquivo `.import` e da
+entrada se a captura ficou boa.
 
 | Demonstração | Mostra | Marco |
 |---|---|---|

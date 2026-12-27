@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Formation layouts"
+summary = "Line, grid, wedge and circle formation slots."
 description = "Line, grid, wedge, and circle FormationLayout slots drawn from their preview descriptions (M3-06). Up/Down: unit count; Left/Right: rotate; A: anchor policy."
+category = &"movement"
+tags = PackedStringArray("formation", "layout", "slots")
+controls = "Up / Down: unit count.\nLeft / Right: rotate.\nA: anchor policy."
 order = 30
 scene_2d = "res://demo/formation/formation_layout_2d.tscn"
 scene_3d = "res://demo/formation/formation_layout_3d.tscn"

@@ -34,10 +34,14 @@ cohors/
 │   │   ├── plugin.cfg  plugin.gd # plugin entry
 │   │   └── plugin_types.gd       # the only list of public node and Resource types (C-21, #394)
 │   ├── demo/
-│   │   ├── launcher.tscn         # main scene: lists the demos it discovers from <feature>/demo_entry.tres
+│   │   ├── launcher.tscn         # main scene: cards in pages for the demos it discovers from <feature>/demo_entry.tres
 │   │   ├── common/               # shared units, scripts, materials, genre view, launcher code
 │   │   │   ├── assets/models/    # CC0 demo model kit: environment props and an infantry unit (README.md)
-│   │   │   └── dressing/         # DemoModels (kit paths, unit and crystal visuals), DemoDressing3D (prop scatter)
+│   │   │   ├── dressing/         # DemoModels (kit paths, unit and crystal visuals), DemoDressing3D (prop scatter)
+│   │   │   ├── launcher/         # DemoEntry, DemoCatalog, the cards, thumbnails and details panel (#489)
+│   │   │   ├── shell/            # the DemoShell autoload: in-demo menu, pause, Back to demos (#489)
+│   │   │   ├── settings/         # DemoSettings (video presets over CohorsSettings) and the Settings screen
+│   │   │   └── theme/            # demo_theme.tres for the launcher, menus and settings; DemoGlyphs icons
 │   │   └── <feature>/            # area_scatter, base_builder, combat, construction, control_points, cover,
 │   │                             # cover_positions, crowd, domains, formation, harvesting, line_of_fire, movement, multimesh, navigation, path_scatter,
 │   │                             # presentation, projectiles, sandbox, simulation, squads, suppression, teams, vision
@@ -51,6 +55,7 @@ cohors/
 ├── docs/                         # internal docs: map (README.md), this file, per-module notes, planning/
 │   └── tutorials/                # contributor-facing demo notes (genre-demos.md)
 ├── tools/ci/                     # toolchain setup, import, test, export, native build, check-docs.py
+├── tools/demo/                   # capture-thumbnails.sh: demo launcher thumbnails (local, needs a display)
 ├── tools/planning/               # check-sequence.sh: SEQUENCE.md status vs GitHub issues (local, needs gh)
 ├── CHANGELOG.md                  # versioning policy and release notes
 ├── .agents/skills/               # repeatable agent procedures

@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Harvesting"
+summary = "Collectors gather from resource nodes and deliver as tasks."
 description = "Three collectors gather from several nodes and deliver to two drop-offs as harvest tasks; game-owned policies decide loads and valid drop-offs (M8-03). 1: cancel/restart a collector; 2: reassign one."
+category = &"economy"
+tags = PackedStringArray("harvest", "gather", "resources", "tasks")
+controls = "1: cancel or restart a collector.\n2: reassign one.\nLook for: the drop-off each load goes to."
 order = 160
 scene_2d = "res://demo/harvesting/harvesting_2d.tscn"
 scene_3d = "res://demo/harvesting/harvesting_3d.tscn"

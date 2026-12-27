@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Vision overlay"
+summary = "Grid vision with walls, a facing cone and the vision overlay."
 description = "Grid vision with walls, a facing cone, explored vs visible cells, and the vision overlay (M5-05). O: overlay; 1-6: layers; left click: move a viewer."
+category = &"vision"
+tags = PackedStringArray("fog of war", "vision", "overlay", "explored")
+controls = "O: toggle the overlay.\n1-6: layers.\nLeft click: move a viewer."
 order = 140
 scene_2d = "res://demo/vision/vision_overlay_2d.tscn"
 scene_3d = "res://demo/vision/vision_overlay_3d.tscn"

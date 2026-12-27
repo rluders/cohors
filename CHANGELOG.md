@@ -201,6 +201,15 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   preview through the resource's own `resolve`. Each edit is one undo step over the three arrays. The
   reshaping is `DamageMatrixModel`, testable without the editor. `DamageTypeMatrixResource` is now a `[Tool]`
   script, so its methods run in the editor.
+- **A demo launcher with cards, an in-demo menu and settings (#489).** The demo launcher shows a card per
+  demo (thumbnail or a generated placeholder, title, summary, 2D / 3D badges) in pages that follow the window
+  size, with a 2D | 3D | All toggle, a search and category chips, and a details panel with the description,
+  what to try and Play 2D / Play 3D. A demo-only `DemoShell` autoload adds a Menu button and an Esc pause
+  panel (Resume, Settings, Back to demos, Quit) to every demo scene; Back to demos keeps the launcher's page,
+  filter and focus. The Settings screen stores video (quality presets, window mode, VSync, max FPS, render
+  scale, MSAA, shadows, SSAO), audio and key bindings through `CohorsSettings`. `DemoEntry` gains `summary`,
+  `category`, `tags`, `thumbnail` and `controls`; `tools/demo/capture-thumbnails.sh` captures thumbnails
+  locally. Nothing in `addons/` changes.
 - **Read APIs for a HUD (#407).** `SelectionManager.get_control_group(digit)` returns a control group's live
   members (the ones a recall selects) and `get_control_group_count(digit)` their number. The new signal
   `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node member leaves the

@@ -5,7 +5,72 @@ description: Technical feature scenes that show each module in 2D and 3D.
 
 The demos are **technical feature scenes, not a game**. Each one isolates a feature, ships as a 2D
 and a 3D scene sharing the same scripts (the map-authoring demos, Path scatter and Area scatter, are
-3D only), and has a README describing what to look at and the controls. A launcher scene lists them.
+3D only), and has a README describing what to look at and the controls. A launcher lists them as cards.
+
+## The launcher
+
+The project opens `demo/launcher.tscn`. Each demo is a **card** with a 16:9 thumbnail, its title, a
+one-line summary and a **2D** / **3D** badge for each variant it has. The cards are in pages: the
+columns follow the window width and the rows its height (3 × 3 at 1080p), and the paginator under them
+shows ◀ / ▶ and one dot per page. PageUp / PageDown and the gamepad shoulder buttons change the page.
+
+At the top, **2D | 3D | All** shows only the demos with that variant (the choice is kept in the
+settings), the search field matches the title, the summary and the tags, and the category chips
+(Basics, Navigation, Movement, Presentation, Simulation, Combat, Vision, Economy, Gameplay, Map
+authoring) show one group. The cards are grouped in that order.
+
+A card opens the **details panel**: a larger thumbnail, the full description, **What to try** (the
+controls and what to look for) and **Play 2D** / **Play 3D** for the variants the demo has. The last
+variant you played has the focus; Enter plays it and Esc closes the panel. The whole launcher works
+with the keyboard and a gamepad.
+
+## The in-demo menu
+
+Every demo scene, also one run directly with F6, has a small **Menu** button in the bottom-right corner
+(the `DemoShell` autoload of the demo project; it is not part of the addon and is hidden in the
+launcher). **Esc** (or the gamepad Start button) pauses the scene tree and opens **Resume**,
+**Settings**, **Back to demos** and **Quit**. Back to demos returns to the launcher on the same page,
+with the same filter, search and category, and the demo's card focused.
+
+## Settings
+
+**Settings**, in the launcher header and in the pause menu, reads and writes through
+[`CohorsSettings`](./systems/settings.mdx), so the values persist in `user://cohors_settings.cfg`.
+Changes apply at once; **Reset to defaults** puts everything back.
+
+- **Video:** a quality preset, window mode, VSync, max FPS, 3D render scale, MSAA 2D and 3D, shadow
+  quality and SSAO. **Low** sets a render scale of 75 %, no MSAA, low shadows and no SSAO; **Medium**
+  (the default) a scale of 100 %, no MSAA and medium shadows, the project's engine defaults; **High** a
+  scale of 100 %, MSAA 2× in 2D and 4× in 3D, high shadows and SSAO. Changing one of those values by
+  hand makes the preset **Custom**. SSAO applies to the environment of the scene shown, so it changes
+  only demos that have a `WorldEnvironment`.
+- **Audio:** the master volume.
+- **Controls:** the rebindable actions; click a binding and press a key or mouse button (Esc cancels).
+  A key used by another action is shown next to it.
+
+## Adding a demo
+
+A demo is a folder `godot/demo/<feature>/` with its scenes, a `README.md` and a `demo_entry.tres`, a
+`DemoEntry` that the launcher discovers; no shared file lists the demos.
+
+| Field | Use |
+| --- | --- |
+| `title` | the card and details title |
+| `summary` | the one-line text on the card |
+| `description` | the full text of the details panel |
+| `category` | the chip and group: `basics`, `navigation`, `movement`, `presentation`, `simulation`, `combat`, `vision`, `economy`, `gameplay` or `map_authoring` |
+| `tags` | more words the search matches |
+| `controls` | the "What to try" list, one line each |
+| `thumbnail` | the card and details image, about 480 × 270 (optional) |
+| `order` | the position within its category |
+| `scene_2d`, `scene_3d` | the variants; leave one empty if the demo has only the other |
+
+A test checks that every entry has a `summary`, a known `category` and `controls`. Without a
+`thumbnail` the card shows a placeholder in the category colour with the title and the badges. To
+capture one, run `GODOT=/path/to/godot tools/demo/capture-thumbnails.sh <feature>` on a machine with a
+display (not on CI): it opens the demo, waits a few seconds, saves `demo/<feature>/thumbnail.png`,
+imports it and sets the entry's `thumbnail`. Commit the image, its `.import` file and the entry if the
+capture looks good.
 
 | Demo | Shows | Milestone |
 |---|---|---|

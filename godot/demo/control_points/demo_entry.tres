@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Control points"
+summary = "Two squads capture, contest and neutralize three control points."
 description = "A sample objective mode: two squads capture, contest and neutralize three control points; owners are committed through the ownership service and each owned point scores per second (M11-02). Space: lock point B."
+category = &"gameplay"
+tags = PackedStringArray("objective", "capture", "ownership", "score")
+controls = "Space: lock point B.\nLook for: a contested point stalling and each owned point scoring per second."
 order = 170
 scene_2d = "res://demo/control_points/control_points_2d.tscn"
 scene_3d = "res://demo/control_points/control_points_3d.tscn"

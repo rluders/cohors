@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## M0-11 / #300: the demo layout, the launcher built from discovered demo_entry.tres files, and a
-## headless boot of every discovered scene.
+## M0-11 / #300: the demo layout, the entries discovered from demo_entry.tres files, and a headless
+## boot of every discovered scene. The launcher's cards and pages are in test_demo_front_door.gd (#489).
 
 const LAUNCHER := "res://demo/launcher.tscn"
 const FIXTURES := "res://tests/fixtures/demo_discovery/"
@@ -79,23 +79,17 @@ func test_every_demo_scene_boots_headless() -> void:
 		await get_tree().process_frame
 
 
-func test_launcher_lists_every_entry_with_2d_and_3d_buttons() -> void:
-	var launcher: Control = auto_free(load(LAUNCHER).instantiate())
-	add_child(launcher)
-	await await_idle_frame()
-	var entries := DemoCatalog.discover()
-	var list: VBoxContainer = launcher.get_node("%List")
-	assert_int(list.get_child_count()).is_equal(entries.size())
-	for i in entries.size():
-		var row := list.get_child(i)
-		assert_str(String(row.name)).is_equal(entries[i].title)
-		assert_bool((row.get_node("2D") as Button).disabled).is_equal(entries[i].scene_2d.is_empty())
-		assert_bool((row.get_node("3D") as Button).disabled).is_equal(entries[i].scene_3d.is_empty())
-
-
 func test_projectiles_demo_is_listed_with_2d_and_3d_scenes() -> void:
 	var entries := DemoCatalog.discover().filter(func(entry: DemoEntry) -> bool: return entry.title == "Projectiles")
 	assert_int(entries.size()).is_equal(1)
 	var entry: DemoEntry = entries[0]
 	assert_str(entry.scene_2d).is_equal("res://demo/projectiles/projectile_2d.tscn")
 	assert_str(entry.scene_3d).is_equal("res://demo/projectiles/projectile_3d.tscn")
+
+
+func test_every_entry_has_a_summary_and_a_known_category() -> void:
+	for entry in DemoCatalog.discover():
+		assert_str(entry.summary).override_failure_message("%s has no summary" % entry.title).is_not_empty()
+		assert_bool(DemoCatalog.CATEGORIES.has(entry.category)).override_failure_message(
+			"%s has the category '%s', not one of DemoCatalog.CATEGORIES" % [entry.title, entry.category]).is_true()
+		assert_str(entry.controls).override_failure_message("%s has no controls" % entry.title).is_not_empty()

@@ -569,8 +569,8 @@ Benchmark workloads live in `benchmarks/`, not `demo/`.
 
 The prototype scene became `demo/sandbox/sandbox_3d.tscn` in M0-11 and is reduced to the sandbox
 purpose as later tasks move each feature into its own folder. A task that adds a demo folder adds its
-own `demo/<feature>/demo_entry.tres` (a `DemoEntry` with title, description, `order` and the 2D/3D
-scene paths); the launcher discovers it and the boot test then covers it (#300). It touches no shared
+own `demo/<feature>/demo_entry.tres` (a `DemoEntry` with title, summary, description, category,
+controls, `order` and the 2D/3D scene paths, optionally tags and a thumbnail, #489); the launcher discovers it and the boot test then covers it (#300). It touches no shared
 file other than a row in the table above; pick an unused `order` (existing demos use steps of 10).
 `tools/planning/check-sequence.sh` checks that the table and the `demo_entry.tres` folders match
 (#332).

@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Cover positions"
+summary = "A squad finds, claims and re-checks positions in cover."
 description = "A squad finds, claims and re-checks positions in cover behind low walls with a budget per tick; a flanked unit moves (#452). Left click: move the flank threat. Right click: destroy or rebuild a wall."
+category = &"combat"
+tags = PackedStringArray("cover", "squad", "positions", "flank")
+controls = "Left click: move the flank threat.\nRight click: destroy or rebuild a wall.\nLook for: a flanked unit moving to a new cell."
 order = 152
 scene_2d = "res://demo/cover_positions/cover_positions_2d.tscn"
 scene_3d = "res://demo/cover_positions/cover_positions_3d.tscn"

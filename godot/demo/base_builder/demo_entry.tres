@@ -5,7 +5,11 @@
 [resource]
 script = ExtResource("1_entry")
 title = "Base builder"
+summary = "Place a building, harvest gold, queue and produce a unit."
 description = "Place a building, harvest gold, queue a unit and produce it, from the economy and production modules (M6-07). Units leave by a free exit cell and walk to the rally point (#344). B: place building; Q: queue a unit; right-click: rally to the ground or the mine."
+category = &"economy"
+tags = PackedStringArray("production", "queue", "resources", "rally", "upgrade")
+controls = "B: place a building.\nQ: queue a unit.\nRight click: rally to the ground or the mine.\nLook for: population holding the queue in the resource bar."
 order = 100
 scene_2d = "res://demo/base_builder/base_builder_2d.tscn"
 scene_3d = "res://demo/base_builder/base_builder_3d.tscn"
