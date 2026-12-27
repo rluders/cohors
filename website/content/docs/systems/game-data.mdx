@@ -73,7 +73,9 @@ empty entries or ids, duplicate ids, a `requires` that names neither an entry no
 that is both, cycles through `requires`, and a unit or building without a `scene`.
 
 Production, requirements and the editor's **Data** table read this data today: the *Cohors* main screen
-lists every entry of the project with its cost, time, population, requirements and hotkey, edits them in
-place with undo, and shows each entry's problems on its row (see
+lists the entries of the project's `.tres` and `.res` files (skipping `addons/` and dot directories, as the
+headless validation does) with their cost, time, population, requirements, hotkey and file, edits them in
+place with undo, and shows each entry's problems on its row. The problems come from the catalogs that scan
+found: an entry whose only catalog is under `addons/` shows none (see
 [Editor workflow](../architecture/editor-workflow.mdx)). The tech-tree graph (#400) and the HUD command card
 (#401) will read it too; they are planned as separate features.

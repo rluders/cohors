@@ -62,6 +62,21 @@ static func validate_catalog_entry(catalog: Catalog, index: int) -> Array[Dictio
 	return results
 
 
+## validate_catalog_entry for every entry of `catalog`, in entry order, from one pass
+## (Catalog.get_all_entry_warnings): an Array of Array[Dictionary].
+static func validate_catalog_entries(catalog: Catalog) -> Array:
+	var all: Array = []
+	if catalog == null:
+		return all
+	var label := _label(catalog)
+	for messages in catalog.get_all_entry_warnings():
+		var results: Array[Dictionary] = []
+		for message in messages:
+			results.append(_result(ModuleRegistry.Severity.ERROR, label, message))
+		all.append(results)
+	return all
+
+
 ## Problems of a set of specs registered together: duplicates, null or id-less specs, missing
 ## dependencies, cycles, disabled dependencies, unknown backends, and required backends that are
 ## without a backend. The registry's own messages are reused verbatim.

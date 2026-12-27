@@ -73,6 +73,8 @@ entradas ou ids vazios, ids duplicados, um `requires` que não nomeia nem uma en
 um id que é os dois, ciclos em `requires` e uma unidade ou construção sem `scene`.
 
 A produção, os requisitos e a tabela **Data** do editor já leem estes dados: a tela principal *Cohors* lista
-todas as entradas do projeto com custo, tempo, população, requisitos e atalho, edita-as no lugar com desfazer
-e mostra os problemas de cada entrada na sua linha. O grafo da árvore tecnológica (#400) e o painel de comandos
+as entradas dos arquivos `.tres` e `.res` do projeto (pulando `addons/` e diretórios iniciados por ponto, como
+a validação headless) com custo, tempo, população, requisitos, atalho e arquivo, edita-as no lugar com
+desfazer e mostra os problemas de cada entrada na sua linha. Os problemas vêm dos catálogos que essa busca
+encontrou: uma entrada cujo único catálogo está em `addons/` não mostra nenhum. O grafo da árvore tecnológica (#400) e o painel de comandos
 do HUD (#401) também vão lê-los; estão planejados como funcionalidades separadas.

@@ -126,7 +126,14 @@ draws it. Decisions:
 - **Columns.** `CatalogEntry`: id, name, kind, one `Cost: <type>` column per resource type any entry names
   (an empty cell removes the type), time, population, requires, hotkey, then read-only scene stats.
   `BuildingDefinition`: key, size, required work, passive work. `AbilityDefinition`: id, cooldown, range,
-  target rule, amount, damage type, target layers. Enum and flag names come from the property's hint.
+  target rule, amount, damage type, target layers. Every table ends with a read-only **File** column
+  (`file_label`: the owner file's name, plus `(in <catalog>.tres)` when a catalog in another file lists the
+  entry; the tooltip has the full `resource_path`), which sorts and filters like the others. Enum and flag
+  names come from the property's hint. The page gives each column a minimum width that fits its title and
+  widest cell, capped at 240 px times the editor scale.
+- **Redraws.** Any change to the undo history (`version_changed` and `history_changed`: a table edit, an
+  inspector edit, undo, redo) queues one redraw, which first calls `refresh()` so the cost columns and the
+  cached problems follow the resources.
 - **No second data format (M7-01).** `set_cell` sets the resource's own property as one undo action. The
   page passes the editor's `EditorUndoRedoManager`, which marks the resource unsaved; the editor's save
   writes the owner `.tres` (a sub-resource's file). The model never saves.
@@ -134,8 +141,12 @@ draws it. Decisions:
   (damage, range, cooldown, damage type) are read from the entry's `PackedScene` `SceneState` (the first
   node whose script extends the component, over the script's defaults; instanced scenes too), never by
   instancing it. Overrides on editable children of an instanced scene are not read.
-- **Problems per row.** An entry row shows `CohorsValidation.validate_catalog_entry` for every `Catalog`
-  that lists it: the share of `Catalog.get_warnings()` about that entry, cycles included. Other rows show
+- **Problems per row.** An entry row shows its share of `Catalog.get_warnings()` for every scanned `Catalog`
+  that lists it, at the index it has there now (looked up by identity, so a reordered catalog stays right).
+  One `CohorsValidation.validate_catalog_entries` pass per catalog serves every row until the next
+  `refresh()`. Every entry on a `requires` cycle is flagged: the cycles `get_warnings()` reports through it,
+  or else the shortest cycle through it (the walk reports one back edge per cycle, so `c` in
+  `a -> b -> a` plus `c -> b` would otherwise be missed). Other rows show
   `CohorsValidation.validate_resource`, which has no rules for the definitions yet.
 - **Clean install (#370, #371).** The C# definitions are detected by script path and read with `get`/`set`.
 

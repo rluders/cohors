@@ -155,18 +155,19 @@ func test_entry_columns_have_one_cost_column_per_resource_type_and_read_only_sce
 	var model := _model()
 	assert_array(model.column_keys()).is_equal([&"id", &"name", &"kind", &"cost:gold", &"cost:stone", &"cost:wood",
 		&"time", &"population", &"requires", &"hotkey",
-		&"health", &"armor_class", &"damage", &"attack_range", &"attack_cooldown", &"attack_damage_type"])
+		&"health", &"armor_class", &"damage", &"attack_range", &"attack_cooldown", &"attack_damage_type", &"file"])
 	var editable := {}
 	for column in model.columns():
 		editable[column["key"]] = column["editable"]
 	assert_bool(editable[&"cost:gold"]).is_true()
 	assert_bool(editable[&"health"]).is_false()
 	assert_bool(editable[&"damage"]).is_false()
+	assert_bool(editable[&"file"]).is_false()
 
 
 func test_definition_columns() -> void:
-	assert_array(_model(Type.BUILDING_DEFINITION).column_keys()).is_equal([&"key", &"size", &"required_work", &"passive_work"])
-	assert_array(_model(Type.ABILITY_DEFINITION).column_keys()).is_equal([&"id", &"cooldown", &"range", &"target_rule", &"amount", &"damage_type", &"target_layers"])
+	assert_array(_model(Type.BUILDING_DEFINITION).column_keys()).is_equal([&"key", &"size", &"required_work", &"passive_work", &"file"])
+	assert_array(_model(Type.ABILITY_DEFINITION).column_keys()).is_equal([&"id", &"cooldown", &"range", &"target_rule", &"amount", &"damage_type", &"target_layers", &"file"])
 
 
 func test_cells_show_the_resource_values() -> void:
@@ -386,6 +387,102 @@ func test_sort_by_column_and_filter_by_text_and_kind() -> void:
 	assert_array(ids.call(model.view("entry_extra"))).is_equal(PackedStringArray(["extra"]))
 
 
+func test_undoing_the_last_cost_of_a_type_brings_its_column_back() -> void:
+	var model := _model()
+	assert_bool(model.set_cell(_row(model, "tower"), &"cost:stone", "", _undo)).is_true()
+	assert_array(model.column_keys()).not_contains([&"cost:stone"])
+	_undo.undo()
+	model.refresh()
+	assert_array(model.column_keys()).contains([&"cost:stone"])
+	assert_str(model.cell_text(_row(model, "tower"), &"cost:stone")).is_equal("100")
+
+
+# --- the File column ---
+
+func test_the_file_column_tells_rows_of_different_files_apart() -> void:
+	# The same id in a second catalog, and an external entry listed by a catalog in another file.
+	var linked := _entry(&"linked", CatalogEntry.Kind.UPGRADE, {})
+	assert_int(ResourceSaver.save(linked, ROOT.path_join("linked_entry.tres"))).is_equal(OK)
+	var other := Catalog.new()
+	other.entries = [_entry(&"footman", CatalogEntry.Kind.ORDER, {}), load(ROOT.path_join("linked_entry.tres"))]
+	assert_int(ResourceSaver.save(other, ROOT.path_join("other_catalog.tres"))).is_equal(OK)
+	var model := _model()
+	var files := {}
+	for row in model.row_count():
+		files[model.row_label(row) + "@" + model.cell_text(row, &"file")] = true
+	assert_dict(files).contains_keys(["footman@catalog.tres", "footman@other_catalog.tres", "extra@entry_extra.tres",
+		"linked@linked_entry.tres (in other_catalog.tres)"])
+	assert_bool(model.set_cell(0, &"file", "x.tres", _undo)).is_false()
+	assert_str(model.last_error).contains("read-only")
+	# It filters and sorts like the other columns.
+	var shown := model.view("other_catalog")
+	assert_int(shown.size()).is_equal(2)
+	var sorted := model.view("", -1, &"file")
+	assert_str(model.cell_text(sorted[0], &"file")).is_equal("catalog.tres")
+	assert_str(model.cell_text(sorted[sorted.size() - 1], &"file")).is_equal("other_catalog.tres")
+
+
+# --- validation follows the catalog ---
+
+func test_problems_follow_an_entry_after_its_catalog_is_reordered() -> void:
+	var model := _model()
+	var catalog := load(ROOT.path_join("catalog.tres")) as Catalog
+	var reversed := catalog.entries.duplicate()
+	reversed.reverse()
+	catalog.entries = reversed
+	model.refresh()
+	assert_array(model.problems(_row(model, "footman"))).is_empty()
+	assert_array(CohorsValidation.messages(model.problems(_row(model, "tower")))).is_equal(PackedStringArray(["'tower' is a building without a scene"]))
+
+
+func test_every_entry_on_a_cycle_is_flagged_and_the_catalog_messages_are_unchanged() -> void:
+	# a requires b and c, b requires a, c requires b: the walk reports one back edge, a -> b -> a, but c
+	# is on the cycle c -> b -> a -> c.
+	var a := _entry(&"a", CatalogEntry.Kind.UPGRADE, {})
+	a.requires = [&"b", &"c"]
+	var b := _entry(&"b", CatalogEntry.Kind.UPGRADE, {})
+	b.requires = [&"a"]
+	var c := _entry(&"c", CatalogEntry.Kind.UPGRADE, {})
+	c.requires = [&"b"]
+	var d := _entry(&"d", CatalogEntry.Kind.UPGRADE, {})
+	d.requires = [&"a"]
+	var catalog := Catalog.new()
+	catalog.entries = [a, b, c, d]
+	assert_array(catalog.get_warnings()).is_equal(PackedStringArray(["requires cycle: a -> b -> a"]))
+	assert_array(catalog.get_entry_warnings(0)).is_equal(PackedStringArray(["requires cycle: a -> b -> a"]))
+	assert_array(catalog.get_entry_warnings(1)).is_equal(PackedStringArray(["requires cycle: a -> b -> a"]))
+	assert_array(catalog.get_entry_warnings(2)).is_equal(PackedStringArray(["requires cycle: c -> b -> a -> c"]))
+	# d needs the cycle but is not on it.
+	assert_array(catalog.get_entry_warnings(3)).is_empty()
+	var all := catalog.get_all_entry_warnings()
+	for i in catalog.entries.size():
+		assert_array(all[i]).is_equal(catalog.get_entry_warnings(i))
+	var self_loop := _entry(&"self", CatalogEntry.Kind.UPGRADE, {})
+	self_loop.requires = [&"self"]
+	catalog.entries = [self_loop]
+	assert_array(catalog.get_entry_warnings(0)).is_equal(PackedStringArray(["requires cycle: self -> self"]))
+
+
+func test_a_large_catalog_validates_every_row_in_one_pass() -> void:
+	var catalog := Catalog.new()
+	var entries: Array[CatalogEntry] = []
+	for i in 1000:
+		var entry := _entry(StringName("item_%d" % i), CatalogEntry.Kind.UPGRADE, {"gold": i})
+		if i > 0:
+			entry.requires = [StringName("item_%d" % (i - 1))]
+		entries.append(entry)
+	catalog.entries = entries
+	var model := DataTableModel.new()
+	model.set_resources([catalog])
+	var started := Time.get_ticks_msec()
+	var problem_count := 0
+	for row in model.row_count():
+		problem_count += model.problems(row).size()
+	assert_int(problem_count).is_equal(0)
+	# One catalog pass for the 1000 rows, not one per row.
+	assert_int(Time.get_ticks_msec() - started).is_less(3000)
+
+
 # --- the page ---
 
 func test_the_data_page_is_in_the_plugin_table() -> void:
@@ -402,19 +499,31 @@ func test_the_page_shows_the_table_and_edits_through_its_undo_history() -> void:
 	add_child(page)
 	page.refresh_view(ROOT)
 	_kept.append_array(page.model().rows)
-	assert_array(page.column_titles()).contains(["Id", "Cost: gold", "Health", "Problems"])
+	assert_array(page.column_titles()).contains(["Id", "Cost: gold", "Health", "File", "Problems"])
+	# The Id column fits "footman" in the tree's font.
+	var tree: Tree = page.tree()
+	var text_width := tree.get_theme_font(&"font").get_string_size("footman", HORIZONTAL_ALIGNMENT_LEFT, -1, tree.get_theme_font_size(&"font_size")).x
+	assert_float(float(page.column_minimum_width(0))).is_greater_equal(text_width)
+	var file_column: int = page.column_titles().find("File")
+	assert_float(float(page.column_minimum_width(file_column))).is_greater_equal(
+		tree.get_theme_font(&"font").get_string_size("entry_extra.tres", HORIZONTAL_ALIGNMENT_LEFT, -1, tree.get_theme_font_size(&"font_size")).x)
+	assert_str(tree.get_root().get_child(0).get_tooltip_text(file_column)).is_equal(page.model().rows[0].resource_path)
 	assert_str(page.summary()).is_equal("4 of 4 CatalogEntry rows, 2 problems")
 	assert_str(page.row_texts(0)[0]).is_equal("footman")
 	assert_str(page.row_texts(2)[-1]).is_equal("'tower' is a building without a scene")
 	assert_bool(page.edit_cell(0, &"cost:gold", "70")).is_true()
 	await get_tree().process_frame
 	assert_str(page.row_texts(0)[3]).is_equal("70")
+	# Undo in the history redraws the page.
+	_undo.undo()
+	await get_tree().process_frame
+	assert_str(page.row_texts(0)[3]).is_equal("40")
 	assert_bool(page.edit_cell(0, &"cost:gold", "x")).is_false()
 	assert_str(page.message()).contains("not an amount")
 	page.set_filter("", CatalogEntry.Kind.BUILDING)
 	assert_array(page.shown_rows()).is_equal(PackedInt32Array([2]))
 	page.select_type(Type.BUILDING_DEFINITION)
-	assert_array(page.column_titles()).is_equal(PackedStringArray(["Key", "Size", "Required work", "Passive work", "Problems"]))
+	assert_array(page.column_titles()).is_equal(PackedStringArray(["Key", "Size", "Required work", "Passive work", "File", "Problems"]))
 
 
 # --- the base-builder demo ---

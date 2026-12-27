@@ -29,10 +29,12 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ### Added
 - **A Data table for catalog entries and game definitions (#411).** A **Data** page in the Cohors main screen
   (editor module `data_table`) shows every `CatalogEntry`, `BuildingDefinition` or `AbilityDefinition` in the
-  project as a row, the entries inside a `Catalog` included, with one cost column per resource type. Cells
+  project as a row, the entries inside a `Catalog` included, with one cost column per resource type and a
+  read-only **File** column that tells rows of different files apart. Cells
   are edited in place, one `EditorUndoRedoManager` action each, and the editor's save writes the same `.tres`
   files. Click a column title to sort; filter by text and kind. Each row shows its `CohorsValidation` problems
-  (`CohorsValidation.validate_catalog_entry`, from the new `Catalog.get_entry_warnings(index)`), and selecting
+  (`CohorsValidation.validate_catalog_entry`/`validate_catalog_entries`, from the new
+  `Catalog.get_entry_warnings(index)`/`get_all_entry_warnings()`, which flag every entry on a cycle), and selecting
   it opens the resource in the inspector. Unit health and attack stats are read-only columns read from the
   scene's `DamageableComponent` and `AttackComponent`. The model is `DataTableModel`.
 

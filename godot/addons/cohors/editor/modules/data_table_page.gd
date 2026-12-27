@@ -5,7 +5,14 @@ extends VBoxContainer
 ## CohorsValidation problems in the last column. A cell edit goes through the editor's
 ## EditorUndoRedoManager, which marks the resource unsaved; the editor's save writes the .tres. Selecting
 ## a row opens its resource in the inspector. The project is scanned the first time the page is shown
-## and on Refresh, not when the editor starts.
+## and on Refresh, not when the editor starts. Any change to the undo history (a table edit, an
+## inspector edit, undo or redo) queues one redraw. Each column is at least as wide as its widest cell
+## or title, up to MAX_COLUMN_WIDTH.
+
+## The widest a column's minimum width grows to fit its cells, before the editor scale.
+const MAX_COLUMN_WIDTH := 240
+## Room for the cell's margins and the sort arrow, before the editor scale.
+const COLUMN_PADDING := 24
 
 const Format := DataTableModel.Format
 
@@ -26,6 +33,8 @@ var _sort_key: StringName = &""
 var _ascending := true
 var _loaded := false
 var _history: Object
+var _fill_queued := false
+var _min_widths := PackedInt32Array()
 
 
 func _init() -> void:
@@ -74,11 +83,13 @@ func _notification(what: int) -> void:
 				refresh_view()
 		NOTIFICATION_ENTER_TREE:
 			_history = _undo_redo()
-			if _history != null and _history.has_signal(&"version_changed"):
-				_history.version_changed.connect(_on_history_changed)
+			for signal_name in [&"version_changed", &"history_changed"]:
+				if _history != null and _history.has_signal(signal_name) and not _history.is_connected(signal_name, _on_history_changed):
+					_history.connect(signal_name, _on_history_changed)
 		NOTIFICATION_EXIT_TREE:
-			if _history != null and _history.has_signal(&"version_changed") and _history.version_changed.is_connected(_on_history_changed):
-				_history.version_changed.disconnect(_on_history_changed)
+			for signal_name in [&"version_changed", &"history_changed"]:
+				if _history != null and _history.has_signal(signal_name) and _history.is_connected(signal_name, _on_history_changed):
+					_history.disconnect(signal_name, _on_history_changed)
 			_history = null
 
 
@@ -129,10 +140,10 @@ func edit_cell(index: int, key: StringName, text: String) -> bool:
 		return false
 	if not _model.set_cell(_shown[index], key, text, history):
 		_show_message(_model.last_error)
-		_fill.call_deferred()
+		_queue_fill()
 		return false
 	_show_message("")
-	_fill.call_deferred()
+	_queue_fill()
 	return true
 
 
@@ -156,6 +167,16 @@ func column_titles() -> PackedStringArray:
 	return titles
 
 
+## The minimum width the table gives column `column` (for tests).
+func column_minimum_width(column: int) -> int:
+	return _min_widths[column] if column < _min_widths.size() else 0
+
+
+## The tree that draws the table (for tests).
+func tree() -> Tree:
+	return _tree
+
+
 func summary() -> String:
 	return _summary.text
 
@@ -165,6 +186,8 @@ func message() -> String:
 
 
 func _fill() -> void:
+	_fill_queued = false
+	_model.refresh()
 	var columns := _model.columns()
 	_keys = _model.column_keys()
 	_tree.clear()
@@ -190,7 +213,10 @@ func _fill() -> void:
 			var column := columns[i]
 			item.set_text(i, _model.cell_text(row, column["key"]))
 			item.set_editable(i, column["editable"])
-			if not column["editable"]:
+			if column.has("file"):
+				item.set_custom_color(i, Color(1, 1, 1, 0.6))
+				item.set_tooltip_text(i, _model.rows[row].resource_path)
+			elif not column["editable"]:
 				item.set_custom_color(i, Color(1, 1, 1, 0.6))
 				item.set_tooltip_text(i, "Read from the scene; edit it there.")
 		var problems := _model.problems(row)
@@ -200,6 +226,7 @@ func _fill() -> void:
 		if not problems.is_empty():
 			item.set_custom_color(last, Color(1.0, 0.45, 0.4) if CohorsValidation.has_errors(problems) else Color(1.0, 0.85, 0.4))
 			item.set_tooltip_text(last, "\n".join(problems.map(func(result: Dictionary) -> String: return CohorsValidation.format(result))))
+	_fit_columns()
 	_summary.text = "%d of %d %s rows, %d problems" % [_shown.size(), _model.row_count(), DataTableModel.TYPE_TITLES[_model.table_type], problem_count]
 
 
@@ -219,10 +246,38 @@ func _on_item_selected() -> void:
 	EditorInterface.edit_resource(resource)
 
 
-# Undo and redo change the resources: redraw what they show.
+# Gives every column a minimum width that fits its title and its widest shown cell, capped.
+func _fit_columns() -> void:
+	var font := _tree.get_theme_font(&"font")
+	var font_size := _tree.get_theme_font_size(&"font_size")
+	var title_font := _tree.get_theme_font(&"title_button_font")
+	var title_size := _tree.get_theme_font_size(&"title_button_font_size")
+	var scale := _editor_scale()
+	_min_widths.resize(_tree.columns)
+	for column in _tree.columns:
+		var widest := title_font.get_string_size(_tree.get_column_title(column), HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
+		for item in _tree.get_root().get_children():
+			widest = maxf(widest, font.get_string_size(item.get_text(column), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		var width := mini(ceili(widest + COLUMN_PADDING * scale), ceili(MAX_COLUMN_WIDTH * scale))
+		_min_widths[column] = width
+		_tree.set_column_custom_minimum_width(column, width)
+
+
+static func _editor_scale() -> float:
+	return EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
+
+
+# A table edit, an inspector edit, undo or redo changed the resources: redraw once.
 func _on_history_changed() -> void:
 	if _loaded:
-		_fill.call_deferred()
+		_queue_fill()
+
+
+func _queue_fill() -> void:
+	if _fill_queued:
+		return
+	_fill_queued = true
+	_fill.call_deferred()
 
 
 func _undo_redo() -> Object:

@@ -163,7 +163,9 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
   module adds one. Disabling the plugin removes the tab and frees its pages.
 - **Data table**: the **Data** page of the Cohors main screen shows one table for a chosen type,
   `CatalogEntry`, `BuildingDefinition` or `AbilityDefinition`, with every resource of that type in the
-  project as a row (also the entries inside a `Catalog`). Edit a cell in place (an entry has one cost column
+  project as a row (also the entries inside a `Catalog`; `addons/` and dot directories are skipped). A
+  read-only **File** column names the file the row lives in, and the catalog file that lists an entry
+  saved in a file of its own; its tooltip is the full resource path. Edit a cell in place (an entry has one cost column
   per resource type; clear a cost cell to remove that type), click a column title to sort, and filter by
   text and, for entries, by kind. Each edit is one undo step and marks the resource unsaved; the editor's
   save writes the same `.tres` files. The last column shows the row's validation problems, and selecting a

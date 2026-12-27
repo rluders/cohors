@@ -34,6 +34,7 @@ const _MAX_SCENE_DEPTH := 8
 
 ## Columns before and after the cost columns of a CatalogEntry table, and the columns of the others.
 ## Row keys: key, title, property, format; `component` (a script path) makes a read-only scene column.
+## Every table ends with the read-only File column (file_label).
 const _ENTRY_HEAD: Array[Dictionary] = [
 	{"key": &"id", "title": "Id", "property": &"id", "format": Format.NAME},
 	{"key": &"name", "title": "Name", "property": &"display_name", "format": Format.TEXT},
@@ -51,6 +52,7 @@ const _ENTRY_TAIL: Array[Dictionary] = [
 	{"key": &"attack_cooldown", "title": "Attack cooldown", "property": &"cooldown", "format": Format.FLOAT, "component": ATTACK_SCRIPT},
 	{"key": &"attack_damage_type", "title": "Attack damage type", "property": &"damage_type", "format": Format.NAME, "component": ATTACK_SCRIPT},
 ]
+const _FILE_COLUMN := {"key": &"file", "title": "File", "property": &"", "format": Format.TEXT, "file": true}
 const _BUILDING_COLUMNS: Array[Dictionary] = [
 	{"key": &"key", "title": "Key", "property": &"DefinitionKey", "format": Format.TEXT},
 	{"key": &"size", "title": "Size", "property": &"Size", "format": Format.VECTOR2},
@@ -73,10 +75,14 @@ var rows: Array[Resource] = []
 ## Why the last set_cell was refused; empty after a success.
 var last_error := ""
 var _columns: Array[Dictionary] = []
-## CatalogEntry instance id -> [[Catalog, index], ...]: the catalogs that list it.
+## CatalogEntry instance id -> [Catalog, ...]: the scanned catalogs that list it (by identity; the
+## index is looked up when validating, so a reordered catalog still validates the right entry).
 var _owners := {}
 ## Every Catalog the scan found, kept so its entries' owners stay valid.
 var _catalogs: Array[Resource] = []
+## Catalog instance id -> {results: CohorsValidation.validate_catalog_entries, indices: entry instance
+## id -> its indices}, until refresh() or set_cell.
+var _problem_cache := {}
 
 
 func _init(type := TableType.CATALOG_ENTRY) -> void:
@@ -116,6 +122,13 @@ func set_resources(resources: Array) -> void:
 	var seen := {}
 	for resource: Resource in resources:
 		_collect(resource, seen)
+	refresh()
+
+
+## Re-reads what the rows derive from their resources: the columns (a cost type an undo brought back,
+## say) and the cached problems. The page calls it before every redraw; set_cell calls it itself.
+func refresh() -> void:
+	_problem_cache.clear()
 	_refresh_columns()
 
 
@@ -132,6 +145,7 @@ func _refresh_columns() -> void:
 			_columns.append_array(_BUILDING_COLUMNS)
 		TableType.ABILITY_DEFINITION:
 			_columns.append_array(_ABILITY_COLUMNS)
+	_columns.append(_FILE_COLUMN)
 
 
 ## The columns, in order: Dictionaries {key, title, property, format, editable}.
@@ -139,7 +153,7 @@ func columns() -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for column in _columns:
 		var copy := column.duplicate()
-		copy["editable"] = not column.has("component")
+		copy["editable"] = not column.has("component") and not column.has("file")
 		list.append(copy)
 	return list
 
@@ -181,12 +195,26 @@ func owner_path(row: int) -> String:
 	return rows[row].resource_path.get_slice("::", 0)
 
 
+## The File column: the owner file's name, plus "(in <catalog file>)" for each scanned Catalog in another
+## file that lists the entry. Rows from different files read apart; the page's tooltip has the full path.
+func file_label(row: int) -> String:
+	var own := owner_path(row)
+	var label := own.get_file()
+	for catalog: Resource in _owners.get(rows[row].get_instance_id(), []):
+		var catalog_file := catalog.resource_path.get_slice("::", 0)
+		if catalog_file != own and not catalog_file.is_empty():
+			label += " (in %s)" % catalog_file.get_file()
+	return label
+
+
 ## The raw value of a cell; null for an empty cost or scene column.
 func cell_value(row: int, key: StringName) -> Variant:
 	var column := _column(key)
 	if column.is_empty():
 		return null
 	var resource := rows[row]
+	if column.has("file"):
+		return file_label(row)
 	if column.has("component"):
 		var values := scene_component((resource as CatalogEntry).scene, column["component"])
 		return values.get(column["property"])
@@ -249,6 +277,9 @@ func set_cell(row: int, key: StringName, text: String, undo_redo: Object) -> boo
 	if column.has("component"):
 		last_error = "%s is read from the scene and is read-only here" % column["title"]
 		return false
+	if column.has("file"):
+		last_error = "File is read-only"
+		return false
 	var parsed := _parse(rows[row], column, text.strip_edges())
 	if parsed.has("error"):
 		last_error = "%s: %s" % [column["title"], parsed["error"]]
@@ -272,19 +303,33 @@ func set_cell(row: int, key: StringName, text: String, undo_redo: Object) -> boo
 	undo_redo.add_do_property(resource, property, after)
 	undo_redo.add_undo_property(resource, property, before)
 	undo_redo.commit_action()
-	_refresh_columns()
+	refresh()
 	return true
 
 
-## The CohorsValidation problems of `row`: for an entry, those of every Catalog listing it
-## (CohorsValidation.validate_catalog_entry); for anything else, validate_resource.
+## The CohorsValidation problems of `row`: for an entry, those of every scanned Catalog listing it, at
+## every index it has there now (CohorsValidation.validate_catalog_entries, computed once per catalog
+## until refresh()); for anything else, validate_resource. A catalog the scan skips (under addons/,
+## say) adds nothing.
 func problems(row: int) -> Array[Dictionary]:
 	var resource := rows[row]
 	if table_type != TableType.CATALOG_ENTRY:
 		return CohorsValidation.validate_resource(resource)
 	var results: Array[Dictionary] = []
-	for listing: Array in _owners.get(resource.get_instance_id(), []):
-		results.append_array(CohorsValidation.validate_catalog_entry(listing[0], listing[1]))
+	for catalog: Catalog in _owners.get(resource.get_instance_id(), []):
+		var key := catalog.get_instance_id()
+		if not _problem_cache.has(key):
+			var indices := {}  # entry instance id -> its indices in the catalog now
+			for index in catalog.entries.size():
+				if catalog.entries[index] != null:
+					var entry_id := catalog.entries[index].get_instance_id()
+					if not indices.has(entry_id):
+						indices[entry_id] = []
+					indices[entry_id].append(index)
+			_problem_cache[key] = {"results": CohorsValidation.validate_catalog_entries(catalog), "indices": indices}
+		var cached: Dictionary = _problem_cache[key]
+		for index: int in cached["indices"].get(resource.get_instance_id(), []):
+			results.append_array(cached["results"][index])
 	return results
 
 
@@ -377,13 +422,13 @@ func _collect(resource: Resource, seen: Dictionary) -> void:
 		rows.append(resource)
 	if resource is Catalog:
 		_catalogs.append(resource)
-		var entries: Array[CatalogEntry] = (resource as Catalog).entries
-		for index in entries.size():
-			if entries[index] != null:
-				var id := entries[index].get_instance_id()
+		for entry in (resource as Catalog).entries:
+			if entry != null:
+				var id := entry.get_instance_id()
 				if not _owners.has(id):
 					_owners[id] = []
-				_owners[id].append([resource, index])
+				if not resource in _owners[id]:
+					_owners[id].append(resource)
 	if resource is PackedScene or resource is Script:
 		return
 	for property in resource.get_property_list():
