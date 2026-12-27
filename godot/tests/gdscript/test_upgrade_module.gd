@@ -72,7 +72,7 @@ func _make_building() -> ProductionComponent:
 	host.add_child(production)
 	production.owner = host
 	add_child(host)
-	production.item_completed.connect(func(key: StringName) -> void: upgrades.submit(TEAM, String(key)))
+	production.item_completed.connect(func(key: StringName, _paid: Dictionary) -> void: upgrades.submit(TEAM, String(key)))
 	return production
 
 
@@ -292,75 +292,85 @@ func test_the_first_step_closes_setup_even_with_nothing_staged() -> void:
 	assert_str(upgrades.use_requirements(RequirementModule.new())).contains("after the first step")
 
 
-## The pay-on-queue pattern of docs/upgrades.md: the upgrade has no cost, the game charges when it queues and
-## pays back on a cancel and on a refusal.
-const PREPAID := {&"plate_armor": {"gold": 60}}
+## #480: pay on queue. The building charges the team stock when it queues the research, refunds it on cancel,
+## and hands it over as paid; submit_paid applies it without charging again and refunds a refused one.
+const PLATE_COST := {"gold": 60}
 
 
-func _research_prepaid(production: ProductionComponent, key: StringName) -> bool:
-	var stock := economy.stock_of_team(TEAM)
-	var cost: Dictionary = PREPAID[key]
-	if production.is_full() or upgrades.is_owned(TEAM, String(key)):
-		return false
-	for type: String in cost:
-		if economy.stock_amount(stock, type) < cost[type]:
-			return false
-	for type: String in cost:
-		economy.withdraw(stock, type, cost[type])
-	if not production.request_item(key, RESEARCH_TIME):
-		_pay_back(key)
-		return false
-	return true
+func _make_paying_building() -> ProductionComponent:
+	var host: Building = auto_free(Building.new())
+	var production := ProductionComponent.new()
+	production.auto_step = false
+	production.cancel_refund_fraction = 1.0
+	host.add_child(production)
+	production.owner = host
+	add_child(host)
+	production.use_economy(economy, economy.stock_of_team(TEAM))
+	production.item_completed.connect(func(key: StringName, paid: Dictionary) -> void:
+		upgrades.submit_paid(TEAM, String(key), paid))
+	return production
 
 
-func _pay_back(key: StringName) -> void:
-	var cost: Dictionary = PREPAID[key]
-	for type: String in cost:
-		economy.deposit(economy.stock_of_team(TEAM), type, cost[type])
-
-
-func test_pay_on_queue_survives_spending_and_refunds_cancels_and_duplicates() -> void:
-	var free := _plate_armor()
-	free.erase("cost")
-	assert_str(upgrades.define(free)).is_empty()
+func test_research_paid_when_queued_is_owned_after_the_stock_is_spent() -> void:
+	assert_str(upgrades.define(_plate_armor())).is_empty()
 	assert_str(upgrades.add_entity(FOOTMAN, TEAM, "footman")).is_empty()
-	upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
-	var first := _make_building()
-	var second := _make_building()
-	for production: ProductionComponent in [first, second]:
-		production.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
+	var production := _make_paying_building()
 
-	# Cancelled: paid when queued, all of it back.
-	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
-	assert_int(_gold()).is_equal(40)
-	assert_int(first.cancel(0)).is_equal(0)
-	assert_int(_gold()).is_equal(100)
-
-	# Spending everything while it runs does not lose it.
-	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
+	assert_bool(production.request_item(&"plate_armor", RESEARCH_TIME, 0, 0, PLATE_COST)).is_true()
+	assert_int(_gold()).is_equal(40)  # charged when queued
 	economy.withdraw(economy.stock_of_team(TEAM), "gold", 40)
 	assert_int(_gold()).is_equal(0)
-	_run(first, RESEARCH_TIME + 0.1)
+	_run(production, RESEARCH_TIME + 0.1)
+
+	assert_array(log).is_equal([["applied", TEAM, "plate_armor", 1]])
 	assert_bool(upgrades.is_owned(TEAM, "plate_armor")).is_true()
 	assert_float(_armor_of(FOOTMAN)).is_equal(2.0)
+	assert_int(_gold()).is_equal(0)  # not charged a second time
 
-	# Two buildings finishing the same upgrade: the second is refused and paid back.
-	var rival := UpgradeModule.new()
-	assert_str(rival.configure(attributes, economy)).is_empty()
-	upgrades = rival
-	log.clear()
-	assert_str(upgrades.define(free)).is_empty()
-	upgrades.upgrade_refused.connect(func(_team: int, id: String, status: String) -> void:
-		log.append(["refused", 0, id, status])
-		_pay_back(StringName(id)))
-	upgrades.upgrade_applied.connect(func(_team: int, id: String, n: int) -> void: log.append(["applied", 0, id, n]))
-	economy.deposit(economy.stock_of_team(TEAM), "gold", 120)
-	assert_bool(_research_prepaid(first, &"plate_armor")).is_true()
-	assert_bool(_research_prepaid(second, &"plate_armor")).is_true()
+
+func test_research_paid_when_queued_is_refunded_on_cancel() -> void:
+	assert_str(upgrades.define(_plate_armor())).is_empty()
+	var production := _make_paying_building()
+
+	assert_bool(production.request_item(&"plate_armor", RESEARCH_TIME, 0, 0, PLATE_COST)).is_true()
+	assert_int(_gold()).is_equal(40)
+	_run(production, RESEARCH_TIME * 0.5)
+	assert_int(production.cancel(0)).is_equal(0)  # the component refunded the stock itself
+	_run(production, RESEARCH_TIME * 2.0)
+
+	assert_int(_gold()).is_equal(100)
+	assert_array(log).is_empty()
+	assert_bool(upgrades.is_owned(TEAM, "plate_armor")).is_false()
+
+
+func test_two_buildings_finishing_a_paid_research_own_it_once_and_refund_the_second() -> void:
+	assert_str(upgrades.define(_plate_armor())).is_empty()
+	assert_str(upgrades.add_entity(FOOTMAN, TEAM, "footman")).is_empty()
+	economy.deposit(economy.stock_of_team(TEAM), "gold", 20)
+	var first := _make_paying_building()
+	var second := _make_paying_building()
+	assert_bool(first.request_item(&"plate_armor", RESEARCH_TIME, 0, 0, PLATE_COST)).is_true()
+	assert_bool(second.request_item(&"plate_armor", RESEARCH_TIME, 0, 0, PLATE_COST)).is_true()
 	assert_int(_gold()).is_equal(0)
+	var gold_at_refusal: Array = []
+	upgrades.upgrade_refused.connect(func(_team: int, _id: String, _status: String) -> void: gold_at_refusal.append(_gold()))
 	for i in ceili(RESEARCH_TIME * 30.0) + 1:
 		first.advance(1.0 / 30.0)
 		second.advance(1.0 / 30.0)
 		_step()
-	assert_array(log).is_equal([["applied", 0, "plate_armor", 1], ["refused", 0, "plate_armor", "already_applied"]])
-	assert_int(_gold()).is_equal(60)
+
+	assert_array(log).is_equal([["applied", TEAM, "plate_armor", 1], ["refused", TEAM, "plate_armor", "already_applied"]])
+	assert_float(_armor_of(FOOTMAN)).is_equal(2.0)
+	assert_int(_gold()).is_equal(60)  # the second charge came back
+	assert_array(gold_at_refusal).is_equal([60])  # before the refusal signal
+
+
+func test_a_paid_submission_skips_the_cost_and_a_refused_one_is_refunded() -> void:
+	assert_str(upgrades.define(_plate_armor())).is_empty()
+	upgrades.submit_paid(TEAM, "plate_armor", {"gold": 60})
+	upgrades.submit_paid(TEAM, "nope", {"gold": 15})
+	upgrades.submit_paid(TEAM, "plate_armor", {"gold": 60})
+	var results := _step()
+	assert_array(results.map(func(r: Dictionary) -> String: return r["status"])).is_equal(["applied", "unknown_upgrade", "already_applied"])
+	assert_int(_gold()).is_equal(175)  # nothing charged; 15 and 60 given back
+	assert_int(_gold(RIVAL)).is_equal(100)

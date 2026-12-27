@@ -309,7 +309,7 @@ public sealed class UpgradeSystem
 			return Fail(index, request, UpgradeStatus.InvalidTarget, count);
 		}
 
-		var hasCost = def.Cost.Count > 0;
+		var hasCost = def.Cost.Count > 0 && !request.Paid;
 		long reservation = 0;
 		if (hasCost && !_economy.TryReserve(request.Team, def.Cost, out reservation))
 		{

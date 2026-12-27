@@ -397,7 +397,7 @@ func test_an_item_key_goes_through_the_same_queue_and_completes_with_its_key() -
 	channel.subscribe(func(e: GameEvent) -> void: events.append(e))
 	var production := _make(5, 0.5, channel)
 	var done: Array = []
-	production.item_completed.connect(func(key: StringName) -> void: done.append(key))
+	production.item_completed.connect(func(key: StringName, _paid: Dictionary) -> void: done.append(key))
 	var scenes: Array[PackedScene] = []
 	production.production_completed.connect(func(s: PackedScene, _e: Vector2, _r: Dictionary) -> void: scenes.append(s))
 	var progress: Array[float] = []
@@ -439,7 +439,7 @@ func test_cancelling_an_item_reports_its_key_and_the_refund() -> void:
 	var scene_cancels: Array = []
 	production.production_cancelled.connect(func(s: PackedScene, _r: int) -> void: scene_cancels.append(s))
 	var done: Array = []
-	production.item_completed.connect(func(key: StringName) -> void: done.append(key))
+	production.item_completed.connect(func(key: StringName, _paid: Dictionary) -> void: done.append(key))
 
 	assert_bool(production.request_item(&"drills", 1.0, 100, 1)).is_true()
 	assert_int(population.used(0)).is_equal(1)
@@ -471,3 +471,51 @@ func test_cancelling_an_item_reports_its_key_when_a_start_listener_resets_the_qu
 	assert_int(production.cancel(0)).is_equal(0)
 	assert_array(cancelled).is_equal([[&"drills", 0]])
 	assert_array(scene_cancels).is_empty()
+
+
+## #480: with use_economy() an item's charge is taken when it is queued (all or nothing), refunded on cancel
+## by the policy (the returned refund is 0), handed over as `paid` on completion, and returned in full when the
+## queue is dropped. Without use_economy() nothing is charged and `paid` is empty.
+func test_an_item_charged_when_queued_is_refunded_on_cancel_and_completes_as_paid() -> void:
+	var production := _make(5, 1.0)
+	var economy := EconomyModule.new()
+	var stock := economy.create_stock(-1)
+	economy.deposit(stock, "gold", 100)
+	var done: Array = []
+	production.item_completed.connect(func(key: StringName, paid: Dictionary) -> void: done.append([key, paid]))
+	var cancelled: Array = []
+	production.item_cancelled.connect(func(key: StringName, refund: int) -> void: cancelled.append([key, refund]))
+
+	# Without an economy the charge is not taken.
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 60})).is_true()
+	production.advance(0.5)
+	assert_array(done).is_equal([[&"drills", {}]])
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(100)
+
+	production.use_economy(economy, stock)
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 60})).is_true()
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(40)
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 60})).override_failure_message("all or nothing").is_false()
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": -1})).is_false()
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 1.5})).is_false()
+	assert_int(production.get_count()).is_equal(1)
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(40)
+
+	# Cancel: the component refunds the stock; the reported refund is 0.
+	assert_int(production.cancel(0)).is_equal(0)
+	assert_array(cancelled).is_equal([[&"drills", 0]])
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(100)
+
+	# Spending the stock while it runs does not matter: it was paid when queued.
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 60})).is_true()
+	economy.withdraw(stock, "gold", 40)
+	production.advance(0.5)
+	assert_array(done).is_equal([[&"drills", {}], [&"drills", {"gold": 60}]])
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(0)
+
+	# A dropped queue gives a charged item its whole cost back.
+	economy.deposit(stock, "gold", 60)
+	assert_bool(production.request_item(&"drills", 0.5, 0, 0, {"gold": 60})).is_true()
+	production.use_population(_population(), 0)
+	assert_bool(production.is_empty()).is_true()
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(60)

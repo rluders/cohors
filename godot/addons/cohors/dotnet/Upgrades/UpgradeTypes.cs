@@ -191,7 +191,9 @@ public enum UpgradeRequestKind : byte
 /// A request, staged until the next tick boundary. <see cref="ExpectedRevision"/> null means "whatever it is
 /// now"; a value fails the request as stale unless it equals the definition's revision.
 /// <see cref="Targets"/> names the entities for <see cref="UpgradeScope.ExistingEntities"/> and must be empty
-/// otherwise; a future-production application is team-wide.
+/// otherwise; a future-production application is team-wide. <see cref="Paid"/> (#480): the cost was charged before
+/// the request (research charged when it was queued), so applying it reserves and commits nothing; whoever charged
+/// it refunds a refused one.
 /// </summary>
 public sealed record UpgradeRequest(
 	TeamId Team,
@@ -201,6 +203,9 @@ public sealed record UpgradeRequest(
 	IReadOnlyList<EntityId> Targets,
 	ulong? ExpectedRevision = null)
 {
+	/// <summary>Already paid: an apply skips the economy (no <c>Unaffordable</c>, no charge).</summary>
+	public bool Paid { get; init; }
+
 	public static UpgradeRequest Applying(TeamId team, UpgradeId upgrade, UpgradeScope scope,
 		IEnumerable<EntityId>? targets, ulong? expectedRevision = null) =>
 		new(team, upgrade, UpgradeRequestKind.Apply, scope,

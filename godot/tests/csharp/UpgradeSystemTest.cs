@@ -196,6 +196,21 @@ public class UpgradeSystemTest
 	}
 
 	[TestCase]
+	public void PaidRequestAppliesWithoutTouchingTheEconomy()
+	{
+		var rig = new Rig(new[] { Sharpen(cost: 500) });
+		var paid = Apply(Sharp, Red, A) with { Paid = true };
+		var result = rig.Run(paid);
+		AssertThat(result.Status).IsEqual(UpgradeStatus.Applied);
+		AssertThat(rig.DamageOf(A)).IsEqual(15f);
+		AssertThat(rig.Economy.Balance[Red]).IsEqual(100);
+		AssertThat(rig.Economy.Commits).IsEqual(0);
+		AssertThat(rig.Economy.Holds.Count).IsEqual(0);
+		AssertThat(rig.Run(paid).Status).IsEqual(UpgradeStatus.AlreadyApplied);
+		AssertThat(rig.Run(Apply(Sharp, Red, A)).Status).IsEqual(UpgradeStatus.AlreadyApplied);
+	}
+
+	[TestCase]
 	public void RequestsAreStagedUntilTheTickBoundary()
 	{
 		var rig = new Rig(new[] { Sharpen() });

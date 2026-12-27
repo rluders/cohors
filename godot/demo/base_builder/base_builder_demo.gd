@@ -434,7 +434,7 @@ func _make_upgrades() -> void:
 
 
 ## A finished research item: the upgrade module applies (and charges) it at this step's tick boundary.
-func _on_item_completed(key: StringName) -> void:
+func _on_item_completed(key: StringName, _paid: Dictionary) -> void:
 	upgrades.submit(TEAM, String(key))
 
 

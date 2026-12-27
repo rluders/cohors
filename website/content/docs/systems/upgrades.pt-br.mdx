@@ -53,7 +53,7 @@ então chame `submit` e `step(tick)` no tick do seu jogo. `upgrade_applied`, `up
 `owned_by` dizem o que um time tem, e `add_entity` dá a uma unidade produzida depois tudo o que o seu time possui.
 
 A pesquisa ocupa um lugar na fila do prédio: `ProductionComponent.request_item(key, seconds)` enfileira um item que
-não é uma cena, e `item_completed(key)` o informa. Com um `cost` no upgrade, ele é pago quando o seu passo o aplica:
+não é uma cena, e `item_completed(key, paid)` o informa. Com um `cost` no upgrade, ele é pago quando o seu passo o aplica:
 uma pesquisa cancelada não custa nada, e um upgrade único pedido duas vezes no mesmo passo é pago uma vez. O risco é
 que o estoque só é verificado no fim: ouro gasto durante a pesquisa a faz falhar com `unaffordable` depois de o
 tempo passar, e nada fica com o time.
@@ -64,7 +64,7 @@ upgrades.configure(attributes, economy)  # um AttributeBridge com "armor", um Ec
 economy.deposit(economy.stock_of_team(team), "gold", 100)  # create_team_stock() cria um estoque vazio
 upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
 	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
+barracks.item_completed.connect(func(key: StringName, _paid: Dictionary) -> void: upgrades.submit(team, String(key)))
 barracks.request_item(&"plate_armor", 1.5)
 
 # A cada tick, depois de a fila avançar:
@@ -77,39 +77,19 @@ A demo base builder pesquisa `plate_armor` assim (tecla **R**).
 
 ### Pagar quando a pesquisa entra na fila
 
-A maioria dos jogos de estratégia cobra a pesquisa quando ela entra na fila. Defina o upgrade sem `cost`, cobre do
-estoque antes de `request_item()`, devolva em `item_cancelled` e devolva em `upgrade_refused`: espere
-`already_applied` quando dois prédios terminam o mesmo upgrade. Assim a pesquisa nunca falha por falta de dinheiro
-no fim.
+A maioria dos jogos de estratégia cobra a pesquisa quando ela entra na fila. Dê ao prédio o estoque do time com
+`use_economy(economy, economy.stock_of_team(team))` e passe o preço como quinto argumento de `request_item`: o prédio
+o cobra ao enfileirar o item (nada entra na fila se o estoque não puder pagar tudo), devolve
+`floor(amount * cancel_refund_fraction)` num cancelamento (1.0 devolve tudo) e o entrega como `paid` em
+`item_completed(key, paid)`. `submit_paid(team, key, paid)` o aplica sem cobrar de novo, então a pesquisa nunca falha
+por falta de dinheiro no fim. Se o upgrade for recusado (`already_applied` quando dois prédios terminam o mesmo
+upgrade), o módulo devolve `paid` ao estoque do time antes de `upgrade_refused`.
 
 ```gdscript
-# Pagar ao enfileirar: o upgrade não tem "cost"; o jogo cobra do estoque e devolve.
-const RESEARCH_COSTS := {&"plate_armor": {"gold": 30}}
-
-upgrades.define({"id": "plate_armor",
-	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
-barracks.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
-# Dois prédios terminando o mesmo upgrade: o segundo é recusado (already_applied) e devolvido.
-upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
-
-func research(barracks: ProductionComponent, key: StringName) -> bool:
-	var stock := economy.stock_of_team(team)
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	if barracks.is_full() or upgrades.is_owned(team, String(key)):
-		return false
-	for type: String in cost:
-		if economy.stock_amount(stock, type) < cost[type]:
-			return false
-	for type: String in cost:
-		economy.withdraw(stock, type, cost[type])
-	if not barracks.request_item(key, 1.5):
-		_pay_back(key)
-		return false
-	return true
-
-func _pay_back(key: StringName) -> void:
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	for type: String in cost:
-		economy.deposit(economy.stock_of_team(team), type, cost[type])
+barracks.use_economy(economy, economy.stock_of_team(team))
+barracks.cancel_refund_fraction = 1.0  # uma pesquisa cancelada devolve todo o seu preço
+barracks.item_completed.connect(func(key: StringName, paid: Dictionary) -> void:
+	upgrades.submit_paid(team, String(key), paid))
+if not barracks.request_item(&"plate_armor", 1.5, 0, 0, {"gold": 30}):
+	print("a fila está cheia ou o time não pode pagar")
 ```

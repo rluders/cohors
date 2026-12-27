@@ -53,7 +53,7 @@ same keys, tell the module which entities each team has (`add_entity(entity, tea
 and `owned_by` answer what a team holds, and `add_entity` gives a unit produced later everything its team owns.
 
 Research takes a slot of the building's queue: `ProductionComponent.request_item(key, seconds)` queues an item
-that is not a scene, and `item_completed(key)` reports it. With a `cost` on the upgrade, it pays when its step
+that is not a scene, and `item_completed(key, paid)` reports it. With a `cost` on the upgrade, it pays when its step
 applies it: a cancelled research costs nothing and a one-time upgrade asked twice in one step is paid once. The risk
 is that the stock is only checked at the end: gold spent while the research runs makes it fail with `unaffordable`
 after its time is spent, and nothing is owned.
@@ -64,7 +64,7 @@ upgrades.configure(attributes, economy)  # an AttributeBridge with "armor", an E
 economy.deposit(economy.stock_of_team(team), "gold", 100)  # create_team_stock() makes an empty stock
 upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
 	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
+barracks.item_completed.connect(func(key: StringName, _paid: Dictionary) -> void: upgrades.submit(team, String(key)))
 barracks.request_item(&"plate_armor", 1.5)
 
 # Each tick, after the queue advanced:
@@ -77,38 +77,19 @@ The base-builder demo researches `plate_armor` this way (key **R**).
 
 ### Pay when the research is queued
 
-Most strategy games charge research when it is queued. Define the upgrade without `cost`, charge the stock before
-`request_item()`, give it back on `item_cancelled`, and give it back on `upgrade_refused`: expect
-`already_applied` when two buildings finish the same upgrade. The research can then never fail for money at the end.
+Most strategy games charge research when it is queued. Give the building the team's stock with
+`use_economy(economy, economy.stock_of_team(team))` and pass the price as the fifth argument of `request_item`: the
+building takes it when it queues the item (nothing is queued if the stock cannot pay all of it), refunds
+`floor(amount * cancel_refund_fraction)` on a cancel (1.0 refunds all of it), and hands it over as `paid` in
+`item_completed(key, paid)`. `submit_paid(team, key, paid)` applies it without charging again, so the research
+never fails for money at the end. If the upgrade is refused (`already_applied` when two buildings finish the same
+upgrade), the module puts `paid` back into the team's stock before `upgrade_refused` fires.
 
 ```gdscript
-# Pay on queue: the upgrade has no "cost"; the game charges the stock and gives it back.
-const RESEARCH_COSTS := {&"plate_armor": {"gold": 30}}
-
-upgrades.define({"id": "plate_armor",
-	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(team, String(key)))
-barracks.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
-# Two buildings finishing the same upgrade: the second is refused (already_applied) and paid back.
-upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
-
-func research(barracks: ProductionComponent, key: StringName) -> bool:
-	var stock := economy.stock_of_team(team)
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	if barracks.is_full() or upgrades.is_owned(team, String(key)):
-		return false
-	for type: String in cost:
-		if economy.stock_amount(stock, type) < cost[type]:
-			return false
-	for type: String in cost:
-		economy.withdraw(stock, type, cost[type])
-	if not barracks.request_item(key, 1.5):
-		_pay_back(key)
-		return false
-	return true
-
-func _pay_back(key: StringName) -> void:
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	for type: String in cost:
-		economy.deposit(economy.stock_of_team(team), type, cost[type])
+barracks.use_economy(economy, economy.stock_of_team(team))
+barracks.cancel_refund_fraction = 1.0  # a cancelled research gives all of its price back
+barracks.item_completed.connect(func(key: StringName, paid: Dictionary) -> void:
+	upgrades.submit_paid(team, String(key), paid))
+if not barracks.request_item(&"plate_armor", 1.5, 0, 0, {"gold": 30}):
+	print("the queue is full or the team cannot pay")
 ```

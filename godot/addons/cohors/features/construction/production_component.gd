@@ -54,8 +54,16 @@ class_name ProductionComponent
 ## (their `kind` is the key). production_queued, production_started, production_progress and
 ## production_blocked fire for them with a null scene (get_item(index) gives the key); instead of
 ## production_completed and production_cancelled they fire item_completed and item_cancelled with the
-## key, so a spawning listener never sees them. Research: connect item_completed to
-## UpgradeModule.submit(team, key); the upgrade pays when its step applies it.
+## key, so a spawning listener never sees them. Research: connect item_completed to UpgradeModule.
+##
+## Paying for an item (#480): after use_economy(economy, stock), request_item(key, ..., charge) takes
+## `charge` ({type: amount}) from the stock when it queues the item (nothing is queued if the stock
+## cannot pay all of it), a cancel refunds it as for request_entry() (floor(amount *
+## cancel_refund_fraction), the returned refund is 0), and item_completed(key, paid) hands it over as
+## `paid`: submit it with UpgradeModule.submit_paid(team, key, paid), which applies without charging
+## again and gives `paid` back to the team's stock if the upgrade is refused (two producers finishing
+## the same one). An item queued with no charge, or without use_economy(), completes with `paid` empty:
+## submit it with UpgradeModule.submit(team, key), and the upgrade pays when its step applies it.
 
 signal production_queued(scene: PackedScene, index: int)
 signal production_started(scene: PackedScene)
@@ -68,8 +76,10 @@ signal production_cancelled(scene: PackedScene, refund: int)
 signal production_blocked(scene: PackedScene)
 ## The rally point was set or cleared; `rally` is get_rally().
 signal rally_changed(rally: Dictionary)
-## A request_item() item finished: do what `key` means (e.g. UpgradeModule.submit(team, key)).
-signal item_completed(key: StringName)
+## A request_item() item finished: do what `key` means. `paid` is what request_item() charged for it
+## ({type: amount}; empty when it charged nothing): UpgradeModule.submit_paid(team, key, paid), or
+## UpgradeModule.submit(team, key) when it is empty.
+signal item_completed(key: StringName, paid: Dictionary)
 ## A request_item() item was cancelled; `refund` as for production_cancelled.
 signal item_cancelled(key: StringName, refund: int)
 
@@ -119,7 +129,7 @@ var _scenes: Dictionary = {}
 var _items: Dictionary = {}  # handle -> StringName key (request_item items)
 var _durations: Dictionary = {}
 var _entries: Dictionary = {}  # handle -> CatalogEntry (request_entry items)
-var _charged: Dictionary = {}  # handle -> {economy, stock, cost} it was charged from
+var _charged: Dictionary = {}  # handle -> {economy, stock, cost} it was charged from (entries and items)
 var _economy: RefCounted
 var _stock := -1
 var _next_handle: int = 1
@@ -170,8 +180,8 @@ func use_population(population: RefCounted, team: int) -> void:
 	_return_charges()
 
 
-## request_entry() charges entry costs from `stock` of `economy` (an EconomyModule) and cancels refund
-## there; null stops charging. Items already queued keep how they were charged.
+## request_entry() charges entry costs, and request_item() its `charge`, from `stock` of `economy` (an
+## EconomyModule), and cancels refund there; null stops charging. Items already queued keep how they were charged.
 func use_economy(economy: RefCounted, stock: int) -> void:
 	_economy = economy
 	_stock = stock
@@ -202,19 +212,32 @@ func request(scene: PackedScene, duration: float = -1.0, cost: int = 0, populati
 
 ## Queues an item that is not a scene, named by `key` (a research, an upgrade...): the same queue, time,
 ## population and cancel as request(), and `cost` is only reported for the refund, as there. Completion
-## fires item_completed(key) instead of production_completed. Returns false (with a warning) for an
-## empty key or a full queue.
-func request_item(key: StringName, duration: float = -1.0, cost: int = 0, population: int = 0) -> bool:
+## fires item_completed(key, paid) instead of production_completed. With use_economy() a non-empty
+## `charge` ({type: int amount}) is taken from the stock first, refunded on cancel as for request_entry(),
+## and reported as `paid`; without use_economy() it is not charged and `paid` is empty. Returns false
+## (with a warning for a bad key or charge), charging nothing, for an empty key, a charge with a
+## negative or non-int amount, a full queue, or a stock that cannot pay.
+func request_item(key: StringName, duration: float = -1.0, cost: int = 0, population: int = 0, charge: Dictionary = {}) -> bool:
 	if key.is_empty():
 		push_warning("ProductionComponent: cannot queue an item with an empty key.")
 		return false
-	_ensure_configured()
+	if charge.values().any(func(amount: Variant) -> bool: return typeof(amount) != TYPE_INT or amount < 0):
+		push_warning("ProductionComponent: the charge of '%s' needs int amounts >= 0." % key)
+		return false
+	_ensure_configured()  # before anything is recorded: configuring drops the queue and its records
+	if _economy != null and not charge.is_empty() and (is_full() or not can_pay(charge)):
+		return false
 	var handle := _next_handle
 	_next_handle += 1  # reserved before enqueue: a production_queued listener may queue again
 	var seconds := default_production_time if duration < 0.0 else duration
 	_items[handle] = key
+	if _economy != null and not charge.is_empty():
+		_charged[handle] = _charge(charge)
 	if not _model.enqueue_with_population(handle, String(key), seconds, cost, population):
 		_items.erase(handle)
+		if _charged.has(handle):
+			_refund(_charged[handle], 1.0)
+			_charged.erase(handle)
 		return false
 	return true
 
@@ -239,10 +262,7 @@ func request_entry(entry: CatalogEntry) -> bool:
 	_ensure_configured()  # before anything is recorded: configuring drops the queue and its records
 	if is_full() or not can_afford(entry):
 		return false
-	var charge := {"economy": _economy, "stock": _stock, "cost": entry.cost.duplicate()}
-	if _economy != null:
-		for type: String in entry.cost:
-			_economy.withdraw(_stock, type, entry.cost[type])
+	var charge := _charge(entry.cost)
 	var handle := _next_handle  # request() takes this handle; it reserves it before production_queued fires
 	_entries[handle] = entry  # before request(), so production_queued listeners can read get_entry()
 	if _economy != null:
@@ -257,17 +277,23 @@ func request_entry(entry: CatalogEntry) -> bool:
 
 ## True when the economy stock holds every amount of `entry.cost` (always true without use_economy()).
 func can_afford(entry: CatalogEntry) -> bool:
-	if _economy == null or entry == null:
+	return entry == null or can_pay(entry.cost)
+
+
+## True when the economy stock holds every amount of `cost` ({type: amount}; always true without
+## use_economy()).
+func can_pay(cost: Dictionary) -> bool:
+	if _economy == null:
 		return true
-	for type: String in entry.cost:
-		if _economy.stock_amount(_stock, type) < entry.cost[type]:
+	for type: String in cost:
+		if _economy.stock_amount(_stock, type) < cost[type]:
 			return false
 	return true
 
 
 ## Cancels the item at `index` (0 = in progress). Returns the refund (0 by default), -1 if no such item.
-## An item charged by request_entry() is refunded into its stock here, so its returned (and emitted)
-## refund is 0: do not pay it out again.
+## An item charged by request_entry() or request_item() is refunded into its stock here, so its
+## returned (and emitted) refund is 0: do not pay it out again.
 func cancel(index: int = 0) -> int:
 	var scene := get_scene(index)
 	var handle: int = _model.get_handle(index)
@@ -278,15 +304,15 @@ func cancel(index: int = 0) -> int:
 	if refund >= 0:
 		_emit_event(GameEvents.PRODUCTION_CANCELLED, handle, {"index": index})
 		_scenes.erase(handle)
-		if is_item:
-			_items.erase(handle)
-			item_cancelled.emit(key, refund)
-			return refund
 		_entries.erase(handle)
 		if _charged.has(handle):
 			_refund(_charged[handle], cancel_refund_fraction)
 			_charged.erase(handle)
 			refund = 0  # the component refunded the stock itself
+		if is_item:
+			_items.erase(handle)
+			item_cancelled.emit(key, refund)
+			return refund
 		production_cancelled.emit(scene, refund)
 	return refund
 
@@ -526,7 +552,9 @@ func _on_completed(handle: int) -> void:
 		var key: StringName = _items[handle]
 		_emit_event(GameEvents.PRODUCTION_COMPLETED, handle, {"scene": null, "item": key})
 		_items.erase(handle)
-		item_completed.emit(key)
+		var paid: Dictionary = _charged[handle]["cost"] if _charged.has(handle) else {}
+		_charged.erase(handle)
+		item_completed.emit(key, paid)
 		return
 	var scene := _scenes.get(handle) as PackedScene
 	var exit := find_exit_position()
@@ -559,6 +587,15 @@ func _emit_event(event_name: StringName, handle: int, data: Dictionary) -> void:
 	var scene: PackedScene = _scenes.get(handle)
 	data["kind"] = scene.resource_path if scene != null else String(_items.get(handle, &""))
 	channel.emit(GameEvent.create(event_name, owner.entity_id, EntityId.INVALID, null, data))
+
+
+## Takes `cost` ({type: amount}) from the economy stock (nothing without use_economy()); returns the
+## charge record a refund gives back.
+func _charge(cost: Dictionary) -> Dictionary:
+	if _economy != null:
+		for type: String in cost:
+			_economy.withdraw(_stock, type, cost[type])
+	return {"economy": _economy, "stock": _stock, "cost": cost.duplicate()}
 
 
 ## The queue was dropped: every charged item gets its whole cost back.

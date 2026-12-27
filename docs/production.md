@@ -25,10 +25,14 @@ after `use_economy(economy, stock)`, charges and refunds that stock itself; see 
 research, an upgrade, any job named by a key of the game. It is the same queue item (the key is its `Kind`), so time,
 progress, population, cancel and the E-06 events (`payload.kind` is the key; COMPLETED has `scene` null and `item`
 the key) are the same. `production_queued`, `production_started`, `production_progress` and `production_blocked`
-fire with a null scene (`get_item(index)` gives the key); completion and cancel fire `item_completed(key)` and
+fire with a null scene (`get_item(index)` gives the key); completion and cancel fire `item_completed(key, paid)` and
 `item_cancelled(key, refund)` instead of `production_completed` / `production_cancelled`, so a spawner never sees
-them. `cost` is only reported for the refund, as with `request()`. Research applies through `UpgradeModule.submit`
-on `item_completed`; see [upgrades.md](upgrades.md).
+them. `cost` is only reported for the refund, as with `request()`. After `use_economy(economy, stock)` a fifth
+argument, `charge` (`{type: int amount}`), is taken from the stock when the item is queued (all or nothing, as for
+`request_entry`), refunded on cancel by `cancel_refund_fraction` (the reported refund is then 0), given back in full
+when the queue is dropped, and handed over on completion as `item_completed(key, paid)` (#480); `paid` is empty for
+an item that charged nothing. Research applies through `UpgradeModule.submit_paid(team, key, paid)` (charged when
+queued) or `UpgradeModule.submit(team, key)` (pays when applied) on `item_completed`; see [upgrades.md](upgrades.md).
 
 ## Rules
 

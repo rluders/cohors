@@ -24,7 +24,8 @@ using Cohors.Unlocks;
 /// </para>
 /// <para>
 /// Use: <see cref="submit"/> stages a request (from a research item's <c>ProductionComponent.item_completed</c>, a
-/// button...); <see cref="step"/> on the game's tick commits the staged requests in order, each one a transaction:
+/// button...), <see cref="submit_paid"/> one whose cost was already charged (research charged when it was queued,
+/// #480); <see cref="step"/> on the game's tick commits the staged requests in order, each one a transaction:
 /// check, pay from the team's stock, install the modifiers on the team's entities, or change nothing. The signals
 /// follow, in request order, after the whole step has committed: <c>upgrade_applied</c>, <c>upgrade_refused</c> (with
 /// the status, e.g. <c>already_applied</c>, <c>unaffordable</c>, <c>prerequisite_failed</c>) and <c>upgrade_revoked</c>.
@@ -50,7 +51,7 @@ public partial class UpgradeModule : RefCounted
 	};
 
 	private readonly List<UpgradeDefinition> _definitions = new();
-	private readonly List<(int Team, string Upgrade, bool Revoke)> _staged = new();
+	private readonly List<(int Team, string Upgrade, bool Revoke, Dictionary? Paid)> _staged = new();
 	private readonly System.Collections.Generic.Dictionary<EntityId, (int Team, string Kind)> _entities = new();
 	private readonly List<EntityId> _entityOrder = new();
 	private AttributeSet? _set;
@@ -226,10 +227,21 @@ public partial class UpgradeModule : RefCounted
 	public bool has_entity(long entity) => _entities.ContainsKey(EntityId.FromGodot(entity));
 
 	/// <summary>Stages "give `team` `upgrade`" for the next <see cref="step"/>.</summary>
-	public void submit(int team, string upgrade) => _staged.Add((team, upgrade ?? "", false));
+	public void submit(int team, string upgrade) => _staged.Add((team, upgrade ?? "", false, null));
+
+	/// <summary>
+	/// Stages "give `team` `upgrade`, already paid" for the next <see cref="step"/> (#480): <paramref name="paid"/>
+	/// ({type: amount}, e.g. what <c>ProductionComponent.item_completed</c> reports for an item charged when it was
+	/// queued) was taken from the team's stock before, so applying it charges nothing and cannot be
+	/// <c>unaffordable</c>. A refused request (<c>already_applied</c> when two producers finish the same upgrade, ...)
+	/// deposits <paramref name="paid"/> back into the team's stock (<c>EconomyModule.stock_of_team</c>) before the
+	/// signals fire.
+	/// </summary>
+	public void submit_paid(int team, string upgrade, Dictionary paid) =>
+		_staged.Add((team, upgrade ?? "", false, paid?.Duplicate() ?? new Dictionary()));
 
 	/// <summary>Stages "take `upgrade` back from `team`" (a revocable upgrade; never refunded) for the next <see cref="step"/>.</summary>
-	public void submit_revoke(int team, string upgrade) => _staged.Add((team, upgrade ?? "", true));
+	public void submit_revoke(int team, string upgrade) => _staged.Add((team, upgrade ?? "", true, null));
 
 	public int staged_count() => _staged.Count;
 
@@ -261,14 +273,15 @@ public partial class UpgradeModule : RefCounted
 		_staged.Clear();
 		if (_system == null)
 		{
-			foreach (var (team, upgrade, _) in staged)
+			foreach (var (team, upgrade, _, paid) in staged)
 			{
 				results.Add(Result(team, upgrade, NotConfigured, 0, ""));
+				Refund(team, upgrade, paid);
 			}
 		}
 		else
 		{
-			foreach (var (team, upgrade, revoke) in staged)
+			foreach (var (team, upgrade, revoke, paid) in staged)
 			{
 				var owner = new TeamId(team);
 				var id = new UpgradeId(upgrade);
@@ -279,11 +292,15 @@ public partial class UpgradeModule : RefCounted
 				}
 				var targets = TargetsOf(team);
 				var scope = targets.Count > 0 ? UpgradeScope.ExistingEntities | UpgradeScope.FutureProduction : UpgradeScope.FutureProduction;
-				_system.Submit(UpgradeRequest.Applying(owner, id, scope, targets));
+				_system.Submit(UpgradeRequest.Applying(owner, id, scope, targets) with { Paid = paid != null });
 			}
 			foreach (var r in _system.Step(unchecked((ulong)tick)))
 			{
 				results.Add(Result(r.Request.Team.Value, r.Request.Upgrade.Value ?? "", StatusName(r.Status), r.Applications, r.Detail));
+				if (!r.Changed)
+				{
+					Refund(r.Request.Team.Value, r.Request.Upgrade.Value ?? "", staged[r.Index].Paid);
+				}
 			}
 		}
 		_stepping = true;
@@ -336,6 +353,28 @@ public partial class UpgradeModule : RefCounted
 			}
 		}
 		return owned.ToArray();
+	}
+
+	/// <summary>Gives a refused paid request's charge back to its team's stock; what a full stock refuses is lost, with a warning.</summary>
+	private void Refund(int team, string upgrade, Dictionary? paid)
+	{
+		if (paid == null || paid.Count == 0)
+		{
+			return;
+		}
+		var stock = _economy?.stock_of_team(team) ?? -1;
+		foreach (var (type, amount) in paid)
+		{
+			if (amount.VariantType != Variant.Type.Int || amount.AsInt32() <= 0)
+			{
+				continue;
+			}
+			var accepted = stock >= 0 ? _economy!.deposit(stock, type.AsString(), amount.AsInt32()) : 0;
+			if (accepted < amount.AsInt32())
+			{
+				GD.PushWarning($"UpgradeModule: {amount.AsInt32() - accepted} {type.AsString()} of the refund for '{upgrade}' (team {team}) was lost: no team stock, or it is full.");
+			}
+		}
 	}
 
 	private List<EntityId> TargetsOf(int team)

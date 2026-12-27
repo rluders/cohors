@@ -27,6 +27,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **Charge research when it is queued, refund it on cancel (#480).** After
+  `ProductionComponent.use_economy(economy, stock)`, `request_item(key, duration, cost, population, charge)` takes
+  `charge` (`{type: amount}`) from the stock when it queues the item (all or nothing), refunds it on cancel by
+  `cancel_refund_fraction`, and hands it over as `paid` on completion. The new `UpgradeModule.submit_paid(team, key,
+  paid)` applies it without charging again, so spending the stock while the research runs no longer ends in
+  `unaffordable`; a refused paid request (`already_applied` when two buildings finish the same upgrade) puts `paid`
+  back into the team's stock. Paying when the upgrade is applied (`submit`) still works.
 - **A Data table for catalog entries and game definitions (#411).** A **Data** page in the Cohors main screen
   (editor module `data_table`) shows every `CatalogEntry`, `BuildingDefinition` or `AbilityDefinition` in the
   project as a row, the entries inside a `Catalog` included, with one cost column per resource type and a
@@ -345,6 +352,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   data (no environment, no blocked cell with a height), naming both ways to supply heights.
 
 ### Changed
+
+- **Breaking (#480):** `ProductionComponent.item_completed` reports what the item paid. It is now
+  `item_completed(key, paid: Dictionary)`; `paid` is empty for an item that charged nothing. Add the second
+  argument to your listeners.
 
 - **Breaking (#445):** `DamageModel.SetMaxHealth(max)` now takes a `MaxHealthPolicy`; pass
   `MaxHealthPolicy.KeepAmount` for the old clamping (the old call also refilled an entity at full health).

@@ -96,19 +96,23 @@ Queries: `is_owned`, `application_count`, `owned_by(team)` (definition order). `
 The requirement context is pushed, not pulled: a GDScript lambda does not survive being stored on the C# side (see
 `AbilityLibraryBridge`), so the module keeps a parsed snapshot per team instead of a callback.
 
-**Research in the production queue.** `ProductionComponent.request_item(key, duration, cost, population)` queues an
-item that is not a scene ([production.md](production.md)); `item_completed(key)` reports it. Submit it there. There
-are two ways to pay for it:
+**Research in the production queue.** `ProductionComponent.request_item(key, duration, cost, population, charge)`
+queues an item that is not a scene ([production.md](production.md)); `item_completed(key, paid)` reports it. Submit
+it there. There are two ways to pay for it:
 
-- **Pay on apply** (the upgrade has a `cost`, the example below): the upgrade pays when its step applies it. A
-  cancelled research has paid nothing, and two requests for a one-time upgrade in the same step (two buildings
-  finishing together) pay once and refuse the second (`already_applied`). **The risk:** the stock is only checked at
-  the end, so gold spent while the research runs makes it fail with `unaffordable` after its time is spent; the
-  queue is empty and nothing is owned.
-- **Pay on queue** (what most strategy games do): define the upgrade without `cost`, charge the stock before
-  `request_item()`, give it back on `item_cancelled`, and give it back on `upgrade_refused` (expect
-  `already_applied` when two buildings finish the same upgrade). The research can then never fail for money at the
-  end. A sketch follows the first example.
+- **Pay on queue** (what most strategy games do, #480): after `use_economy(economy, economy.stock_of_team(team))`
+  the building takes `charge` (`{type: amount}`) from the team's stock when it queues the item (nothing is queued if
+  the stock cannot pay all of it), refunds `floor(amount * cancel_refund_fraction)` on a cancel (set it to 1.0 for a
+  full refund), and reports the charge as `paid` on completion. Submit it with `submit_paid(team, key, paid)`: the
+  step applies it without charging again, so gold spent while it runs cannot make it fail with `unaffordable`. A
+  refused paid request (`already_applied` when two buildings finish the same upgrade) deposits `paid` back into the
+  team's stock before the signals fire. The upgrade can keep its `cost` (a plain `submit` still pays it) or have
+  none.
+- **Pay on apply** (no `charge`, or no `use_economy()`; `paid` is empty): `submit(team, key)` and the upgrade pays
+  its `cost` when its step applies it. A cancelled research has paid nothing, and two requests for a one-time
+  upgrade in the same step pay once and refuse the second (`already_applied`). **The risk:** the stock is only
+  checked at the end, so gold spent while the research runs makes it fail with `unaffordable` after its time is
+  spent; the queue is empty and nothing is owned.
 
 ```gdscript
 var attributes := AttributeBridge.new()
@@ -121,9 +125,15 @@ upgrades.configure(attributes, economy)
 upgrades.define({"id": "plate_armor", "cost": {"gold": 30},
 	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
 
-# The barracks researches it in its queue; the module applies it on the game's tick.
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(TEAM, String(key)))
-barracks.request_item(&"plate_armor", 1.5)
+# Pay on queue: the barracks charges the team stock, refunds a cancel in full, and hands the research over paid.
+barracks.use_economy(economy, economy.stock_of_team(TEAM))
+barracks.cancel_refund_fraction = 1.0
+barracks.item_completed.connect(func(key: StringName, paid: Dictionary) -> void:
+	if paid.is_empty():
+		upgrades.submit(TEAM, String(key))  # pay on apply
+	else:
+		upgrades.submit_paid(TEAM, String(key), paid))
+barracks.request_item(&"plate_armor", 1.5, 0, 0, {"gold": 30})  # false: full queue or not enough gold
 upgrades.upgrade_refused.connect(func(_team: int, id: String, status: String) -> void: print(id, " refused: ", status))
 
 func _on_tick(tick: int) -> void:
@@ -135,44 +145,12 @@ func _on_unit_spawned(id: int) -> void:
 	upgrades.add_entity(id, TEAM, "footman")
 ```
 
-The base-builder demo (`godot/demo/base_builder/`, key **R**) researches `plate_armor` this way.
-
-Pay on queue, with the same modules (`test_upgrade_module.gd` runs this pattern):
-
-```gdscript
-# Pay on queue: the upgrade has no "cost"; the game charges the stock and gives it back.
-const RESEARCH_COSTS := {&"plate_armor": {"gold": 30}}
-
-upgrades.define({"id": "plate_armor",
-	"modifiers": [{"attribute": "armor", "op": 0, "value": 2.0, "applies_to": "footman"}]})
-barracks.item_completed.connect(func(key: StringName) -> void: upgrades.submit(TEAM, String(key)))
-barracks.item_cancelled.connect(func(key: StringName, _refund: int) -> void: _pay_back(key))
-# Two buildings finishing the same upgrade: the second is refused (already_applied) and paid back.
-upgrades.upgrade_refused.connect(func(_team: int, id: String, _status: String) -> void: _pay_back(StringName(id)))
-
-func research(barracks: ProductionComponent, key: StringName) -> bool:
-	var stock := economy.stock_of_team(TEAM)
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	if barracks.is_full() or upgrades.is_owned(TEAM, String(key)):
-		return false
-	for type: String in cost:
-		if economy.stock_amount(stock, type) < cost[type]:
-			return false
-	for type: String in cost:
-		economy.withdraw(stock, type, cost[type])
-	if not barracks.request_item(key, 1.5):
-		_pay_back(key)
-		return false
-	return true
-
-func _pay_back(key: StringName) -> void:
-	var cost: Dictionary = RESEARCH_COSTS[key]
-	for type: String in cost:
-		economy.deposit(economy.stock_of_team(TEAM), type, cost[type])
-```
+`barracks.request_item(&"plate_armor", 1.5)` (no charge) is the pay-on-apply form of the same example. The
+base-builder demo (`godot/demo/base_builder/`, key **R**) researches `plate_armor` that way.
 
 ## Tests
 
 `godot/tests/csharp/UpgradeSystemTest.cs` (the transaction, `AppliesTo`, `ApplyToNewEntity`),
 `godot/tests/gdscript/test_upgrade_module.gd` (the module through a building's queue: paid, on a living and a later
-unit, cancelled in the queue, asked twice in one step) and `test_genre_demos.gd` (the base-builder research).
+unit, cancelled in the queue, asked twice in one step; paid when queued: owned after the stock is spent, refunded on
+cancel, two buildings finishing it own it once and refund the second) and `test_genre_demos.gd` (the base-builder research).
