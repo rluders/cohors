@@ -3,8 +3,10 @@ extends Node
 ## #476: the debug dock must read only the nodes whose methods run. In the editor, a node whose script
 ## is not a tool script (SimulationFacade, the C# SimulationDriver and GridNavigationBackend) is a
 ## placeholder without methods; the dock shows "runs only in the game" for it instead of calling it.
-## tools/ci/check-editor-scenes.sh opens this scene in a headless editor and runs it as a game, and
-## fails on any script error. Each run prints one "debug_dock_check" line per panel.
+## tools/ci/check-editor-scenes.sh opens this scene in a headless editor and runs it as a game, fails
+## on any script error, and checks the "debug_dock_check" line each run prints per panel. The scene
+## holds one source per panel; the grid (area_scatter_check_grid.tres) is 20 x 20 cells, and the vision
+## overlay has no manager, so its panel says it has no stats yet.
 
 
 func _ready() -> void:

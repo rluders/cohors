@@ -6,6 +6,8 @@ const DOCK := "res://addons/cohors/editor/debug_dock.gd"
 const GRAPH := "res://addons/cohors/editor/debug_graph.gd"
 const PLUGIN := "res://addons/cohors/plugin.gd"
 const PRESETS := "res://export_presets.cfg"
+const RUNTIME := "res://addons/cohors/dotnet/Navigation/NavigationGridRuntime.cs"
+const BACKEND := "res://addons/cohors/dotnet/Navigation/GridNavigationBackend.cs"
 
 var _root: Node
 
@@ -30,6 +32,11 @@ class FakeDriver extends Node:
 
 	func get_rejected_commands() -> int:
 		return 0
+
+
+class FakeVision extends Node:
+	func get_debug_stats() -> Dictionary:
+		return {"drawn_cells": 12}
 
 
 func after_test() -> void:
@@ -90,6 +97,14 @@ func test_vision_panel_reads_a_reporting_node() -> void:
 	# A group member without get_debug_stats() is ignored: the panel stays on "no data".
 	var panel: Dictionary = DebugDockModel.new().collect(DebugDockModel.discover(_root))["vision"]
 	assert_bool(panel["has_data"]).is_false()
+	var reporting := FakeVision.new()
+	reporting.add_to_group(DebugDockModel.VISION_GROUP)
+	_root.add_child(reporting)
+	var sources := DebugDockModel.discover(_root)
+	assert_object(sources["vision"]).is_same(reporting)
+	panel = DebugDockModel.new().collect(sources)["vision"]
+	assert_bool(panel["has_data"]).is_true()
+	assert_array(panel["rows"]).is_equal([["Drawn Cells", 12]])
 
 
 # #476: in the editor discover() lists placeholder nodes (scripts that are not tool scripts) under
@@ -111,14 +126,29 @@ func test_placeholder_sources_say_they_run_only_in_the_game() -> void:
 	assert_int(DebugDockModel.unit_count(sources)).is_equal(0)
 
 
+# Outside the editor every node is live; the editor side (placeholders set to null) runs in
+# tools/ci/check-editor-scenes.sh, because Engine.is_editor_hint() is false here.
 func test_a_running_game_reads_every_source() -> void:
 	_root = Node.new()
 	var facade := SimulationFacade.new()
-	_root.add_child(facade)
-	assert_bool(DebugDockModel.is_live(facade)).is_true()
+	var runtime: Node = auto_free(load(RUNTIME).new())
+	var backend: Node = auto_free(load(BACKEND).new())
+	var movement := MovementSystem.new()
+	var registry := EntityRegistry.new()
+	var vision := FakeVision.new()
+	vision.add_to_group(DebugDockModel.VISION_GROUP)
+	for node: Node in [facade, runtime, backend, movement, registry, vision]:
+		_root.add_child(node)
+		assert_bool(DebugDockModel.is_live(node)).is_true()
 	var sources := DebugDockModel.discover(_root)
 	assert_dict(sources["editor_only"]).is_empty()
+	assert_object(sources["facade"]).is_same(facade)
 	assert_object(sources["driver"]).is_same(facade.driver)
+	assert_object(sources["runtime"]).is_same(runtime)
+	assert_object(sources["backend"]).is_same(backend)
+	assert_object(sources["movement"]).is_same(movement)
+	assert_object(sources["registry"]).is_same(registry)
+	assert_object(sources["vision"]).is_same(vision)
 
 
 func test_overlay_toggle_flips_overlays() -> void:

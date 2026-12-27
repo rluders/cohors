@@ -67,9 +67,10 @@ GODOT=/path/to/Godot_v4.8-stable_mono tools/ci/check-area-scatter-editor.sh godo
 ```
 
 `tools/ci/check-editor-scenes.sh` does the same for the debug dock (#476): it opens
-`tests/editor/debug_dock_check.tscn` in a headless editor, where the dock must report the placeholder
-sources as "runs only in the game", and as a game, where it must read them. Then it opens the sandbox,
-movement and combat demo scenes in a headless editor. Any script error fails it:
+`tests/editor/debug_dock_check.tscn` in a headless editor and as a game and checks every panel: the
+editor must report the placeholder sources as "runs only in the game", the game must read them, and
+both must read the tool-script sources. Then it opens the sandbox, movement and combat demo scenes in
+a headless editor. Any script error or nonzero Godot exit fails it:
 
 ```sh
 GODOT=/path/to/Godot_v4.8-stable_mono tools/ci/check-editor-scenes.sh godot

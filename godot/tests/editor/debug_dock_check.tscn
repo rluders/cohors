@@ -1,10 +1,13 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://tests/editor/debug_dock_check.gd" id="1_check"]
 [ext_resource type="Script" path="res://addons/cohors/features/simulation/simulation_facade.gd" id="2_facade"]
 [ext_resource type="Script" path="res://addons/cohors/dotnet/Navigation/GridNavigationBackend.cs" id="3_backend"]
 [ext_resource type="Script" path="res://addons/cohors/features/movement/movement_system.gd" id="4_movement"]
 [ext_resource type="Script" path="res://addons/cohors/core/entity_registry.gd" id="5_registry"]
+[ext_resource type="Script" path="res://addons/cohors/dotnet/Navigation/NavigationGridRuntime.cs" id="6_runtime"]
+[ext_resource type="Resource" path="res://tests/editor/area_scatter_check_grid.tres" id="7_grid"]
+[ext_resource type="Script" path="res://addons/cohors/debug/vision_overlay_2d.gd" id="8_vision"]
 
 [node name="DebugDockCheck" type="Node"]
 script = ExtResource("1_check")
@@ -21,3 +24,10 @@ navigation_backend = NodePath("../NavigationBackend")
 
 [node name="EntityRegistry" type="Node" parent="."]
 script = ExtResource("5_registry")
+
+[node name="NavigationGrid" type="Node" parent="."]
+script = ExtResource("6_runtime")
+Grid = ExtResource("7_grid")
+
+[node name="VisionOverlay" type="Node2D" parent="."]
+script = ExtResource("8_vision")
