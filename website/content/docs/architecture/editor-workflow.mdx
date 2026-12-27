@@ -161,6 +161,14 @@ registers one twice, and the project setting `cohors/editor/<id>` set to `false`
   (**Refresh** re-reads the project). When no module has a page there is no tab: setting
   `cohors/editor/overview` to `false` removes the Overview page, and the tab too only when no other
   module adds one. Disabling the plugin removes the tab and frees its pages.
+- **Data table**: the **Data** page of the Cohors main screen shows one table for a chosen type,
+  `CatalogEntry`, `BuildingDefinition` or `AbilityDefinition`, with every resource of that type in the
+  project as a row (also the entries inside a `Catalog`). Edit a cell in place (an entry has one cost column
+  per resource type; clear a cost cell to remove that type), click a column title to sort, and filter by
+  text and, for entries, by kind. Each edit is one undo step and marks the resource unsaved; the editor's
+  save writes the same `.tres` files. The last column shows the row's validation problems, and selecting a
+  row opens its resource in the inspector. A unit's health, armor class and attack stats are read from its
+  scene's `DamageableComponent` and `AttackComponent` and are read-only here: edit them in the scene.
 - **Headless validation** prints the same messages, plus the configuration warnings of every node of every
   scene (#398), and exits `1` on an error, for CI. It also prints the
   setup checks (a missing input action, a recommended setting not set, a missing or unbuilt C# project) as

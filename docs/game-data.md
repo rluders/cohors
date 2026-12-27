@@ -1,7 +1,7 @@
 # Game data: Catalog and CatalogEntry (#405)
 
-One record of **what a game can make and do**, read by production, requirements and (later) the editor table
-(#399), the tech-tree graph (#400), the HUD command card (#401) and match setup (#402). Before it, cost, time
+One record of **what a game can make and do**, read by production, requirements, the editor's Data table
+(#411), and later the tech-tree graph (#400), the HUD command card (#401) and match setup (#402). Before it, cost, time
 and population were call arguments of `ProductionComponent.request`, and prerequisites were registered in code.
 
 User docs: [Game data](../website/content/docs/systems/game-data.mdx). Tests: `godot/tests/gdscript/test_catalog.gd`.
@@ -13,7 +13,8 @@ User docs: [Game data](../website/content/docs/systems/game-data.mdx). Tests: `g
 | `CatalogEntry` | `addons/cohors/features/catalog/catalog_entry.gd` | One unit, building, upgrade, ability or order: display, `scene` / `definition`, `cost` / `time` / `population`, `requires`, `hotkey`, `producer_kinds`. Data only. |
 | `Catalog` | `addons/cohors/features/catalog/catalog.gd` | Ordered `entries`, custom `requirements`; lookups by id and producer kind; `get_warnings()`; `register_requirements()`. |
 | `ProductionComponent` | `addons/cohors/features/construction/production_component.gd` | `producer_kind`, `use_economy(economy, stock)`, `request_entry(entry)`, `can_afford(entry)`, `get_entry(index)`. |
-| `CohorsValidation` | `addons/cohors/editor/cohors_validation.gd` | Reports `Catalog.get_warnings()` as errors, in the inspector and `validate_project.gd`. |
+| `CohorsValidation` | `addons/cohors/editor/cohors_validation.gd` | Reports `Catalog.get_warnings()` as errors, in the inspector and `validate_project.gd`; `validate_catalog_entry(catalog, index)` gives one entry's share (`Catalog.get_entry_warnings`) for the Data table's rows. |
+| `DataTableModel` | `addons/cohors/editor/data_table_model.gd` | The editor's Data table (#411): every entry of the project as a row, edited in place through the editor's undo; see [modules.md](modules.md). |
 
 ## Decisions
 

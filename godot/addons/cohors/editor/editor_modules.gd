@@ -12,4 +12,5 @@ const MODULES: Array[String] = [
 	"res://addons/cohors/editor/modules/gizmos_editor_module.gd",
 	"res://addons/cohors/editor/modules/damage_matrix_editor_module.gd",
 	"res://addons/cohors/editor/modules/overview_editor_module.gd",
+	"res://addons/cohors/editor/modules/data_table_editor_module.gd",
 ]

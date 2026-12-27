@@ -49,6 +49,19 @@ static func validate_resource(resource: Resource) -> Array[Dictionary]:
 	return results
 
 
+## Problems of entries[index] of `catalog` (Catalog.get_entry_warnings), the same messages
+## validate_resource(catalog) reports for that entry, with the catalog as their source. The data table
+## (#411) shows them on the entry's row.
+static func validate_catalog_entry(catalog: Catalog, index: int) -> Array[Dictionary]:
+	var results: Array[Dictionary] = []
+	if catalog == null:
+		return results
+	var label := _label(catalog)
+	for message in catalog.get_entry_warnings(index):
+		results.append(_result(ModuleRegistry.Severity.ERROR, label, message))
+	return results
+
+
 ## Problems of a set of specs registered together: duplicates, null or id-less specs, missing
 ## dependencies, cycles, disabled dependencies, unknown backends, and required backends that are
 ## without a backend. The registry's own messages are reused verbatim.
@@ -128,8 +141,14 @@ static func validate_paths(paths: PackedStringArray, extra_specs: Array = []) ->
 ## Sorted res:// paths of every .tscn under `root`, skipping SKIPPED_DIRECTORIES (so addon prefabs, which
 ## are wired where they are instanced, are left out).
 static func find_scene_paths(root := "res://") -> PackedStringArray:
+	return find_files(root, ["tscn"])
+
+
+## Sorted paths of every file under `root` with one of `extensions`, skipping SKIPPED_DIRECTORIES: the
+## walk of find_resource_paths and find_scene_paths, without loading anything.
+static func find_files(root: String, extensions: PackedStringArray) -> PackedStringArray:
 	var paths := PackedStringArray()
-	_scan_scenes(root, paths)
+	_scan_files(root, extensions, paths)
 	paths.sort()
 	return paths
 
@@ -203,16 +222,16 @@ static func _free_scene(root: Node) -> void:
 			node.free()
 
 
-static func _scan_scenes(directory: String, paths: PackedStringArray) -> void:
+static func _scan_files(directory: String, extensions: PackedStringArray, paths: PackedStringArray) -> void:
 	var dir := DirAccess.open(directory)
 	if dir == null:
 		return
 	for file_name in dir.get_files():
-		if file_name.get_extension() == "tscn":
+		if file_name.get_extension() in extensions:
 			paths.append(directory.path_join(file_name))
 	for subdir in dir.get_directories():
 		if not subdir in SKIPPED_DIRECTORIES:
-			_scan_scenes(directory.path_join(subdir), paths)
+			_scan_files(directory.path_join(subdir), extensions, paths)
 
 
 ## True when the C# slot generator can run (a .NET editor with the project built).

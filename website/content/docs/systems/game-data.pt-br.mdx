@@ -72,5 +72,7 @@ var result: Dictionary = requirements.check("armor", {"unlocked": ["footman"], "
 entradas ou ids vazios, ids duplicados, um `requires` que não nomeia nem uma entrada nem um requisito próprio,
 um id que é os dois, ciclos em `requires` e uma unidade ou construção sem `scene`.
 
-A produção e os requisitos já leem estes dados. A tabela do editor (#399), o grafo da árvore tecnológica
-(#400) e o painel de comandos do HUD (#401) também vão lê-los; estão planejados como funcionalidades separadas.
+A produção, os requisitos e a tabela **Data** do editor já leem estes dados: a tela principal *Cohors* lista
+todas as entradas do projeto com custo, tempo, população, requisitos e atalho, edita-as no lugar com desfazer
+e mostra os problemas de cada entrada na sua linha. O grafo da árvore tecnológica (#400) e o painel de comandos
+do HUD (#401) também vão lê-los; estão planejados como funcionalidades separadas.

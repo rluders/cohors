@@ -45,7 +45,7 @@ Extends `RefCounted`. Source: `addons/cohors/editor/cohors_validation.gd`.
 
 It also reports the configuration warnings of every node of a scene (#398): `validate_scene(path)` instantiates the scene without adding it to the tree (no `_ready` runs) and returns each warning as an error whose source is `path:NodePath`.
 
-- **Methods:** `validate_resource(resource) -> Array[Dictionary]`, `validate_module_specs(specs) -> Array[Dictionary]`, `has_errors(results) -> bool`, `format(result) -> String`, `messages(results) -> PackedStringArray`, `find_resource_paths(root) -> PackedStringArray`, `find_scene_paths(root) -> PackedStringArray`, `validate_paths(paths, extra_specs) -> Array[Dictionary]`, `validate_scene(path) -> Array[Dictionary]`, `validate_nodes(root) -> Array[Dictionary]`, `is_supported(resource) -> bool`
+- **Methods:** `validate_resource(resource) -> Array[Dictionary]`, `validate_catalog_entry(catalog, index) -> Array[Dictionary]` (one entry's problems, for the Data table), `validate_module_specs(specs) -> Array[Dictionary]`, `has_errors(results) -> bool`, `format(result) -> String`, `messages(results) -> PackedStringArray`, `find_resource_paths(root) -> PackedStringArray`, `find_scene_paths(root) -> PackedStringArray`, `find_files(root, extensions) -> PackedStringArray`, `validate_paths(paths, extra_specs) -> Array[Dictionary]`, `validate_scene(path) -> Array[Dictionary]`, `validate_nodes(root) -> Array[Dictionary]`, `is_supported(resource) -> bool`
 
 ### `CohorsProjectSetup`
 
@@ -66,6 +66,16 @@ Extends `RefCounted`. Source: `addons/cohors/editor/damage_matrix_model.gd`.
 - **Enums:** `Axis` (`DAMAGE_TYPE`, `ARMOR_CLASS`)
 
 - **Methods:** `handles(object) -> bool`, `from_resource(resource) -> DamageMatrixModel`, `from_arrays(types, classes, values) -> DamageMatrixModel`, `to_properties() -> Dictionary`, `apply_to(resource)`, `get_multiplier(row, column) -> float`, `set_multiplier(row, column, value) -> bool`, `name_error(axis, name, index = -1) -> String`, `add(axis, name, at = -1) -> bool`, `rename(axis, index, name) -> bool`, `remove(axis, index) -> bool`, `move(axis, from, to) -> bool`, `preview(resource, amount, damage_type, armor_class) -> String` (the resource's own `resolve`), `color_for(multiplier) -> Color` (red below 1, grey at 1, green above 1)
+
+### `DataTableModel`
+
+The Data table without the UI (#411): every `CatalogEntry`, `BuildingDefinition` or `AbilityDefinition` under a root (the `validate_project.gd` walk, including the entries inside a `Catalog`) as rows, with the type's key fields as columns. `set_cell` parses a cell's text and sets the resource's own property as one action of the given undo history (the editor's `EditorUndoRedoManager`, which marks it unsaved); it never saves. Unit stats from the entry's scene (`DamageableComponent`, `AttackComponent`) are read-only columns read from the `SceneState`. It reaches the C# definitions only through `get` and `set`. The `data_table` editor module shows it as the **Data** page of the Cohors main screen.
+
+Extends `RefCounted`. Source: `addons/cohors/editor/data_table_model.gd`.
+
+- **Enums:** `TableType` (`CATALOG_ENTRY`, `BUILDING_DEFINITION`, `ABILITY_DEFINITION`), `Format`
+
+- **Methods:** `scan(root = "res://")`, `set_resources(resources)`, `columns() -> Array[Dictionary]`, `column_keys() -> Array[StringName]`, `cost_types() -> PackedStringArray`, `row_count() -> int`, `row_label(row) -> String`, `owner_path(row) -> String`, `cell_value(row, key)`, `cell_text(row, key) -> String`, `set_cell(row, key, text, undo_redo) -> bool` (`last_error` says why not), `problems(row) -> Array[Dictionary]`, `view(filter, kind, sort_key, ascending) -> PackedInt32Array`, `matches(type, resource) -> bool`, `scene_component(scene, script_path) -> Dictionary`, `kind_names() -> PackedStringArray`
 
 ### `DebugDock`
 

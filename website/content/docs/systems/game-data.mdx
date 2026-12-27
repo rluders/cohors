@@ -72,5 +72,8 @@ var result: Dictionary = requirements.check("armor", {"unlocked": ["footman"], "
 empty entries or ids, duplicate ids, a `requires` that names neither an entry nor a custom requirement, an id
 that is both, cycles through `requires`, and a unit or building without a `scene`.
 
-Production and requirements read this data today. The editor table (#399), the tech-tree graph (#400) and
-the HUD command card (#401) will read it too; they are planned as separate features.
+Production, requirements and the editor's **Data** table read this data today: the *Cohors* main screen
+lists every entry of the project with its cost, time, population, requirements and hotkey, edits them in
+place with undo, and shows each entry's problems on its row (see
+[Editor workflow](../architecture/editor-workflow.mdx)). The tech-tree graph (#400) and the HUD command card
+(#401) will read it too; they are planned as separate features.
