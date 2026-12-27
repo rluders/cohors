@@ -52,6 +52,7 @@ cohors/
 │   └── tutorials/                # contributor-facing demo notes (genre-demos.md)
 ├── tools/ci/                     # toolchain setup, import, test, export, native build, check-docs.py
 ├── tools/planning/               # check-sequence.sh: SEQUENCE.md status vs GitHub issues (local, needs gh)
+├── tools/repro/                  # engine-bug reproductions (csharp-cached-resource.gd, #497)
 ├── CHANGELOG.md                  # versioning policy and release notes
 ├── .agents/skills/               # repeatable agent procedures
 └── .github/                      # workflows (godot-ci.yml, website-pages.yml, release.yml and dev-build.yml sharing build-release.yml), instructions

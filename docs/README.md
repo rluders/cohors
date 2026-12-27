@@ -14,6 +14,7 @@ Each topic has exactly one home. If two pages disagree, fix the one with lower p
 | Contributors | How does CI work and how do I reproduce it? | [ci.md](ci.md) |
 | Maintainers | How do I cut a release, install the package, or roll back? | [release.md](release.md) |
 | Contributors | How do I run and write tests? | [testing.md](testing.md) |
+| Contributors | Why does a C# Resource keep itself while cached, and which ones must? | [csharp-resource-lifetime.md](csharp-resource-lifetime.md) |
 | Contributors | How do I keep the API reference and links correct? | `tools/ci/check-docs.py`, see [testing.md](testing.md) |
 | Contributors | How is an entity identified (`EntityId`)? | [identity.md](identity.md) |
 | Contributors | How does selection work, and how do I listen to it? | [selection.md](selection.md) |

@@ -377,6 +377,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **The engine no longer aborts when a cached `NavigationGridResource` is loaded again while the .NET GC runs
+  (#497).** A grid whose wrapper the GC collected could be handed back by `load()` (for example a map's
+  ground grid), then fail with `Handle is not initialized` and abort the engine with
+  `FATAL: Condition "gchandle.is_released()" is true`. A grid now keeps itself exactly while Godot's
+  resource cache holds it, and lets go when another load replaces it or it is deleted. The reload checks run
+  on CI again. The cause and the rule for other C# Resources are in `docs/csharp-resource-lifetime.md`;
+  `tools/repro/csharp-cached-resource.gd` reproduces the engine bug.
 - **A GDScript lambda given to a C# bridge is refused instead of losing every call (#492).**
   `AreaDamageBridge.set_damage_sink()` and `ProjectileSimulationBridge.set_damage_sink()` used to accept a lambda,
   then log `Attempt to call callable 'null::null' on a null instance` on every hit and lose its damage. Every bridge
