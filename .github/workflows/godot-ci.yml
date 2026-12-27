@@ -80,6 +80,10 @@ jobs:
       - name: Check AreaScatter3D in the editor
         run: tools/ci/check-area-scatter-editor.sh godot
 
+      # The debug dock must not call placeholder nodes in the editor (#476).
+      - name: Check the debug dock in the editor
+        run: tools/ci/check-editor-scenes.sh godot
+
       - name: Validate module specs
         run: '"$GODOT" --headless --path godot --script res://addons/cohors/core/modules/validate_modules.gd'
 

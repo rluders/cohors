@@ -7,6 +7,10 @@ extends RefCounted
 ##
 ## A panel is {"id", "title", "has_data": bool, "message": String, "rows": Array of [label, value]}.
 ## A panel without data carries an explicit message saying what is missing.
+##
+## In the editor a node whose script is not a tool script (SimulationFacade, the C# SimulationDriver and
+## GridNavigationBackend) is a placeholder: its methods do not exist. discover() reports such a source as
+## null and lists it under "editor_only", and its panels say it runs only in the game (#476).
 
 const PANEL_ORDER: Array[String] = ["grid", "flow", "vision", "movement", "ticks", "snapshot", "entities"]
 const PANEL_TITLES := {
@@ -135,12 +139,23 @@ static func find_nodes(root: Node, predicate: Callable) -> Array[Node]:
 	return result
 
 
-## The nodes the panels read, found under `root`; a missing one is null.
+## False for a placeholder: in the editor, a node whose script is not a tool script has no methods.
+static func is_live(node: Object) -> bool:
+	if node == null or not Engine.is_editor_hint():
+		return true
+	var script: Script = node.get_script()
+	return script == null or script.is_tool()
+
+
+## The nodes the panels read, found under `root`; a missing one is null. A placeholder (see is_live) is
+## null too, and listed under "editor_only" by source key so the panels can say why it has no data.
 static func discover(root: Node) -> Dictionary:
 	var facade := find_node(root, func(n: Node) -> bool: return n is SimulationFacade)
-	return {
+	var sources := {
 		"facade": facade,
-		"driver": facade.driver if facade else find_node(root, func(n: Node) -> bool: return n.has_method("get_stage_milliseconds")),
+		# A placeholder facade has no driver of its own: report the facade as the driver source.
+		"driver": (facade.driver if is_live(facade) else facade) if facade
+			else find_node(root, func(n: Node) -> bool: return n.has_method("get_stage_milliseconds")),
 		"runtime": find_node(root, func(n: Node) -> bool: return n.has_method("has_grid") and n.has_method("get_chunk_revision")),
 		"backend": find_node(root, func(n: Node) -> bool: return n.has_method("get_flow_cache_stats")),
 		"movement": find_node(root, func(n: Node) -> bool: return n is MovementSystem),
@@ -149,6 +164,26 @@ static func discover(root: Node) -> Dictionary:
 		"nav_overlays": find_nodes(root, func(n: Node) -> bool: return n is NavigationGridOverlay2D or n is NavigationGridOverlay3D),
 		"vision_overlays": find_nodes(root, func(n: Node) -> bool: return n.is_in_group(VISION_OVERLAY_GROUP) and "enabled_at_runtime" in n),
 	}
+	var editor_only := {}
+	for key in ["facade", "driver", "runtime", "backend", "movement", "registry", "vision"]:
+		if not is_live(sources[key]):
+			editor_only[key] = sources[key]
+			sources[key] = null
+	sources["editor_only"] = editor_only
+	return sources
+
+
+## `fallback`, or the "runs only in the game" message of the first of `keys` that discover() found as a
+## placeholder.
+static func _missing(sources: Dictionary, keys: Array, fallback: String) -> String:
+	var editor_only: Dictionary = sources.get("editor_only", {})
+	for key in keys:
+		var node: Node = editor_only.get(key)
+		if node:
+			var script: Script = node.get_script()
+			var type: String = script.get_global_name() if script else ""
+			return "No data: %s runs only in the game." % (type if type else String(node.name))
+	return fallback
 
 
 ## Number of simulated units, from the driver or the registry; 0 when neither is present.
@@ -180,7 +215,7 @@ static func _panel(id: String, rows: Array, message: String) -> Dictionary:
 static func _grid_panel(sources: Dictionary) -> Dictionary:
 	var runtime: Node = sources["runtime"]
 	if runtime == null:
-		return _panel("grid", [], "No data: no NavigationGridRuntime in the scene.")
+		return _panel("grid", [], _missing(sources, ["runtime"], "No data: no NavigationGridRuntime in the scene."))
 	if not runtime.has_grid():
 		return _panel("grid", [], "No data: the navigation runtime has no grid yet.")
 	var grid: Resource = runtime.get("Grid")
@@ -200,7 +235,7 @@ static func _grid_panel(sources: Dictionary) -> Dictionary:
 static func _flow_panel(sources: Dictionary) -> Dictionary:
 	var backend: Node = sources["backend"]
 	if backend == null:
-		return _panel("flow", [], "No data: no grid navigation backend in the scene.")
+		return _panel("flow", [], _missing(sources, ["backend"], "No data: no grid navigation backend in the scene."))
 	var cache: Dictionary = backend.get_flow_cache_stats()
 	var rows: Array = [
 		["Implementation", backend.get_implementation() if backend.has_method("get_implementation") else "unknown"],
@@ -219,7 +254,8 @@ static func _flow_panel(sources: Dictionary) -> Dictionary:
 static func _vision_panel(sources: Dictionary) -> Dictionary:
 	var vision: Node = sources["vision"]
 	if vision == null:
-		return _panel("vision", [], "No data: no vision backend reports debug stats (group %s)." % VISION_GROUP)
+		return _panel("vision", [], _missing(sources, ["vision"],
+			"No data: no vision backend reports debug stats (group %s)." % VISION_GROUP))
 	var stats: Dictionary = vision.get_debug_stats()
 	if stats.is_empty():
 		return _panel("vision", [], "No data: the vision backend has no stats yet.")
@@ -233,7 +269,8 @@ static func _movement_panel(sources: Dictionary) -> Dictionary:
 	var movement: Node = sources["movement"]
 	var driver: Node = sources["driver"]
 	if movement == null and driver == null:
-		return _panel("movement", [], "No data: no MovementSystem or simulation driver in the scene.")
+		return _panel("movement", [], _missing(sources, ["movement", "driver"],
+			"No data: no MovementSystem or simulation driver in the scene."))
 	var rows: Array = []
 	if movement:
 		rows.append(["Registered movers", movement.get_mover_count()])
@@ -248,7 +285,7 @@ static func _movement_panel(sources: Dictionary) -> Dictionary:
 static func _ticks_panel(sources: Dictionary) -> Dictionary:
 	var driver: Node = sources["driver"]
 	if driver == null:
-		return _panel("ticks", [], "No data: no simulation driver in the scene.")
+		return _panel("ticks", [], _missing(sources, ["driver"], "No data: no simulation driver in the scene."))
 	if driver.get_tick() <= 0:
 		return _panel("ticks", [["Tick", 0]], "No data: the simulation has not stepped yet.")
 	var rows: Array = [["Tick", driver.get_tick()]]
@@ -262,7 +299,7 @@ static func _ticks_panel(sources: Dictionary) -> Dictionary:
 static func _snapshot_panel(sources: Dictionary) -> Dictionary:
 	var driver: Node = sources["driver"]
 	if driver == null:
-		return _panel("snapshot", [], "No data: no simulation driver in the scene.")
+		return _panel("snapshot", [], _missing(sources, ["driver"], "No data: no simulation driver in the scene."))
 	var count: int = driver.get_unit_count()
 	if count == 0:
 		return _panel("snapshot", [], "No data: the simulation has no units.")
@@ -276,7 +313,8 @@ static func _entities_panel(sources: Dictionary) -> Dictionary:
 	var registry: Node = sources["registry"]
 	var driver: Node = sources["driver"]
 	if registry == null and driver == null:
-		return _panel("entities", [], "No data: no EntityRegistry or simulation driver in the scene.")
+		return _panel("entities", [], _missing(sources, ["registry", "driver"],
+			"No data: no EntityRegistry or simulation driver in the scene."))
 	var rows: Array = []
 	if registry:
 		rows.append(["Node entities", registry.live_count()])

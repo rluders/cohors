@@ -92,6 +92,35 @@ func test_vision_panel_reads_a_reporting_node() -> void:
 	assert_bool(panel["has_data"]).is_false()
 
 
+# #476: in the editor discover() lists placeholder nodes (scripts that are not tool scripts) under
+# "editor_only" instead of returning them; tools/ci/check-editor-scenes.sh covers the editor itself.
+func test_placeholder_sources_say_they_run_only_in_the_game() -> void:
+	_root = Node.new()
+	var facade := SimulationFacade.new()
+	_root.add_child(facade)
+	var registry := EntityRegistry.new()
+	_root.add_child(registry)
+	var sources := {"facade": null, "driver": null, "runtime": null, "backend": null, "movement": null,
+		"registry": null, "vision": null, "nav_overlays": [], "vision_overlays": [],
+		"editor_only": {"driver": facade, "registry": registry}}
+	var panels := DebugDockModel.new().collect(sources)
+	for id in ["ticks", "snapshot", "movement"]:
+		assert_str(panels[id]["message"]).is_equal("No data: SimulationFacade runs only in the game.")
+	assert_str(panels["entities"]["message"]).is_equal("No data: EntityRegistry runs only in the game.")
+	assert_str(panels["grid"]["message"]).is_equal("No data: no NavigationGridRuntime in the scene.")
+	assert_int(DebugDockModel.unit_count(sources)).is_equal(0)
+
+
+func test_a_running_game_reads_every_source() -> void:
+	_root = Node.new()
+	var facade := SimulationFacade.new()
+	_root.add_child(facade)
+	assert_bool(DebugDockModel.is_live(facade)).is_true()
+	var sources := DebugDockModel.discover(_root)
+	assert_dict(sources["editor_only"]).is_empty()
+	assert_object(sources["driver"]).is_same(facade.driver)
+
+
 func test_overlay_toggle_flips_overlays() -> void:
 	_root = Node2D.new()
 	var overlay := NavigationGridOverlay2D.new()

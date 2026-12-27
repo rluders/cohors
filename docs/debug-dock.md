@@ -13,6 +13,10 @@ Code: `godot/addons/cohors/editor/debug_dock.gd` (UI), `editor/debug_graph.gd` (
 - The plugin adds the dock bottom-left of the right dock area and points it at the **edited scene root**.
   The dock finds the nodes it reads by type or method under that root; a missing node gives the panel
   an explicit `No data: …` message instead of an error.
+- In the editor, a node whose script is not a tool script (`SimulationFacade`, the C# `SimulationDriver`
+  and `GridNavigationBackend`) is a placeholder whose methods do not exist. The dock does not call it:
+  `discover()` lists it under `editor_only`, and its panels say `No data: <type> runs only in the game.`
+  (#476). `tools/ci/check-editor-scenes.sh` checks this in a headless editor.
 - It reads through getters only (`get_tick`, `get_stage_milliseconds`, `get_flow_cache_stats`, …). It never
   steps, commands, or edits the simulation. The one thing it writes is the overlay enable flags.
 - Frame times are sampled every frame into a 240-sample ring (cheap); panels and the graph refresh every

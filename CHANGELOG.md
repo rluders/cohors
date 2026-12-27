@@ -363,6 +363,12 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   actions the module added are taken back, so the next new map adds them again.
   `add_missing_input_actions()` on the scene templates editor module is now public and returns the error. A
   failed template save removes the files it had already written.
+- **Debug dock errors in the editor (#476).** In the editor a node whose script is not a tool script
+  (`SimulationFacade`, `SimulationDriver`, `GridNavigationBackend`) is a placeholder without methods, and the
+  dock called it on every refresh and stopped there. `DebugDockModel.discover()` now reports such a source as
+  null and lists it under `editor_only`, and its panels say `No data: <type> runs only in the game.`
+  CI opens a check scene and the sandbox, movement and combat demos in a headless editor with
+  `tools/ci/check-editor-scenes.sh`.
 - **Website links and diagrams.** 120 of the 249 links between English pages (and the same share in Portuguese)
   returned 404 on the published site: a suffixless relative link such as `./navigation` resolved one level too deep
   under the exported trailing-slash URLs. Links now name their source file, so Fumadocs maps them to the page in the
