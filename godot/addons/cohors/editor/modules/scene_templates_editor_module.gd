@@ -20,6 +20,9 @@ var dialog: ConfirmationDialog
 var _error_dialog: AcceptDialog
 ## The last write() result, for tests and the error dialog.
 var last_result: Dictionary = {}
+## Where add_missing_input_actions() reads, writes and saves the input actions: ProjectSettings, or a
+## test fake with has_setting, set_setting and save.
+var store: Object = ProjectSettings
 
 
 func id() -> StringName:
@@ -78,7 +81,7 @@ func create(kind: StringName, params: Dictionary) -> void:
 		_error_dialog.popup_centered()
 		return
 	if kind == SceneTemplates.MAP:
-		_add_missing_input_actions()
+		add_missing_input_actions()
 	var filesystem := EditorInterface.get_resource_filesystem()
 	for path: String in last_result["files"]:
 		filesystem.update_file(path)
@@ -86,18 +89,22 @@ func create(kind: StringName, params: Dictionary) -> void:
 
 
 ## A new map runs on Play only if the project has the input actions its managers read: add the missing
-## ones (SceneTemplates.INPUT_ACTIONS) to the project settings, where the user can rebind them.
-func _add_missing_input_actions() -> void:
-	var missing := SceneTemplates.missing_input_actions()
+## ones (SceneTemplates.INPUT_ACTIONS) to the project settings, where the user can rebind them, and save
+## project.godot. When the save fails, the actions are removed again, so the next map retries them.
+func add_missing_input_actions() -> Error:
+	var missing := SceneTemplates.missing_input_actions(store)
 	if missing.is_empty():
-		return
+		return OK
 	for action in missing:
-		ProjectSettings.set_setting("input/" + action, SceneTemplates.input_action_setting(action))
-	var error := ProjectSettings.save()
+		store.set_setting("input/" + action, SceneTemplates.input_action_setting(action))
+	var error: Error = store.save()
 	if error != OK:
+		for action in missing:
+			store.set_setting("input/" + action, null)
 		push_error("Cohors: cannot save the input actions %s (%s)." % [", ".join(missing), error_string(error)])
-		return
+		return error
 	print("Cohors: added the input actions %s (Project Settings > Input Map)." % ", ".join(missing))
+	return OK
 
 
 func _on_item(item: int) -> void:

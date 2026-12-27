@@ -313,3 +313,57 @@ func test_a_new_map_names_the_input_actions_it_needs() -> void:
 		var events: Array = SceneTemplates.input_action_setting(action)["events"]
 		assert_int((events[0] as InputEventMouseButton).button_index).is_equal(SceneTemplates.INPUT_ACTIONS[action])
 	assert_int((SceneTemplates.input_action_setting("command")["events"][0] as InputEventMouseButton).button_index).is_equal(MOUSE_BUTTON_RIGHT)
+
+
+## A project settings store with no input actions whose first `failures` saves fail. `saved` is what the
+## last successful save wrote; set_setting(key, null) erases, as on ProjectSettings.
+class FailingSettings extends RefCounted:
+	var values := {}
+	var saved := {}
+	var failures := 1
+	var saves := 0
+
+	func has_setting(key: String) -> bool:
+		return values.has(key)
+
+	func set_setting(key: String, value: Variant) -> void:
+		if value == null:
+			values.erase(key)
+		else:
+			values[key] = value
+
+	func save() -> Error:
+		saves += 1
+		if failures > 0:
+			failures -= 1
+			return ERR_FILE_CANT_WRITE
+		saved = values.duplicate(true)
+		return OK
+
+
+func test_a_failed_input_action_save_is_retried_by_the_next_map() -> void:
+	var module: EditorModule = auto_free(load("res://addons/cohors/editor/modules/scene_templates_editor_module.gd").new())
+	var store := FailingSettings.new()
+	module.store = store
+	assert_int(module.add_missing_input_actions()).is_equal(ERR_FILE_CANT_WRITE)
+	assert_array(Array(SceneTemplates.missing_input_actions(store))).contains_exactly_in_any_order(SceneTemplates.INPUT_ACTIONS.keys())
+	assert_int(module.add_missing_input_actions()).is_equal(OK)
+	assert_int(store.saves).is_equal(2)
+	for action: String in SceneTemplates.INPUT_ACTIONS:
+		assert_bool(store.saved.has("input/" + action)).override_failure_message("%s not saved" % action).is_true()
+	# Nothing is missing any more: a third map saves nothing.
+	assert_int(module.add_missing_input_actions()).is_equal(OK)
+	assert_int(store.saves).is_equal(2)
+
+
+func test_a_failed_last_save_leaves_no_file_of_the_run() -> void:
+	for kind: StringName in [SceneTemplates.MAP, SceneTemplates.UNIT]:
+		var params := {"name": "Broken", "folder": folder.path_join(kind)}
+		var files := SceneTemplates.planned_files(kind, params)
+		# A directory where the scene goes: the existence check passes, the last save (the scene) fails.
+		assert_int(DirAccess.make_dir_recursive_absolute(files[0])).is_equal(OK)
+		var result := SceneTemplates.write(kind, params)
+		assert_str(result["error"]).contains("Cannot save " + files[0])
+		assert_array(Array(result["files"])).is_empty()
+		for i in range(1, files.size()):
+			assert_bool(FileAccess.file_exists(files[i])).override_failure_message("%s left behind" % files[i]).is_false()

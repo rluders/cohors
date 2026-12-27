@@ -95,11 +95,11 @@ const INPUT_ACTIONS := {
 }
 
 
-## The INPUT_ACTIONS the project settings do not define yet.
-static func missing_input_actions() -> PackedStringArray:
+## The INPUT_ACTIONS the project settings (`store`: ProjectSettings, or a test fake) do not define yet.
+static func missing_input_actions(store: Object = ProjectSettings) -> PackedStringArray:
 	var missing := PackedStringArray()
 	for action: String in INPUT_ACTIONS:
-		if not ProjectSettings.has_setting("input/" + action):
+		if not store.has_setting("input/" + action):
 			missing.append(action)
 	return missing
 
@@ -172,8 +172,9 @@ static func planned_files(kind: StringName, params: Dictionary) -> PackedStringA
 
 
 ## Builds template `kind` from `params` (see DEFAULTS) and saves it under params.folder. Refuses to replace
-## an existing file. Returns {"error": "" or the problem, "scene": the main scene's path, "files": every
-## file written}.
+## an existing file. When a save fails, removes the files this call already wrote, so a failed template
+## leaves nothing behind. Returns {"error": "" or the problem, "scene": the main scene's path, "files":
+## every file written and left on disk (on failure, only those that could not be removed)}.
 static func write(kind: StringName, params: Dictionary) -> Dictionary:
 	var result := {"error": "", "scene": "", "files": PackedStringArray()}
 	var written := []
@@ -200,6 +201,8 @@ static func write(kind: StringName, params: Dictionary) -> Dictionary:
 			problem = _save_scene(build_building(p), files[0], written)
 		RESOURCE_NODE:
 			problem = _save_scene(build_resource_node(p), files[0], written)
+	if not problem.is_empty():
+		problem += _remove_written(written)
 	result["error"] = problem
 	result["files"] = PackedStringArray(written)
 	result["scene"] = files[0] if problem.is_empty() else ""
@@ -723,6 +726,20 @@ static func _write_unit(p: Dictionary, scene_path: String, profile_path: String,
 	if not problem.is_empty():
 		return problem
 	return _save_scene(build_unit(p, load(profile_path)), scene_path, written)
+
+
+## Removes the files in `written`, keeping in it those that could not be removed. Returns "" or the
+## removal problems, to append to the save error.
+static func _remove_written(written: Array) -> String:
+	var problems := PackedStringArray()
+	var kept := []
+	for path: String in written:
+		var error := DirAccess.remove_absolute(path)
+		if error != OK:
+			problems.append("cannot remove %s (%s)" % [path, error_string(error)])
+			kept.append(path)
+	written.assign(kept)
+	return "" if problems.is_empty() else " Also " + ", ".join(problems) + "."
 
 
 static func _save_resource(resource: Resource, path: String, written: Array) -> String:
