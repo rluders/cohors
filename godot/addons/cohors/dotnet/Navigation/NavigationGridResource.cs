@@ -13,22 +13,24 @@ namespace Cohors.Navigation;
 /// class so editor tool scripts (AreaScatter3D, #440) can query a saved grid; it only stores and
 /// decodes data, so nothing of the running game happens in the editor.
 ///
-/// A grid loaded from a file stays in memory for the session, one per resource path (#398). Godot's C#
+/// A grid in Godot's resource cache stays in memory while it is cached (#398, #497). Godot 4.8's C#
 /// bindings cannot bring back the managed side of a cached C# resource once the GC has collected it.
 /// A map loaded again after its last user was freed reuses the cached grid (a sub-resource is cached
 /// as "map.tres::id"); if the GC collected the managed object first, every call fails with "Handle is
 /// not initialized" and its finalizer aborts the engine ("gchandle.is_released()"). Keeping a strong
-/// managed reference to each cached grid prevents that. A grid built in code and never loaded is not
-/// kept.
+/// managed reference to each cached grid prevents that. A grid built in code, or loaded with
+/// <c>CACHE_MODE_IGNORE</c>, is not cached and not kept; a kept grid that another load replaced in the
+/// cache is released at the next load, and every kept grid is released when its native object is
+/// deleted. tools/repro/csharp-cached-resource.gd reproduces the abort.
 /// </summary>
 [Tool]
 [GlobalClass]
 [Icon("res://addons/cohors/icons/navigation_grid_resource.svg")]
 public partial class NavigationGridResource : Resource
 {
-	/// <summary>The loaded grid of each resource path; see the class remarks.</summary>
-	private static readonly Dictionary<string, NavigationGridResource> Loaded = new();
-	private static readonly object LoadedLock = new();
+	/// <summary>The grids load() can hand back from Godot's resource cache; see the class remarks.</summary>
+	private static readonly HashSet<NavigationGridResource> Kept = new(ReferenceEqualityComparer.Instance);
+	private static readonly object KeptLock = new();
 
 	private byte[] _data = Array.Empty<byte>();
 	private NavigationWorld? _world;
@@ -42,31 +44,55 @@ public partial class NavigationGridResource : Resource
 		{
 			_data = value ?? Array.Empty<byte>();
 			_world = null;
-			// The loader sets Data before a file's own path (a sub-resource has its path already), so
-			// look at the path once loading is done. The pending call holds this object until then.
+			// The loader sets Data before a file's own path and before it caches the file (a
+			// sub-resource has its path already), so look at the cache once loading is done. The
+			// pending call holds this object until then.
 			Callable.From(KeepIfLoaded).CallDeferred();
 		}
 	}
 
-	/// <summary>True when this grid is the one kept for its resource path.</summary>
+	/// <summary>True when this grid is kept because Godot's resource cache holds it.</summary>
 	public bool is_kept_loaded()
 	{
-		lock (LoadedLock)
+		lock (KeptLock)
 		{
-			return ResourcePath.Length > 0 && Loaded.TryGetValue(ResourcePath, out var kept) && kept == this;
+			return Kept.Contains(this);
+		}
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+		{
+			lock (KeptLock)
+			{
+				Kept.Remove(this);
+			}
 		}
 	}
 
 	private void KeepIfLoaded()
 	{
-		if (ResourcePath.Length == 0)
+		if (!IsInstanceValid(this))
 		{
 			return;
 		}
-		lock (LoadedLock)
+		lock (KeptLock)
 		{
-			Loaded[ResourcePath] = this;
+			// A grid another load replaced in the cache can no longer be handed back by load().
+			Kept.RemoveWhere(grid => !IsInstanceValid(grid) || !grid.IsCached());
+			if (IsCached())
+			{
+				Kept.Add(this);
+			}
 		}
+	}
+
+	/// <summary>True when load() of this grid's path returns this grid from the resource cache.</summary>
+	private bool IsCached()
+	{
+		var path = ResourcePath;
+		return path.Length > 0 && ResourceLoader.HasCached(path) && ReferenceEquals(ResourceLoader.GetCachedRef(path), this);
 	}
 
 	/// <summary>The decoded grid, or null when there is no data. Throws on malformed data.</summary>

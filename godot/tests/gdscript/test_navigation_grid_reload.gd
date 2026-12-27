@@ -1,18 +1,22 @@
 extends GdUnitTestSuite
 ## #398: a NavigationGridResource loaded from a file stays usable when it is loaded again after its
 ## last user was freed. Godot cannot bring back the managed side of a cached C# resource once the .NET
-## GC collected it, so the grid keeps loaded instances (one per resource path); see the class remarks.
+## GC collected it (#497), so the grid keeps the instances Godot's resource cache holds; see the class
+## remarks. Without the kept grids the child-process checks abort; tools/repro/csharp-cached-resource.gd
+## is the longer reproduction.
 
 const GRID_SCRIPT := "res://addons/cohors/dotnet/Navigation/NavigationGridResource.cs"
 const RELOAD_CHECK := "res://tests/fixtures/navigation/grid_reload_check.gd"
 ## A map whose ground grid is a sub-resource, cached as "movement_map.tres::<id>".
 const MAP := "res://demo/movement/movement_map.tres"
 const GRID_FILE := "user://test_navigation_grid_reload.tres"
+const OTHER_GRID_FILE := "user://test_navigation_grid_reload_other.tres"
 
 
 func after_test() -> void:
-	if FileAccess.file_exists(GRID_FILE):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(GRID_FILE))
+	for file in [GRID_FILE, OTHER_GRID_FILE]:
+		if FileAccess.file_exists(file):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 
 
 func _new_grid() -> Resource:
@@ -28,36 +32,32 @@ func _new_grid() -> Resource:
 	return grid
 
 
-## Runs the reload loop in its own process: without the fix it aborts there, not in this test run.
+## Runs the reload loop in its own process: without the fix it aborts there, not in this test run. On a
+## failure it prints the child's summary and its first errors, which name the cause; the end of the
+## output is mostly the backtrace.
 func _reload_exit_code(path: String) -> int:
 	var output: Array = []
 	var code := OS.execute(OS.get_executable_path(),
 		["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", RELOAD_CHECK, "--", path], output, true)
 	if code != 0:
-		print("\n".join(PackedStringArray(output)).right(2000))
+		var lines := "\n".join(PackedStringArray(output)).split("\n")
+		var shown := PackedStringArray()
+		var errors := 0
+		for line in lines:
+			if line.begins_with("grid_reload_check:"):
+				shown.append(line)
+			elif (line.contains("FATAL") or line.begins_with("ERROR:")) and errors < 10:
+				shown.append(line)
+				errors += 1
+		print("grid_reload_check exited with %d:\n%s" % [code, "\n".join(shown)])
 	return code
 
 
-## #497: on GitHub's runners the reload child process aborts at shutdown, after many "Leaked unsafe
-## reference" errors, in about half of the runs; it passes locally. Until #497 is fixed, the two child-process
-## checks are skipped there (set COHORS_RUN_GRID_RELOAD_CHECK=1 to run them anyway). The in-process tests
-## below still run everywhere.
-func _quarantined_on_ci() -> bool:
-	if OS.has_environment("GITHUB_ACTIONS") and not OS.has_environment("COHORS_RUN_GRID_RELOAD_CHECK"):
-		print("test_navigation_grid_reload: child-process check skipped on CI until #497 is fixed")
-		return true
-	return false
-
-
 func test_a_map_grid_survives_being_loaded_again_while_the_gc_runs() -> void:
-	if _quarantined_on_ci():
-		return
 	assert_int(_reload_exit_code(MAP)).is_equal(0)
 
 
 func test_a_grid_file_survives_being_loaded_again_while_the_gc_runs() -> void:
-	if _quarantined_on_ci():
-		return
 	assert_int(ResourceSaver.save(_new_grid(), GRID_FILE)).is_equal(OK)
 	assert_int(_reload_exit_code(GRID_FILE)).is_equal(0)
 
@@ -74,12 +74,23 @@ func test_loaded_grids_are_kept_and_grids_built_in_code_are_not() -> void:
 	assert_bool(built.is_kept_loaded()).is_false()
 
 
-func test_a_newer_load_of_the_same_path_replaces_the_kept_grid() -> void:
+func test_a_grid_replaced_in_the_cache_is_released_at_the_next_load() -> void:
 	assert_int(ResourceSaver.save(_new_grid(), GRID_FILE)).is_equal(OK)
-	var first: Resource = ResourceLoader.load(GRID_FILE, "", ResourceLoader.CACHE_MODE_IGNORE)
+	var first: Resource = load(GRID_FILE)
 	await get_tree().process_frame
 	assert_bool(first.is_kept_loaded()).is_true()
-	var second: Resource = ResourceLoader.load(GRID_FILE, "", ResourceLoader.CACHE_MODE_IGNORE)
+	_new_grid().take_over_path(GRID_FILE)
+	assert_object(ResourceLoader.get_cached_ref(GRID_FILE)).is_not_same(first)
+	assert_int(ResourceSaver.save(_new_grid(), OTHER_GRID_FILE)).is_equal(OK)
+	var other: Resource = load(OTHER_GRID_FILE)
 	await get_tree().process_frame
-	assert_bool(second.is_kept_loaded()).is_true()
+	assert_bool(other.is_kept_loaded()).is_true()
 	assert_bool(first.is_kept_loaded()).is_false()
+
+
+func test_a_grid_loaded_past_the_cache_is_not_kept() -> void:
+	assert_int(ResourceSaver.save(_new_grid(), GRID_FILE)).is_equal(OK)
+	var uncached: Resource = ResourceLoader.load(GRID_FILE, "", ResourceLoader.CACHE_MODE_IGNORE)
+	await get_tree().process_frame
+	assert_bool(uncached.has_grid()).is_true()
+	assert_bool(uncached.is_kept_loaded()).is_false()
