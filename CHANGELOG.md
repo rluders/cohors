@@ -28,6 +28,15 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Added
 
+- **Reveal an area or an entity to a team for some time (#446).** `VisionManager.reveal_area(team, center,
+  radius, ticks, line_of_sight = false)` and `reveal_entity(team, entity_id, radius, ticks, line_of_sight = false)`
+  return a handle for `extend_reveal`, `cancel_reveal` and `get_reveal_ticks_left`. Time counts vision steps
+  (`step_backend()`), so reveals are deterministic with `auto_step` off. A reveal sees through blockers and over
+  heights unless `line_of_sight` is set. An entity reveal follows its entity, ends with it, and with radius 0 shows
+  the entity alone. Reveals are no entities: no registry entry, minimap marker or event of their own. Fog, minimap,
+  `is_entity_visible` and target acquisition see what they show. `VisionGrid` gains `set_reveal`, `remove_reveal`
+  and `get_reveal_count` (`VisionReveal` and `GridVisionBackend.SetReveal` / `RemoveReveal` in C#). In the vision
+  demos, `R` scans the point under the mouse and `M` marks the enemy behind the wall.
 - **The HUD kit's shared structure and a resource bar (#412, part of #401).** `HudContext` (under
   `addons/cohors/ui/`) holds the modules the HUD reads: the selection and command managers and the event
   channels as exports; the economy, population and ability modules, the `local_team` and an optional
