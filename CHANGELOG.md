@@ -355,6 +355,14 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **Set up project can repeat a failed save (#460).** When saving `project.godot` fails, Apply stays available
+  until a save succeeds. A template file that could not be written completely is removed and reported, so the
+  next plan lists it to add again. The unit script templates say that the `SelectableComponent` goes under the
+  `Components` child with `root_entity` set to the unit.
+- **Scene templates retry a failed input-action save (#461).** When saving `project.godot` fails, the input
+  actions the module added are taken back, so the next new map adds them again.
+  `add_missing_input_actions()` on the scene templates editor module is now public and returns the error. A
+  failed template save removes the files it had already written.
 - **Website links and diagrams.** 120 of the 249 links between English pages (and the same share in Portuguese)
   returned 404 on the published site: a suffixless relative link such as `./navigation` resolved one level too deep
   under the exported trailing-slash URLs. Links now name their source file, so Fumadocs maps them to the page in the
