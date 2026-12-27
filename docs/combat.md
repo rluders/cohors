@@ -822,6 +822,60 @@ staged until `commit()`. It returns Dictionaries of the same fields (terrain tag
 Tests: `tests/csharp/CoverQueryTest.cs` (including two game policies over the same facts),
 `tests/gdscript/test_cover_bridge.gd`.
 
+## Positions in cover (#452)
+
+`CoverQuery` answers how exposed a target is; `addons/cohors/dotnet/Combat/CoverPositions.cs` answers where a unit
+should stand. It is a query over the same `ICoverGeometry`, plus plain reservation state. Facts, not balance: it
+returns exposures and distances, and the weights that rank them are the caller's.
+
+- `CoverPositionFinder.Find(geometry, walk, reservations, CoverPositionRequest, threats, results, out count)`: the
+  best candidates, best first, at most `MaxCandidates`. A request has the unit (`EntityId`), its ground position, a
+  search radius (walking distance), `CoverHeight` and `UnitRadius` (the body to hide, fed to `CoverQuery` from every
+  threat), an optional target (`HasTarget`, ground, height, `WeaponRange`, plus `FireHeight`), and
+  `CoverPositionWeights` (exposure, walk distance, target distance). A `CoverThreat` is a ground position and an
+  absolute height. A `CoverCandidate` has the cell, its centre, its ground elevation, the worst exposure over the
+  threats, the walking distance, the distance to the target and the score.
+- **Reach:** Dijkstra from the unit's cell over `walk`, the `NavigationWorld` of the unit's movement domain (same
+  layout as the geometry): eight neighbours, no corner cutting, steps of one cell (√2 diagonally), bounded by the
+  radius. Only walkable cells are candidates; navigation cost multipliers are not read.
+- **Exposure:** `CoverQuery.Evaluate` from each threat to the candidate's centre at its ground elevation plus
+  `CoverHeight`; the candidate keeps the worst. No threats: exposure 0.
+- **Target:** a candidate must be within `WeaponRange` of the target and have a clear centre ray (`CoverQuery`
+  exposure > 0) from its elevation plus `FireHeight` to the target height. With a low wall (top between the two
+  heights) this is "hidden when crouched, can see when peeking"; Cohors has no stances, the heights are the caller's.
+- **Score** = exposure weight × exposure + walk weight × walking distance + target weight × target distance; lower
+  is better, a negative weight prefers the larger value. `CoverPositionWeights.Default` is exposure alone.
+- **Order and determinism:** ascending score, then walking distance, then cell (y, then x). Candidates are scored in
+  order of their lower bound (exposure at its best) and the search stops once no unscored cell can beat the last kept
+  one; a candidate stops tracing threats once its score already loses. The result equals a full scan
+  (`PruningMatchesAFullScan`). No randomness, no wall clock.
+- **Reservations:** `CoverReservations` holds at most one cell per entity and one entity per cell. `TryClaim` by the
+  same entity replaces its old claim (a new order); `Release` frees it. `Find` skips cells another entity holds,
+  never the unit's own.
+- **Re-check:** `CoverPositionFinder.CheckClaim(geometry, walk, claim, threats, maxExposure)` re-traces the claimed
+  cell against the present threats: one `CoverQuery` per threat. `Protects` is exposure ≤ `maxExposure`. A threat on
+  the flank or a removed occluder (a new snapshot after `Commit()`) raises the exposure, so the unit knows to move.
+- **Batch:** `CoverPositionScheduler` queues one request per unit (a second one replaces it in place) and
+  `Process(geometry, reservations, threats, budget, output)` runs at most `budget` of them in queue order. Each search
+  claims its best cell before the next runs, so two units never get the same one; the rest stay queued.
+- **Status:** non-finite input is `InvalidInput`; a unit, threat or target outside the grid is `OutOfBounds`.
+
+GDScript uses `CoverBridge`: `find_positions(request: Dictionary)` (keys `entity`, `position`, `radius`, `threats`,
+`threat_heights`, `cover_height`, `fire_height`, `unit_radius`, `target`, `target_height`, `weapon_range`,
+`max_candidates`, `exposure_weight`, `walk_weight`, `target_weight`, `domain`, `claim`), `claim`, `release`,
+`get_claim`, `get_claimant`, `get_claim_count`, `check_claim(entity, threats, heights, max_exposure)`,
+`submit(request)`, `process(threats, heights, budget)`, `get_pending_count`. Walkability of the `ground` domain is
+the bridge's own grid (`set_blocked`, which also makes the cell a wall of unknown height unless `set_occluder` gives
+it a top); other domains are bound with `set_domain_grid(domain, NavigationGridResource)` (same layout).
+`bind_events(channel)` releases an entity's claim and drops its queued search on `entity_destroyed`,
+`entity_despawned` and `order_issued` (so submit a cover search after the order event that asks for it).
+
+Cost: [performance/cover-positions/report.md](performance/cover-positions/report.md). With 200 units and 20 threats a
+search costs about 1.5 ms (optimized build; 8 ms in the Debug test build), nearly all of it in `CoverQuery` rays, and
+a claim check about 0.3 ms: spread the searches with the scheduler's budget. Demo: `demo/cover_positions/`. Tests:
+`tests/csharp/CoverPositionsTest.cs`, `tests/gdscript/test_cover_positions.gd`,
+`tests/gdscript/test_cover_positions_demo.gd`.
+
 # Suppression from incoming fire (#453)
 
 Suppression makes covering fire and flanking worth doing: shots that land near a unit slow it down and spoil

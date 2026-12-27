@@ -564,6 +564,7 @@ The GDScript handle on the cover and terrain queries: the same contract as `Cove
 Source: `addons/cohors/dotnet/Combat/CoverBridge.cs`.
 
 - **Methods:** `configure(widthCells, heightCells, cellSize, origin)`, `set_elevation(cell, elevation) -> bool`, `set_occluder(cell, topHeight) -> bool`, `clear_occluder(cell) -> bool`, `set_terrain_tag(cell, tag) -> bool`, `commit()`, `get_revision()`, `query(attackerGround, attackerHeight, targetGround, targetHeight, targetRadius) -> Dictionary`, `get_terrain_facts(ground) -> Dictionary`
+- **Positions in cover (#452):** `set_blocked(cell, blocked) -> bool`, `set_domain_grid(domain, grid) -> bool`, `find_positions(request) -> Dictionary` (`status`, `revision`, `claimed`, `candidates`: `cell`, `position`, `elevation`, `exposure`, `walk_distance`, `target_distance`, `score`), `claim(entity, cell, coverHeight, unitRadius) -> bool`, `release(entity) -> bool`, `get_claim(entity) -> Dictionary`, `get_claimant(cell) -> int`, `get_claim_count()`, `check_claim(entity, threats, threatHeights, maxExposure) -> Dictionary` (`status`, `exposure`, `protects`), `submit(request) -> bool`, `get_pending_count()`, `process(threats, threatHeights, budget) -> Array`, `bind_events(channel) -> bool`, `unbind_events()`. C#: `CoverPositionFinder`, `CoverReservations`, `CoverPositionScheduler` in `addons/cohors/dotnet/Combat/CoverPositions.cs`.
 
 #### `HarvestModel`
 
@@ -891,6 +892,16 @@ Read-only combat queries over the shared environment geometry (see [World](./wor
 | `EnvironmentQueryStatus` | enum | Ok, InvalidInput, OutOfBounds; anything other than `Ok` leaves the value fields at their defaults. |  |
 | `ICoverGeometry` | interface | Read-only environment data for the combat queries; `Revision` changes whenever any cell would read differently. |  |
 | `SnapshotCoverGeometry` | class | The `ICoverGeometry` over one committed `EnvironmentGeometrySnapshot`, so a query batch sees exactly one generation. |  |
+| `CoverPositionFinder` | class | Finds positions in cover (#452): the reachable cells of a unit's movement domain ranked by worst exposure over the threats, walking distance and distance to the target, best first; and `CheckClaim`, the re-check of a held cell. |  |
+| `CoverPositionRequest` | record struct | One cover search: unit, position, search radius, cover and fire heights, unit radius, optional target and weapon range, maximum candidates, weights. |  |
+| `CoverPositionWeights` | record struct | The caller's weights for exposure, walking distance and distance to the target; lower score is better. |  |
+| `CoverThreat` | record struct | A position a unit wants cover from: ground position and absolute height. |  |
+| `CoverCandidate` | record struct | A candidate cell: centre, elevation, worst exposure, walking distance, distance to the target, score. |  |
+| `CoverReservations` | class | Claimed cover cells: at most one per entity and one entity per cell; searches skip cells other entities hold. |  |
+| `CoverClaim` | record struct | A claimed cell and the body it protects (cover height, unit radius). |  |
+| `CoverClaimCheck` | record struct | Whether a claim still protects: the worst exposure now and whether it is within the limit. |  |
+| `CoverPositionScheduler` | class | Queued cover searches for many units, run with a budget per tick; each claims its unit's best cell. |  |
+| `CoverAssignment` | record struct | The answer to one scheduled search: unit, status, whether it claimed, and the best candidate. |  |
 | `ICombatFactsPolicy` | interface | Your extension point: maps the generic facts to your game's own modifier type. Cohors ships no implementation with numbers. |  |
 | `LineOfFire` | class | The authoritative direct-fire query (M8-08): is the straight segment between two points free of occluders in an `EnvironmentGeometrySnapshot`? No physics or scene tree. |  |
 | `LineOfFireQuery` | record struct | One direct-fire segment; use `From2D` in 2D, which has no height axis. |  |

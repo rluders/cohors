@@ -32,6 +32,7 @@ lançadora lista todas.
 | Adaptadores de apresentação | uma unidade de nó ligada a um `EntityId`, conduzida por um snapshot com interpolação explícita (M4-04) | M4 |
 | Multidão MultiMesh | 1.000 unidades desenhadas a partir de snapshots por um único `MultiMesh`, sem nós por unidade (M4-05) | M4 |
 | Cobertura e terreno | consultas de cobertura direcional com paredes leves e pesadas e tags de terreno; uma política da demonstração transforma os fatos em multiplicador (M8-09) | M8 |
+| Posições em cobertura | um esquadrão encontra posições em cobertura atrás de muros baixos, duas buscas por tick, uma célula por unidade; cada unidade verifica de novo a sua célula, e uma ameaça no flanco ou um muro destruído a manda para outra (#452) | — |
 | Supressão | uma linha de tiro azul prende no chão um grupo vermelho que avança, com tiros que não ferem e quase acertos; `suppressed` e `pinned` mantêm efeitos de status que primeiro tornam cada unidade mais lenta e depois a param, a unidade em cobertura recebe metade, e um cessar-fogo deixa que se recuperem (#453) | — |
 | Pontos de controle | dois esquadrões capturam, disputam e neutralizam três pontos de controle pelo serviço de posse (M11-02) | M9 |
 | Domínios de movimento | uma unidade terrestre, uma aquática e uma aérea em seus próprios backends, com uma crista, um lago e uma estrutura; linha de tiro e visão com altura entre elas (M11-01, #346, #351, #352) | M11 |

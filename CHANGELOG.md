@@ -87,6 +87,14 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   on selection, vision and HUD nodes) and returns a `MatchLoadResult`; `MatchSession` emits `match_ended(result)`
   once when the rules end the match. `CohorsValidation` checks setups (unique teams, starts the map has, known
   factions, units with a scene).
+- **Positions in cover (#452).** `CoverPositionFinder` searches the cells a unit can reach in its movement domain
+  for the least exposed ones against a list of threats (ground position and height), optionally within weapon
+  range and line of fire of a target, ranked by caller-given weights (exposure, walking distance, distance to the
+  target), best first and deterministic. `CoverReservations` holds one cell per entity; `CheckClaim` re-tests a held
+  cell so a flanked unit knows to move; `CoverPositionScheduler` runs many searches with a budget per tick.
+  `CoverBridge` exposes them to GDScript (`find_positions`, `claim`, `release`, `check_claim`, `submit`, `process`,
+  `set_blocked`, `set_domain_grid`, `bind_events`). New demo: `demo/cover_positions/`. Cost report:
+  `docs/performance/cover-positions/`.
 - **A Cohors main-screen tab that editor modules fill (#410).** `EditorModule` gains an optional
   `main_screen_page() -> Control`, with `main_screen_title()` and `main_screen_icon()`. `EditorModuleRegistry`
   adds one page per entered module that returns one, in module order, to a `TabContainer`

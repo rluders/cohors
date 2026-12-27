@@ -31,6 +31,7 @@ and a 3D scene sharing the same scripts (the map-authoring demos, Path scatter a
 | Presentation adapters | one node unit bound to an `EntityId`, driven by a snapshot with explicit interpolation (M4-04) | M4 |
 | MultiMesh crowd | 1,000 units drawn from snapshots through one `MultiMesh`, no per-unit nodes (M4-05) | M4 |
 | Cover and terrain | directional cover queries with light and heavy walls and terrain tags; a demo-owned policy turns the facts into a multiplier (M8-09) | M8 |
+| Cover positions | a squad finds positions in cover behind low walls, two searches per tick, one cell per unit; each unit re-checks its cell, and a flank threat or a destroyed wall sends it to a new one (#452) | — |
 | Suppression | a blue firing line pins an advancing red group with harmless shots and near misses; `suppressed` and `pinned` hold status effects that slow and then stop each unit, the unit in cover takes half, and a cease fire lets them recover (#453) | — |
 | Control points | two squads capture, contest and neutralize three control points through the ownership service (M11-02) | M9 |
 | Movement domains | a ground, a water and an air unit on their own backends, with a ridge, a lake and a structure; line of fire and height-aware vision between them (M11-01, #346, #351, #352) | M11 |

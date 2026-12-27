@@ -465,6 +465,43 @@ same contract through `CoverBridge`. 2D passes (x, y) with heights 0; 3D passes 
 Edits to blockers are staged on the geometry publisher and visible after `Commit()`; each result carries the snapshot generation.
 See [docs/combat.md](https://github.com/rluders/cohors/blob/main/docs/combat.md) for the full semantics.
 
+## Positions in cover
+
+The next question is where a unit should stand. `CoverBridge.find_positions` searches the cells a unit can walk to
+within a radius and returns the best ones, best first, each with its exposure (the worst over all threats), walking
+distance, distance to the target and score:
+
+```gdscript
+var result := cover.find_positions({
+	"entity": unit_id, "position": ground, "radius": 10.0,
+	"threats": PackedVector2Array(enemy_grounds), "threat_heights": PackedFloat32Array(enemy_heights),
+	"cover_height": 0.6, "fire_height": 1.2, "unit_radius": 0.3,
+	"target": target_ground, "target_height": 1.2, "weapon_range": 14.0,
+	"exposure_weight": 10.0, "walk_weight": 0.2, "claim": true,
+})
+```
+
+- **Only reachable cells:** a cell must be walkable and reachable within the radius in the unit's movement domain:
+  the bridge's own grid for `ground` (`set_blocked`), or a grid bound with `set_domain_grid(domain, grid)`.
+- **Keeping a target:** with `target`, a cell must be within `weapon_range` and see the target from `fire_height`.
+  A low wall whose top is between `cover_height` and `fire_height` hides the body and lets the unit fire over it.
+- **Weights are yours:** score = `exposure_weight` × exposure + `walk_weight` × walking distance + `target_weight` ×
+  distance to the target. Equal scores keep a fixed order (walking distance, then cell), so the same input gives
+  the same answer.
+- **Reservations:** `claim` (or `"claim": true`) holds a cell for one entity; other units' searches skip it.
+  A new claim by the same entity replaces the old one, `release(entity)` frees it, and `bind_events(channel)`
+  frees it on `entity_destroyed`, `entity_despawned` and `order_issued`.
+- **Is it still cover?** `check_claim(entity, threats, heights, max_exposure)` re-tests the held cell against the
+  present threats and returns `exposure` and `protects`. A threat on the flank or a destroyed wall (after
+  `commit()`) makes `protects` false: release and search again.
+- **Many units:** `submit(request)` queues one search per unit, and `process(threats, heights, budget)` runs at most
+  `budget` of them per tick, each claiming its best cell before the next runs.
+
+2D passes (x, y); 3D passes (x, z) with y as height. Stances, animations and what cover does to damage are yours.
+A search traces one `CoverQuery` per threat for each cell it scores, so spread many units over several ticks. The Cover positions demo
+has a squad take cover behind low walls and move when it is flanked. See
+[docs/combat.md](https://github.com/rluders/cohors/blob/main/docs/combat.md) for the details.
+
 ## Suppression
 
 Suppression is what makes covering fire worth doing: shots that land near a unit slow it down even when they
