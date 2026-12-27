@@ -54,6 +54,12 @@ public partial class StatusEffectBridge : RefCounted
 	private bool _clearing;
 
 	/// <summary>
+	/// Which configuration the bridge is on: it changes with every <see cref="configure"/>. A new configuration starts
+	/// its instance IDs again, so an owner holding an instance (the suppression bridge, #453) checks it first.
+	/// </summary>
+	internal int Generation { get; private set; }
+
+	/// <summary>
 	/// Binds the bridge to the attribute set of <paramref name="attributes"/> (configure that bridge first) and starts
 	/// empty: no definitions, no effects, tick 0. Effects of an earlier configuration are removed first, with their
 	/// modifiers, and each emits <see cref="effect_ended"/> (reason Removed); what a handler requests then is dropped
@@ -93,6 +99,7 @@ public partial class StatusEffectBridge : RefCounted
 		_attributes = attributes;
 		_set = set;
 		_system = new StatusEffectSystem(new AttributeSetEffectSink(set), IsAlive);
+		Generation++;
 		_destroyed.Clear();
 		_ids.Clear();
 		_names.Clear();
@@ -222,6 +229,11 @@ public partial class StatusEffectBridge : RefCounted
 	/// </summary>
 	internal void ApplyThen(string effectId, long target, long source, Action<Dictionary> done)
 	{
+		if (_clearing)
+		{
+			done(ApplyResult("NotConfigured", 0, ClearingReason));
+			return;
+		}
 		if (_dispatching)
 		{
 			_pending.Add(() => done(ApplyCore(effectId, target, source)));

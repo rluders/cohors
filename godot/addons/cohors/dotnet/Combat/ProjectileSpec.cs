@@ -44,7 +44,7 @@ public enum ProjectileMotion
 /// Suppression the projectile hands to <see cref="ProjectileSimulation.Suppression"/> when it ends (#453): to its target
 /// on a hit, and to every entity within <see cref="SuppressionRadius"/> of where it ended. 0 (the default) suppresses nobody.
 /// </param>
-/// <param name="SuppressionRadius">The radius of that suppression around the end point, in 3D; 0 reaches the target only.</param>
+/// <param name="SuppressionRadius">The radius of that suppression around the end point, in 3D; 0 reaches the target only, even with a <see cref="Blast"/> (<c>ProjectileData.spawn</c> passes the larger of the two).</param>
 public readonly record struct ProjectileSpec(
 	ProjectileMotion Motion,
 	float Speed,

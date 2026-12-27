@@ -2,7 +2,8 @@ extends GdUnitTestSuite
 ## #453: suppression from incoming fire. SuppressionBridge rises with shots and near misses, holds through the
 ## recovery delay, recovers, filters own-team fire, scales by resistance and the game's hit multiplier, crosses named
 ## thresholds with hysteresis, and holds a status effect while an entity is in a threshold (removed on recovery and
-## on death). Weapons (AttackComponent, ProjectileData) report only when they have a suppression amount.
+## on death). Weapons (AttackComponent, ProjectileData) report only when they have a suppression amount. #467: the
+## effect survives a queued exit and re-entry, and a reconfigured StatusEffectBridge keeps its new effects.
 
 const BLUE := 0
 const RED := 1
@@ -317,6 +318,91 @@ func test_a_queued_effect_is_removed_when_the_entity_left_the_threshold_before_i
 	assert_array(signals).is_equal([["entered", NEIGHBOUR, &"pinned"], ["exited", NEIGHBOUR, &"pinned"]])
 
 
+var _reenter_in_handler := false
+
+
+# #467: a status effect handler that pins NEIGHBOUR, lets it recover and pins it again, all before the queued
+# applications run.
+func _pin_recover_pin_on_start(effect: Dictionary) -> void:
+	if effect["target"] != FRIEND:
+		return
+	field.report_shot(SHOOTER, BLUE, NEIGHBOUR, Vector3(12, 0, 0), 0.6, 0.0)
+	_steps(10 + 9)  # 0.6 falls below 0.2
+	field.report_shot(SHOOTER, BLUE, NEIGHBOUR, Vector3(12, 0, 0), 0.6, 0.0)
+
+
+func test_a_queued_exit_and_entry_keeps_the_effect_while_the_entity_is_in_the_threshold() -> void:
+	for stacking in ["reject", "independent", "replace"]:
+		before_test()
+		_queued_effects = _speed_effects(stacking)
+		field.set_status_effects(_queued_effects)
+		field.add_threshold(&"pinned", 0.5, 0.2, "pinned_slow")
+		_queued_effects.effect_started.connect(_pin_recover_pin_on_start)
+		_queued_effects.apply("pinned_slow", FRIEND, EntityId.INVALID)
+		assert_array(signals).is_equal([["entered", NEIGHBOUR, &"pinned"], ["exited", NEIGHBOUR, &"pinned"],
+			["entered", NEIGHBOUR, &"pinned"]])
+		assert_bool(field.is_in(NEIGHBOUR, &"pinned")).override_failure_message(stacking).is_true()
+		assert_int(_queued_effects.get_effects(NEIGHBOUR).size()).override_failure_message(stacking).is_equal(1)
+		# The record that holds it now removes it on recovery (from about 0.75).
+		_steps(10 + 12)
+		assert_bool(field.is_in(NEIGHBOUR, &"pinned")).is_false()
+		assert_bool(_queued_effects.has_effect(NEIGHBOUR, "pinned_slow")).override_failure_message(stacking).is_false()
+		assert_bool(_queued_effects.has_effect(FRIEND, "pinned_slow")).is_true()
+
+
+func test_a_reconfigured_bridge_keeps_the_effects_of_its_new_configuration() -> void:
+	var attributes := AttributeBridge.new()
+	attributes.configure([{"id": 0, "key": "speed", "default": 0.0, "min": 0.0, "max": 100.0}])
+	var effects := StatusEffectBridge.new()
+	effects.configure(attributes)
+	var slow := StatusEffectData.new()
+	slow.Id = "pinned_slow"
+	slow.Stacking = "reject"
+	effects.register_effect(slow)
+	field.set_status_effects(effects)
+	field.add_threshold(&"pinned", 0.5, 0.2, "pinned_slow")
+	_shoot(0.6)
+	var held: int = effects.get_effects(TARGET)[0]["instance"]
+	# Configured again: the held effect ends, and the new configuration starts its instance IDs over.
+	assert_str(effects.configure(attributes)).is_empty()
+	assert_str(effects.register_effect(slow)).is_empty()
+	assert_bool(effects.has_effect(TARGET, "pinned_slow")).is_false()
+	var own: int = effects.apply("pinned_slow", NEIGHBOUR, EntityId.INVALID)["instance"]
+	assert_int(own).is_equal(held)
+	_steps(10 + 9)  # TARGET recovers and leaves the threshold
+	assert_bool(field.is_in(TARGET, &"pinned")).is_false()
+	assert_bool(effects.has_effect(NEIGHBOUR, "pinned_slow")).is_true()
+	assert_bool(effects.remove(own)).is_true()
+
+
+# A game handler that reports fire when the bridge's configure() ends the old effects.
+func _shoot_neighbour_on_end(effect: Dictionary, _reason: String) -> void:
+	if effect["target"] == FRIEND:
+		field.report_shot(SHOOTER, BLUE, NEIGHBOUR, Vector3(12, 0, 0), 0.6, 0.0)
+
+
+func test_fire_reported_while_the_bridge_is_configured_again_leaves_no_modifier() -> void:
+	var attributes := AttributeBridge.new()
+	attributes.configure([{"id": 0, "key": "speed", "default": 0.0, "min": 0.0, "max": 100.0}])
+	var speed := attributes.get_attribute_id("speed")
+	attributes.set_base_batch(PackedInt64Array([NEIGHBOUR]), speed, PackedFloat32Array([10.0]))
+	var effects := StatusEffectBridge.new()
+	effects.configure(attributes)
+	var slow := StatusEffectData.new()
+	slow.Id = "pinned_slow"
+	slow.Stacking = "reject"
+	slow.Modifiers = [{"attribute": "speed", "op": 1, "value": 0.0}] as Array[Dictionary]
+	effects.register_effect(slow)
+	field.set_status_effects(effects)
+	field.add_threshold(&"pinned", 0.5, 0.2, "pinned_slow")
+	effects.apply("pinned_slow", FRIEND, EntityId.INVALID)
+	effects.effect_ended.connect(_shoot_neighbour_on_end)
+	assert_str(effects.configure(attributes)).is_empty()
+	assert_bool(field.is_in(NEIGHBOUR, &"pinned")).is_true()
+	assert_int(effects.get_active_count()).is_equal(0)
+	assert_float(attributes.evaluate_batch(PackedInt64Array([NEIGHBOUR]), speed)[0]).is_equal(10.0)
+
+
 func test_the_same_fire_gives_the_same_result() -> void:
 	var runs: Array = []
 	for run in 2:
@@ -440,14 +526,14 @@ func test_a_blast_suppresses_within_its_blast_radius() -> void:
 	assert_float(field.get_suppression(NEIGHBOUR)).is_equal_approx(0.5, 0.0001)
 
 
-func _speed_effects() -> StatusEffectBridge:
+func _speed_effects(stacking := "reject") -> StatusEffectBridge:
 	var attributes := AttributeBridge.new()
 	attributes.configure([{"id": 0, "key": "speed", "default": 0.0, "min": 0.0, "max": 100.0}])
 	var effects := StatusEffectBridge.new()
 	effects.configure(attributes)
 	var slow := StatusEffectData.new()
 	slow.Id = "pinned_slow"
-	slow.Stacking = "reject"
+	slow.Stacking = stacking
 	effects.register_effect(slow)
 	return effects
 

@@ -892,9 +892,13 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
 - `FireReport`: source, source team, target (invalid for an impact without one), impact point in simulation
   space (x, z ground, y height; 2D passes (x, 0, y)), amount and radius.
 - `ISuppressionSink`: where reports go. `ProjectileSimulation.Suppression` is one; a projectile whose
-  `ProjectileSpec.Suppression` is above 0 reports its end there, after its damage.
+  `ProjectileSpec.Suppression` is above 0 reports its end there, after its damage. `Step` collects the reports
+  and sends them once every projectile has advanced, so a handler that steps again, spawns or cancels does not
+  disturb the step; a step started from a handler sends its reports after the waiting ones. If a sink throws,
+  `States` is still rebuilt and the step's unsent reports are dropped.
 - `SuppressionBridge` is the GDScript handle: it owns a field, applies and removes the threshold effects
-  through a `StatusEffectBridge`, and emits `threshold_entered` / `threshold_exited` after them.
+  through a `StatusEffectBridge`, and emits `threshold_entered` / `threshold_exited` after them (before them when
+  the fire comes from a status effect signal handler, see Effects below).
 
 ## Semantics
 
@@ -905,8 +909,10 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
   other entity within `radius` of the impact, measured in 3D with the edge inside, each once. A direct attack
   (`AttackComponent.try_attack`) is a shot at its target at the target's position. A projectile reports when it
   ends: a hit is a shot at its target; a timeout, a lost target or a refused layer is an impact where it
-  stopped (a near miss). A blast projectile suppresses within the larger of `suppression_radius` and
-  `blast_radius`. Every report restarts the entity's recovery delay.
+  stopped (a near miss). A blast spawned with `ProjectileData.spawn` suppresses within the larger of
+  `suppression_radius` and `blast_radius`; the simulation itself reports `ProjectileSpec.SuppressionRadius`, so a
+  C# `ProjectileSpec` with a blast and `SuppressionRadius = 0` suppresses its target only. Every report restarts
+  the entity's recovery delay.
 - **Teams.** Fire from the entity's own team is ignored unless `CountsFriendlyFire`; team -1 (none) on either
   side is always enemy fire. The source never suppresses itself.
 - **Resistance** is per entity: 1 takes every hit in full, 0 is immune (vehicles, buildings; or leave them
@@ -929,7 +935,11 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
   cannot name the same effect (`add_threshold` refuses the second): one instance cannot be held twice. Fire
   reported from a status effect signal handler gets its application queued by that bridge: the entry signal comes
   first, the effect starts when the status effect handlers return, and it is removed at once if the entity left
-  the threshold before then. Give it `DurationTicks = 0` so only suppression ends it. When the
+  the threshold before then. A removal is queued the same way, so `threshold_exited` comes while the effect is
+  still active. When the entity leaves and enters again before the queued application runs, the newer entry
+  takes over the instance the older one started. `StatusEffectBridge.configure` ends the effects held through it;
+  each held record carries the bridge's configuration (`Generation`), so suppression never removes an instance
+  of a later configuration that reuses the ID. Give it `DurationTicks = 0` so only suppression ends it. When the
   host also reports the death to the `StatusEffectBridge`, the effect ends there (TargetDestroyed) and the
   bridge's removal is a no-op.
 - **Determinism.** No clocks or randomness; reports and steps visit entities in `EntityId` order. Step the

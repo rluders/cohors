@@ -20,12 +20,18 @@ using NumVector3 = System.Numerics.Vector3;
 /// given to <see cref="set_status_effects"/>: it is applied when an entity enters the threshold and removed when it
 /// leaves it (recovery, <see cref="untrack"/> or <see cref="entities_destroyed"/>), so the game decides what being
 /// suppressed means. Give such effects a duration of 0 (until removed). The effect is applied or removed first, then
-/// <c>threshold_entered</c> or <c>threshold_exited</c> is emitted. A call made from a handler runs at once; the
-/// signals it causes follow the current ones. Only the instance suppression started (or replaced) is removed: an
-/// effect that was already on the entity (refreshed, or a rejected stack) belongs to the game and stays. When fire is
-/// reported from a status effect signal handler, the application is queued by that bridge: the entry signal comes
-/// first, and the effect starts once the status effect handlers return (and is removed at once if the entity has
-/// left the threshold by then).
+/// <c>threshold_entered</c> or <c>threshold_exited</c> is emitted, except from a status effect signal handler (below).
+/// A call made from a handler runs at once; the signals it causes follow the current ones. Only the instance
+/// suppression started (or replaced) is removed: an effect that was already on the entity (refreshed, or a rejected
+/// stack) belongs to the game and stays.
+/// </para>
+/// <para>
+/// When fire is reported (or the bridge stepped, or an entity untracked) from a <see cref="StatusEffectBridge"/>
+/// signal handler, that bridge queues the effect change, so the order flips: <c>threshold_entered</c> is emitted
+/// before the effect starts, and <c>threshold_exited</c> while the effect is still active. The queued changes run
+/// once the status effect handlers return: an effect is removed at once if the entity left the threshold before it
+/// started, and kept if the entity also entered it again. A <see cref="StatusEffectBridge.configure"/> ends the
+/// effects held through that bridge; suppression then removes nothing of the new configuration.
 /// </para>
 /// </summary>
 [GlobalClass]
@@ -58,12 +64,26 @@ public partial class SuppressionBridge : RefCounted
 	private readonly Sink _sink = new();
 	private readonly List<StringName> _names = new();
 	private readonly List<string> _effectIds = new();
-	// The effect suppression holds for an entity in a threshold, with the bridge it was applied through. Instance 0
-	// while that bridge has the application queued.
+	// The effect suppression holds for an entity in a threshold, with the bridge it was applied through and that
+	// bridge's configuration (a configuration starts its instance IDs again). Instance 0 while that bridge has the
+	// application queued.
 	private sealed class Held
 	{
 		public StatusEffectBridge Bridge = null!;
+		public int Generation;
 		public long Instance;
+
+		public bool SameBridge(Held other) => ReferenceEquals(Bridge, other.Bridge) && Generation == other.Generation;
+
+		// Removes an instance of this record's bridge, unless the bridge was configured again since (the instance
+		// ended then, and its ID may name another effect now).
+		public void Remove(long instance)
+		{
+			if (instance != 0 && Bridge.Generation == Generation)
+			{
+				Bridge.remove(instance);
+			}
+		}
 	}
 
 	private readonly Dictionary<(EntityId, int), Held> _held = new();
@@ -318,12 +338,14 @@ public partial class SuppressionBridge : RefCounted
 			return;
 		}
 		var key = (entity, threshold);
-		var held = new Held { Bridge = bridge };
+		var held = new Held { Bridge = bridge, Generation = bridge.Generation };
 		_held[key] = held;
 		bridge.ApplyThen(effect, entity.ToGodot(), EntityId.Invalid.ToGodot(), result => Applied(key, held, effect, result));
 	}
 
-	// The application ran (at once, or later when it was queued).
+	// The application ran (at once, or later when it was queued). The entity may have left the threshold and entered
+	// it again before a queued application ran: the newer record for the key then takes over the instance this one
+	// started, since its own application finds the effect already there.
 	private void Applied((EntityId Entity, int Threshold) key, Held held, string effect, Godot.Collections.Dictionary result)
 	{
 		string outcome = result["outcome"].AsString();
@@ -332,11 +354,12 @@ public partial class SuppressionBridge : RefCounted
 		bool current = _held.TryGetValue(key, out var now) && ReferenceEquals(now, held);
 		if (!started)
 		{
-			if (current)
+			// Refreshed or RejectedStacking: the effect is already on the entity, put there by the game, or by an
+			// earlier entry whose instance this record took over; either way it stays as it is.
+			if (current && held.Instance == 0)
 			{
 				_held.Remove(key);
 			}
-			// Refreshed or RejectedStacking: the effect is already on the entity, put there by the game; it stays.
 			if (outcome is not ("Refreshed" or "RejectedStacking"))
 			{
 				GD.PushWarning($"SuppressionBridge: status effect \"{effect}\" was not applied to {key.Entity}: {outcome}.");
@@ -345,19 +368,27 @@ public partial class SuppressionBridge : RefCounted
 		}
 		if (current)
 		{
+			if (held.Instance != instance)
+			{
+				held.Remove(held.Instance);  // the one taken over from an earlier entry; this application started another
+			}
 			held.Instance = instance;
+		}
+		else if (now != null && now.Instance == 0 && now.SameBridge(held))
+		{
+			now.Instance = instance;  // queued, and the entity left the threshold and entered it again before it ran
 		}
 		else
 		{
-			held.Bridge.remove(instance);  // queued, and the entity left the threshold before it ran
+			held.Remove(instance);  // queued, and the entity left the threshold before it ran
 		}
 	}
 
 	private void RemoveEffect(EntityId entity, int threshold)
 	{
-		if (_held.Remove((entity, threshold), out var held) && held.Instance != 0)
+		if (_held.Remove((entity, threshold), out var held))
 		{
-			held.Bridge.remove(held.Instance);
+			held.Remove(held.Instance);
 		}
 	}
 }

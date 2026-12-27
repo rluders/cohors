@@ -81,7 +81,8 @@ public readonly record struct ProjectileState(
 /// area sink measures to the nearest point of each target's extent (#447), so a shell that lands beside a building
 /// reaches its wall.
 /// A projectile with <see cref="ProjectileSpec.Suppression"/> reports its end to <see cref="Suppression"/> (#453): a
-/// hit is a shot at its target, any other ending an impact where it stopped; both after the damage.
+/// hit is a shot at its target, any other ending an impact where it stopped; both after the damage, once every
+/// projectile of the step has advanced.
 /// </summary>
 public sealed class ProjectileSimulation
 {
@@ -98,17 +99,21 @@ public sealed class ProjectileSimulation
 		public float Facing;
 		public float Age;
 		public float Travelled;
-		public bool Cancelled;
+		public bool Ended;  // cancelled, or retired by a step
+		public bool Resolving;  // its hit is in the damage sink
 	}
 
 	private readonly EntityIdAllocator _ids = new();
 	private readonly List<Live> _live = new();
 	private readonly List<Live> _batch = new();
+	private readonly List<FireReport> _reports = new();
 	private readonly List<ProjectileEvent> _events = new();
 	private readonly List<ProjectileState> _states = new();
 	private readonly IProjectileTargetView _targets;
 	private readonly IProjectileDamageSink _damage;
 	private readonly IAreaDamageSink? _area;
+	private bool _advancing;
+	private bool _reporting;
 
 	/// <param name="area">Where blasts go (#341), usually an <see cref="AreaDamage"/> over the same damage sink; null refuses blast specs.</param>
 	public ProjectileSimulation(IProjectileTargetView targets, IProjectileDamageSink damage, IAreaDamageSink? area = null)
@@ -183,7 +188,7 @@ public sealed class ProjectileSimulation
 		{
 			if (_live[i].Id == id)
 			{
-				_live[i].Cancelled = true;
+				_live[i].Ended = true;
 				_live.RemoveAt(i);
 				_ids.Free(id);
 				RebuildStates();
@@ -193,38 +198,102 @@ public sealed class ProjectileSimulation
 		return false;
 	}
 
-	/// <summary>Advances every projectile by <paramref name="dt"/> seconds, in spawn order.</summary>
+	/// <summary>
+	/// Advances every projectile by <paramref name="dt"/> seconds, in spawn order. Suppression reports are sent after
+	/// every projectile has advanced, in the order the projectiles ended. A sink may call back into the simulation
+	/// (<see cref="Spawn"/>, <see cref="Cancel"/>, even <see cref="Step"/>): a nested step advances the projectiles live
+	/// at that moment and the outer one skips any that ended meanwhile; the reports of a step started from a sink are
+	/// sent after the ones already waiting. <see cref="States"/> is rebuilt even when a sink throws; reports still
+	/// waiting are then dropped.
+	/// </summary>
 	public void Step(float dt)
 	{
-		// Iterate a snapshot: the damage sink may cancel projectiles (this one or others) mid-step, which
-		// would shift list indexes. Cancelled ones are flagged and skipped; none is advanced twice or skipped.
-		_batch.Clear();
-		_batch.AddRange(_live);
-		foreach (var p in _batch)
+		// Iterate a snapshot: the damage sink may cancel projectiles (this one or others), spawn them or step again
+		// mid-step, which would shift list indexes. Ended ones are flagged and skipped; none is advanced twice by one
+		// step or skipped. A step nested in the loop (from the damage sink) gets its own snapshot.
+		bool nested = _advancing;
+		var batch = nested ? new List<Live>(_live) : _batch;
+		if (!nested)
 		{
-			if (p.Cancelled)
+			_batch.Clear();
+			_batch.AddRange(_live);
+			_advancing = true;
+		}
+		bool failed = true;
+		try
+		{
+			try
+			{
+				AdvanceAll(batch, dt);
+			}
+			finally
+			{
+				if (!nested)
+				{
+					_advancing = false;
+					_batch.Clear();
+				}
+			}
+			SendReports();
+			failed = false;
+		}
+		finally
+		{
+			if (failed && !_advancing && !_reporting)
+			{
+				_reports.Clear();
+			}
+			RebuildStates();
+		}
+	}
+
+	private void AdvanceAll(List<Live> batch, float dt)
+	{
+		foreach (var p in batch)
+		{
+			if (p.Ended || p.Resolving)
 			{
 				continue;
 			}
 			if (Advance(p, dt, out var outcome, out int applied))
 			{
+				p.Ended = true;
 				_events.Add(new ProjectileEvent(outcome, p.Id, p.Source, p.Target, p.Position, applied));
-				if (!p.Cancelled)
+				if (_live.Remove(p))  // false when the sink cancelled it
 				{
-					_live.Remove(p);
 					_ids.Free(p.Id);
 				}
-				// Retired first: a suppression callback that fails cannot leave a finished projectile live to hit again.
 				if (p.Spec.Suppression > 0f && Suppression != null)
 				{
-					Suppression.Report(new FireReport(p.Source, p.SourceTeam,
+					_reports.Add(new FireReport(p.Source, p.SourceTeam,
 						outcome == ProjectileOutcome.Hit ? p.Target : EntityId.Invalid, p.Position, p.Spec.Suppression,
 						p.Spec.SuppressionRadius));
 				}
 			}
 		}
-		_batch.Clear();
-		RebuildStates();
+	}
+
+	// Sends the reports once no loop is running: a suppression handler may step again, and the running send reaches
+	// the reports that step adds.
+	private void SendReports()
+	{
+		if (_advancing || _reporting)
+		{
+			return;
+		}
+		_reporting = true;
+		try
+		{
+			for (int i = 0; i < _reports.Count; i++)
+			{
+				Suppression?.Report(_reports[i]);
+			}
+		}
+		finally
+		{
+			_reports.Clear();
+			_reporting = false;
+		}
 	}
 
 	// Returns true when the projectile ended this step.
@@ -270,12 +339,21 @@ public sealed class ProjectileSimulation
 		float r = p.Spec.HitRadius;
 		if (arrived || DistanceSquaredToSegment(target, p.Position, next) <= r * r)
 		{
-			// The path reached the target this step: snap onto it, so a fast projectile cannot tunnel.
+			// The path reached the target this step: snap onto it, so a fast projectile cannot tunnel. A step the
+			// sink starts skips it, so it cannot hit twice.
 			p.Position = target;
-			applied = p.Spec.Blast.IsArea
-				? _area!.Apply(new AreaDamageRequest(p.Source, p.SourceTeam, new Vec2(target.X, target.Z), p.Spec.Damage,
-					p.Spec.DamageType, p.Spec.Blast, target.Y)).Applied
-				: _damage.Apply(new DamageRequest(p.Source, p.Target, p.Spec.Damage, p.Spec.DamageType, DamageSourceKind.Projectile));
+			p.Resolving = true;
+			try
+			{
+				applied = p.Spec.Blast.IsArea
+					? _area!.Apply(new AreaDamageRequest(p.Source, p.SourceTeam, new Vec2(target.X, target.Z), p.Spec.Damage,
+						p.Spec.DamageType, p.Spec.Blast, target.Y)).Applied
+					: _damage.Apply(new DamageRequest(p.Source, p.Target, p.Spec.Damage, p.Spec.DamageType, DamageSourceKind.Projectile));
+			}
+			finally
+			{
+				p.Resolving = false;
+			}
 			outcome = ProjectileOutcome.Hit;
 			return true;
 		}

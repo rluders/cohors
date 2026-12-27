@@ -509,7 +509,7 @@ do not hurt it. `SuppressionBridge` keeps an opt-in value from 0 to 1 for each e
 adds to it: `AttackComponent.suppression` for each attack (with `suppression_field` set), and
 `ProjectileData.suppression` when a projectile ends (with `ProjectileSimulationBridge.set_suppression`). The
 target of a shot gets the amount, and so does every entity within the weapon's `suppression_radius` of the
-impact (in 3D, the edge inside); a blast reaches at least its `blast_radius`, and a projectile that loses its
+impact (in 3D, the edge inside); a `ProjectileData` blast reaches at least its `blast_radius`, and a projectile that loses its
 target still suppresses around where it stopped. Both are 0 by default, so nothing changes until a weapon has
 them. `report_shot` and `report_impact` take fire from your own code.
 
@@ -527,6 +527,9 @@ them. `report_shot` and `report_impact` take fire from your own code.
   entity recovers, and when it dies (`entities_destroyed`). Only the instance suppression started is removed: an
   effect you had already put on the unit stays, and two thresholds cannot name the same effect.
   `threshold_entered` and `threshold_exited` fire after it, and `get_suppression(id)` and `get_thresholds(id)` are the reads for a HUD.
+  One exception: when fire is reported (or the bridge stepped) from a `StatusEffectBridge` signal handler, that
+  bridge queues the effect change, so `threshold_entered` fires before the effect starts and `threshold_exited`
+  while it is still active; the change runs once the status effect handlers return.
 
 Morale, retreat and surrender are not part of it. The Suppression demo has a blue line pin an advancing red
 group. See [docs/combat.md](https://github.com/rluders/cohors/blob/main/docs/combat.md) for the details.
