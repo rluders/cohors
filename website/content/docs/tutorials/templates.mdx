@@ -26,6 +26,10 @@ No script is edited. A new map also adds the input actions its managers and came
 `command`, `zoom_in`, `zoom_out`, `camera_rotate`) to **Project Settings > Input Map** when the project
 does not define them yet, so step 5 works in a fresh project; rebind them there.
 
+**Create** never replaces an existing file. If a save fails, the error is shown and the files that
+template already wrote are removed again; if saving `project.godot` fails, the next new map adds the
+input actions again.
+
 ## Parameters
 
 | Parameter | Templates | What it sets |
