@@ -894,8 +894,10 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
 - `ISuppressionSink`: where reports go. `ProjectileSimulation.Suppression` is one; a projectile whose
   `ProjectileSpec.Suppression` is above 0 reports its end there, after its damage. `Step` collects the reports
   and sends them once every projectile has advanced, so a handler that steps again, spawns or cancels does not
-  disturb the step; a step started from a handler sends its reports after the waiting ones. If a sink throws,
-  `States` is still rebuilt and the step's unsent reports are dropped.
+  disturb the step; a step started from a handler sends its reports after the waiting ones. Each report goes to
+  the sink that was set when its projectile ended, even if `Suppression` changes before it is sent. If a sink
+  throws, `States` is still rebuilt and the reports the failed step added are dropped, also for a nested step
+  whose caller catches the exception; the outer step keeps its own.
 - `SuppressionBridge` is the GDScript handle: it owns a field, applies and removes the threshold effects
   through a `StatusEffectBridge`, and emits `threshold_entered` / `threshold_exited` after them (before them when
   the fire comes from a status effect signal handler, see Effects below).

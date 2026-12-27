@@ -106,7 +106,9 @@ public sealed class ProjectileSimulation
 	private readonly EntityIdAllocator _ids = new();
 	private readonly List<Live> _live = new();
 	private readonly List<Live> _batch = new();
-	private readonly List<FireReport> _reports = new();
+	// Each report with the sink that was set when its projectile ended: it goes there, even if the sink changes before
+	// the reports are sent.
+	private readonly List<(ISuppressionSink Sink, FireReport Report)> _reports = new();
 	private readonly List<ProjectileEvent> _events = new();
 	private readonly List<ProjectileState> _states = new();
 	private readonly IProjectileTargetView _targets;
@@ -203,8 +205,10 @@ public sealed class ProjectileSimulation
 	/// every projectile has advanced, in the order the projectiles ended. A sink may call back into the simulation
 	/// (<see cref="Spawn"/>, <see cref="Cancel"/>, even <see cref="Step"/>): a nested step advances the projectiles live
 	/// at that moment and the outer one skips any that ended meanwhile; the reports of a step started from a sink are
-	/// sent after the ones already waiting. <see cref="States"/> is rebuilt even when a sink throws; reports still
-	/// waiting are then dropped.
+	/// sent after the ones already waiting. Each report goes to the <see cref="Suppression"/> sink that was set when its
+	/// projectile ended. <see cref="States"/> is rebuilt even when a sink throws; the reports the failed step added and
+	/// had not sent are then dropped, also when the caller of a nested step catches the exception and the outer step
+	/// goes on (the outer step's own reports are kept).
 	/// </summary>
 	public void Step(float dt)
 	{
@@ -219,6 +223,7 @@ public sealed class ProjectileSimulation
 			_batch.AddRange(_live);
 			_advancing = true;
 		}
+		int firstReport = _reports.Count;
 		bool failed = true;
 		try
 		{
@@ -239,9 +244,10 @@ public sealed class ProjectileSimulation
 		}
 		finally
 		{
-			if (failed && !_advancing && !_reporting)
+			// The reports from firstReport on are this step's (an outer send is past them: it is delivering an earlier one).
+			if (failed && _reports.Count > firstReport)
 			{
-				_reports.Clear();
+				_reports.RemoveRange(firstReport, _reports.Count - firstReport);
 			}
 			RebuildStates();
 		}
@@ -263,11 +269,11 @@ public sealed class ProjectileSimulation
 				{
 					_ids.Free(p.Id);
 				}
-				if (p.Spec.Suppression > 0f && Suppression != null)
+				if (p.Spec.Suppression > 0f && Suppression is { } sink)
 				{
-					_reports.Add(new FireReport(p.Source, p.SourceTeam,
+					_reports.Add((sink, new FireReport(p.Source, p.SourceTeam,
 						outcome == ProjectileOutcome.Hit ? p.Target : EntityId.Invalid, p.Position, p.Spec.Suppression,
-						p.Spec.SuppressionRadius));
+						p.Spec.SuppressionRadius)));
 				}
 			}
 		}
@@ -286,7 +292,8 @@ public sealed class ProjectileSimulation
 		{
 			for (int i = 0; i < _reports.Count; i++)
 			{
-				Suppression?.Report(_reports[i]);
+				var (sink, report) = _reports[i];
+				sink.Report(report);
 			}
 		}
 		finally

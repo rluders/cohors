@@ -255,6 +255,7 @@ public class ProjectileSimulationTest
 		AssertThat(sim.Count).IsEqual(1);
 		AssertThat(sim.States.Count).IsEqual(1);
 		AssertThat(sim.States[0].Id == late).IsTrue();
+		AssertThat(sim.States[0].Position.Z).IsEqualApprox(20f - 2f, 0.01f);  // moved by both steps
 	}
 
 	// #467: a damage sink that steps the simulation again from inside a hit.
@@ -335,9 +336,11 @@ public class ProjectileSimulationTest
 		AssertThat(sim.States.Count).IsEqual(1);
 		AssertThat(sim.States[0].Id == late).IsTrue();
 		// The failed step's other report is dropped, not sent by the next step.
-		sim.Suppression = null;
+		var next = new SteppingSuppression { Stepped = true };
+		sim.Suppression = next;
 		sim.Step(0.1f);
 		AssertThat(suppression.Reports).IsEqual(1);
+		AssertThat(next.Reports.Count).IsEqual(0);
 		AssertThat(sim.States[0].Position.Z).IsEqualApprox(20f - 2f, 0.01f);
 	}
 
@@ -363,6 +366,88 @@ public class ProjectileSimulationTest
 		AssertThat(sim.Count).IsEqual(1);
 		AssertThat(sim.States.Count).IsEqual(1);
 		AssertThat(sim.States[0].Id == hit).IsTrue();
+	}
+
+	// #467 review: switches the suppression sink when it resolves a hit.
+	private sealed class SwitchingSink : IProjectileDamageSink
+	{
+		public ProjectileSimulation? Sim;
+		public ISuppressionSink? Next;
+
+		public int Apply(in DamageRequest request)
+		{
+			Sim!.Suppression = Next;
+			return request.Amount;
+		}
+	}
+
+	[TestCase]
+	public void AReportGoesToTheSinkSetWhenItsProjectileEnded()
+	{
+		var targets = new Targets();
+		targets.Live[Victim] = new Vector3(1, 0, 0);
+		var sink = new SwitchingSink();
+		var sim = new ProjectileSimulation(targets, sink);
+		var first = new SteppingSuppression { Stepped = true };
+		var second = new SteppingSuppression { Stepped = true };
+		sink.Sim = sim;
+		sink.Next = second;
+		sim.Suppression = first;
+		sim.Spawn(Bolt with { Suppression = 0.3f }, Vector3.Zero, new EntityId(3, 1), Attacker);  // lost: ends first
+		sim.Spawn(Bolt with { Suppression = 0.3f }, new Vector3(0.9f, 0, 0), Victim, Attacker);  // its hit switches the sink
+		sim.Step(0.1f);
+		AssertThat(first.Reports.Count).IsEqual(1);
+		AssertThat(first.Reports[0].Target == EntityId.Invalid).IsTrue();
+		AssertThat(second.Reports.Count).IsEqual(1);
+		AssertThat(second.Reports[0].Target == Victim).IsTrue();
+	}
+
+	// #467 review: steps again on the first hit and catches what that step throws; the second hit (inside it) throws once.
+	private sealed class CatchingSink : IProjectileDamageSink
+	{
+		public ProjectileSimulation? Sim;
+		public int Calls;
+
+		public int Apply(in DamageRequest request)
+		{
+			Calls++;
+			if (Calls == 1)
+			{
+				try
+				{
+					Sim!.Step(0.1f);
+				}
+				catch (System.InvalidOperationException)
+				{
+				}
+			}
+			else if (Calls == 2)
+			{
+				throw new System.InvalidOperationException("sink failed once");
+			}
+			return request.Amount;
+		}
+	}
+
+	[TestCase]
+	public void ACaughtNestedStepFailureDropsOnlyThatStepsReports()
+	{
+		var targets = new Targets();
+		targets.Live[Victim] = new Vector3(1, 0, 0);
+		var sink = new CatchingSink();
+		var sim = new ProjectileSimulation(targets, sink);
+		sink.Sim = sim;
+		var reports = new SteppingSuppression { Stepped = true };
+		sim.Suppression = reports;
+		sim.Spawn(Bolt with { Suppression = 0.3f }, new Vector3(0.9f, 0, 0), Victim, Attacker);  // hits; its sink steps
+		sim.Spawn(Bolt with { Suppression = 0.3f }, Vector3.Zero, new EntityId(3, 1), Attacker);  // lost in the nested step
+		sim.Spawn(Bolt, new Vector3(0.8f, 0, 0), Victim, Attacker);  // throws in the nested step, hits in the outer one
+		sim.Step(0.1f);
+		AssertThat(sink.Calls).IsEqual(3);
+		AssertThat(sim.Count).IsEqual(0);
+		// The outer step's report arrives; the one the failed nested step added does not.
+		AssertThat(reports.Reports.Count).IsEqual(1);
+		AssertThat(reports.Reports[0].Target == Victim).IsTrue();
 	}
 
 	[TestCase]
