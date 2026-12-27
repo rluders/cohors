@@ -68,6 +68,10 @@ var _downed_type := &""
 var _downed_kind := DamageSource.ATTACK
 var _configured := false
 var _applying_max := false
+# Max-health changes waiting to be announced, and whether they are being announced (#445): a change made by a
+# MAX_HEALTH_CHANGED subscriber or a max_health_changed handler is announced after the one in progress.
+var _max_notices: Array[Dictionary] = []
+var _announcing_max := false
 
 var current_health : int :
 	get:
@@ -157,15 +161,20 @@ func set_max_health(value: int, policy: MaxHealthPolicy = MaxHealthPolicy.KEEP_R
 	_applying_max = false
 	if not changed:
 		return
-	# Captured first and published before the signal: a handler that changes the maximum again publishes
-	# its own transition after this one, and cannot alter this one's values.
-	var new_max: int = max_health
-	var new_health: int = current_health
-	_publish(GameEvents.MAX_HEALTH_CHANGED, EntityId.INVALID, {
-		"max_health": new_max, "current_health": new_health,
+	# Captured now and announced in order, each event before its signal: a change made by a listener (an event
+	# subscriber or a signal handler) is queued and announced after this one, never in the middle of it.
+	_max_notices.append({
+		"max_health": max_health, "current_health": current_health,
 		"previous_max_health": previous_max, "previous_health": previous_health,
 	})
-	max_health_changed.emit(new_max, new_health)
+	if _announcing_max:
+		return
+	_announcing_max = true
+	while not _max_notices.is_empty():
+		var notice: Dictionary = _max_notices.pop_front()
+		_publish(GameEvents.MAX_HEALTH_CHANGED, EntityId.INVALID, notice)
+		max_health_changed.emit(notice["max_health"], notice["current_health"])
+	_announcing_max = false
 
 
 ## False once the entity is destroyed. A downed entity (#455) is alive.

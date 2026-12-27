@@ -43,7 +43,9 @@ unchanged.
 It holds no health arithmetic. `set_max_health(value, policy)` forwards to `DamageModelBridge.set_max_health`;
 setting the `max_health` property after `_ready` does the same with `MaxHealthPolicy.KEEP_RATIO` (before `_ready`
 it is the starting maximum, at full health). A change emits `max_health_changed(max_health, current_health)` and
-publishes `GameEvents.MAX_HEALTH_CHANGED`, never `DAMAGE_APPLIED`, so a health bar can follow it. Tests: `tests/csharp/DamageModelTest.cs`,
+publishes `GameEvents.MAX_HEALTH_CHANGED`, never `DAMAGE_APPLIED`, so a health bar can follow it. Each change
+publishes its event, then emits its signal; a change made by a listener of either is announced after the one in
+progress, so listeners see the transitions in order and the last values match the model. Tests: `tests/csharp/DamageModelTest.cs`,
 `tests/gdscript/test_damageable_component.gd`.
 
 ## Damage types, armor classes and the damage resolver (#337)

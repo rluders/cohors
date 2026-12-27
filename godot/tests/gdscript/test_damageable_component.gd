@@ -231,3 +231,17 @@ func test_a_negative_maximum_before_ready_reads_the_model() -> void:
 	var health := _fresh(-5)
 	assert_int(health.max_health).is_equal(0)
 	assert_bool(health.is_alive()).is_false()
+
+
+## Review of #445: a MAX_HEALTH_CHANGED subscriber that changes the maximum again is announced after the
+## change in progress, so the signal ends on the model's values.
+func test_a_reentrant_event_subscriber_keeps_each_transition_in_order() -> void:
+	channel.subscribe(func(event: GameEvent) -> void:
+		if event.name == GameEvents.MAX_HEALTH_CHANGED and event.payload["max_health"] == 20:
+			damageable.set_max_health(30, ADD_DIFFERENCE))
+	damageable.set_max_health(20, ADD_DIFFERENCE)
+	var changes: Array = events.filter(func(e: GameEvent) -> bool: return e.name == GameEvents.MAX_HEALTH_CHANGED) \
+		.map(func(e: GameEvent) -> Array: return [e.payload["previous_max_health"], e.payload["max_health"]])
+	assert_array(changes).is_equal([[10, 20], [20, 30]])
+	assert_array(max_signals).is_equal([[20, 20], [30, 30]])
+	assert_array(max_signals[-1]).is_equal([damageable.max_health, damageable.current_health])

@@ -94,10 +94,6 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   dead or downed one stays at 0). A change emits `max_health_changed(max_health, current_health)` and publishes
   `GameEvents.MAX_HEALTH_CHANGED` (`max_health`, `current_health`, `previous_max_health`, `previous_health`),
   never `DAMAGE_APPLIED`.
-  **Updating (breaking):** `DamageModel.SetMaxHealth(max)` now takes a `MaxHealthPolicy`; pass
-  `MaxHealthPolicy.KeepAmount` for the old clamping (the old call also refilled an entity at full health).
-  Setting `DamageableComponent.max_health` after `_ready` now changes the model and keeps the health ratio
-  (`KEEP_RATIO`); before, it changed only the property.
 - **Match setup (#417).** A `MatchSetup` Resource holds the choices a match starts from: the map scene, one
   `PlayerSlot` per player (`team`, `alliance`, `color`, `faction`, `controller`, `start_index`,
   `starting_resources`, `starting_units` as `CatalogEntry`), the faction doctrines, each alliance's defeat
@@ -340,6 +336,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Changed
 
+- **Breaking (#445):** `DamageModel.SetMaxHealth(max)` now takes a `MaxHealthPolicy`; pass
+  `MaxHealthPolicy.KeepAmount` for the old clamping (the old call also refilled an entity at full health).
+  Setting `DamageableComponent.max_health` after `_ready` now changes the model and keeps the health ratio
+  (`KEEP_RATIO`); before, it changed only the property.
 - **Breaking (#387):** `ShieldComponent.auto_tick` and `ConstructionSidebar.auto_advance` are renamed
   `auto_step`, so every self-stepping node is turned off the same way.
 - **Breaking (#387):** `AttackComponent` advances its cooldown in `_physics_process` (it used `_process`), so the
