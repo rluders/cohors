@@ -90,10 +90,21 @@ public partial class ProjectileSimulationBridge : RefCounted
 	public bool set_projectile_suppression(long id, int sourceTeam, float amount, float radius) =>
 		_sim.SetSuppression(EntityId.FromGodot(id), sourceTeam, amount, radius);
 
-	public void set_damage_sink(Callable sink)
+	/// <summary>
+	/// Where damage goes: <c>func(target: int, amount: int, source: int, damage_type: StringName) -> int</c>, the
+	/// health removed. It must be a bound method (<c>damage_system.apply_damage</c>): a GDScript lambda, or a callable
+	/// without a valid object, cannot be called later, so it is refused (<c>push_error</c>, false) and the previous
+	/// sink stays (#492).
+	/// </summary>
+	public bool set_damage_sink(Callable sink)
 	{
+		if (!BoundCallable.Check(sink, "ProjectileSimulationBridge.set_damage_sink", "damage sink", "damage_system.apply_damage"))
+		{
+			return false;
+		}
 		_sink.Callable = sink;
 		_sink.IsSet = true;
+		return true;
 	}
 
 	/// <summary>

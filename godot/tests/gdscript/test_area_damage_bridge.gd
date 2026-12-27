@@ -8,6 +8,8 @@ const RED := 1
 
 ## Every sink call as [target, amount, source, damage_type].
 var _calls: Array = []
+## Every call of the projectile bridge's direct sink.
+var _direct_calls: Array = []
 
 
 func _id(index: int) -> int:
@@ -19,8 +21,14 @@ func _sink(target: int, amount: int, source: int, damage_type: StringName) -> in
 	return amount
 
 
+func _direct_sink(target: int, amount: int, source: int, damage_type: StringName) -> int:
+	_direct_calls.append([target, amount, source, damage_type])
+	return amount
+
+
 func before_test() -> void:
 	_calls.clear()
+	_direct_calls.clear()
 
 
 # Red 3 at the centre, red 2 at 2 m, blue 4 at 1 m, red 5 (air) at 3 m, red 6 at 6 m (outside 4 m).
@@ -79,9 +87,7 @@ func test_invalid_area_hits_nothing() -> void:
 func test_blast_projectile_splashes_through_the_area_bridge() -> void:
 	var area := _make()
 	var projectiles := ProjectileSimulationBridge.new()
-	projectiles.set_damage_sink(func(_t: int, _a: int, _s: int, _d: StringName) -> int:
-		assert_bool(false).override_failure_message("a blast must not use the direct damage sink").is_true()
-		return 0)
+	assert_bool(projectiles.set_damage_sink(_direct_sink)).is_true()
 	projectiles.set_area_damage(area)
 	projectiles.set_targets(PackedInt64Array([_id(3)]), PackedVector3Array([Vector3(10, 0, 0)]), PackedInt32Array())
 	var shell := ProjectileData.new()
@@ -103,6 +109,7 @@ func test_blast_projectile_splashes_through_the_area_bridge() -> void:
 		[_id(3), 30, _id(1), &"siege"],
 		[_id(5), 8, _id(1), &"siege"],
 	])
+	assert_array(_direct_calls).override_failure_message("a blast must not use the direct damage sink").is_empty()
 	var events := projectiles.drain_events()
 	assert_str(events[0]["outcome"]).is_equal("hit")
 	assert_int(events[0]["applied"]).is_equal(53)
@@ -206,3 +213,38 @@ func test_projectile_blast_beside_a_building_reaches_its_wall() -> void:
 		[_id(2), 60, _id(1), &""],
 		[_id(3), 100, _id(1), &""],
 	])
+
+
+# #492: a lambda reaches C# without its object, so every later hit would fail as 'null::null' and be lost.
+func test_a_lambda_damage_sink_is_refused_and_the_bound_one_keeps_every_hit() -> void:
+	var area := _make()
+	var lambda := func(_t: int, _a: int, _s: int, _d: StringName) -> int: return 0
+	assert_error(func() -> void: assert_bool(area.set_damage_sink(lambda)).is_false()).is_push_error(
+		"AreaDamageBridge.set_damage_sink: the damage sink must be a bound method on a live object, such as "
+		+ "damage_system.apply_damage; a GDScript lambda or a callable without a valid object cannot be called "
+		+ "later, so it is refused")
+	var hits := area.apply(_id(1), BLUE, Vector2(10, 0), 0.0, 20, &"", {"radius": 4.0})
+	assert_array(hits.map(func(h: Dictionary) -> int: return h["applied"])).contains_exactly([20, 20, 20])
+	assert_int(_calls.size()).is_equal(3)
+
+
+func test_a_damage_sink_on_a_freed_object_is_refused() -> void:
+	var area := AreaDamageBridge.new()
+	var owner := Node.new()
+	var sink := Callable(owner, &"get_child_count")
+	owner.free()
+	assert_error(func() -> void: assert_bool(area.set_damage_sink(sink)).is_false()).is_push_error(
+		"AreaDamageBridge.set_damage_sink: the damage sink must be a bound method on a live object, such as "
+		+ "damage_system.apply_damage; a GDScript lambda or a callable without a valid object cannot be called "
+		+ "later, so it is refused")
+	assert_bool(area.set_damage_sink(_sink)).is_true()
+
+
+func test_a_lambda_projectile_damage_sink_is_refused() -> void:
+	var projectiles := ProjectileSimulationBridge.new()
+	var lambda := func(_t: int, _a: int, _s: int, _d: StringName) -> int: return 0
+	assert_error(func() -> void: assert_bool(projectiles.set_damage_sink(lambda)).is_false()).is_push_error(
+		"ProjectileSimulationBridge.set_damage_sink: the damage sink must be a bound method on a live object, "
+		+ "such as damage_system.apply_damage; a GDScript lambda or a callable without a valid object cannot be "
+		+ "called later, so it is refused")
+	assert_bool(projectiles.set_damage_sink(_direct_sink)).is_true()

@@ -108,3 +108,33 @@ func test_get_slots_lists_slots_in_order_after_grant_revoke_and_duplicates() -> 
 	assert_array(bridge.get_slots(ENEMY)).is_empty()
 	bridge.remove_owner(OWNER)
 	assert_array(bridge.get_slots(OWNER)).is_empty()
+
+
+func _reserve(_owner: int, _ability_id: String, _cost: Variant) -> int:
+	return 1
+
+
+func _commit(_reservation: int) -> void:
+	pass
+
+
+func _release(_reservation: int) -> void:
+	pass
+
+
+# #492: the handler and the cost callables are kept and called later, so a lambda is refused.
+func test_lambda_handler_and_cost_callables_are_refused() -> void:
+	var bridge := AbilityRuntimeBridge.new()
+	var handler := func(_o: int, _k: int, _t: int, _x: float, _y: float, _tick: int, _p: Variant) -> Dictionary: return {}
+	assert_error(func() -> void: assert_bool(bridge.register_ability({"id": "zap", "target_kind": 0}, handler)).is_false()) \
+		.is_push_error("AbilityRuntimeBridge.register_ability: the handler must be a bound method on a live object, "
+		+ "such as effects.cast; a GDScript lambda or a callable without a valid object cannot be called later, so "
+		+ "it is refused")
+	assert_int(bridge.grant(OWNER, "zap")).is_less(0)
+	var commit := func(_r: int) -> void: pass
+	assert_error(func() -> void: assert_bool(bridge.set_cost_callables(_reserve, commit, _release)).is_false()) \
+		.is_push_error("AbilityRuntimeBridge.set_cost_callables: the commit callable must be a bound method on a live "
+		+ "object, such as economy.commit; a GDScript lambda or a callable without a valid object cannot be called "
+		+ "later, so it is refused")
+	assert_bool(bridge.set_cost_callables(_reserve, _commit, _release)).is_true()
+	assert_bool(bridge.register_ability({"id": "zap", "target_kind": 0}, _handler)).is_true()

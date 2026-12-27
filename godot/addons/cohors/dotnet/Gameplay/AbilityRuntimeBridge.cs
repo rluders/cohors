@@ -72,12 +72,24 @@ public partial class AbilityRuntimeBridge : RefCounted
 	/// <summary>The runtime behind this bridge, for other C# bridges that activate through it (M10-04 team capabilities).</summary>
 	internal AbilityRuntime Runtime => _runtime;
 
-	/// <summary>Optional cost seam: reserve(owner, ability_id, cost) -> int (0 rejects), commit(id), release(id).</summary>
-	public void set_cost_callables(Callable reserve, Callable commit, Callable release)
+	/// <summary>
+	/// Optional cost seam: reserve(owner, ability_id, cost) -> int (0 rejects), commit(id), release(id). All three must
+	/// be bound methods (<c>economy.reserve</c>): if one is a GDScript lambda or has no valid object, none is kept
+	/// (<c>push_error</c>, false) and the previous ones stay.
+	/// </summary>
+	public bool set_cost_callables(Callable reserve, Callable commit, Callable release)
 	{
+		const string setter = "AbilityRuntimeBridge.set_cost_callables";
+		if (!BoundCallable.Check(reserve, setter, "reserve callable", "economy.reserve")
+			|| !BoundCallable.Check(commit, setter, "commit callable", "economy.commit")
+			|| !BoundCallable.Check(release, setter, "release callable", "economy.release"))
+		{
+			return false;
+		}
 		_costs.Reserve = reserve;
 		_costs.Commit = commit;
 		_costs.Release = release;
+		return true;
 	}
 
 	/// <summary>
@@ -105,8 +117,17 @@ public partial class AbilityRuntimeBridge : RefCounted
 
 	private static int Int(Dictionary d, string key, int fallback) => d.TryGetValue(key, out var v) ? v.AsInt32() : fallback;
 
+	/// <summary>
+	/// Registers an ability run by <paramref name="handler"/> (see the class summary). False when the id is taken or
+	/// invalid, or when the handler is not a bound method (<c>effects.cast</c>): a GDScript lambda, or a callable
+	/// without a valid object, cannot be called later, so it is refused with <c>push_error</c>.
+	/// </summary>
 	public bool register_ability(Dictionary definition, Callable handler)
 	{
+		if (!BoundCallable.Check(handler, "AbilityRuntimeBridge.register_ability", "handler", "effects.cast"))
+		{
+			return false;
+		}
 		var spec = new AbilitySpec
 		{
 			Id = definition.TryGetValue("id", out var id) ? id.AsString() : "",

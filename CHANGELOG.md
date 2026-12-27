@@ -367,6 +367,17 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **A GDScript lambda given to a C# bridge is refused instead of losing every call (#492).**
+  `AreaDamageBridge.set_damage_sink()` and `ProjectileSimulationBridge.set_damage_sink()` used to accept a lambda,
+  then log `Attempt to call callable 'null::null' on a null instance` on every hit and lose its damage. Every bridge
+  setter that keeps a `Callable` now refuses a lambda, or a callable without a valid object, with a `push_error`
+  that names the fix (pass a bound method such as `damage_system.apply_damage`) and keeps what it had:
+  `set_damage_sink()` on both bridges, `ContainmentBridge.set_acceptance()` and `set_passable()` (all now return
+  `bool`), `ContainmentBridge.register_transport()` and `register_garrison()` (false, nothing registered),
+  `AbilityRuntimeBridge.register_ability()` (false) and `set_cost_callables()` (now returns `bool`), as
+  `ConstructionBridge.add_constraint()` and `SuppressionBridge.set_hit_multiplier()` already did. Pass a method
+  (`_on_hit`, `object.method`) instead of `func(...): ...`.
+
 - **A downed unit whose `DownedComponent` is removed is lost, not left half-down (#478).** Removing the
   component while its entity is down (freed, or taken out of the tree and not back by the end of the frame) used to
   leave the episode without a tick, with the unit taking orders and attacking while still down in the damage

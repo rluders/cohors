@@ -210,3 +210,33 @@ func test_vision_drops_contained_viewers_and_targets() -> void:
 	manager.step_backend()
 	assert_int(manager.get_fog_image().get_pixel(5, 5).r8).is_equal(255)
 	assert_bool(manager.is_entity_visible(enemy.entity_id)).is_true()
+
+
+# #492: every callback the bridge keeps must be a bound method; a lambda is refused and changes nothing.
+func test_lambda_callbacks_are_refused() -> void:
+	var accept := func(_c: int, _o: int) -> bool: return false
+	var passable := func(_p: Vector3) -> bool: return false
+	var anchor_lambda := func(_c: int) -> Variant: return Vector3.ZERO
+	assert_error(func() -> void: assert_bool(bridge.set_acceptance(accept)).is_false()).is_push_error(
+		"ContainmentBridge.set_acceptance: the acceptance must be a bound method on a live object, such as "
+		+ "rules.can_enter; a GDScript lambda or a callable without a valid object cannot be called later, so it "
+		+ "is refused")
+	assert_error(func() -> void: assert_bool(bridge.set_passable(passable)).is_false()).is_push_error(
+		"ContainmentBridge.set_passable: the passable check must be a bound method on a live object, such as "
+		+ "navigation.is_passable; a GDScript lambda or a callable without a valid object cannot be called later, "
+		+ "so it is refused")
+	assert_error(func() -> void: assert_bool(bridge.register_transport(TRUCK, 1, 3.0, anchor_lambda, false)).is_false()) \
+		.is_push_error("ContainmentBridge.register_transport: the position must be a bound method on a live object, "
+		+ "such as truck.unload_point; a GDScript lambda or a callable without a valid object cannot be called "
+		+ "later, so it is refused")
+	assert_error(func() -> void: assert_bool(bridge.register_garrison(BUNKER, 1, 1.0, anchor_lambda, false)).is_false()) \
+		.is_push_error("ContainmentBridge.register_garrison: the exit point must be a bound method on a live object, "
+		+ "such as bunker.exit_point; a GDScript lambda or a callable without a valid object cannot be called "
+		+ "later, so it is refused")
+	assert_bool(bridge.is_container(TRUCK)).is_false()
+	assert_bool(bridge.is_container(BUNKER)).is_false()
+	# Nothing was kept: a garrison with bound callbacks accepts everyone and exits anywhere in range.
+	anchor = Vector3(-5, 0, 0)
+	assert_bool(bridge.register_garrison(BUNKER, 2, 1.0, _anchor, false)).is_true()
+	assert_str(bridge.enter(BUNKER, B)).is_empty()
+	assert_str(bridge.exit(B, Vector3(-5, 0, 0))).is_empty()

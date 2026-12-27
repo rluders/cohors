@@ -14,7 +14,8 @@ using Cohors.Core;
 /// contained entities with <see cref="is_spatial"/> / <see cref="get_contained"/>. Hiding or reparenting the
 /// occupant's Node is the host's job: react to <c>occupant_entered</c> and <c>occupant_left</c>.
 /// Operations return "" on success, otherwise the failure in snake_case ("capacity_exceeded", "exit_blocked"...).
-/// Callbacks must be method Callables (<c>_exit_point</c>, <c>obj.method</c>): GDScript lambdas do not cross into C#.
+/// Callbacks must be bound methods (<c>_exit_point</c>, <c>obj.method</c>): a GDScript lambda, or a callable without
+/// a valid object, cannot be called later, so it is refused with <c>push_error</c> (#492).
 /// </summary>
 [GlobalClass]
 public partial class ContainmentBridge : RefCounted
@@ -42,22 +43,34 @@ public partial class ContainmentBridge : RefCounted
 
 	/// <summary>
 	/// <c>func(container: int, occupant: int) -> bool</c> deciding who may enter, for containers registered after
-	/// this call (ownership, faction, unit kind). Without it everyone is accepted.
+	/// this call (ownership, faction, unit kind). Without it everyone is accepted. False, keeping the previous one,
+	/// when it is not a bound method.
 	/// </summary>
-	public void set_acceptance(Callable acceptance)
+	public bool set_acceptance(Callable acceptance)
 	{
+		if (!BoundCallable.Check(acceptance, "ContainmentBridge.set_acceptance", "acceptance", "rules.can_enter"))
+		{
+			return false;
+		}
 		_acceptance = acceptance;
 		_hasAcceptance = true;
+		return true;
 	}
 
 	/// <summary>
 	/// <c>func(position: Vector3) -> bool</c>: whether an occupant can stand there, for transports and buildings
-	/// registered after this call. Without it every position in range is accepted.
+	/// registered after this call. Without it every position in range is accepted. False, keeping the previous one,
+	/// when it is not a bound method.
 	/// </summary>
-	public void set_passable(Callable passable)
+	public bool set_passable(Callable passable)
 	{
+		if (!BoundCallable.Check(passable, "ContainmentBridge.set_passable", "passable check", "navigation.is_passable"))
+		{
+			return false;
+		}
 		_passable = passable;
 		_hasPassable = true;
+		return true;
 	}
 
 	/// <summary>A container whose exits are always valid. <paramref name="suspend_occupants"/> marks occupants Suspended; <paramref name="destroy_occupants"/> loses them with the container instead of ejecting them.</summary>
@@ -72,9 +85,11 @@ public partial class ContainmentBridge : RefCounted
 
 	/// <summary>
 	/// A transport: Suspended cargo that unloads within <paramref name="unload_radius"/> of <paramref name="position"/>
-	/// (<c>func(container: int) -> Vector3</c>, or null when the transport cannot unload).
+	/// (<c>func(container: int) -> Vector3</c>, or null when the transport cannot unload). False, registering nothing,
+	/// when <paramref name="position"/> is not a bound method.
 	/// </summary>
 	public bool register_transport(long container, int capacity, float unload_radius, Callable position, bool destroy_occupants) =>
+		BoundCallable.Check(position, "ContainmentBridge.register_transport", "position", "truck.unload_point") &&
 		_registry.RegisterContainer(EntityId.FromGodot(container), new TransportRules
 		{
 			Capacity = capacity,
@@ -87,9 +102,11 @@ public partial class ContainmentBridge : RefCounted
 
 	/// <summary>
 	/// A building (garrison): Active occupants that leave within <paramref name="exit_radius"/> of
-	/// <paramref name="exit_point"/> (<c>func(container: int) -> Vector3</c>, or null when it has no exit).
+	/// <paramref name="exit_point"/> (<c>func(container: int) -> Vector3</c>, or null when it has no exit). False,
+	/// registering nothing, when <paramref name="exit_point"/> is not a bound method.
 	/// </summary>
 	public bool register_garrison(long container, int capacity, float exit_radius, Callable exit_point, bool destroy_occupants) =>
+		BoundCallable.Check(exit_point, "ContainmentBridge.register_garrison", "exit point", "bunker.exit_point") &&
 		_registry.RegisterContainer(EntityId.FromGodot(container), new GarrisonRules
 		{
 			Capacity = capacity,
