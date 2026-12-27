@@ -210,3 +210,24 @@ func _fresh(maximum: int) -> DamageableComponent:
 	add_child(host)
 	_extra.append(host)
 	return health
+
+
+## Review of #445: a handler that changes the maximum again publishes its own transition after the outer one.
+func test_a_reentrant_handler_keeps_each_transition_in_order() -> void:
+	damageable.max_health_changed.connect(func(maximum: int, _current: int) -> void:
+		if maximum == 20:
+			damageable.set_max_health(30, ADD_DIFFERENCE))
+	damageable.set_max_health(20, ADD_DIFFERENCE)
+	var changes: Array = events.filter(func(e: GameEvent) -> bool: return e.name == GameEvents.MAX_HEALTH_CHANGED) \
+		.map(func(e: GameEvent) -> Array: return [e.payload["previous_max_health"], e.payload["previous_health"],
+			e.payload["max_health"], e.payload["current_health"]])
+	assert_array(changes).is_equal([[10, 10, 20, 20], [20, 20, 30, 30]])
+	assert_array(max_signals).is_equal([[20, 20], [30, 30]])
+	assert_int(damageable.max_health).is_equal(30)
+
+
+## Review of #445: a negative maximum set before _ready reads back as the model's 0.
+func test_a_negative_maximum_before_ready_reads_the_model() -> void:
+	var health := _fresh(-5)
+	assert_int(health.max_health).is_equal(0)
+	assert_bool(health.is_alive()).is_false()

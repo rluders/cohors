@@ -29,7 +29,7 @@ signal on_damage(damage: int)
 ## milestone; prefer `event_channel`).
 signal on_destroyed()
 ## Emitted when set_max_health() (or setting `max_health` after `_ready`) changed the maximum or the current
-## health, with the values after the change (#445). Also published as MAX_HEALTH_CHANGED on `event_channel`.
+## health, with the values after the change (#445), right after MAX_HEALTH_CHANGED is published on `event_channel`.
 signal max_health_changed(max_health: int, current_health: int)
 
 ## Maximum health value for this entity. Setting it after `_ready` is set_max_health(value) with the
@@ -77,6 +77,7 @@ var current_health : int :
 func _ready() -> void:
 	assert(BaseComponent.is_entity(owner), "DamageableComponent's owner must expose `entity_id` and `team` (a BaseEntity, or any 2D/3D node that meets the minimal entity contract).")
 	_model.configure(max_health, is_repairable)  # After all properties are set
+	max_health = _model.get_max_health()  # A negative export is 0 in the model.
 	_configured = true
 	_configure_types()
 
@@ -156,11 +157,15 @@ func set_max_health(value: int, policy: MaxHealthPolicy = MaxHealthPolicy.KEEP_R
 	_applying_max = false
 	if not changed:
 		return
-	max_health_changed.emit(max_health, current_health)
+	# Captured first and published before the signal: a handler that changes the maximum again publishes
+	# its own transition after this one, and cannot alter this one's values.
+	var new_max: int = max_health
+	var new_health: int = current_health
 	_publish(GameEvents.MAX_HEALTH_CHANGED, EntityId.INVALID, {
-		"max_health": max_health, "current_health": current_health,
+		"max_health": new_max, "current_health": new_health,
 		"previous_max_health": previous_max, "previous_health": previous_health,
 	})
+	max_health_changed.emit(new_max, new_health)
 
 
 ## False once the entity is destroyed. A downed entity (#455) is alive.

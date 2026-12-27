@@ -86,6 +86,18 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   **Updating:** `UpgradeData` is a new global class name. A game with its own `class_name UpgradeData` silently
   shadows it, with no error: the game's class wins and the Cohors resource cannot be reached by name (the
   Dictionary form of `UpgradeModule.define` still works). Rename the game's class when updating.
+- **Change the maximum health of a living entity (#445).** `DamageableComponent.set_max_health(value, policy)`
+  and `DamageModelBridge.set_max_health(maxHealth, policy)` change the maximum in place: shield layers, their
+  values and armor, the damage types and the attribute binding stay. `MaxHealthPolicy` says what current health
+  becomes: `KEEP_AMOUNT` (clamped to the new maximum), `KEEP_RATIO` or `ADD_DIFFERENCE` (`KeepAmount`,
+  `KeepRatio`, `AddDifference` in C#). It never kills (a living entity keeps at least 1) and never revives (a
+  dead or downed one stays at 0). A change emits `max_health_changed(max_health, current_health)` and publishes
+  `GameEvents.MAX_HEALTH_CHANGED` (`max_health`, `current_health`, `previous_max_health`, `previous_health`),
+  never `DAMAGE_APPLIED`.
+  **Updating (breaking):** `DamageModel.SetMaxHealth(max)` now takes a `MaxHealthPolicy`; pass
+  `MaxHealthPolicy.KeepAmount` for the old clamping (the old call also refilled an entity at full health).
+  Setting `DamageableComponent.max_health` after `_ready` now changes the model and keeps the health ratio
+  (`KEEP_RATIO`); before, it changed only the property.
 - **Match setup (#417).** A `MatchSetup` Resource holds the choices a match starts from: the map scene, one
   `PlayerSlot` per player (`team`, `alliance`, `color`, `faction`, `controller`, `start_index`,
   `starting_resources`, `starting_units` as `CatalogEntry`), the faction doctrines, each alliance's defeat

@@ -163,8 +163,9 @@ static func check_requirements(event: GameEvent) -> String:
 	if event.name in [SHIELD_BROKEN, SHIELD_RESTORED] and not event.payload.get("layer") is int:
 		return "%s needs payload.layer (int)" % event.name
 	if event.name == MAX_HEALTH_CHANGED and not (event.payload.get("max_health") is int
-			and event.payload.get("current_health") is int):
-		return "%s needs payload.max_health and current_health (int)" % event.name
+			and event.payload.get("current_health") is int and event.payload.get("previous_max_health") is int
+			and event.payload.get("previous_health") is int):
+		return "%s needs payload.max_health, current_health, previous_max_health and previous_health (int)" % event.name
 	if event.name in [ORDER_FAILED, ORDER_EXECUTION_FAILED] and not event.payload.get("reason") is String:
 		return "%s needs payload.reason (String)" % event.name
 	if event.name in [RESOURCE_COLLECTED, RESOURCE_DEPLETED] and not event.payload.get("resource_type") is String:
