@@ -367,6 +367,12 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **3D drag handles when a component is selected (#477).** Selecting an `AttackComponent` or
+  `ProductionComponent` in 3D now gives its entity draggable range and rally handles, as selecting the entity
+  does. Godot gives handles only to the selected node's gizmo, so the gizmo draws markers for the active entity
+  and the gizmos module takes the viewport input: a drag sets `attack_range` or `rally_offset` as one undoable
+  action, and right-click or Escape cancels it. `EditorModule.forward_3d_gui_input(camera, event)` is a new
+  optional hook for editor modules.
 - **Set up project can repeat a failed save (#460).** When saving `project.godot` fails, Apply stays available
   until a save succeeds. A template file that could not be written completely is removed and reported, so the
   next plan lists it to add again. The unit script templates say that the `SelectableComponent` goes under the
