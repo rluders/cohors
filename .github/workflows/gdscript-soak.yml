@@ -1,0 +1,85 @@
+name: GDScript soak
+
+# #497: runs the full GDScript suite several times in a row on GitHub's runners, where the cached C#
+# Resource abort showed up in about half of the runs. It runs on pull requests that touch the kept
+# grids or their checks, and on demand (Actions > GDScript soak > Run workflow).
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - godot/addons/cohors/dotnet/Navigation/NavigationGridResource.cs
+      - godot/tests/gdscript/test_navigation_grid_reload.gd
+      - godot/tests/fixtures/navigation/grid_reload_check.gd
+      - godot/tests/fixtures/DotnetGc.cs
+      - tools/repro/**
+      - .github/workflows/gdscript-soak.yml
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Full GDScript runs in a row
+        default: '10'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gdscript-soak-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  soak:
+    name: Full GDScript runs in a row
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TOOLCHAIN_CACHE: ${{ github.workspace }}/../toolchain-cache
+      NUGET_PACKAGES: ${{ github.workspace }}/../nuget-packages
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      RUNS: ${{ inputs.runs || '10' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache toolchain archives
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.TOOLCHAIN_CACHE }}
+          key: toolchain-godot-4.8-stable-mono-templates-4.8-stable-mono-dotnet-10.0.405-${{ hashFiles('tools/ci/setup-toolchain.sh') }}
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-dotnet-10.0.405-${{ hashFiles('godot/**/*.csproj') }}
+
+      - name: Install pinned toolchain
+        run: tools/ci/setup-toolchain.sh
+
+      - name: Build C# assembly
+        run: dotnet build godot/Cohors.csproj --configuration Debug
+
+      - name: Import project headless
+        run: tools/ci/godot-import.sh godot
+
+      - name: Reproduction runs
+        run: tools/repro/run-csharp-cached-resource.sh 3
+
+      - name: Full GDScript runs
+        working-directory: godot
+        run: |
+          failed=0
+          for ((run = 1; run <= RUNS; run++)); do
+            echo "::group::GDScript run $run/$RUNS"
+            code=0
+            "$GODOT" --headless --path . -s -d --remote-debug tcp://127.0.0.1:0 \
+              res://addons/gdUnit4/bin/GdUnitCmdTool.gd --add res://tests/gdscript --ignoreHeadlessMode -c || code=$?
+            echo "::endgroup::"
+            echo "GDScript run $run/$RUNS: exit code $code"
+            [[ $code -eq 0 ]] || failed=$((failed + 1))
+          done
+          echo "GDScript soak: $((RUNS - failed))/$RUNS runs passed"
+          [[ $failed -eq 0 ]]
