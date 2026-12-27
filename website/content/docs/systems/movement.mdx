@@ -12,13 +12,13 @@ position, while keeping units apart, out of walls, and in formation.
 
 | Concern | Owner |
 |---|---|
-| Where to go | [Navigation](./navigation) |
+| Where to go | [Navigation](./navigation.mdx) |
 | Relative positions in a group | Formation |
 | Desired velocity | Steering stages |
 | Local conflicts with neighbours | Avoidance |
 | Integrating motion | Movement integration — **exactly one system** |
 | State | Simulation |
-| Visuals | [Presentation](./simulation-and-presentation) |
+| Visuals | [Presentation](./simulation-and-presentation.mdx) |
 
 ## The pipeline (C-09)
 
@@ -50,7 +50,7 @@ does not stop units. Stuck prevention and facing smoothing are
 settings on the `MovementProfile`. See the `demo/movement/` scenes.
 
 <Status state="done" milestone="M11-01" /> The `MovementSystem` routes paths and the walkability clamp
-through a `DomainNavigation` (see [Movement domains](/docs/systems/navigation#movement-domains)). Give a
+through a `DomainNavigation` (see [Movement domains](./navigation.mdx#movement-domains)). Give a
 unit a `navigation_profile` with a `domain` (`water`, `air`, ...) and its paths and clamp come from that
 domain's backend only; set `MovementSystem.domain_navigation` to bind one backend per domain. Units of
 different domains are separate steering groups, so an aircraft does not push the tank under it. Without

@@ -3,7 +3,7 @@ title: Vision
 description: VisionGrid and the vision backends, VisionManager, FogOfWarManager, Minimap, and per-team memory of seen enemies and danger.
 ---
 
-Grid visibility per team (C-15) and its batched events (E-07). See [Vision](../../systems/vision) and the [vision tutorial](../../tutorials/vision).
+Grid visibility per team (C-15) and its batched events (E-07). See [Vision](../../systems/vision.mdx) and the [vision tutorial](../../tutorials/vision.mdx).
 
 ## GDScript types
 
@@ -91,11 +91,11 @@ Drives fog and visibility for the entities of a registry from a `VisionGrid`, up
 
 Extends `BaseManager`. Contracts and events: C-15, E-07. Source: `addons/cohors/features/vision/vision_manager.gd`.
 
-- **Exports:** `explored_alpha`, `map_mesh_node`, `fog_size`, `observing_team`, `team_count`, `grid_cell_size`, `events`, `auto_step` (off: call `step_backend()` from your own tick, see [one fixed tick](../../systems/fixed-tick)), `reveal_fog`
+- **Exports:** `explored_alpha`, `map_mesh_node`, `fog_size`, `observing_team`, `team_count`, `grid_cell_size`, `events`, `auto_step` (off: call `step_backend()` from your own tick, see [one fixed tick](../../systems/fixed-tick.mdx)), `reveal_fog`
 
 - **Signals:** `vision_changed(batch: Dictionary)`, `entity_revealed(team: int, ids: PackedInt64Array)`, `entity_hidden(team: int, ids: PackedInt64Array)`
 
-- **Methods:** `reveal() -> void`, `resize(map_size) -> void`, `get_visible_units() -> Array[Node3D]`, `get_fog_image_texture() -> ImageTexture`, `get_fog_image() -> Image`, `get_fog_upload_count() -> int`, `get_vision_grid() -> RefCounted`, `is_entity_visible(id) -> bool`, `set_blocked_cells(cells, blocked = true, top_height = NAN) -> int` (`top_height`: how high the cells occlude under `height_aware` without an `environment`), `get_viewers() -> Array[Dictionary]`, `get_tick() -> int`, `step_backend() -> void`, `reveal_area(team, center, radius, ticks, line_of_sight = false) -> int` and `reveal_entity(team, entity_id, radius, ticks, line_of_sight = false) -> int` (timed reveals for `ticks` vision steps, see [Reveal an area or an entity](../../systems/vision#reveal-an-area-or-an-entity-for-some-time); 0 when nothing was revealed), `extend_reveal(handle, ticks) -> bool`, `cancel_reveal(handle) -> bool`, `get_reveal_ticks_left(handle) -> int`
+- **Methods:** `reveal() -> void`, `resize(map_size) -> void`, `get_visible_units() -> Array[Node3D]`, `get_fog_image_texture() -> ImageTexture`, `get_fog_image() -> Image`, `get_fog_upload_count() -> int`, `get_vision_grid() -> RefCounted`, `is_entity_visible(id) -> bool`, `set_blocked_cells(cells, blocked = true, top_height = NAN) -> int` (`top_height`: how high the cells occlude under `height_aware` without an `environment`), `get_viewers() -> Array[Dictionary]`, `get_tick() -> int`, `step_backend() -> void`, `reveal_area(team, center, radius, ticks, line_of_sight = false) -> int` and `reveal_entity(team, entity_id, radius, ticks, line_of_sight = false) -> int` (timed reveals for `ticks` vision steps, see [Reveal an area or an entity](../../systems/vision.mdx#reveal-an-area-or-an-entity-for-some-time); 0 when nothing was revealed), `extend_reveal(handle, ticks) -> bool`, `cancel_reveal(handle) -> bool`, `get_reveal_ticks_left(handle) -> int`
 
 ### `VisionRayDebug3D`
 

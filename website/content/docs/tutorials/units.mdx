@@ -8,7 +8,7 @@ path (from a navigation backend, C-07), and a mover that follows the path (the `
 `UnitEntity2D` (a `Node2D`) and `UnitEntity` (a `Node3D`) own a `UnitMover` each and register with the
 world's `MovementSystem`; the steering code is the same in both dimensions.
 
-The grid below is empty. [Configure navigation](./navigation) adds walls and costs.
+The grid below is empty. [Configure navigation](./navigation.mdx) adds walls and costs.
 
 Save as `res://tutorial/units.gd`. It extends `world.gd`, so attach **this** script to the scene root
 instead of `world.gd`.
@@ -170,4 +170,4 @@ item below to check. A demo move state that goes back to idle at once usually me
   `UnitEntity2D` walk to a MOVE target by themselves; a copy whose script overrides the method (or whose
   move state takes the order) has to call `move()` with the target.
 
-Next: [Select and order](./select-and-order).
+Next: [Select and order](./select-and-order.mdx).

@@ -346,6 +346,11 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **Website links and diagrams.** 120 of the 249 links between English pages (and the same share in Portuguese)
+  returned 404 on the published site: a suffixless relative link such as `./navigation` resolved one level too deep
+  under the exported trailing-slash URLs. Links now name their source file, so Fumadocs maps them to the page in the
+  reader's language, and `tools/ci/check-docs.py` rejects the suffixless form. The two C4 diagrams on the C4 model
+  page (overlapping labels) are now flowcharts, and `C#` in Mermaid labels no longer cuts the label at the `#`.
 - **An item queued from a completion listener holds its population once (#444).** When a `production_completed`
   or `item_completed` listener queued into the emptied queue, `ProductionQueue.Advance` started that item a second
   time and reserved its population twice, so one reservation stayed with an empty queue.

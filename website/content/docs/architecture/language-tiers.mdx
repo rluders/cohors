@@ -31,9 +31,9 @@ Estimate **calls per second × work per call** at the target scale, then walk th
 ```mermaid
 flowchart TD
   start([New system]) --> heavy{"On the required C++ list?<br/>grid, A*/Dijkstra, flow fields,<br/>spatial hash, steering, grid vision"}
-  heavy -- yes --> interim["Write a C# interim<br/>to validate API and data model"] --> port["Port to C++ in the same milestone<br/>+ equivalence test + benchmark"] --> cpp[["Hot tier · C++"]]
+  heavy -- yes --> interim["Write a C#35; interim<br/>to validate API and data model"] --> port["Port to C++ in the same milestone<br/>+ equivalence test + benchmark"] --> cpp[["Hot tier · C++"]]
   heavy -- no --> tick{"Runs every tick over groups,<br/>or holds complex typed rules?"}
-  tick -- yes --> cs[["Medium tier · C#"]]
+  tick -- yes --> cs[["Medium tier · C#35;"]]
   tick -- no --> gd[["Light tier · GDScript"]]
   cs --> measure{"Measured budget miss<br/>attributed to this system?"}
   gd --> measure
@@ -60,7 +60,7 @@ flowchart TD
 
 A finished port keeps the C# version as the reference and fallback, selected by configuration
 (`GridNavigationBackend.Implementation`: `Auto`, `Managed`, `Native`), and proves equivalence on
-generated inputs. See [Navigation](../systems/navigation#grid-pathfinding).
+generated inputs. See [Navigation](../systems/navigation.mdx#grid-pathfinding).
 
 ## Crossing tiers
 

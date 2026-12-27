@@ -3,9 +3,9 @@ title: "Gameplay: combat, economy, production, squads"
 description: Damage, attacks, projectiles, resources and stockpiles, production queues, squads, and abilities.
 ---
 
-The optional gameplay modules: combat (C-16, E-04), economy (C-17, E-05), production (C-18, E-06), and squads and abilities (C-19). See [Gameplay modules](../../systems/gameplay) and the [economy tutorial](../../tutorials/economy-and-production).
+The optional gameplay modules: combat (C-16, E-04), economy (C-17, E-05), production (C-18, E-06), and squads and abilities (C-19). See [Gameplay modules](../../systems/gameplay.mdx) and the [economy tutorial](../../tutorials/economy-and-production.mdx).
 
-Squads and abilities reach GDScript through `SquadBridge`, `AbilityBridge`, and `AbilityLibraryBridge`. Building placement and construction sites (`ConstructionSystem`) are plain C# types. Tasks have their own page, [Tasks](./tasks).
+Squads and abilities reach GDScript through `SquadBridge`, `AbilityBridge`, and `AbilityLibraryBridge`. Building placement and construction sites (`ConstructionSystem`) are plain C# types. Tasks have their own page, [Tasks](./tasks.mdx).
 
 ## GDScript types
 
@@ -15,7 +15,7 @@ The node facade over the C# attack rules: range, cooldown, and target checks. Wo
 
 Extends `BaseComponent`. Contracts and events: C-16, E-03, E-04. Source: `addons/cohors/features/combat/attack_component.gd`.
 
-- **Exports:** `attack_range`, `damage`, `damage_type` (a name in the target's damage type table; empty is untyped), `cooldown`, `max_height_difference`, `target_layers` (a `TargetLayers` mask of the layers the weapon may engage; all by default, a target on another layer fails with `target_layer`), `requires_line_of_fire` (direct fire: the path to the target must be clear in `line_of_fire_geometry`, else `line_of_fire_blocked`, or `line_of_fire_unavailable` when it cannot be checked, including no geometry bound), `line_of_fire_plane_height` (2D only: the height both ends of a shot lie on), `event_channel`, `auto_step` (the cooldown advances in `_physics_process`; off: call `tick(delta)` from your own tick, see [one fixed tick](../../systems/fixed-tick)); target acquisition (#339): `stance` (`UnitStances.Stance`, passive by default: no acquisition), `acquisition_radius` (0 = `attack_range`), `leash`, `defensive_leash`; suppression group (#453): `suppression` (0 to 1 added to the target per attack; 0, the default, suppresses nobody), `suppression_radius` (other entities this close to the target gain it too). Changing a weapon export keeps a running cooldown; a new `cooldown` scales the time left by new / old (#385).
+- **Exports:** `attack_range`, `damage`, `damage_type` (a name in the target's damage type table; empty is untyped), `cooldown`, `max_height_difference`, `target_layers` (a `TargetLayers` mask of the layers the weapon may engage; all by default, a target on another layer fails with `target_layer`), `requires_line_of_fire` (direct fire: the path to the target must be clear in `line_of_fire_geometry`, else `line_of_fire_blocked`, or `line_of_fire_unavailable` when it cannot be checked, including no geometry bound), `line_of_fire_plane_height` (2D only: the height both ends of a shot lie on), `event_channel`, `auto_step` (the cooldown advances in `_physics_process`; off: call `tick(delta)` from your own tick, see [one fixed tick](../../systems/fixed-tick.mdx)); target acquisition (#339): `stance` (`UnitStances.Stance`, passive by default: no acquisition), `acquisition_radius` (0 = `attack_range`), `leash`, `defensive_leash`; suppression group (#453): `suppression` (0 to 1 added to the target per attack; 0, the default, suppresses nobody), `suppression_radius` (other entities this close to the target gain it too). Changing a weapon export keeps a running cooldown; a new `cooldown` scales the time left by new / old (#385).
 - **Properties:** `line_of_fire_geometry` (a `LineOfFireBridge` or an `EnvironmentGeometryRuntime`), `containment`, `acquisition` (a `TargetAcquisitionFeed`; with a stance other than passive the unit picks its own targets), `suppression_field` (a `SuppressionBridge`, #453: with `suppression` above 0, each `try_attack` is reported as a shot at the target)
 
 - **Signals:** `attack_failed`, `attack_performed` (after a successful `try_attack`: target node and health removed), `target_acquired(target)` (null when lost), `acquisition_move_requested(ground: Vector2, target)` (chase `target`, or return to the anchor when it is null; on changes only), `acquisition_stopped()`
@@ -34,7 +34,7 @@ Extends `Resource`. Contracts and events: C-16. Source: `addons/cohors/features/
 
 ### `Catalog`
 
-What a game can make and do: an ordered `Array[CatalogEntry]` looked up by id and by producer kind, plus the custom requirement ids its entries may name. `register_requirements(requirement_module)` defines one `RequirementModule` requirement per entry (all of its `requires`: an `unlocked` predicate for another entry, the inlined definition for a custom id), so the runtime and the editor read the same data. `CohorsValidation` reports its `get_warnings()`: empty or duplicate ids, unknown `requires`, cycles, and a unit or building without a scene. See [Game data](../../systems/game-data).
+What a game can make and do: an ordered `Array[CatalogEntry]` looked up by id and by producer kind, plus the custom requirement ids its entries may name. `register_requirements(requirement_module)` defines one `RequirementModule` requirement per entry (all of its `requires`: an `unlocked` predicate for another entry, the inlined definition for a custom id), so the runtime and the editor read the same data. `CohorsValidation` reports its `get_warnings()`: empty or duplicate ids, unknown `requires`, cycles, and a unit or building without a scene. See [Game data](../../systems/game-data.mdx).
 
 Extends `Resource`. Source: `addons/cohors/features/catalog/catalog.gd`.
 
@@ -212,7 +212,7 @@ Extends `AttackComponent`. Source: `addons/cohors/features/combat/melee_attack_c
 
 ### `MatchSetup`
 
-The choices a match starts from (#417): the map scene, the player slots, the faction doctrines, the defeat condition of each alliance and a seed. `MatchLoader` builds the match from it. `CohorsValidation` reports its `get_warnings()`: no map or slots, repeated or negative teams, more than one `LOCAL` slot, an `AI` slot, a start the map does not have or another slot uses, an unknown faction, a negative starting amount, a starting unit that is not a unit or building or has no scene, and doctrines or rules in the wrong shape. See [Match setup](../../systems/match-setup).
+The choices a match starts from (#417): the map scene, the player slots, the faction doctrines, the defeat condition of each alliance and a seed. `MatchLoader` builds the match from it. `CohorsValidation` reports its `get_warnings()`: no map or slots, repeated or negative teams, more than one `LOCAL` slot, an `AI` slot, a start the map does not have or another slot uses, an unknown faction, a negative starting amount, a starting unit that is not a unit or building or has no scene, and doctrines or rules in the wrong shape. See [Match setup](../../systems/match-setup.mdx).
 
 Extends `Resource`. Source: `addons/cohors/features/match/match_setup.gd`.
 
@@ -270,7 +270,7 @@ One building's production queue. `request(scene, seconds, cost, population)` que
 
 Extends `BaseComponent`. Contracts and events: C-18, E-06. Source: `addons/cohors/features/construction/production_component.gd`.
 
-- **Exports:** `max_queue_size`, `default_production_time`, `cancel_refund_fraction`, `channel`, `footprint_size`, `producer_kind`, `exit_cell_size`, `exit_search_rings`, `rally_offset` (an initial point rally, offset from the building from `_ready` on and read against where the building stands, so a building placed after `add_child()` rallies next to itself; `set_rally_point()`, `set_rally_target()` or `clear_rally()` replace it; `Vector2.ZERO` is none; the editor's building gizmo drags it), `auto_step` (advances in `_physics_process`, or on the tick of the driver given to `follow_simulation`, never both; off: only `advance(seconds)` moves it, see [one fixed tick](../../systems/fixed-tick))
+- **Exports:** `max_queue_size`, `default_production_time`, `cancel_refund_fraction`, `channel`, `footprint_size`, `producer_kind`, `exit_cell_size`, `exit_search_rings`, `rally_offset` (an initial point rally, offset from the building from `_ready` on and read against where the building stands, so a building placed after `add_child()` rallies next to itself; `set_rally_point()`, `set_rally_target()` or `clear_rally()` replace it; `Vector2.ZERO` is none; the editor's building gizmo drags it), `auto_step` (advances in `_physics_process`, or on the tick of the driver given to `follow_simulation`, never both; off: only `advance(seconds)` moves it, see [one fixed tick](../../systems/fixed-tick.mdx))
 
 - **Properties:** `placement_world` (an object with `query(outline) -> int`, as `ConstructionBridge.configure()` takes)
 
@@ -743,7 +743,7 @@ Plain C# types for gameplay code in the `Cohors` assembly.
 
 ### Target acquisition (C#)
 
-Choosing a target for a unit without an order (#339): `TargetAcquisition` scans the spatial index, filters the candidates, ranks them, and applies the unit's stance. See [Gameplay modules](../../systems/gameplay#target-acquisition-and-stances) and `docs/combat.md` in the repository.
+Choosing a target for a unit without an order (#339): `TargetAcquisition` scans the spatial index, filters the candidates, ranks them, and applies the unit's stance. See [Gameplay modules](../../systems/gameplay.mdx#target-acquisition-and-stances) and `docs/combat.md` in the repository.
 
 | Type | Kind | What it is | Contracts and events |
 |---|---|---|---|
@@ -764,7 +764,7 @@ Choosing a target for a unit without an order (#339): `TargetAcquisition` scans 
 
 ### Construction (C#)
 
-Building placement and construction sites. A placement is a transaction: a preview validates a footprint without touching the world, and a commit revalidates and reserves it atomically. See [Gameplay modules](../../systems/gameplay) and `docs/construction.md` in the repository.
+Building placement and construction sites. A placement is a transaction: a preview validates a footprint without touching the world, and a commit revalidates and reserves it atomically. See [Gameplay modules](../../systems/gameplay.mdx) and `docs/construction.md` in the repository.
 
 | Type | Kind | What it is | Contracts and events |
 |---|---|---|---|
@@ -880,7 +880,7 @@ Match state for a skirmish (#345): a team is defeated when its defeat condition 
 
 ### Cover and line of fire (C#)
 
-Read-only combat queries over the shared environment geometry (see [World](./world)). They report generic facts and attach no damage, accuracy, or penetration meaning; your game maps them through an `ICombatFactsPolicy`. See `docs/combat.md` in the repository.
+Read-only combat queries over the shared environment geometry (see [World](./world.mdx)). They report generic facts and attach no damage, accuracy, or penetration meaning; your game maps them through an `ICombatFactsPolicy`. See `docs/combat.md` in the repository.
 
 | Type | Kind | What it is | Contracts and events |
 |---|---|---|---|

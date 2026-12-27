@@ -7,6 +7,11 @@
 2. Relative links in the user docs, the root README, CHANGELOG.md, and docs/ resolve to a file. Links
    into the website are file-relative, like the existing pages; links to github.com/.../blob/main/...
    must name a file that exists; the site route `changelog` is known.
+3. On website pages, a relative link names its source file (`./navigation.mdx`, not `./navigation`). The
+   site is exported with trailing slashes, so a suffixless relative link resolves one level too deep and
+   404s; Fumadocs maps file links to the page in the reader's language.
+4. Website Mermaid diagrams avoid what renders badly: the experimental C4 diagram types (overlapping
+   labels) and a bare `#` in a label (Mermaid reads it as an entity and cuts the label; write `#35;`).
 
 Usage: tools/ci/check-docs.py        (from anywhere; exits 1 on any problem)
 """
@@ -17,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ADDON = ROOT / "godot/addons/cohors"
 API = ROOT / "website/content/docs/reference/api"
+WEBSITE = ROOT / "website/content"
 ROUTES = {"changelog"}  # site routes that are not content files
 
 problems: list[str] = []
@@ -117,10 +123,30 @@ def check_links() -> None:
                 continue  # site-absolute routes are checked by the website build
             if not resolves(source, target):
                 problems.append(f"{source.relative_to(ROOT)}: broken link {target}")
+            elif WEBSITE in source.parents and not re.search(r"\.mdx?$", target):
+                problems.append(
+                    f"{source.relative_to(ROOT)}: link {target} must name its file (.md or .mdx); "
+                    "a suffixless relative link 404s on the exported site"
+                )
+
+
+def check_mermaid() -> None:
+    for source in sorted((WEBSITE).rglob("*.md*")):
+        text = source.read_text(encoding="utf-8")
+        for block in re.findall(r"```mermaid\n(.*?)```", text, flags=re.S):
+            first = next((l.strip() for l in block.splitlines() if l.strip() and l.strip() != "---" and ":" not in l), "")
+            if first.startswith("C4"):
+                problems.append(f"{source.relative_to(ROOT)}: Mermaid {first} renders with overlapping labels; use a flowchart")
+            for line in block.splitlines():
+                if line.strip().startswith("classDef") or line.strip().startswith("style "):
+                    continue
+                if re.search(r"#(?![0-9]+;|[a-z]+;)", line):
+                    problems.append(f"{source.relative_to(ROOT)}: Mermaid label with a bare '#' ({line.strip()[:60]}); write #35;")
 
 
 check_reference()
 check_links()
+check_mermaid()
 for problem in problems:
     print("::error::" + problem)
 if problems:

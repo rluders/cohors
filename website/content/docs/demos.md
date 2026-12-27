@@ -40,15 +40,15 @@ The first piece of the Sandbox is in: `godot/demo/sandbox/sandbox_2d.tscn` shows
 placed through the 2D spatial adapter, with a `CameraController2D` that pans (arrow keys, screen edges)
 and zooms (mouse wheel), stopping at the map edges. Click or drag a box to select, in both sandboxes,
 through the shared `SelectionManager`; Ctrl+0–9 saves a control group, 0–9 recalls it, and a quick second press centres the camera on it. Right-click issues a command in 3D. The project opens the launcher (`demo/launcher.tscn`), which lists every demo; the Sandbox 3D scene is
-still the prototype scene described in [Prototype status](./prototype-status). Performance workloads live in `benchmarks/`, not in the demos.
+still the prototype scene described in [Prototype status](./prototype-status.md). Performance workloads live in `benchmarks/`, not in the demos.
 
 The Navigation demo (`demo/navigation/`, launcher entry "Navigation overlay") shows a 2D and a 3D grid
 with walls, a costed patch, the grid backend, runtime obstacles, and the
-[debug overlays](./systems/navigation#debug-overlays). Left click sets the flow goal and path end; right
+[debug overlays](./systems/navigation.mdx#debug-overlays). Left click sets the flow goal and path end; right
 click toggles a wall and the overlay shows the chunk revision change.
 
 The Team modifiers demo (`demo/teams/`, launcher entry "Team modifiers") gives two teams a doctrine as data
-on their team, with no commander entity, through [`TeamContextBridge`](./systems/gameplay#team-modifiers): red
+on their team, with no commander entity, through [`TeamContextBridge`](./systems/gameplay.mdx#team-modifiers): red
 units get build speed x1.5 and red holds a barrage, blue units get +0.25 and blue holds a recon sweep; each
 unit's marker is scaled by its build speed as read through the team adapter (nothing is built). Both
 abilities run through the ability runtime, which owns their cooldowns. Left click fires the red barrage at the

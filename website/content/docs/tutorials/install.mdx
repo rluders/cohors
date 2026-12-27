@@ -30,7 +30,7 @@ description: Add Cohors to a Godot 4.8 .NET project and check that the C# side l
    and tells you if the C# project still needs a build. Tick the boxes to also create the `units/`,
    `buildings/`, `data/`, `maps/`, and `ui/` folders and copy the Cohors script templates into
    `res://script_templates/`. It keeps every action and setting you already have, so you can run it again
-   at any time; a second run changes nothing. A [new RTS map](./templates) scene template is another start.
+   at any time; a second run changes nothing. A [new RTS map](./templates.mdx) scene template is another start.
 
 To build the native kernels, run `tools/ci/build-native.sh` in the repository and copy the resulting
 `addons/cohors/native/` folder as well. The first build downloads and compiles godot-cpp and takes a
@@ -95,6 +95,6 @@ property's **New …** menu and in **FileSystem > Create New > Resource**.
 
 Disabling the plugin removes the rows. The full list is
 [`addons/cohors/plugin_types.gd`](https://github.com/rluders/cohors/blob/main/godot/addons/cohors/plugin_types.gd);
-see [Editor workflow](../architecture/editor-workflow#node-type-registration).
+see [Editor workflow](../architecture/editor-workflow.mdx#node-type-registration).
 
-Next: [Your first scene](./first-scene).
+Next: [Your first scene](./first-scene.mdx).

@@ -31,9 +31,9 @@ Estime **chamadas por segundo × trabalho por chamada** na escala-alvo e siga a 
 ```mermaid
 flowchart TD
   start([Novo sistema]) --> heavy{"Está na lista obrigatória de C++?<br/>grade, A*/Dijkstra, campos de fluxo,<br/>hash espacial, steering, visão em grade"}
-  heavy -- sim --> interim["Escreva uma versão interina em C#<br/>para validar API e modelo de dados"] --> port["Porte para C++ no mesmo marco<br/>+ teste de equivalência + benchmark"] --> cpp[["Nível quente · C++"]]
+  heavy -- sim --> interim["Escreva uma versão interina em C#35;<br/>para validar API e modelo de dados"] --> port["Porte para C++ no mesmo marco<br/>+ teste de equivalência + benchmark"] --> cpp[["Nível quente · C++"]]
   heavy -- não --> tick{"Roda a cada tick sobre grupos,<br/>ou tem regras tipadas complexas?"}
-  tick -- sim --> cs[["Nível médio · C#"]]
+  tick -- sim --> cs[["Nível médio · C#35;"]]
   tick -- não --> gd[["Nível leve · GDScript"]]
   cs --> measure{"Estouro de orçamento medido<br/>atribuído a este sistema?"}
   gd --> measure

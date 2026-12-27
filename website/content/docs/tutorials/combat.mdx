@@ -260,7 +260,7 @@ flowchart LR
   not let the unit fire at once. A new `cooldown` scales the time left by new / old (half waited stays half
   waited); `reset_cooldown()` ends the cooldown on purpose.
 - `DamageTypeMatrixResource` adds damage types and armor; `target_layers` makes a weapon ground-only or
-  anti-air. See [Gameplay modules](../systems/gameplay).
+  anti-air. See [Gameplay modules](../systems/gameplay.mdx).
 - To give a unit an energy shield, add a `ShieldComponent` next to its `DamageableComponent` (`max_shield`,
   `regeneration_per_second`, `regeneration_delay`). Hits drain it before health; `DAMAGE_APPLIED` still means
   health removed, and the shield reports `damage_absorbed`, `shield_broken` and `shield_restored`. Draw it from
@@ -268,4 +268,4 @@ flowchart LR
 - For projectiles, use `ProjectileAttackComponent`, and give the presenter to
   `effects.bind_projectiles()`.
 
-Next: [Abilities](./abilities).
+Next: [Abilities](./abilities.mdx).

@@ -43,7 +43,7 @@ bordas da tela) e aplica zoom (roda do mouse), parando nas bordas do mapa. Cliqu
 para selecionar, nos dois sandboxes, pelo `SelectionManager` compartilhado; Ctrl+0–9 salva um grupo de
 controle, 0–9 o chama de volta, e um segundo toque rápido centraliza a câmera nele. O clique direito emite um
 comando em 3D. O projeto abre o lançador (`demo/launcher.tscn`), que lista todas as demonstrações; a cena 3D do Sandbox
-ainda é a cena do protótipo descrita em [Estado do protótipo](./prototype-status). Cargas de desempenho ficam em `benchmarks/`, não nas
+ainda é a cena do protótipo descrita em [Estado do protótipo](./prototype-status.md). Cargas de desempenho ficam em `benchmarks/`, não nas
 demonstrações.
 
 A demonstração de Navegação (`demo/navigation/`, entrada "Navigation overlay" no lançador) mostra uma

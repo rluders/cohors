@@ -5,7 +5,7 @@ description: Every public class, Resource, signal, and event of the Cohors addon
 
 The reference lists each public type of `addons/cohors/`: what it is, which contract (C-01 to C-22) or
 event (E-01 to E-11) it serves, its exports, signals, and public methods. It is written for the behaviour
-on `main`; nothing is stable before `0.1.0` (see the [changelog](../../../changelog)).
+on `main`; nothing is stable before `0.1.0` (see the [changelog](/en/changelog)).
 
 How to read it:
 
@@ -20,53 +20,53 @@ How to read it:
 
 | Page | Contents |
 |---|---|
-| [Core](./core) | `EntityId`, `EntityRegistry`, `EventChannel`, `GameEvent`, modules, spatial adapters, picking, `CohorsSettings` |
-| [Entities and components](./entities) | `BaseEntity`, units, buildings, resource entities, cameras, state machines |
-| [Selection, commands, formations](./orders) | `SelectionManager`, `CommandManager`, `Command`, `FormationLayout` |
-| [Navigation and movement](./navigation-movement) | backends, `NavigationProfile`, the grid, `MovementProfile`, `MovementSystem` |
-| [Simulation and presentation](./simulation) | `SimulationWorld`, snapshots, the spatial index, presentation adapters |
-| [Vision](./vision) | `VisionGrid`, the vision backends, `VisionManager`, fog, minimap |
-| [World](./world) | the environment geometry snapshot and publisher, the logistics graph |
-| [Gameplay](./gameplay) | damage, attacks, projectiles, economy, production, game data (`Catalog`, `CatalogEntry`), match setup (`MatchSetup`, `MatchLoader`, `MatchSession`), squads, abilities, construction, containment, status effects, control points, cover, line of fire |
-| [Attributes](./attributes) | `AttributeRegistry`, `AttributeSet`, `AttributeBridge`, modifiers, `AttackAttributes` |
-| [Unlocks](./unlocks) | `UnlockState`, `TeamId`, `UnlockId`, unlock requests, results, and events |
-| [Progression](./progression) | `RequirementModule`, requirement trees, `UpgradeSystem`, `TeamContext`, team capabilities |
-| [Tasks](./tasks) | `TaskScheduler`, `TaskSchedulerModel`, task handlers, providers, and events |
-| [HUD](./hud) | `HudContext`, the resource bar (`ResourceBar`, `ResourceBarModel`) |
-| [Editor and debug](./editor) | editor modules, validation, the debug dock, overlays, `PathScatter3D`, `AreaScatter3D` |
+| [Core](./core.mdx) | `EntityId`, `EntityRegistry`, `EventChannel`, `GameEvent`, modules, spatial adapters, picking, `CohorsSettings` |
+| [Entities and components](./entities.mdx) | `BaseEntity`, units, buildings, resource entities, cameras, state machines |
+| [Selection, commands, formations](./orders.mdx) | `SelectionManager`, `CommandManager`, `Command`, `FormationLayout` |
+| [Navigation and movement](./navigation-movement.mdx) | backends, `NavigationProfile`, the grid, `MovementProfile`, `MovementSystem` |
+| [Simulation and presentation](./simulation.mdx) | `SimulationWorld`, snapshots, the spatial index, presentation adapters |
+| [Vision](./vision.mdx) | `VisionGrid`, the vision backends, `VisionManager`, fog, minimap |
+| [World](./world.mdx) | the environment geometry snapshot and publisher, the logistics graph |
+| [Gameplay](./gameplay.mdx) | damage, attacks, projectiles, economy, production, game data (`Catalog`, `CatalogEntry`), match setup (`MatchSetup`, `MatchLoader`, `MatchSession`), squads, abilities, construction, containment, status effects, control points, cover, line of fire |
+| [Attributes](./attributes.mdx) | `AttributeRegistry`, `AttributeSet`, `AttributeBridge`, modifiers, `AttackAttributes` |
+| [Unlocks](./unlocks.mdx) | `UnlockState`, `TeamId`, `UnlockId`, unlock requests, results, and events |
+| [Progression](./progression.mdx) | `RequirementModule`, requirement trees, `UpgradeSystem`, `TeamContext`, team capabilities |
+| [Tasks](./tasks.mdx) | `TaskScheduler`, `TaskSchedulerModel`, task handlers, providers, and events |
+| [HUD](./hud.mdx) | `HudContext`, the resource bar (`ResourceBar`, `ResourceBarModel`) |
+| [Editor and debug](./editor.mdx) | editor modules, validation, the debug dock, overlays, `PathScatter3D`, `AreaScatter3D` |
 
 ## Contract index
 
-Where each contract (C-xx) lives. The [contract catalog](../contracts) has status and milestone.
+Where each contract (C-xx) lives. The [contract catalog](../contracts.mdx) has status and milestone.
 
 | ID | Contract | Main types | Page |
 |---|---|---|---|
-| C-01 | Entity identity | `EntityId` | [Core](./core) |
-| C-02 | Entity registry | `EntityRegistry`, `EntityRegistryView` | [Core](./core) |
-| C-03 | Spatial adapters and picking | `SpatialAdapterContract`, `SpatialAdapter2D`, `SpatialAdapter3D`, `Picking` | [Core](./core) |
-| C-04 | Events | `EventChannel`, `GameEvent`, `GameEvents` | [Core](./core) |
-| C-05 | Modules | `ModuleSpec`, `ModuleRegistry` | [Core](./core) |
-| C-06 | Commands | `Command`, `CommandQueue`, `CommandValidator`, `CommandManager` | [Orders](./orders) |
-| C-07 | Navigation backend | `NavigationBackendContract`, `NavigationBackend`, `NavigationProfile` | [Navigation](./navigation-movement) |
-| C-08 | Navigation grid | `NavigationWorld`, `NavigationGridResource`, `NavigationGridRuntime` | [Navigation](./navigation-movement) |
-| C-09 | Movement | `MovementProfile`, `MovementSystem`, `UnitMover`, `SteeringPipeline` | [Navigation](./navigation-movement) |
-| C-10 | Spatial index | `ISpatialIndex`, `SpatialHash`, `NativeSpatialIndex` | [Simulation](./simulation) |
-| C-11 | Formations | `FormationLayout`, `FormationAssignment` | [Orders](./orders) |
-| C-12 | Simulation world | `SimulationWorld`, `SimulationFacade` | [Simulation](./simulation) |
-| C-13 | Snapshot buffer | `SnapshotBuffer`, `PresentationSnapshot` | [Simulation](./simulation) |
-| C-14 | Presentation adapters | `IPresentationAdapter`, `PresentationBindings`, MultiMesh backends | [Simulation](./simulation) |
-| C-15 | Vision | `IVisionBackend`, `VisionGrid`, `VisionManager` | [Vision](./vision) |
-| C-16 | Combat and damage | `DamageModel`, `AbsorptionLayer`, `IDamageResolver`, `DamageTypeMatrix`, `AreaDamage`, `AttackRules`, `TargetAcquisition`, `ProjectileSimulation`, `AttackAttributes`, components | [Gameplay](./gameplay) |
-| C-17 | Economy | `ResourceEconomy`, `ResourceStock`, `EconomyModule`, `CollectableComponent` | [Gameplay](./gameplay) |
-| C-18 | Production | `ProductionQueue`, `ProductionSystem`, `ProductionComponent` | [Gameplay](./gameplay) |
-| C-19 | Squads and abilities | `SquadRegistry`, `SquadOrders`, `IAbility`, `AbilityLibrary`, `AbilityDefinition` | [Gameplay](./gameplay) |
-| C-20 | Benchmarks | benchmark scenarios under `godot/benchmarks/` | [Performance budgets](../performance-budgets) |
-| C-21 | Editor modules | `EditorModule`, `EditorModuleRegistry` | [Editor](./editor) |
-| C-22 | Typed components | `BaseComponent`, `BaseEntity.get_component` | [Entities](./entities) |
+| C-01 | Entity identity | `EntityId` | [Core](./core.mdx) |
+| C-02 | Entity registry | `EntityRegistry`, `EntityRegistryView` | [Core](./core.mdx) |
+| C-03 | Spatial adapters and picking | `SpatialAdapterContract`, `SpatialAdapter2D`, `SpatialAdapter3D`, `Picking` | [Core](./core.mdx) |
+| C-04 | Events | `EventChannel`, `GameEvent`, `GameEvents` | [Core](./core.mdx) |
+| C-05 | Modules | `ModuleSpec`, `ModuleRegistry` | [Core](./core.mdx) |
+| C-06 | Commands | `Command`, `CommandQueue`, `CommandValidator`, `CommandManager` | [Orders](./orders.mdx) |
+| C-07 | Navigation backend | `NavigationBackendContract`, `NavigationBackend`, `NavigationProfile` | [Navigation](./navigation-movement.mdx) |
+| C-08 | Navigation grid | `NavigationWorld`, `NavigationGridResource`, `NavigationGridRuntime` | [Navigation](./navigation-movement.mdx) |
+| C-09 | Movement | `MovementProfile`, `MovementSystem`, `UnitMover`, `SteeringPipeline` | [Navigation](./navigation-movement.mdx) |
+| C-10 | Spatial index | `ISpatialIndex`, `SpatialHash`, `NativeSpatialIndex` | [Simulation](./simulation.mdx) |
+| C-11 | Formations | `FormationLayout`, `FormationAssignment` | [Orders](./orders.mdx) |
+| C-12 | Simulation world | `SimulationWorld`, `SimulationFacade` | [Simulation](./simulation.mdx) |
+| C-13 | Snapshot buffer | `SnapshotBuffer`, `PresentationSnapshot` | [Simulation](./simulation.mdx) |
+| C-14 | Presentation adapters | `IPresentationAdapter`, `PresentationBindings`, MultiMesh backends | [Simulation](./simulation.mdx) |
+| C-15 | Vision | `IVisionBackend`, `VisionGrid`, `VisionManager` | [Vision](./vision.mdx) |
+| C-16 | Combat and damage | `DamageModel`, `AbsorptionLayer`, `IDamageResolver`, `DamageTypeMatrix`, `AreaDamage`, `AttackRules`, `TargetAcquisition`, `ProjectileSimulation`, `AttackAttributes`, components | [Gameplay](./gameplay.mdx) |
+| C-17 | Economy | `ResourceEconomy`, `ResourceStock`, `EconomyModule`, `CollectableComponent` | [Gameplay](./gameplay.mdx) |
+| C-18 | Production | `ProductionQueue`, `ProductionSystem`, `ProductionComponent` | [Gameplay](./gameplay.mdx) |
+| C-19 | Squads and abilities | `SquadRegistry`, `SquadOrders`, `IAbility`, `AbilityLibrary`, `AbilityDefinition` | [Gameplay](./gameplay.mdx) |
+| C-20 | Benchmarks | benchmark scenarios under `godot/benchmarks/` | [Performance budgets](../performance-budgets.mdx) |
+| C-21 | Editor modules | `EditorModule`, `EditorModuleRegistry` | [Editor](./editor.mdx) |
+| C-22 | Typed components | `BaseComponent`, `BaseEntity.get_component` | [Entities](./entities.mdx) |
 
 ## Event index
 
-The event names are constants on `GameEvents`. E-08 is a node-local signal on `StateMachine` and E-09 is raised by the C# `SnapshotBuffer`, so neither has a `GameEvents` constant. See the [event catalog](../events) for who emits each one.
+The event names are constants on `GameEvents`. E-08 is a node-local signal on `StateMachine` and E-09 is raised by the C# `SnapshotBuffer`, so neither has a `GameEvents` constant. See the [event catalog](../events.mdx) for who emits each one.
 
 | ID | Events | Where they appear in the reference |
 |---|---|---|
@@ -82,4 +82,4 @@ The event names are constants on `GameEvents`. E-08 is a node-local signal on `S
 | E-10 | `ModuleRegistered`, `ModuleWarning` | `ModuleRegistry` |
 | E-11 | `OwnershipChanged` | `OwnershipService` |
 
-From the old `components/`, `managers/`, and `states/` paths: see [Migration](../migration).
+From the old `components/`, `managers/`, and `states/` paths: see [Migration](../migration.mdx).

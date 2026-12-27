@@ -11,7 +11,7 @@ delivery status so you can tell what exists today from what is planned.
   Most of what is described here is planned. Parts that exist on `main` are marked{' '}
   <Status state="done" />; parts that are not built yet carry <Status state="planned" milestone="Mx" />{' '}
   with the milestone that delivers them. The current GDScript prototype is described in{' '}
-  [Prototype status](../prototype-status) and is replaced, not extended.
+  [Prototype status](../prototype-status.md) and is replaced, not extended.
 </Callout>
 
 ## The idea in one paragraph
@@ -70,7 +70,7 @@ same way in **2D and 3D**.
 
 <Legend tones={['game', 'gdscript', 'csharp', 'cpp', 'godot']} />
 
-The layers map to the [language tiers](./language-tiers): code moves to a more expensive tier only when
+The layers map to the [language tiers](./language-tiers.mdx): code moves to a more expensive tier only when
 a measured performance budget says it must.
 
 ## From input to pixels
@@ -96,8 +96,8 @@ sequenceDiagram
   autonumber
   participant P as Player / AI
   participant C as Controller (GDScript)
-  participant Q as CommandQueue (C#)
-  participant S as SimulationWorld (C#)
+  participant Q as CommandQueue (C#35;)
+  participant S as SimulationWorld (C#35;)
   participant K as Native kernels (C++)
   participant V as Presentation (Nodes / MultiMesh)
   P->>C: click "move here"
@@ -142,19 +142,19 @@ sequenceDiagram
 
 | If you want to… | Read |
 |---|---|
-| See the system from the outside in, C4 style | [C4 model](./c4-model) |
-| Know which folder holds what, and what ships | [Repository layout](./repository-layout) |
-| Understand why some code is GDScript, C#, or C++ | [Language tiers](./language-tiers) |
-| Write code that works in 2D and 3D | [2D, 3D, and the spatial adapter](./spatial-and-dimensions) |
-| Address units and components | [Entities and identity](./entities-and-identity) |
-| Connect modules without coupling them | [Modules and events](./modules-and-events) |
-| Follow an order from click to execution | [Commands and selection](./commands-and-selection) |
-| Configure everything from the editor | [Editor workflow](./editor-workflow) |
-| Dive into a subsystem | [Navigation](../systems/navigation), [Movement](../systems/movement), [Simulation](../systems/simulation-and-presentation), [Vision](../systems/vision), [Gameplay](../systems/gameplay) |
-| Look up a contract, event, or decision | [Contracts](../reference/contracts), [Events](../reference/events), [Decisions](../reference/decisions) |
+| See the system from the outside in, C4 style | [C4 model](./c4-model.mdx) |
+| Know which folder holds what, and what ships | [Repository layout](./repository-layout.mdx) |
+| Understand why some code is GDScript, C#, or C++ | [Language tiers](./language-tiers.mdx) |
+| Write code that works in 2D and 3D | [2D, 3D, and the spatial adapter](./spatial-and-dimensions.mdx) |
+| Address units and components | [Entities and identity](./entities-and-identity.mdx) |
+| Connect modules without coupling them | [Modules and events](./modules-and-events.mdx) |
+| Follow an order from click to execution | [Commands and selection](./commands-and-selection.mdx) |
+| Configure everything from the editor | [Editor workflow](./editor-workflow.mdx) |
+| Dive into a subsystem | [Navigation](../systems/navigation.mdx), [Movement](../systems/movement.mdx), [Simulation](../systems/simulation-and-presentation.mdx), [Vision](../systems/vision.mdx), [Gameplay](../systems/gameplay.mdx) |
+| Look up a contract, event, or decision | [Contracts](../reference/contracts.mdx), [Events](../reference/events.mdx), [Decisions](../reference/decisions.mdx) |
 
 ## Scale target
 
 The goal is experimental scenarios with **5,000–10,000 units**, measured with published benchmarks at
 100, 500, 1k, 2k, 5k, and 10k units. It is a target, not a guarantee: results depend on your per-unit
-workload and hardware. See [Performance budgets](../reference/performance-budgets).
+workload and hardware. See [Performance budgets](../reference/performance-budgets.mdx).

@@ -4,7 +4,7 @@ description: The catalog of framework events (E-01 to E-12), who emits them, and
 ---
 
 Events are how modules talk without referencing each other. They travel on
-[`EventChannel` resources](../architecture/modules-and-events) you wire in the inspector.
+[`EventChannel` resources](../architecture/modules-and-events.mdx) you wire in the inspector.
 
 <Status state="done" /> E-01 to E-07, E-10, E-11, and E-12 are `GameEvents` constants on `EventChannel`s. E-09 is
 raised by the C# `SnapshotBuffer`, and E-08 is a node-local signal on `StateMachine`.
@@ -24,7 +24,7 @@ raised by the C# `SnapshotBuffer`, and E-08 is a node-local signal on `StateMach
 | E-09 | `SimulationTicked`, `SnapshotReady` | simulation | **batched**, once per tick | M4 |
 | E-10 | `ModuleRegistered`, `ModuleWarning` | module registry | framework | M1 |
 | E-11 | `OwnershipChanged` | ownership service | domain | M9 |
-| E-12 | `ConsoleCommand` | developer console ([Developer console](../systems/dev-console)) | debug | #403 |
+| E-12 | `ConsoleCommand` | developer console ([Developer console](../systems/dev-console.mdx)) | debug | #403 |
 
 ## Implemented events
 
@@ -64,7 +64,7 @@ sends E-02 (`selection_events`), `CommandManager` sends `order_issued` and `orde
 `VisionManager` sends E-07 (`events`), and `ModuleRegistry` sends E-10 (`events`). The C# combat systems
 buffer E-04 events (`DamageApplied`, `EntityDestroyed`, and `DamageAbsorbed`, `ShieldBroken`, `ShieldRestored` for absorption layers) for the host to drain and forward; the
 `DamageableComponent` forwards them to its `event_channel` for node entities. `SimulationFacade.emit_order_events` sends the simulation's order lifecycle events (`order_queued`, `order_started`, `order_completed`, `order_execution_failed`, `order_cancelled`, `order_failed`) to a channel you pass. See
-[Commands and selection](../architecture/commands-and-selection).
+[Commands and selection](../architecture/commands-and-selection.mdx).
 
 ## Who listens to what
 

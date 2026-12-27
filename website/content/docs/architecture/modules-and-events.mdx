@@ -132,7 +132,7 @@ Listeners can also connect the channel's `event_emitted` signal in the editor.
 
 `GameEvent.create(name, subject, other, target, payload)` builds one. Known names carry requirements —
 for example `selection_changed` needs `payload.selected`, and `order_failed` needs `payload.reason`;
-see the [event catalog](../reference/events). Users create **custom events** with any other name, or by
+see the [event catalog](../reference/events.mdx). Users create **custom events** with any other name, or by
 subclassing `GameEvent` and overriding `validate()` — no framework change needed.
 
 ### Delivery rules
@@ -163,7 +163,7 @@ subclassing `GameEvent` and overriding `validate()` — no framework change need
   </Boundary>
 </Diagram>
 
-The complete list is in the [event catalog](../reference/events).
+The complete list is in the [event catalog](../reference/events.mdx).
 
 ## Extensibility test
 

@@ -8,8 +8,8 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 
 > **Pre-release.** Cohors has no release yet. Until the first release (`0.1.0`) nothing is public and
 > parts of `main` may still be replaced without backward compatibility. Read
-> [Prototype status](./prototype-status) before relying on anything, and follow the
-> [Roadmap](./roadmap) for what lands next.
+> [Prototype status](./prototype-status.md) before relying on anything, and follow the
+> [Roadmap](./roadmap.md) for what lands next.
 
 ## Requirements
 
@@ -24,16 +24,16 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 
 1. Clone the [repository](https://github.com/rluders/cohors).
 2. Open `godot/project.godot` in Godot 4.8 .NET.
-3. Run the project. It opens the demo launcher, a list of [feature demos](./demos) with a 2D and a 3D
+3. Run the project. It opens the demo launcher, a list of [feature demos](./demos.md) with a 2D and a 3D
    button each.
 
 ## Use it in your own project
 
-Follow the [tutorials](./tutorials): [install the addon](./tutorials/install), then build a first 2D or 3D
+Follow the [tutorials](./tutorials/index.mdx): [install the addon](./tutorials/install.mdx), then build a first 2D or 3D
 scene, add units, select and order them, configure navigation and vision, and run a small economy. There is
 no packaged release yet, so you copy the addon folder (`addons/cohors/`) from the repository; the package
 will contain only that folder (no website, docs, or tooling). Do not add the whole repository to your
-project. Until `0.1.0` every public type may change; the [changelog](../changelog) states what the `0.x`
+project. Until `0.1.0` every public type may change; the [changelog](/en/changelog) states what the `0.x`
 versions promise.
 
 ## Try a development build
@@ -55,9 +55,9 @@ unzip the package into the project root (not into `addons/cohors/`), and rebuild
 
 ## Where to go next
 
-- [Tutorials](./tutorials) — build a prototype step by step, in 2D and 3D.
-- [API reference](./reference/api) — every public class, Resource, signal, and event.
-- [Architecture](./architecture) — how the framework is designed.
-- [Demos](./demos) — the technical feature scenes and what each shows.
-- [Roadmap](./roadmap) — milestones and current status.
-- [Prototype status](./prototype-status) — what exists today and what replaces it.
+- [Tutorials](./tutorials/index.mdx) — build a prototype step by step, in 2D and 3D.
+- [API reference](./reference/api/index.mdx) — every public class, Resource, signal, and event.
+- [Architecture](./architecture/index.mdx) — how the framework is designed.
+- [Demos](./demos.md) — the technical feature scenes and what each shows.
+- [Roadmap](./roadmap.md) — milestones and current status.
+- [Prototype status](./prototype-status.md) — what exists today and what replaces it.

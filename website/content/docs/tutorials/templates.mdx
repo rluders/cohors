@@ -14,7 +14,7 @@ scene you already created does not change when you update the addon.
 
 ## From an empty project to a unit that moves
 
-1. [Install the addon](./install) and enable the **Cohors** plugin.
+1. [Install the addon](./install.mdx) and enable the **Cohors** plugin.
 2. **Project > Tools > Cohors > New RTS map...**: keep **3D**, set a name and a size, press **Create**.
 3. **Project > Tools > Cohors > New unit...**: set a name, **3D**, the same team as the map, press
    **Create**.
@@ -56,7 +56,7 @@ open), and the placeholder unit `<name>_unit.tscn` with its `<name>_unit_movemen
 | `NavigationBackend` | a `GridNavigationBackend` over the map's grid |
 | `MovementSystem` | steps every unit; prepares the backend with its `NavigationProfile` (dimension and cell size) |
 | `Entities` | where units, buildings and resource nodes go; holds `PlaceholderUnit` at the map centre |
-| `StartPositions` | two player starts (`StartPosition2D`/`StartPosition3D`, slots 0 and 1) facing the centre; a [`MapDefinition`](../systems/map-authoring#map-definition) reads them with **Read markers from scene** |
+| `StartPositions` | two player starts (`StartPosition2D`/`StartPosition3D`, slots 0 and 1) facing the centre; a [`MapDefinition`](../systems/map-authoring.mdx#map-definition) reads them with **Read markers from scene** |
 | `CameraRig` (3D) or `Camera` (2D) | the addon's `CameraController` rig, bounded so the view stays over the map, or a `CameraController2D` |
 | `RTSController` | the player: `SelectionManager`, `CommandManager` (bounded to the map) and `VisionManager`, all on the map's team and connected through the two channels |
 | `FogOfWar` (3D) | the addon's fog overlay over the `VisionManager` |
@@ -64,7 +64,7 @@ open), and the placeholder unit `<name>_unit.tscn` with its `<name>_unit_movemen
 
 The ground spans `(0, 0)` to the map size on the ground plane (`(x, z)` in 3D, `(x, y)` in 2D), which is
 where the fog of war and the minimap expect it. To change the map later, replace the ground's mesh and
-collision, rebake the grid (see [Configure navigation](./navigation)), and keep `CommandManager.map_bounds`,
+collision, rebake the grid (see [Configure navigation](./navigation.mdx)), and keep `CommandManager.map_bounds`,
 the camera's `map_bounds` and the `VisionManager` size in step with it.
 
 ## Unit
@@ -81,8 +81,8 @@ batch).
 
 `UnitEntity` and `UnitEntity2D` act on orders by themselves: a MOVE or an attack-move walks to the point,
 STOP and HOLD stand still. To give the unit orders of its own (states, attacks, abilities), attach a script
-that extends `UnitEntity` and overrides `_on_command_issued`, as in [Select and order](./select-and-order).
-The weapon is configured but idle: set its `stance` and an acquisition feed, as in [Combat](./combat), and
+that extends `UnitEntity` and overrides `_on_command_issued`, as in [Select and order](./select-and-order.mdx).
+The weapon is configured but idle: set its `stance` and an acquisition feed, as in [Combat](./combat.mdx), and
 give a ranged unit a projectile simulation, before it fires.
 
 ## Building
@@ -90,7 +90,7 @@ give a ranged unit a projectile simulation, before it fires.
 File: `<name>.tscn`. A `StaticBody3D` with `BuildingEntity` (or a `Node2D` with `BuildingEntity2D` and a pick
 body), on layer 2, a 4 × 4 m (96 × 96 px) placeholder box, its `target_size` set to the footprint, a
 selection ring, and `Selectable` and `Health` components. Add a `ProductionComponent` under `Components` to
-make it train units, as in [Economy and production](./economy-and-production); a right-click with the
+make it train units, as in [Economy and production](./economy-and-production.mdx); a right-click with the
 building selected then sets its rally point. The building does not block the navigation grid by itself:
 mark its cells blocked when you bake the grid.
 

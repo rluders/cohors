@@ -5,21 +5,21 @@ description: Terms used across the Cohors documentation.
 
 | Term | Meaning |
 |---|---|
-| **Adapter (spatial)** | Object that maps the simulation plane to a `Node2D` or `Node3D` host. See [C-03](../architecture/spatial-and-dimensions). |
+| **Adapter (spatial)** | Object that maps the simulation plane to a `Node2D` or `Node3D` host. See [C-03](../architecture/spatial-and-dimensions.mdx). |
 | **Adapter (presentation)** | Object that binds an `EntityId` to a visual and updates it from snapshots (C-14). |
 | **Adapter (GDExtension)** | The thin C++ layer that exposes the Godot-free core as Godot classes. |
 | **Backend** | Swappable implementation of a module contract — e.g. grid, navmesh, or native navigation. |
 | **Batch** | One call that carries many entities' data in packed arrays. The only way to cross tiers. |
 | **Chunk** | Fixed-size block of grid cells with its own revision, used for local invalidation. |
 | **Command** | Serialisable order: type, team, recipient IDs, target, payload (C-06). |
-| **Contract** | Stable seam other code may depend on, numbered C-01…C-22. See [Contracts](./contracts). |
+| **Contract** | Stable seam other code may depend on, numbered C-01…C-22. See [Contracts](./contracts.mdx). |
 | **Dirty IDs** | Entities whose snapshot data changed this tick. |
 | **EntityId** | Index + generation packed in 64 bits; identifies every entity (C-01). |
 | **Equivalence test** | Test proving a ported implementation (e.g. C# → C++) returns the same results. |
 | **EventChannel** | Resource that carries `GameEvent`s between modules without references (C-04). |
 | **Flow field** | Per-cell direction toward a goal, shared by many units (ADR-006). |
 | **Generation** | Counter bumped when an `EntityId` slot is reused; detects stale IDs. |
-| **Hot / medium / light tier** | C++20 / C# / GDScript. See [Language tiers](../architecture/language-tiers). |
+| **Hot / medium / light tier** | C++20 / C# / GDScript. See [Language tiers](../architecture/language-tiers.mdx). |
 | **Integration field** | Accumulated cost to a goal per cell, computed with Dijkstra. |
 | **Interim** | First C# implementation of a required C++ kernel, used to validate API and data model. |
 | **Module** | Optional unit of functionality with a `ModuleSpec` declaring inputs, outputs, dependencies, backends (C-05). |

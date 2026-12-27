@@ -3,7 +3,7 @@ title: Simulation, spatial index, presentation
 description: SimulationWorld and SimulationFacade, entity storage, snapshots, the spatial index, presentation adapters, and the MultiMesh backends.
 ---
 
-The fixed-tick simulation for crowds of simulated units (C-12), its double-buffered snapshot (C-13), the neighbour index (C-10), and the presentation side (C-14) that draws units by ID. See [Simulation and presentation](../../systems/simulation-and-presentation).
+The fixed-tick simulation for crowds of simulated units (C-12), its double-buffered snapshot (C-13), the neighbour index (C-10), and the presentation side (C-14) that draws units by ID. See [Simulation and presentation](../../systems/simulation-and-presentation.mdx).
 
 ## GDScript types
 
@@ -91,7 +91,7 @@ Also declares `enum OrderPolicy { REPLACE = 0, APPEND = 1, INTERRUPT = 2 }` (mir
 
 - `get_orders(id)` lists the unit's orders, the active one first, each with `order_id`, `sequence`, `kind`, `state`, and `target`.
 - `drain_order_events()` takes the lifecycle events recorded since the last call as parallel arrays: `ticks`, `kinds`, `entities`, `order_ids`, `sequences`, `commands`, and `reasons`.
-- `emit_order_events(channel)` drains them and sends each as an E-03 `GameEvent` (`order_queued`, `order_started`, `order_completed`, `order_execution_failed`, `order_cancelled`, `order_failed`); it returns the number of events. See [Events](../events) and `docs/orders.md` in the repository.
+- `emit_order_events(channel)` drains them and sends each as an E-03 `GameEvent` (`order_queued`, `order_started`, `order_completed`, `order_execution_failed`, `order_cancelled`, `order_failed`); it returns the number of events. See [Events](../events.mdx) and `docs/orders.md` in the repository.
 
 ### `SimulationSnapshot`
 

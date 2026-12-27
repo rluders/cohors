@@ -98,9 +98,15 @@ Actions are not available on the published site either.
 Fumadocs reads `content/docs/` from `lib/source.ts`. Add or update published
 guides there, and keep internal development material out of the website content
 tree. Relative links between Markdown pages are rewritten to their corresponding
-documentation routes.
+documentation routes, in the reader's language, only when they name the source file:
+write `[Navigation](./navigation.mdx)`, not `[Navigation](./navigation)`. The site is exported
+with trailing slashes, so a suffixless relative link resolves one level too deep and 404s. A
+Portuguese page links to the English file name too (`./navigation.mdx`); the twin is picked
+automatically. `tools/ci/check-docs.py` enforces this.
 
-Markdown `mermaid` code fences are rendered as diagrams in the documentation.
+Markdown `mermaid` code fences are rendered as diagrams in the documentation. Use flowchart,
+sequence, state and pie diagrams; do not use the experimental C4 types (their labels overlap),
+and write `#` in a label as `#35;` (for example `C#35;`), or Mermaid cuts the label at it.
 
 Page order is set in `content/docs/meta.json`. Every page has a Portuguese twin
 (`<page>.pt-br.md`); update both in the same change.

@@ -8,8 +8,8 @@ alvo o Godot 4.8 .NET, desktop e consoles, e jogos 2D e 3D.
 
 > **Pré-lançamento.** O Cohors ainda não tem versão publicada. O código em `main` é um protótipo em
 > GDScript que está sendo substituído módulo a módulo, sem compatibilidade retroativa, até a primeira
-> versão (`0.1.0`). Leia o [Estado do protótipo](./prototype-status) antes de depender de algo e
-> acompanhe o [Roteiro](./roadmap).
+> versão (`0.1.0`). Leia o [Estado do protótipo](./prototype-status.md) antes de depender de algo e
+> acompanhe o [Roteiro](./roadmap.md).
 
 ## Requisitos
 
@@ -24,17 +24,17 @@ alvo o Godot 4.8 .NET, desktop e consoles, e jogos 2D e 3D.
 1. Clone o [repositório](https://github.com/rluders/cohors).
 2. Abra o `godot/project.godot` no Godot 4.8 .NET.
 3. Execute o projeto. Ele abre o lançador de demonstrações, uma lista de
-   [demonstrações por recurso](./demos) com um botão 2D e um 3D cada. Hoje ele lista o Sandbox; a cena 3D
+   [demonstrações por recurso](./demos.md) com um botão 2D e um 3D cada. Hoje ele lista o Sandbox; a cena 3D
    dele é a cena do protótipo.
 
 ## Usar no seu próprio projeto
 
-Siga os [tutoriais](./tutorials) (em inglês): [instale o addon](./tutorials/install), monte uma primeira
+Siga os [tutoriais](./tutorials/index.mdx) (em inglês): [instale o addon](./tutorials/install.mdx), monte uma primeira
 cena 2D ou 3D, adicione unidades, selecione e ordene, configure navegação e visão e rode uma economia
 pequena. Ainda não há pacote publicado, então copie do repositório apenas a pasta do addon
 (`addons/cohors/`); o pacote conterá só essa pasta (sem site, documentação ou ferramentas). Não adicione o
 repositório inteiro ao seu projeto. Até a `0.1.0`, qualquer tipo público pode mudar; o
-[changelog](../changelog) diz o que as versões `0.x` prometem. A [referência de API](./reference/api)
+[changelog](/pt-br/changelog) diz o que as versões `0.x` prometem. A [referência de API](./reference/api/index.mdx)
 lista cada tipo público.
 
 ## Experimente uma versão de desenvolvimento
@@ -58,9 +58,9 @@ assembly C# novamente.
 
 ## Próximos passos
 
-- [Tutoriais](./tutorials) — monte um protótipo passo a passo, em 2D e 3D.
-- [Referência de API](./reference/api) — cada classe, Resource, sinal e evento público.
-- [Arquitetura](./architecture) — como o framework é projetado.
-- [Demonstrações](./demos) — as cenas técnicas e o que cada uma mostra.
-- [Roteiro](./roadmap) — marcos e estado atual.
-- [Estado do protótipo](./prototype-status) — o que existe hoje e o que o substitui.
+- [Tutoriais](./tutorials/index.mdx) — monte um protótipo passo a passo, em 2D e 3D.
+- [Referência de API](./reference/api/index.mdx) — cada classe, Resource, sinal e evento público.
+- [Arquitetura](./architecture/index.mdx) — como o framework é projetado.
+- [Demonstrações](./demos.md) — as cenas técnicas e o que cada uma mostra.
+- [Roteiro](./roadmap.md) — marcos e estado atual.
+- [Estado do protótipo](./prototype-status.md) — o que existe hoje e o que o substitui.

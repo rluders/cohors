@@ -9,16 +9,16 @@ single `dimension` property is the only difference.
 
 | Step | You build | Modules |
 |---|---|---|
-| [Install the addon](./install) | a project that loads Cohors | plugin, C# assembly |
-| [Start from a template](./templates) | a map, a unit, a building, a resource node from **Cohors > New...** | the scene templates (#396) |
-| [Your first scene](./first-scene) | an empty 2D or 3D world | `EntityRegistry`, spatial adapters (C-02, C-03) |
-| [Add a unit](./units) | a unit that walks on a grid | `UnitEntity`, `UnitEntity2D`, `MovementSystem` (C-07, C-09) |
-| [Select and order](./select-and-order) | click or drag to select, right-click to move | `SelectionManager`, `CommandManager` (C-04, C-06; E-02, E-03) |
-| [Configure navigation](./navigation) | walls, costs, and a debug overlay | `NavigationProfile`, `NavigationGridResource`, overlays (C-07, C-08) |
-| [Configure vision](./vision) | fog of war per team | `VisionGrid` (C-15; E-07) |
-| [Combat](./combat) | weapons, attack orders, attack-move, combat effects | `AttackComponent`, `DamageableComponent`, `TargetAcquisitionFeed`, `CombatFx3D` (C-16; E-04) |
-| [Abilities](./abilities) | a sprint and a strike, with costs, cooldowns, and a timed speed boost | `AbilityRuntimeBridge`, `AttributeBridge` (C-19) |
-| [Economy and production](./economy-and-production) | harvest gold, queue a unit | `CollectableComponent`, `EconomyModule`, `ProductionComponent` (C-17, C-18; E-05, E-06) |
+| [Install the addon](./install.mdx) | a project that loads Cohors | plugin, C# assembly |
+| [Start from a template](./templates.mdx) | a map, a unit, a building, a resource node from **Cohors > New...** | the scene templates (#396) |
+| [Your first scene](./first-scene.mdx) | an empty 2D or 3D world | `EntityRegistry`, spatial adapters (C-02, C-03) |
+| [Add a unit](./units.mdx) | a unit that walks on a grid | `UnitEntity`, `UnitEntity2D`, `MovementSystem` (C-07, C-09) |
+| [Select and order](./select-and-order.mdx) | click or drag to select, right-click to move | `SelectionManager`, `CommandManager` (C-04, C-06; E-02, E-03) |
+| [Configure navigation](./navigation.mdx) | walls, costs, and a debug overlay | `NavigationProfile`, `NavigationGridResource`, overlays (C-07, C-08) |
+| [Configure vision](./vision.mdx) | fog of war per team | `VisionGrid` (C-15; E-07) |
+| [Combat](./combat.mdx) | weapons, attack orders, attack-move, combat effects | `AttackComponent`, `DamageableComponent`, `TargetAcquisitionFeed`, `CombatFx3D` (C-16; E-04) |
+| [Abilities](./abilities.mdx) | a sprint and a strike, with costs, cooldowns, and a timed speed boost | `AbilityRuntimeBridge`, `AttributeBridge` (C-19) |
+| [Economy and production](./economy-and-production.mdx) | harvest gold, queue a unit | `CollectableComponent`, `EconomyModule`, `ProductionComponent` (C-17, C-18; E-05, E-06) |
 
 Each page extends the script of an earlier page with `extends "res://tutorial/<file>.gd"` (most extend the
 page just before; *Economy and production* starts again from the first scene, `world.gd`), so keep
@@ -27,5 +27,5 @@ every script in a `res://tutorial/` folder, named exactly as the code block's ti
 <Callout title="Tested against main">
   The code blocks are extracted and run headless by `tests/gdscript/test_tutorials.gd`, in 2D and 3D, so
   a tutorial that stops working fails CI. They are written for the behaviour on `main`; there is no
-  release yet (see the [changelog](../../changelog)).
+  release yet (see the [changelog](/en/changelog)).
 </Callout>

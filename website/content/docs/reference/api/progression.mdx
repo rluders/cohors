@@ -3,7 +3,7 @@ title: "Progression: requirements, upgrades, teams"
 description: Requirement trees and gates, transactional upgrades, and team-scoped modifiers and strategic capabilities.
 ---
 
-Three plain C# modules that build on [unlocks](./unlocks) and [attributes](./attributes): requirement evaluation (M8-05), transactional upgrades (M10-07), and team-scoped modifiers and capabilities (M10-04). None defines a tech tree, a balance value, or a player identity; teams are the `TeamId` owner scope. See `docs/requirements.md`, `docs/upgrades.md`, and `docs/teams.md` in the repository.
+Three plain C# modules that build on [unlocks](./unlocks.mdx) and [attributes](./attributes.mdx): requirement evaluation (M8-05), transactional upgrades (M10-07), and team-scoped modifiers and capabilities (M10-04). None defines a tech tree, a balance value, or a player identity; teams are the `TeamId` owner scope. See `docs/requirements.md`, `docs/upgrades.md`, and `docs/teams.md` in the repository.
 
 ## C# types
 
@@ -22,7 +22,7 @@ Source: `addons/cohors/dotnet/Requirements/RequirementModule.cs`.
 
 #### `UpgradeModule`
 
-The GDScript face of `UpgradeSystem` (#444): researched upgrades per team. `configure` binds it to the `AttributeBridge` the modifiers go into and the `EconomyModule` whose team stocks pay; `use_requirements` adds a `RequirementModule`, checked against the context the game sets per team. The game names each team's entities (`add_entity(entity, team, kind)`): an apply lands on them, and an entity added later gets everything its team owns in that call. `step(tick)` commits the staged requests in order, each a transaction (check, pay, install, or change nothing); the signals follow after the whole step, in request order. `configure`, `use_requirements` and `define` are refused after the first step. A global class: create it with `UpgradeModule.new()`. See [Upgrades](../../systems/upgrades).
+The GDScript face of `UpgradeSystem` (#444): researched upgrades per team. `configure` binds it to the `AttributeBridge` the modifiers go into and the `EconomyModule` whose team stocks pay; `use_requirements` adds a `RequirementModule`, checked against the context the game sets per team. The game names each team's entities (`add_entity(entity, team, kind)`): an apply lands on them, and an entity added later gets everything its team owns in that call. `step(tick)` commits the staged requests in order, each a transaction (check, pay, install, or change nothing); the signals follow after the whole step, in request order. `configure`, `use_requirements` and `define` are refused after the first step. A global class: create it with `UpgradeModule.new()`. See [Upgrades](../../systems/upgrades.mdx).
 Source: `addons/cohors/dotnet/Upgrades/UpgradeModule.cs`.
 
 - **Signals:** `upgrade_applied(team: int, upgrade: String, applications: int)`, `upgrade_refused(team: int, upgrade: String, status: String)`, `upgrade_revoked(team: int, upgrade: String)`

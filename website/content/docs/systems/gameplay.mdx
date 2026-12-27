@@ -85,12 +85,12 @@ flowchart LR
 - Projectile kinds are data, not new classes.
 - **Combat effects are presentation too.** `CombatFx2D` / `CombatFx3D` play muzzle flashes, tracers,
   impacts, destruction bursts and damage smoke from E-04 and attack signals, from preallocated pools, and hide
-  effects at cells the local team does not see. See [the API reference](../reference/api/gameplay#combatfx3d).
+  effects at cells the local team does not see. See [the API reference](../reference/api/gameplay.mdx#combatfx3d).
 - **The battlefield keeps a record.** `BattlefieldMarks2D` / `BattlefieldMarks3D` listen on the same channel:
   a destroyed entity throws pooled debris that lands and fades, and leaves a fading scorch, crater or stain.
   Its `DebrisProfile` says what; an entity without one leaves nothing. No physics bodies, no effect on
   navigation, vision or the simulation; the same fog rule, and a mark once seen stays in explored cells. See
-  [the API reference](../reference/api/gameplay#battlefieldmarks3d).
+  [the API reference](../reference/api/gameplay.mdx#battlefieldmarks3d).
 
 ### The damage matrix grid
 
@@ -159,7 +159,7 @@ Preview: [100] [siege] [heavy]  100 damage of type siege against class heavy: 15
   simulation tick adds passive work (`Step`). Cancel or fail releases the reservation once.
 - Completion fires once and hands your game the reservation token; **your game spawns the building**.
   GDScript uses `BuildingDefinition` and `ConstructionBridge`; see
-  [Building placement and construction](./construction).
+  [Building placement and construction](./construction.mdx).
 
 ## Requirements
 
@@ -336,7 +336,7 @@ register it after `configure(attribute_bridge)`; a bad definition is refused wit
 `remove`, `dispel` (by tag name), `entities_destroyed` and `tick`, and read `get_effects(entity)` as
 Dictionaries. The `effect_started`, `effect_refreshed`, `effect_periodic` and `effect_ended` signals come after
 the state has changed; an effect your handler applies from one of them starts after the current signals. The
-[abilities tutorial](../tutorials/abilities) builds a timed sprint with it, and the **Team modifiers** demo gives
+[abilities tutorial](../tutorials/abilities.mdx) builds a timed sprint with it, and the **Team modifiers** demo gives
 blue units a timed build-speed buff when blue runs its recon.
 
 ## Control points
@@ -438,7 +438,7 @@ var speeds := teams.evaluate_entities(unit_ids, unit_teams, BUILD_SPEED)  # enti
   receives) and has no position, so give strategic abilities target kind none, a ground point with range 0, or an
   entity with target rule any and range 0.
 
-The [Team modifiers demo](../demos) shows two teams with isolated doctrines in 2D and 3D.
+The [Team modifiers demo](../demos.md) shows two teams with isolated doctrines in 2D and 3D.
 
 ## Feature demos
 

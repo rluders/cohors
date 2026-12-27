@@ -5,8 +5,8 @@ description: Registro do protótipo inicial em GDScript e de qual tarefa substit
 
 Esta página é um registro. As primeiras versões do addon eram um protótipo em GDScript, que foi
 **substituído, não migrado**: cada parte foi removida pela tarefa que introduziu sua substituta, sem camada
-de compatibilidade. Todas as linhas abaixo foram substituídas; a [referência de API](./reference/api)
-documenta o que a `0.1.0` entrega, e as [notas de migração](./reference/migration) mapeiam os caminhos antigos.
+de compatibilidade. Todas as linhas abaixo foram substituídas; a [referência de API](./reference/api/index.mdx)
+documenta o que a `0.1.0` entrega, e as [notas de migração](./reference/migration.mdx) mapeiam os caminhos antigos.
 
 | Parte do protótipo | Local | Problemas conhecidos | Substituída por |
 |---|---|---|---|

@@ -90,7 +90,7 @@ with `EntityRegistry.find_for(node)`.
   reaches the maximum is retired instead of wrapping, so a wrapped ID can never alias a live one.
 - Two registries in one scene raise an editor configuration warning and a runtime warning.
 - A world without a registry logs **one** warning; entities stay unregistered instead of crashing.
-- Assign an [`EventChannel`](./modules-and-events) to its `events` export to receive
+- Assign an [`EventChannel`](./modules-and-events.mdx) to its `events` export to receive
   `entity_spawned` / `entity_despawned` (E-01) for every registration.
 - It is identity infrastructure, not a gameplay manager. In M4 the simulation's storage becomes the
   **single ID allocator** for both kinds of entity <Status state="planned" milestone="M4-02" />.
@@ -114,7 +114,7 @@ Cohors does not force everything into one model (ADR-004). Choose per entity pro
   <Boundary title="Same EntityId space" columns={2}>
     <Box title="Node entities" tone="gdscript" tech="Node2D / Node3D + components">
       Heroes, buildings, special units, anything with complex behaviour or scene integration. Built
-      from child component nodes; position via the [spatial adapter](./spatial-and-dimensions).
+      from child component nodes; position via the [spatial adapter](./spatial-and-dimensions.mdx).
     </Box>
     <Box title="Simulated entities" tone="csharp" tech="SimulationWorld storage" planned milestone="M4">
       Large homogeneous populations. Structure-of-arrays storage, fixed tick, drawn from snapshots —

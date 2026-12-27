@@ -5,7 +5,7 @@ description: EntityId, EntityRegistry, EventChannel and GameEvent, ModuleSpec an
 
 The core types every other module builds on: entity identity (C-01, C-02), the event channel (C-04) and the event catalog (E-01 to E-03, E-10), the module registry (C-05), and the spatial adapters (C-03) that let one script serve 2D and 3D.
 
-See also [Entities and identity](../../architecture/entities-and-identity), [Modules and events](../../architecture/modules-and-events), [2D and 3D](../../architecture/spatial-and-dimensions), and the [event catalog](../events).
+See also [Entities and identity](../../architecture/entities-and-identity.mdx), [Modules and events](../../architecture/modules-and-events.mdx), [2D and 3D](../../architecture/spatial-and-dimensions.mdx), and the [event catalog](../events.mdx).
 
 ## GDScript types
 
@@ -33,7 +33,7 @@ Extends `RefCounted`. Contracts and events: C-05, E-04, E-07. Source: `addons/co
 
 ### `CohorsSettings`
 
-The player's settings in one `ConfigFile` (`user://cohors_settings.cfg` by default): key bindings in `input`, the Master volume in `audio`, the window mode in `video`, and any value or action a game registers. `load_settings()` reads the file and applies it; a corrupt file (kept as `<path>.bad`) or a bad entry falls back to the defaults with a warning. Key rebinding writes `InputMap` and the file, never `project.godot`. See [Settings and key rebinding](../../systems/settings).
+The player's settings in one `ConfigFile` (`user://cohors_settings.cfg` by default): key bindings in `input`, the Master volume in `audio`, the window mode in `video`, and any value or action a game registers. `load_settings()` reads the file and applies it; a corrupt file (kept as `<path>.bad`) or a bad entry falls back to the defaults with a warning. Key rebinding writes `InputMap` and the file, never `project.godot`. See [Settings and key rebinding](../../systems/settings.mdx).
 
 Extends `RefCounted`. Source: `addons/cohors/features/settings/cohors_settings.gd`.
 

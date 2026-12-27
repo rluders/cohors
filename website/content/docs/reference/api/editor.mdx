@@ -3,13 +3,13 @@ title: Editor, debug, and plugin
 description: Editor modules and validation, scene templates, the debug dock, the in-game developer console, the navigation overlays, map authoring and map definitions, and the plugin registration table.
 ---
 
-Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the scene templates, the debug dock, the in-game developer console, the navigation grid overlays, the `PathScatter3D` and `AreaScatter3D` map-authoring nodes, and `MapDefinition` with its start and resource markers (C-20 benchmarks live under [Performance budgets](../performance-budgets)).
+Editor tooling (C-21): module registration, inspector warnings, the headless validation command, the scene templates, the debug dock, the in-game developer console, the navigation grid overlays, the `PathScatter3D` and `AreaScatter3D` map-authoring nodes, and `MapDefinition` with its start and resource markers (C-20 benchmarks live under [Performance budgets](../performance-budgets.mdx)).
 
 ## GDScript types
 
 ### `AreaScatter3D`
 
-A map-authoring node: seeded ground cover over a rectangle or polygon on its local XZ plane, as one `MultiMeshInstance3D` per layer, mesh and chunk. Exclusion rectangles and circles grow by a margin; layers can read walkable or blocked cells from a `NavigationGridResource` or a live `NavigationGridRuntime`. The instance count is capped by `max_instances` and reported; `clear_area(rect)` removes instances inside a world XZ rectangle at runtime; **Bake** keeps the MultiMeshes as plain nodes and removes the node as one undoable action. See [Map authoring](../../systems/map-authoring#area-scatter).
+A map-authoring node: seeded ground cover over a rectangle or polygon on its local XZ plane, as one `MultiMeshInstance3D` per layer, mesh and chunk. Exclusion rectangles and circles grow by a margin; layers can read walkable or blocked cells from a `NavigationGridResource` or a live `NavigationGridRuntime`. The instance count is capped by `max_instances` and reported; `clear_area(rect)` removes instances inside a world XZ rectangle at runtime; **Bake** keeps the MultiMeshes as plain nodes and removes the node as one undoable action. See [Map authoring](../../systems/map-authoring.mdx#area-scatter).
 
 Extends `Node3D`. Source: `addons/cohors/features/authoring/area_scatter_3d.gd`.
 
@@ -93,7 +93,7 @@ Extends `Control`. Source: `addons/cohors/editor/debug_graph.gd`.
 
 ### `DevConsole`
 
-The in-game developer console (#403): a registry of text commands with a line parser, tab completion (`complete(line)`, `completions(line)`), history, key bindings and a log. Built-ins: `help`, `team <id>` (the local player, `local_team_changed`), `bind <key> <command...>`, `unbind`, `binds`, `clear`. A handler takes the arguments and returns a `String` or `DevConsole.fail(message)`. Every line run is logged, printed when `print_to_output`, and sent as `CONSOLE_COMMAND` (E-12) on `events`. `is_available()` is false in a release export unless the `cohors/debug/console_in_release` project setting is on; a console that is not `enabled` refuses every line. See [Developer console](../../systems/dev-console).
+The in-game developer console (#403): a registry of text commands with a line parser, tab completion (`complete(line)`, `completions(line)`), history, key bindings and a log. Built-ins: `help`, `team <id>` (the local player, `local_team_changed`), `bind <key> <command...>`, `unbind`, `binds`, `clear`. A handler takes the arguments and returns a `String` or `DevConsole.fail(message)`. Every line run is logged, printed when `print_to_output`, and sent as `CONSOLE_COMMAND` (E-12) on `events`. `is_available()` is false in a release export unless the `cohors/debug/console_in_release` project setting is on; a console that is not `enabled` refuses every line. See [Developer console](../../systems/dev-console.mdx).
 
 Extends `RefCounted`. Contracts and events: E-12. Source: `addons/cohors/debug/dev_console.gd`.
 
@@ -143,7 +143,7 @@ Extends `RefCounted`. Contracts and events: C-21. Source: `addons/cohors/editor/
 
 ### `MapDefinition`
 
-A playable map: `display_name`, `description`, `scene`, `size`, `preview`, the player `slots`, `team_presets` (preset name to one team per slot), `resource_spawns`, an optional `catalog` for the starting unit ids, and `navigation_grids` (movement domain id to `NavigationGridResource`; `&"ground"` is required). **Read markers from scene** copies the scene's `StartPosition2D`/`StartPosition3D` and `ResourceSpawn2D`/`ResourceSpawn3D` markers in; **Bake preview** renders `preview`. `get_warnings()` checks the fields, the scene's start markers, and every start's reachability per domain grid; `CohorsValidation` reports it in the inspector and `validate_project.gd`. See [Map authoring](../../systems/map-authoring#map-definition).
+A playable map: `display_name`, `description`, `scene`, `size`, `preview`, the player `slots`, `team_presets` (preset name to one team per slot), `resource_spawns`, an optional `catalog` for the starting unit ids, and `navigation_grids` (movement domain id to `NavigationGridResource`; `&"ground"` is required). **Read markers from scene** copies the scene's `StartPosition2D`/`StartPosition3D` and `ResourceSpawn2D`/`ResourceSpawn3D` markers in; **Bake preview** renders `preview`. `get_warnings()` checks the fields, the scene's start markers, and every start's reachability per domain grid; `CohorsValidation` reports it in the inspector and `validate_project.gd`. See [Map authoring](../../systems/map-authoring.mdx#map-definition).
 
 Extends `Resource`. Source: `addons/cohors/features/authoring/map_definition.gd`.
 
@@ -225,7 +225,7 @@ Extends `RefCounted`. Source: `addons/cohors/debug/navigation_grid_overlay_model
 
 ### `PathScatter3D`
 
-A map-authoring node: places copies of a scene along its parent `Path3D` by spacing or count, with start and end offsets, tangent alignment, seeded random yaw, offset, and scale, and an optional downward ground snap. The copies are saved child nodes, regenerated when the curve or a setting changes; **Bake** keeps them and removes the node as one undoable action. See [Map authoring](../../systems/map-authoring).
+A map-authoring node: places copies of a scene along its parent `Path3D` by spacing or count, with start and end offsets, tangent alignment, seeded random yaw, offset, and scale, and an optional downward ground snap. The copies are saved child nodes, regenerated when the curve or a setting changes; **Bake** keeps them and removes the node as one undoable action. See [Map authoring](../../systems/map-authoring.mdx).
 
 Extends `Node3D`. Source: `addons/cohors/features/authoring/path_scatter_3d.gd`.
 
@@ -275,7 +275,7 @@ Extends `Marker3D`. Source: `addons/cohors/features/authoring/start_position_3d.
 
 ## Scene templates
 
-The **Project > Tools > Cohors** menu (#396): *New RTS map...*, *New unit...*, *New building...* and *New resource node...*, each in 2D or 3D. The editor module `scene_templates` (turn it off with the project setting `cohors/editor/scene_templates`) opens the parameters dialog and writes the files; what each template contains is on the [templates tutorial](../../tutorials/templates). These scripts are editor-only and have no `class_name`; load them by path.
+The **Project > Tools > Cohors** menu (#396): *New RTS map...*, *New unit...*, *New building...* and *New resource node...*, each in 2D or 3D. The editor module `scene_templates` (turn it off with the project setting `cohors/editor/scene_templates`) opens the parameters dialog and writes the files; what each template contains is on the [templates tutorial](../../tutorials/templates.mdx). These scripts are editor-only and have no `class_name`; load them by path.
 
 **Builder.** `res://addons/cohors/editor/templates/scene_templates.gd` (`RefCounted`, static).
 

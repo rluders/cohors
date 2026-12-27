@@ -5,8 +5,8 @@ description: A record of the early GDScript prototype and which task replaced ea
 
 This page is a record. Early versions of the addon were a GDScript prototype, and it was **replaced, not
 migrated**: each part was deleted by the task that introduced its replacement, with no compatibility layer.
-Every row below is replaced; the [API reference](./reference/api) documents what ships in `0.1.0`, and the
-[migration notes](./reference/migration) map the old paths.
+Every row below is replaced; the [API reference](./reference/api/index.mdx) documents what ships in `0.1.0`, and the
+[migration notes](./reference/migration.mdx) map the old paths.
 
 | Prototype part | Location | Known issues | Replaced by |
 |---|---|---|---|

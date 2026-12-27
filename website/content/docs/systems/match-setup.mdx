@@ -11,7 +11,7 @@ running match from it, always in the same order, and `MatchSession` tells you wh
 
 ## Map starts
 
-A slot's `start_index` names a start of the map. When the setup has a [`MapDefinition`](./map-authoring)
+A slot's `start_index` names a start of the map. When the setup has a [`MapDefinition`](./map-authoring.mdx)
 (`map_definition`), it is that definition's slot: its `start_position`, relative to the map root. Without
 one, it is the `StartPosition2D` (or `StartPosition3D`) marker in the map scene whose `slot` equals
 `start_index`. The definition's own starting units and resources are not applied: set them on the

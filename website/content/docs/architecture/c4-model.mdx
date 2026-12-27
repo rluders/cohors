@@ -13,20 +13,27 @@ Cohors is a Godot addon. A game developer adds it to their project, configures i
 and ships it inside their game. Players never see Cohors directly; they play the game.
 
 ```mermaid
-C4Context
-  title System context: Cohors
-  Person(dev, "Game developer", "Builds an RTS, MOBA, or tactics game in Godot")
-  Person(player, "Player", "Plays the exported game on desktop or console")
-  System(cohors, "Cohors", "Modular RTS framework: identity, commands, navigation, movement, simulation, vision, gameplay")
-  System_Ext(godot, "Godot 4.8 .NET", "Engine and editor: scenes, rendering, physics, input")
-  System_Ext(dotnet, ".NET 10 SDK", "Builds the C# tier")
-  System_Ext(game, "The developer's game", "Scenes, assets, rules, UI")
-  Rel(dev, godot, "Authors scenes and resources in")
-  Rel(dev, cohors, "Enables modules, configures definitions")
-  Rel(game, cohors, "Uses nodes, resources, events")
-  Rel(cohors, godot, "Runs inside; uses engine services")
-  Rel(godot, dotnet, "Compiles C# with")
-  Rel(player, game, "Plays")
+---
+title: "System context: Cohors"
+---
+flowchart TB
+  dev(["<b>Game developer</b><br/><small>[Person]</small><br/>Builds an RTS, MOBA, or tactics game in Godot"]):::person
+  player(["<b>Player</b><br/><small>[Person]</small><br/>Plays the exported game on desktop or console"]):::person
+  cohors["<b>Cohors</b><br/><small>[Software System]</small><br/>Modular RTS framework: identity, commands, navigation, movement, simulation, vision, gameplay"]:::system
+  godot["<b>Godot 4.8 .NET</b><br/><small>[External system]</small><br/>Engine and editor: scenes, rendering, physics, input"]:::ext
+  dotnet["<b>.NET 10 SDK</b><br/><small>[External system]</small><br/>Builds the C#35; tier"]:::ext
+  game["<b>The developer's game</b><br/><small>[External system]</small><br/>Scenes, assets, rules, UI"]:::ext
+  dev -- "Authors scenes and resources in" --> godot
+  dev -- "Enables modules, configures definitions" --> cohors
+  game -- "Uses nodes, resources, events" --> cohors
+  cohors -- "Runs inside; uses engine services" --> godot
+  godot -- "Compiles C#35; with" --> dotnet
+  player -- "Plays" --> game
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef db fill:#438dd5,stroke:#2e6295,color:#fff
 ```
 
 | Element | Responsibility | Not responsible for |
@@ -41,25 +48,32 @@ Inside a running game, Cohors is three cooperating code containers plus data ass
 is a fourth container that only runs inside the Godot editor.
 
 ```mermaid
-C4Container
-  title Containers: Cohors inside a game
-  Person(dev, "Game developer")
-  System_Boundary(addon, "addons/cohors (the only shipped folder)") {
-    Container(gd, "Integration layer", "GDScript", "Controllers, input, selection UI, camera, Node entities, spatial adapters")
-    Container(cs, "Gameplay and simulation", "C# assemblies, one per module", "Commands, SimulationWorld, combat, economy, production, squads, formations")
-    Container(native, "Native core", "C++20 + GDExtension", "Grid queries, A*, Dijkstra, flow fields, spatial hash, steering, grid vision")
-    Container(editor, "Editor plugin", "GDScript @tool", "Registers node types, inspectors, validation, debug dock")
-    ContainerDb(res, "Definitions", "Godot Resources (.tres)", "UnitDefinition, NavigationProfile, FormationLayout, EventChannel")
-  }
-  System_Ext(godot, "Godot engine", "SceneTree, rendering, physics, NavigationServer")
-  Rel(dev, editor, "Configures through")
-  Rel(gd, cs, "Signals, Nodes, Resources")
-  Rel(cs, native, "Batched calls with packed arrays")
-  Rel(gd, native, "Batched calls with packed arrays")
-  Rel(gd, res, "Reads")
-  Rel(cs, res, "Reads")
-  Rel(gd, godot, "Uses")
-  Rel(editor, godot, "Extends the editor of")
+---
+title: "Containers: Cohors inside a game"
+---
+flowchart TB
+  dev(["<b>Game developer</b><br/><small>[Person]</small>"]):::person
+  subgraph addon["addons/cohors (the only shipped folder)"]
+  gd["<b>Integration layer</b><br/><small>[GDScript]</small><br/>Controllers, input, selection UI, camera, Node entities, spatial adapters"]:::container
+  cs["<b>Gameplay and simulation</b><br/><small>[C#35; assemblies, one per module]</small><br/>Commands, SimulationWorld, combat, economy, production, squads, formations"]:::container
+  native["<b>Native core</b><br/><small>[C++20 + GDExtension]</small><br/>Grid queries, A*, Dijkstra, flow fields, spatial hash, steering, grid vision"]:::container
+  editor["<b>Editor plugin</b><br/><small>[GDScript @tool]</small><br/>Registers node types, inspectors, validation, debug dock"]:::container
+    res[("<b>Definitions</b><br/><small>[Godot Resources (.tres)]</small><br/>UnitDefinition, NavigationProfile, FormationLayout, EventChannel")]:::db
+  end
+  godot["<b>Godot engine</b><br/><small>[External system]</small><br/>SceneTree, rendering, physics, NavigationServer"]:::ext
+  dev -- "Configures through" --> editor
+  gd -- "Signals, Nodes, Resources" --> cs
+  cs -- "Batched calls with packed arrays" --> native
+  gd -- "Batched calls with packed arrays" --> native
+  gd -- "Reads" --> res
+  cs -- "Reads" --> res
+  gd -- "Uses" --> godot
+  editor -- "Extends the editor of" --> godot
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+  classDef container fill:#438dd5,stroke:#2e6295,color:#fff
+  classDef db fill:#438dd5,stroke:#2e6295,color:#fff
 ```
 
 The same picture as boxes, with delivery status:
@@ -151,15 +165,15 @@ Every component is described on its own page:
 
 | Component | Contract IDs | Page |
 |---|---|---|
-| Identity and components | C-01, C-02, C-22 | [Entities and identity](./entities-and-identity) |
-| Events and modules | C-04, C-05 | [Modules and events](./modules-and-events) |
-| Spatial adapters | C-03 | [2D, 3D, and the spatial adapter](./spatial-and-dimensions) |
-| Commands | C-06 | [Commands and selection](./commands-and-selection) |
-| Navigation | C-07, C-08 | [Navigation](../systems/navigation) |
-| Movement, spatial index, formations | C-09, C-10, C-11 | [Movement and formations](../systems/movement) |
-| Simulation, snapshots, presentation | C-12, C-13, C-14 | [Simulation and presentation](../systems/simulation-and-presentation) |
-| Vision | C-15 | [Vision](../systems/vision) |
-| Combat, economy, production, squads | C-16 – C-19 | [Gameplay modules](../systems/gameplay) |
-| Editor modules and registration | C-21 | [Editor workflow](./editor-workflow) |
+| Identity and components | C-01, C-02, C-22 | [Entities and identity](./entities-and-identity.mdx) |
+| Events and modules | C-04, C-05 | [Modules and events](./modules-and-events.mdx) |
+| Spatial adapters | C-03 | [2D, 3D, and the spatial adapter](./spatial-and-dimensions.mdx) |
+| Commands | C-06 | [Commands and selection](./commands-and-selection.mdx) |
+| Navigation | C-07, C-08 | [Navigation](../systems/navigation.mdx) |
+| Movement, spatial index, formations | C-09, C-10, C-11 | [Movement and formations](../systems/movement.mdx) |
+| Simulation, snapshots, presentation | C-12, C-13, C-14 | [Simulation and presentation](../systems/simulation-and-presentation.mdx) |
+| Vision | C-15 | [Vision](../systems/vision.mdx) |
+| Combat, economy, production, squads | C-16 – C-19 | [Gameplay modules](../systems/gameplay.mdx) |
+| Editor modules and registration | C-21 | [Editor workflow](./editor-workflow.mdx) |
 
-The full list with status is in the [contract catalog](../reference/contracts).
+The full list with status is in the [contract catalog](../reference/contracts.mdx).
