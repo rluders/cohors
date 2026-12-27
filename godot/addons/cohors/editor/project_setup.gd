@@ -9,7 +9,8 @@ extends RefCounted
 ## both read this plan.
 ##
 ## Settings are read and written through `store` (ProjectSettings by default; tests pass a fake) and
-## files under `root` (res:// by default). apply() does not save project.godot: the caller does.
+## files under `root` (res:// by default). apply() does not save project.godot: the caller does, with
+## store.save().
 
 enum Kind { INPUT, SETTING, FOLDER, TEMPLATE, DOTNET }
 ## ADD: apply() would make it. OK: already as recommended. KEEP: a user value that differs is kept.
@@ -219,19 +220,36 @@ static func _dotnet_built() -> bool:
 	return script != null and script.can_instantiate()
 
 
-static func _copy(source: String, target: String) -> String:
+## Copies `source` to the new file `target`. A file this run could not write completely is removed,
+## so the next plan lists the template to add again instead of OK.
+func _copy(source: String, target: String) -> String:
 	var text := FileAccess.get_file_as_string(source)
 	if text.is_empty():
 		return "could not read %s: %s" % [source, error_string(FileAccess.get_open_error())]
 	var error := DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 	if error != OK:
 		return "could not create %s: %s" % [target.get_base_dir(), error_string(error)]
-	var file := FileAccess.open(target, FileAccess.WRITE)
-	if file == null:
-		return "could not write %s: %s" % [target, error_string(FileAccess.get_open_error())]
-	file.store_string(text)
-	file.close()
+	error = _write(target, text)
+	if error != OK:
+		if FileAccess.file_exists(target):
+			DirAccess.remove_absolute(target)
+		return "could not write %s: %s" % [target, error_string(error)]
 	return ""
+
+
+## Writes `text` to `path`: OK only when all of it was stored.
+func _write(path: String, text: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	var stored := file.store_string(text)
+	file.flush()
+	var error := file.get_error()
+	var complete := stored and error == OK and file.get_length() == text.to_utf8_buffer().size()
+	file.close()
+	if complete:
+		return OK
+	return error if error != OK else ERR_FILE_CANT_WRITE
 
 
 static func _describe_events(value: Variant) -> String:

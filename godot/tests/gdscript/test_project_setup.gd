@@ -9,9 +9,11 @@ const ProjectSetupModule := preload("res://addons/cohors/editor/modules/project_
 const ProjectSetupDialog := preload("res://addons/cohors/editor/modules/project_setup_dialog.gd")
 
 
-## A project.godot in memory: only what was set exists.
+## A project.godot in memory: only what was set exists. save() returns `save_error`.
 class FakeSettings extends RefCounted:
 	var values := {}
+	var save_error := OK
+	var saves := 0
 
 	func has_setting(key: String) -> bool:
 		return values.has(key)
@@ -21,6 +23,19 @@ class FakeSettings extends RefCounted:
 
 	func set_setting(key: String, value: Variant) -> void:
 		values[key] = value
+
+	func save() -> Error:
+		saves += 1
+		return save_error
+
+
+## Writes only the first half of every template and reports the write as failed, like a full disk.
+class CutOffSetup extends CohorsProjectSetup:
+	func _write(path: String, text: String) -> Error:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(text.left(text.length() / 2))
+		file.close()
+		return ERR_FILE_CANT_WRITE
 
 
 class FakePlugin extends RefCounted:
@@ -196,6 +211,21 @@ func test_apply_does_not_overwrite_what_appeared_after_the_plan() -> void:
 	assert_str(_store.values[Setup.ASSEMBLY_NAME]).is_equal("Late")
 
 
+func test_a_template_that_could_not_be_written_fully_is_an_error_and_is_removed() -> void:
+	var setup := CutOffSetup.new()
+	setup.store = _store
+	setup.root = ROOT
+	setup.create_folders = false
+	var errors := setup.apply(setup.plan())
+	var templates := _of(setup.plan(), Setup.Kind.TEMPLATE)
+	assert_array(errors).has_size(Setup.template_sources().size())
+	assert_str(errors[0]).starts_with("could not write ").contains(error_string(ERR_FILE_CANT_WRITE))
+	assert_int(templates.size()).is_equal(Setup.template_sources().size())
+	for item in templates:
+		assert_bool(FileAccess.file_exists(item["key"])).override_failure_message("%s was left behind" % item["key"]).is_false()
+		assert_int(item["status"]).is_equal(Setup.Status.ADD)
+
+
 func test_an_existing_csproj_names_the_assembly() -> void:
 	var file := FileAccess.open(ROOT.path_join("Game.csproj"), FileAccess.WRITE)
 	file.store_string("<Project Sdk=\"Godot.NET.Sdk/4.8.0\"></Project>\n")
@@ -241,6 +271,35 @@ func test_every_template_compiles_as_copied() -> void:
 		assert_array(bases).contains([base])
 
 
+## #460: the unit templates' comment says how to make the unit selectable; a unit built that way is.
+func test_a_unit_from_the_template_can_be_selected_as_its_comment_says() -> void:
+	for source in ["UnitEntity/cohors_unit.gd", "UnitEntity2D/cohors_unit_2d.gd"]:
+		var text := FileAccess.get_file_as_string(Setup.TEMPLATE_SOURCE.path_join(source))
+		assert_str(text).contains("`Components` child").contains("`root_entity`")
+		var script := GDScript.new()
+		script.source_code = text
+		assert_int(script.reload()).is_equal(OK)
+		var world: Node = auto_free(Node.new())
+		world.add_child(EntityRegistry.new())
+		var selection := SelectionManager.new()
+		selection.set_process(false)
+		world.add_child(selection)
+		var unit: Node = script.new()
+		# As the comment says: a Components child, a SelectableComponent under it, root_entity the unit.
+		var components := Node.new()
+		components.name = "Components"
+		unit.add_child(components)
+		var selectable := SelectableComponent.new()
+		selectable.root_entity = unit
+		components.add_child(selectable)
+		world.add_child(unit)
+		add_child(world)
+		selection.select_ids([unit.entity_id] as Array[int])
+		assert_array(selection.get_selected_ids()).override_failure_message("%s is not selectable" % source).contains_exactly([unit.entity_id])
+		assert_bool(selectable.is_selected).is_true()
+		remove_child(world)
+
+
 func test_the_game_module_template_is_a_valid_module_spec() -> void:
 	var script: GDScript = load(Setup.TEMPLATE_SOURCE.path_join("ModuleSpec/cohors_game_module.gd"))
 	var spec: ModuleSpec = script.new()
@@ -276,6 +335,32 @@ func test_the_dialog_lists_the_plan_and_disables_apply_when_nothing_is_left() ->
 	assert_str(text).contains("todo C# project")
 	assert_bool(dialog.get_ok_button().disabled).is_false()
 	dialog.setup.apply(dialog.setup.plan())
+	dialog.refresh_view()
+	assert_bool(dialog.get_ok_button().disabled).is_true()
+	assert_str(dialog._summary.text).contains("Nothing to change")
+
+
+## #460: a failed save of project.godot leaves Apply available, and the second Apply saves.
+func test_the_dialog_offers_apply_again_until_the_settings_are_saved() -> void:
+	var dialog: ConfirmationDialog = auto_free(ProjectSetupDialog.new())
+	dialog.setup = _setup()
+	dialog.setup.create_folders = false
+	dialog.setup.copy_templates = false
+	_store.save_error = ERR_FILE_CANT_WRITE
+	var reports: Array[PackedStringArray] = []
+	dialog.applied.connect(func(errors: PackedStringArray) -> void: reports.append(errors))
+	dialog.refresh_view()
+	dialog._apply()
+	assert_int(_store.saves).is_equal(1)
+	assert_array(reports[0]).contains(["could not save project.godot: %s" % error_string(ERR_FILE_CANT_WRITE)])
+	dialog.refresh_view()
+	assert_array(Setup.changes(dialog.setup.plan())).is_empty()
+	assert_bool(dialog.get_ok_button().disabled).is_false()
+	assert_str(dialog._summary.text).contains("not saved")
+	_store.save_error = OK
+	dialog._apply()
+	assert_int(_store.saves).is_equal(2)
+	assert_array(reports[1]).is_empty()
 	dialog.refresh_view()
 	assert_bool(dialog.get_ok_button().disabled).is_true()
 	assert_str(dialog._summary.text).contains("Nothing to change")

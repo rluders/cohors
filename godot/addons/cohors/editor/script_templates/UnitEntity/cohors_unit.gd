@@ -2,8 +2,10 @@
 # meta-description: A 3D unit that moves where it is ordered and stops on STOP or HOLD.
 # meta-default: true
 extends UnitEntity
-## A 3D unit. Add a SelectableComponent child so the SelectionManager can pick it, and set
-## `movement_profile` for its speed. For 2D, use the UnitEntity2D template.
+## A 3D unit. To make it selectable, give it a `Components` child node and add a SelectableComponent
+## under that node with `root_entity` set to this unit: BaseComponent.find_on, which the
+## SelectionManager uses, looks only below `Components`. Set `movement_profile` for its speed.
+## For 2D, use the UnitEntity2D template.
 
 
 func _ready() -> void:

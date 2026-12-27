@@ -2,6 +2,8 @@
 extends ConfirmationDialog
 ## The "Set up project" dialog: the plan of a CohorsProjectSetup, one line per item, and an Apply
 ## button that makes the listed additions and saves project.godot. Nothing outside the plan changes.
+## The settings are applied in memory first, so after a failed save the plan has nothing left to add:
+## Apply stays available until the store (setup.store, ProjectSettings by default) has saved them.
 
 ## Emitted after Apply, with one message per item that failed.
 signal applied(errors: PackedStringArray)
@@ -11,6 +13,8 @@ var _folders := CheckBox.new()
 var _templates := CheckBox.new()
 var _list := RichTextLabel.new()
 var _summary := Label.new()
+## True from a failed save until a save succeeds.
+var _unsaved := false
 
 
 func _init() -> void:
@@ -50,14 +54,20 @@ func refresh_view() -> void:
 		lines.append(CohorsProjectSetup.describe(item))
 	_list.text = "\n".join(lines)
 	var count := CohorsProjectSetup.changes(items).size()
-	_summary.text = "%d change(s) to make." % count if count > 0 else "Nothing to change: the project is set up."
-	get_ok_button().disabled = count == 0
+	if count > 0:
+		_summary.text = "%d change(s) to make." % count
+	elif _unsaved:
+		_summary.text = "The settings are not saved: Apply saves project.godot again."
+	else:
+		_summary.text = "Nothing to change: the project is set up."
+	get_ok_button().disabled = count == 0 and not _unsaved
 
 
 func _apply() -> void:
 	var errors := setup.apply(setup.plan())
-	var error := ProjectSettings.save()
-	if error != OK:
+	var error: Error = setup.store.save()
+	_unsaved = error != OK
+	if _unsaved:
 		errors.append("could not save project.godot: %s" % error_string(error))
 	for message in errors:
 		push_error("Cohors: " + message)
