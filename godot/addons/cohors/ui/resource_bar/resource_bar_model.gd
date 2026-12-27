@@ -2,7 +2,9 @@ class_name ResourceBarModel
 extends RefCounted
 ## What a ResourceBar shows (#412), without rendering: one item per resource type of the local team's
 ## stock (amount and the stock's per-type capacity) and the team's population `used / capacity`, with
-## whether population holds production.
+## whether population holds production. `used` is everything taken: the units that exist plus what
+## production reserved for the units in training (PopulationModule.used() includes reserved()), so the bar
+## never shows room it does not have; the split is in get_population_tooltip().
 ##
 ## Its sources are the HudContext's modules, through their signals and events only:
 ## - `EconomyModule.stock_changed` for the team's stock (the stock of `HudContext.local_team`);
@@ -30,6 +32,7 @@ var _types: PackedStringArray = []
 var _amounts: PackedInt32Array = []
 var _capacity := -1
 var _used := 0
+var _reserved := 0
 var _population_capacity := 0
 var _blocked := {} # producer entity id -> true, while its head item waits for population
 var _economy: EconomyModule
@@ -48,6 +51,7 @@ func bind(hud: HudContext, types: PackedStringArray, show_population := true, wi
 	_amounts.fill(0)
 	_capacity = -1
 	_used = 0
+	_reserved = 0
 	_population_capacity = 0
 	_blocked.clear()
 	if hud == null:
@@ -71,6 +75,7 @@ func bind(hud: HudContext, types: PackedStringArray, show_population := true, wi
 	if _population != null:
 		_population.population_changed.connect(_on_population_changed)
 		_used = _population.used(hud.local_team)
+		_reserved = _population.reserved(hud.local_team)
 		_population_capacity = _population.capacity(hud.local_team)
 	_channel = hud.production_channel
 	if _channel != null:
@@ -128,8 +133,14 @@ func has_population() -> bool:
 	return _population != null
 
 
+## Everything taken: units in use plus the population reserved for units in training.
 func get_population_used() -> int:
 	return _used
+
+
+## The part of get_population_used() reserved by production for units in training.
+func get_population_reserved() -> int:
+	return _reserved
 
 
 func get_population_capacity() -> int:
@@ -139,6 +150,12 @@ func get_population_capacity() -> int:
 ## "3 / 10".
 func get_population_text() -> String:
 	return "%d / %d" % [_used, _population_capacity]
+
+
+## "6 in use, 2 in training", with "; production waits for population" while it is blocked.
+func get_population_tooltip() -> String:
+	var text := "%d in use, %d in training" % [_used - _reserved, _reserved]
+	return text + "; production waits for population" if is_population_blocked() else text
 
 
 ## True while a producer of the local team waits for population (#343); the bar highlights it.
@@ -174,9 +191,12 @@ func _on_stock_changed(stock: int, type: String, amount: int, _delta: int) -> vo
 func _on_population_changed(team: int, used: int, capacity: int) -> void:
 	if context == null or team != context.local_team:
 		return
-	if used == _used and capacity == _population_capacity:
+	# The signal carries the total; the reserved part is read now, in answer to it.
+	var reserved := _population.reserved(team)
+	if used == _used and capacity == _population_capacity and reserved == _reserved:
 		return
 	_used = used
+	_reserved = reserved
 	_population_capacity = capacity
 	population_updated.emit()
 

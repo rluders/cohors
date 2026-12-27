@@ -231,6 +231,39 @@ func test_population_cancel_and_freeing_release_and_teams_are_apart() -> void:
 	assert_int(population.used(1)).is_equal(0)
 
 
+## #412 review: a building destroyed while its head item waits for population sends PRODUCTION_CANCELLED
+## (index 0, its EntityId as subject) for that item; one destroyed while producing sends none.
+func test_freeing_a_held_producer_sends_cancelled_for_its_head_item() -> void:
+	var population := _population()
+	var channel := EventChannel.new()
+	channel.warn_without_listeners = false
+	var events: Array[GameEvent] = []
+	channel.subscribe(func(e: GameEvent) -> void:
+		if e.name == GameEvents.PRODUCTION_CANCELLED:
+			events.append(e))
+	var held := _make(5, 0.0, channel)
+	held.use_population(population, 0)
+	held.request(scene_a, 1.0, 0, 2)
+	held.request(scene_b, 1.0, 0, 2)
+	assert_bool(held.is_population_blocked()).is_true()
+	var host: Node = held.get_parent()
+	host.free()
+	assert_int(events.size()).is_equal(1)
+	assert_int(events[0].subject).is_equal(EntityId.pack(5, 1))
+	assert_int(events[0].payload["index"]).is_equal(0)
+	assert_str(events[0].payload["kind"]).is_equal(scene_a.resource_path)
+	assert_str(events[0].validate()).is_empty()
+	# Producing, not held: freeing it says nothing more (its reservation goes back through the ledger).
+	population.add(EntityId.pack(40, 1), 0, 5, 0)
+	var producing := _make(5, 0.0, channel)
+	producing.use_population(population, 0)
+	producing.request(scene_a, 1.0, 0, 2)
+	assert_bool(producing.is_producing()).is_true()
+	producing.get_parent().free()
+	assert_int(events.size()).is_equal(1)
+	assert_int(population.used(0)).is_equal(0)
+
+
 func test_exit_is_the_nearest_free_cell_outside_the_footprint() -> void:
 	var world := CellWorld.new()
 	var production := _make_2d(Vector2(10, 10), world)

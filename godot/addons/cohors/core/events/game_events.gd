@@ -101,7 +101,8 @@ const PRODUCTION_PROGRESS := &"production_progress"
 const PRODUCTION_COMPLETED := &"production_completed"
 ## The head item waits for population capacity; PRODUCTION_STARTED follows when it fits.
 const PRODUCTION_BLOCKED := &"production_blocked"
-## An item left the queue unfinished (ProductionComponent.cancel); payload.index is where it was (#412).
+## An item left the queue unfinished: ProductionComponent.cancel(), or the producer freed while its head item
+## waited for population (index 0); payload.index is where it was (#412).
 const PRODUCTION_CANCELLED := &"production_cancelled"
 const VISION_CHANGED := &"vision_changed"
 const ENTITY_REVEALED := &"entity_revealed"

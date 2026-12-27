@@ -125,6 +125,7 @@ var _next_handle: int = 1
 var _driver: Node
 var _step_seconds: float = 0.0
 var _configured := false
+var _producer := EntityId.INVALID # the owner's EntityId at configuration; the owner is gone by PREDELETE
 var _population: RefCounted
 var _team := 0
 var _rally := {"kind": RALLY_NONE, "position": Vector2.INF, "target": EntityId.INVALID}
@@ -145,6 +146,10 @@ func _exit_tree() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and _model != null:
+		# A destroyed building's held head item leaves with it: say so, or a listener (the HUD's
+		# population highlight, #412) waits for an event that never comes.
+		if _model.is_population_blocked():
+			_emit_cancelled_on_delete()
 		_model.clear()  # a destroyed building gives back the population its item in progress held
 
 
@@ -480,6 +485,7 @@ func _ensure_configured() -> void:
 
 func _configure() -> void:
 	var producer := BaseComponent.entity_id_of(owner)
+	_producer = producer
 	_configured = true
 	if _model != null:
 		_model.clear()  # releases the population the replaced queue held
@@ -531,6 +537,17 @@ func _on_completed(handle: int) -> void:
 func _on_blocked(handle: int) -> void:
 	production_blocked.emit(_scenes.get(handle))
 	_emit_event(GameEvents.PRODUCTION_BLOCKED, handle, {})
+
+
+## PRODUCTION_CANCELLED for the held head item while the component is freed. The owner was already
+## detached by then, so the producer is the EntityId cached at configuration.
+func _emit_cancelled_on_delete() -> void:
+	if channel == null or not EntityId.is_valid(_producer):
+		return
+	var handle: int = _model.get_handle(0)
+	var scene: PackedScene = _scenes.get(handle)
+	channel.emit(GameEvent.create(GameEvents.PRODUCTION_CANCELLED, _producer, EntityId.INVALID, null,
+		{"index": 0, "kind": scene.resource_path if scene != null else String(_items.get(handle, &""))}))
 
 
 func _emit_event(event_name: StringName, handle: int, data: Dictionary) -> void:

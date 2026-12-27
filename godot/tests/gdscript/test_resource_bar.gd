@@ -174,6 +174,60 @@ func test_a_real_producer_blocks_and_its_cancel_clears_the_highlight() -> void:
 	assert_str(model.get_population_text()).is_equal("2 / 5")
 
 
+func _held_producer(id: int) -> Host:
+	var host: Host = Host.new()
+	host.entity_id = id
+	var production := ProductionComponent.new()
+	production.channel = channel
+	host.add_child(production)
+	production.owner = host
+	add_child(host)
+	production.set_physics_process(false)
+	production.use_population(population, TEAM)
+	production.request(PackedScene.new(), 1.0, 0, 2)
+	assert_bool(production.is_population_blocked()).is_true()
+	return host
+
+
+## Review of #491: two held producers are destroyed (one freed now, one queued for deletion); each sends
+## PRODUCTION_CANCELLED for its held head item, so the highlight goes.
+func test_destroying_every_held_producer_clears_the_highlight() -> void:
+	var model := _model()
+	var first := _held_producer(EntityId.pack(20, 1))
+	var second := _held_producer(EntityId.pack(21, 1))
+	assert_bool(model.is_population_blocked()).is_true()
+	first.free()
+	assert_bool(model.is_population_blocked()).override_failure_message("the second producer is still held").is_true()
+	second.queue_free()
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(second)).is_false()
+	assert_bool(model.is_population_blocked()).is_false()
+
+
+## Two units in training reserve their population: the bar shows everything taken, and the tooltip the split.
+func test_population_counts_units_in_training_and_the_tooltip_splits_them() -> void:
+	population.add(EntityId.pack(40, 1), TEAM, 10, 0)
+	population.add(EntityId.pack(41, 1), TEAM, 0, 6)
+	var model := _model()
+	for i in 2:
+		var host: Host = auto_free(Host.new())
+		host.entity_id = EntityId.pack(30 + i, 1)
+		var production := ProductionComponent.new()
+		production.channel = channel
+		host.add_child(production)
+		production.owner = host
+		add_child(host)
+		production.set_physics_process(false)
+		production.use_population(population, TEAM)
+		production.request(PackedScene.new(), 5.0, 0, 1)
+		assert_bool(production.is_producing()).is_true()
+	assert_str(model.get_population_text()).is_equal("8 / 10")
+	assert_int(model.get_population_reserved()).is_equal(2)
+	assert_str(model.get_population_tooltip()).is_equal("6 in use, 2 in training")
+	_producer_event(GameEvents.PRODUCTION_BLOCKED)
+	assert_str(model.get_population_tooltip()).is_equal("6 in use, 2 in training; production waits for population")
+
+
 func test_release_and_rebind_stop_the_old_sources() -> void:
 	var model := _model()
 	var hud := model.context

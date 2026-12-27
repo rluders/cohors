@@ -39,7 +39,7 @@ Extends `RefCounted`. Source: `addons/cohors/ui/resource_bar/resource_bar_model.
 
 - **Signals:** `item_changed`, `items_changed`, `population_updated`
 
-- **Methods:** `bind(hud, types, show_population, widget) -> bool`, `release() -> void`, `item_count() -> int`, `get_type(index) -> String`, `index_of(type) -> int`, `get_amount(index) -> int`, `get_capacity() -> int` (-1 when unlimited), `get_amount_text(index) -> String`, `has_population() -> bool`, `get_population_used() -> int`, `get_population_capacity() -> int`, `get_population_text() -> String`, `is_population_blocked() -> bool`
+- **Methods:** `bind(hud, types, show_population, widget) -> bool`, `release() -> void`, `item_count() -> int`, `get_type(index) -> String`, `index_of(type) -> int`, `get_amount(index) -> int`, `get_capacity() -> int` (-1 when unlimited), `get_amount_text(index) -> String`, `has_population() -> bool`, `get_population_used() -> int` (units in use plus those in training), `get_population_reserved() -> int`, `get_population_capacity() -> int`, `get_population_text() -> String`, `get_population_tooltip() -> String`, `is_population_blocked() -> bool`
 
 ### `ResourceBar`
 

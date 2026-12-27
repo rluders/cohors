@@ -124,7 +124,7 @@ func _draw_population() -> void:
 	_population_item.visible = model.has_population()
 	var text := model.get_population_text()
 	_set_item(_population_item, population_icon, text if population_icon != null else "pop " + text, model.is_population_blocked())
-	_population_item.tooltip_text = "population (production waits)" if model.is_population_blocked() else "population"
+	_population_item.tooltip_text = "population: " + model.get_population_tooltip()
 
 
 func _set_item(item: Control, icon: Texture2D, text: String, warning: bool) -> void:

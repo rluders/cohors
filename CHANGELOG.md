@@ -37,12 +37,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   theme, the neutral `ui/theme/hud_theme.tres` by default, styles every widget. `ResourceBar`
   (`ui/resource_bar/resource_bar.tscn`, model `ResourceBarModel`) shows one item per resource type of the
   local team's stock, with an icon, the amount and the optional capacity. It also shows population
-  `used / capacity`, highlighted (`HudWarningLabel`) while population blocks production. It updates from
+  `used / capacity` (units in training included; the tooltip gives the split), highlighted (`HudWarningLabel`) while population blocks production. It updates from
   `stock_changed`, `population_changed` and the production channel, and stops the mouse. The base-builder
   demo shows it in 2D and 3D, and its label no longer repeats gold and population.
 - **`PRODUCTION_CANCELLED` (E-06, #412).** `ProductionComponent.cancel()` sends it to the component's
   `channel` with the cancelled item's `index`, so a listener (the resource bar's population highlight) knows
-  that a held item left the queue.
+  that a held item left the queue. A component freed while its head item is held for population (a destroyed
+  building) sends one for that item too.
 - **Settings and key rebinding (#418).** `CohorsSettings` keeps the player's settings in one `ConfigFile`
   (`user://cohors_settings.cfg` by default): bindings in `input`, `master_volume` in `audio`, `window_mode` in
   `video`, plus the values (`register_setting`, with an optional validator) and actions (`register_action`) a

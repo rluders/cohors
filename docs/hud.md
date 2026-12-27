@@ -49,9 +49,14 @@ at bind.
   signal, so the bar reads the capacity again at the next stock change.
 - **Population blocked.** On the production channel, `PRODUCTION_BLOCKED` marks a producer as held. Its
   `PRODUCTION_STARTED`, `PRODUCTION_COMPLETED`, or a `PRODUCTION_CANCELLED` with `index` 0 (#412 added the
-  event) releases it. While any producer is held, the population item uses `HudWarningLabel`. With
-  `team_of` set, only the local team's producers count. A producer freed while it is held stays counted,
-  because production sends no event when it is freed.
+  event) releases it. A `ProductionComponent` freed while its head item is held (the building is destroyed)
+  sends that `PRODUCTION_CANCELLED` itself, so a lost building never leaves the highlight on. While any
+  producer is held, the population item uses `HudWarningLabel`. With `team_of` set, only the local team's
+  producers count.
+- **Population number.** `used / capacity`, where `used` is everything taken: the units that exist plus the
+  population production reserved for units in training (`PopulationModule.used()` already includes
+  `reserved()`). So the bar never reads as having room while it is highlighted. The tooltip gives the split,
+  e.g. "6 in use, 2 in training".
 
 ## Not here
 

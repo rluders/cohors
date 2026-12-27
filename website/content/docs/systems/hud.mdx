@@ -55,6 +55,8 @@ read the context again.
 `ResourceBar` (`ui/resource_bar/resource_bar.tscn`) shows one item per resource type of the local team's stock
 (`EconomyModule.create_team_stock`): an icon from `icons`, or the type name when there is none, then the amount,
 then the stock's capacity when it has one (`120 / 500`). After them it shows population `used / capacity`.
+`used` counts everything taken, units in training included, so with 6 units and 2 in training it reads
+`8 / 10`; the tooltip shows the split (`6 in use, 2 in training`).
 
 - The types in `resource_types` come first, in order, and show even at 0. Any other type the stock changes is
   added at the end.
@@ -62,7 +64,7 @@ then the stock's capacity when it has one (`120 / 500`). After them it shows pop
   at the next change of the stock.
 - While population blocks production (a `PRODUCTION_BLOCKED` on the context's production channel), the
   population item is highlighted. The highlight goes when that producer's item starts, completes, or is
-  cancelled. With `team_of` set, only the local team's producers count.
+  cancelled, or when the producer is destroyed. With `team_of` set, only the local team's producers count.
 - Each item is an instance of `item_scene`, with an `Icon` (`TextureRect`) and an `Amount` (`Label`). Replace it
   to change the layout.
 
