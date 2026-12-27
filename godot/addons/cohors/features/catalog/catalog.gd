@@ -135,7 +135,8 @@ func _entry_warnings(i: int, index_of: Dictionary) -> PackedStringArray:
 		elif requirements.has(entry.id):
 			warnings.append("'%s' is both an entry and a custom requirement" % entry.id)
 	for required in entry.requires:
-		if not index_of.has(required) and not requirements.has(required):
+		# An empty id is never indexed, but has_entry(&"") is true when an entry has no id: keep that.
+		if not index_of.has(required) and not requirements.has(required) and not (required.is_empty() and has_entry(required)):
 			warnings.append("'%s' requires unknown id '%s'" % [_name(entry, i), required])
 	if (entry.kind == CatalogEntry.Kind.UNIT or entry.kind == CatalogEntry.Kind.BUILDING) and entry.scene == null:
 		warnings.append("'%s' is a %s without a scene" % [_name(entry, i), "unit" if entry.kind == CatalogEntry.Kind.UNIT else "building"])

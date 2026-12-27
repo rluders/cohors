@@ -483,6 +483,36 @@ func test_a_large_catalog_validates_every_row_in_one_pass() -> void:
 	assert_int(Time.get_ticks_msec() - started).is_less(3000)
 
 
+func test_an_empty_required_id_matches_an_entry_without_an_id() -> void:
+	var nameless := _entry(&"", CatalogEntry.Kind.UPGRADE, {})
+	nameless.requires = [&""]
+	var catalog := Catalog.new()
+	catalog.entries = [nameless]
+	assert_bool(catalog.has_entry(&"")).is_true()
+	assert_array(catalog.get_warnings()).is_equal(PackedStringArray(["entry 0 has no id"]))
+	assert_array(catalog.get_entry_warnings(0)).is_equal(PackedStringArray(["entry 0 has no id"]))
+
+
+func test_refresh_follows_entries_added_to_and_removed_from_a_catalog() -> void:
+	var model := _model()
+	var catalog := load(ROOT.path_join("catalog.tres")) as Catalog
+	var extra := load(ROOT.path_join("entry_extra.tres")) as CatalogEntry
+	var tower := catalog.get_entry(&"tower")
+	# As an inspector edit would: drop the embedded tower, list the external extra entry.
+	catalog.entries = [catalog.entries[0], catalog.entries[1], extra]
+	model.refresh()
+	assert_int(_row(model, "tower")).is_equal(-1)
+	var extra_row := _row(model, "extra")
+	assert_str(model.cell_text(extra_row, &"file")).is_equal("entry_extra.tres (in catalog.tres)")
+	# The cost type only the tower named is gone with it.
+	assert_array(model.column_keys()).not_contains([&"cost:stone"])
+	# Putting it back (an undo) brings the row back.
+	catalog.entries = [catalog.entries[0], catalog.entries[1], tower]
+	model.refresh()
+	assert_int(_row(model, "tower")).is_not_equal(-1)
+	assert_str(model.cell_text(_row(model, "extra"), &"file")).is_equal("entry_extra.tres")
+
+
 # --- the page ---
 
 func test_the_data_page_is_in_the_plugin_table() -> void:
@@ -518,6 +548,21 @@ func test_the_page_shows_the_table_and_edits_through_its_undo_history() -> void:
 	_undo.undo()
 	await get_tree().process_frame
 	assert_str(page.row_texts(0)[3]).is_equal("40")
+	# Cells take focus one by one, and a redraw keeps the selected cell.
+	assert_int(tree.select_mode).is_equal(Tree.SELECT_SINGLE)
+	tree.get_root().get_child(1).select(3)
+	assert_bool(page.edit_cell(1, &"cost:gold", "21")).is_true()
+	await get_tree().process_frame
+	assert_array(page.selected_cell()).is_equal([1, 3])
+	# Filtering and sorting only redraw: a change made outside the undo history shows after a history change.
+	(page.model().rows[2] as CatalogEntry).kind = CatalogEntry.Kind.UPGRADE
+	page.set_filter("")
+	assert_str(page.row_texts(2)[-1]).is_equal("'tower' is a building without a scene")
+	_undo.undo()
+	await get_tree().process_frame
+	assert_str(page.row_texts(2)[-1]).is_empty()
+	(page.model().rows[2] as CatalogEntry).kind = CatalogEntry.Kind.BUILDING
+	page.refresh_view(ROOT)
 	assert_bool(page.edit_cell(0, &"cost:gold", "x")).is_false()
 	assert_str(page.message()).contains("not an amount")
 	page.set_filter("", CatalogEntry.Kind.BUILDING)

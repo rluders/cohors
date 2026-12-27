@@ -6,8 +6,10 @@ extends VBoxContainer
 ## EditorUndoRedoManager, which marks the resource unsaved; the editor's save writes the .tres. Selecting
 ## a row opens its resource in the inspector. The project is scanned the first time the page is shown
 ## and on Refresh, not when the editor starts. Any change to the undo history (a table edit, an
-## inspector edit, undo or redo) queues one redraw. Each column is at least as wide as its widest cell
-## or title, up to MAX_COLUMN_WIDTH.
+## inspector edit, undo or redo) queues one model refresh and redraw; filtering and sorting only redraw.
+## A redraw keeps the selected cell when its resource and column are still shown. Cells take keyboard
+## focus one by one (Tree.SELECT_SINGLE). Each column is at least as wide as its widest cell or title, up
+## to MAX_COLUMN_WIDTH.
 
 ## The widest a column's minimum width grows to fit its cells, before the editor scale.
 const MAX_COLUMN_WIDTH := 240
@@ -34,6 +36,11 @@ var _ascending := true
 var _loaded := false
 var _history: Object
 var _fill_queued := false
+var _refresh_queued := false
+var _restoring := false
+var _opened: Resource
+## The resource of each drawn row, in tree order: what the selection pointed at, even after a rescan.
+var _drawn: Array[Resource] = []
 var _min_widths := PackedInt32Array()
 
 
@@ -68,10 +75,11 @@ func _init() -> void:
 	add_child(_message)
 	_tree.hide_root = true
 	_tree.column_titles_visible = true
-	_tree.select_mode = Tree.SELECT_ROW
+	_tree.select_mode = Tree.SELECT_SINGLE
 	_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_tree.item_edited.connect(_on_item_edited)
 	_tree.item_selected.connect(_on_item_selected)
+	_tree.cell_selected.connect(_on_item_selected)
 	_tree.column_title_clicked.connect(func(column: int, _button: int) -> void: sort_by(column))
 	add_child(_tree)
 
@@ -140,7 +148,7 @@ func edit_cell(index: int, key: StringName, text: String) -> bool:
 		return false
 	if not _model.set_cell(_shown[index], key, text, history):
 		_show_message(_model.last_error)
-		_queue_fill()
+		_queue_fill()  # puts the shown text back
 		return false
 	_show_message("")
 	_queue_fill()
@@ -187,7 +195,10 @@ func message() -> String:
 
 func _fill() -> void:
 	_fill_queued = false
-	_model.refresh()
+	var keep := _selection()
+	if _refresh_queued:
+		_refresh_queued = false
+		_model.refresh()
 	var columns := _model.columns()
 	_keys = _model.column_keys()
 	_tree.clear()
@@ -204,10 +215,12 @@ func _fill() -> void:
 	var root := _tree.create_item()
 	var kind := _kind.selected - 1 if _kind.visible else -1
 	_shown = _model.view(_filter.text, kind, _sort_key, _ascending)
+	_drawn.clear()
 	var problem_count := 0
 	for row in _shown:
 		var item := _tree.create_item(root)
 		item.set_metadata(0, row)
+		_drawn.append(_model.rows[row])
 		item.set_tooltip_text(0, _model.rows[row].resource_path)
 		for i in columns.size():
 			var column := columns[i]
@@ -227,6 +240,7 @@ func _fill() -> void:
 			item.set_custom_color(last, Color(1.0, 0.45, 0.4) if CohorsValidation.has_errors(problems) else Color(1.0, 0.85, 0.4))
 			item.set_tooltip_text(last, "\n".join(problems.map(func(result: Dictionary) -> String: return CohorsValidation.format(result))))
 	_fit_columns()
+	_restore_selection(keep)
 	_summary.text = "%d of %d %s rows, %d problems" % [_shown.size(), _model.row_count(), DataTableModel.TYPE_TITLES[_model.table_type], problem_count]
 
 
@@ -238,12 +252,50 @@ func _on_item_edited() -> void:
 	edit_cell(item.get_index(), _keys[column], item.get_text(column))
 
 
+# Opens the selected row's resource in the inspector, once per row (moving between its cells, or the
+# selection a redraw restores, does not open it again).
 func _on_item_selected() -> void:
 	var item := _tree.get_selected()
-	if item == null or not Engine.is_editor_hint():
+	if item == null or _restoring:
 		return
 	var resource: Resource = _model.rows[int(item.get_metadata(0))]
-	EditorInterface.edit_resource(resource)
+	if resource == _opened:
+		return
+	_opened = resource
+	if Engine.is_editor_hint():
+		EditorInterface.edit_resource(resource)
+
+
+# The selected cell as {resource, key}: the key is a column key, or &"" for the Problems column.
+func _selection() -> Dictionary:
+	var item := _tree.get_selected()
+	if item == null or _tree.get_root() == null:
+		return {}
+	var column := _tree.get_selected_column()
+	if item.get_index() >= _drawn.size():
+		return {}
+	return {"resource": _drawn[item.get_index()], "key": _keys[column] if column >= 0 and column < _keys.size() else &""}
+
+
+func _restore_selection(keep: Dictionary) -> void:
+	if keep.is_empty() or keep["resource"] == null:
+		return
+	var column := _keys.find(keep["key"]) if keep["key"] != &"" else _keys.size()
+	if column < 0:
+		return
+	for item in _tree.get_root().get_children():
+		if _drawn[item.get_index()] == keep["resource"]:
+			_restoring = true
+			item.select(column)
+			_restoring = false
+			_tree.scroll_to_item(item)
+			return
+
+
+## The selected cell as [shown row index, column], or [] (for tests).
+func selected_cell() -> Array:
+	var item := _tree.get_selected()
+	return [] if item == null else [item.get_index(), _tree.get_selected_column()]
 
 
 # Gives every column a minimum width that fits its title and its widest shown cell, capped.
@@ -267,9 +319,10 @@ static func _editor_scale() -> float:
 	return EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
 
 
-# A table edit, an inspector edit, undo or redo changed the resources: redraw once.
+# A table edit, an inspector edit, undo or redo changed the resources: refresh the model and redraw, once.
 func _on_history_changed() -> void:
 	if _loaded:
+		_refresh_queued = true
 		_queue_fill()
 
 

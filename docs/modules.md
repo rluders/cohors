@@ -131,9 +131,13 @@ draws it. Decisions:
   entry; the tooltip has the full `resource_path`), which sorts and filters like the others. Enum and flag
   names come from the property's hint. The page gives each column a minimum width that fits its title and
   widest cell, capped at 240 px times the editor scale.
-- **Redraws.** Any change to the undo history (`version_changed` and `history_changed`: a table edit, an
-  inspector edit, undo, redo) queues one redraw, which first calls `refresh()` so the cost columns and the
-  cached problems follow the resources.
+- **Refresh and redraw.** Any change to the undo history (`version_changed` and `history_changed`: a
+  table edit, an inspector edit, undo, redo) queues one `refresh()` and redraw. `refresh()` walks the
+  scanned resources again without reloading them, so the rows, the catalogs that list each entry, the
+  cost columns, and the cached problems and scene stats follow the resources: an entry removed from a
+  `Catalog` leaves the table (so it cannot be edited unreachable), and one added to it appears. Filtering
+  and sorting only redraw from that data. A redraw keeps the selected cell when its resource and column
+  are still shown, and cells take keyboard focus one by one (`Tree.SELECT_SINGLE`).
 - **No second data format (M7-01).** `set_cell` sets the resource's own property as one undo action. The
   page passes the editor's `EditorUndoRedoManager`, which marks the resource unsaved; the editor's save
   writes the owner `.tres` (a sub-resource's file). The model never saves.
@@ -145,8 +149,9 @@ draws it. Decisions:
   that lists it, at the index it has there now (looked up by identity, so a reordered catalog stays right).
   One `CohorsValidation.validate_catalog_entries` pass per catalog serves every row until the next
   `refresh()`. Every entry on a `requires` cycle is flagged: the cycles `get_warnings()` reports through it,
-  or else the shortest cycle through it (the walk reports one back edge per cycle, so `c` in
-  `a -> b -> a` plus `c -> b` would otherwise be missed). Other rows show
+  or else the shortest cycle through it (the walk reports one back edge per cycle: with `a` requiring `b`
+  and `c`, `b` requiring `a` and `c` requiring `b`, it reports only `a -> b -> a`, and `c` gets
+  `c -> b -> a -> c`). `requires` naming the empty id matches an entry without an id, as `has_entry(&"")` does. Other rows show
   `CohorsValidation.validate_resource`, which has no rules for the definitions yet.
 - **Clean install (#370, #371).** The C# definitions are detected by script path and read with `get`/`set`.
 

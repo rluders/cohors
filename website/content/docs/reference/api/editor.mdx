@@ -75,7 +75,7 @@ Extends `RefCounted`. Source: `addons/cohors/editor/data_table_model.gd`.
 
 - **Enums:** `TableType` (`CATALOG_ENTRY`, `BUILDING_DEFINITION`, `ABILITY_DEFINITION`), `Format`
 
-- **Methods:** `scan(root = "res://")`, `set_resources(resources)`, `columns() -> Array[Dictionary]`, `column_keys() -> Array[StringName]`, `cost_types() -> PackedStringArray`, `row_count() -> int`, `refresh()` (re-read columns and cached problems after an outside change), `row_label(row) -> String`, `owner_path(row) -> String`, `file_label(row) -> String` (the read-only File column), `cell_value(row, key)`, `cell_text(row, key) -> String`, `set_cell(row, key, text, undo_redo) -> bool` (`last_error` says why not), `problems(row) -> Array[Dictionary]`, `view(filter, kind, sort_key, ascending) -> PackedInt32Array`, `matches(type, resource) -> bool`, `scene_component(scene, script_path) -> Dictionary`, `kind_names() -> PackedStringArray`
+- **Methods:** `scan(root = "res://")`, `set_resources(resources)`, `columns() -> Array[Dictionary]`, `column_keys() -> Array[StringName]`, `cost_types() -> PackedStringArray`, `row_count() -> int`, `refresh()` (re-walk the scanned resources after they change: rows, catalog membership, columns, cached problems), `row_label(row) -> String`, `owner_path(row) -> String`, `file_label(row) -> String` (the read-only File column), `cell_value(row, key)`, `cell_text(row, key) -> String`, `set_cell(row, key, text, undo_redo) -> bool` (`last_error` says why not), `problems(row) -> Array[Dictionary]`, `view(filter, kind, sort_key, ascending) -> PackedInt32Array`, `matches(type, resource) -> bool`, `scene_component(scene, script_path) -> Dictionary`, `kind_names() -> PackedStringArray`
 
 ### `DebugDock`
 

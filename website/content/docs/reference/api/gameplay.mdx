@@ -40,7 +40,7 @@ Extends `Resource`. Source: `addons/cohors/features/catalog/catalog.gd`.
 
 - **Exports:** `entries` (`Array[CatalogEntry]`, in display order), `requirements` (`Dictionary[StringName, Dictionary]`: custom id to a `RequirementModule` definition)
 
-- **Methods:** `get_entry(id) -> CatalogEntry`, `has_entry(id) -> bool`, `get_entries_for_producer(producer_kind) -> Array[CatalogEntry]`, `get_warnings() -> PackedStringArray`, `get_entry_warnings(index) -> PackedStringArray` (the warnings about one entry, every cycle through it included), `get_all_entry_warnings() -> Array[PackedStringArray]` (the same for every entry, in one pass), `requirement_definition(entry) -> Dictionary`, `register_requirements(requirement_module) -> bool`
+- **Methods:** `get_entry(id) -> CatalogEntry`, `has_entry(id) -> bool`, `get_entries_for_producer(producer_kind) -> Array[CatalogEntry]`, `get_warnings() -> PackedStringArray`, `get_entry_warnings(index) -> PackedStringArray` (the warnings about one entry: its own, the cycles `get_warnings()` reports that pass through it, or, when the entry is on a cycle none of them passes through, the shortest cycle through it), `get_all_entry_warnings() -> Array[PackedStringArray]` (the same for every entry, in one pass), `requirement_definition(entry) -> Dictionary`, `register_requirements(requirement_module) -> bool`
 
 ### `CatalogEntry`
 

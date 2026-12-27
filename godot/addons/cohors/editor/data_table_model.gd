@@ -83,6 +83,10 @@ var _catalogs: Array[Resource] = []
 ## Catalog instance id -> {results: CohorsValidation.validate_catalog_entries, indices: entry instance
 ## id -> its indices}, until refresh() or set_cell.
 var _problem_cache := {}
+## The resources the rows were collected from (the scanned files): refresh() walks them again.
+var _roots: Array[Resource] = []
+## "scene instance id:script path" -> scene_component(), until refresh().
+var _scene_cache := {}
 
 
 func _init(type := TableType.CATALOG_ENTRY) -> void:
@@ -116,19 +120,27 @@ func scan(root := "res://") -> void:
 
 ## Fills the rows from `resources` (and their built-in sub-resources), as scan() does with the files it loads.
 func set_resources(resources: Array) -> void:
-	rows.clear()
-	_owners.clear()
-	_catalogs.clear()
-	var seen := {}
+	_roots.clear()
 	for resource: Resource in resources:
-		_collect(resource, seen)
+		if resource != null:
+			_roots.append(resource)
 	refresh()
 
 
-## Re-reads what the rows derive from their resources: the columns (a cost type an undo brought back,
-## say) and the cached problems. The page calls it before every redraw; set_cell calls it itself.
+## Re-reads everything the table derives from the resources, without loading files again: the rows
+## (walking the scanned resources, so an entry added to or removed from a Catalog appears or leaves),
+## which catalogs list each entry, the columns (a cost type an undo brought back, say), and the cached
+## problems and scene stats. Call it after the resources change: set_cell does; the page does on every
+## undo-history change. Filtering and sorting (view) reuse what it computed.
 func refresh() -> void:
+	rows.clear()
+	_owners.clear()
+	_catalogs.clear()
 	_problem_cache.clear()
+	_scene_cache.clear()
+	var seen := {}
+	for resource in _roots:
+		_collect(resource, seen)
 	_refresh_columns()
 
 
@@ -216,8 +228,7 @@ func cell_value(row: int, key: StringName) -> Variant:
 	if column.has("file"):
 		return file_label(row)
 	if column.has("component"):
-		var values := scene_component((resource as CatalogEntry).scene, column["component"])
-		return values.get(column["property"])
+		return _scene_values((resource as CatalogEntry).scene, column["component"]).get(column["property"])
 	if column["format"] == Format.COST:
 		return (resource as CatalogEntry).cost.get(column["resource_type"])
 	return resource.get(column["property"])
@@ -365,6 +376,16 @@ static func scene_component(scene: PackedScene, script_path: String) -> Dictiona
 	if scene == null:
 		return {}
 	return _component_in_state(scene.get_state(), script_path, 0)
+
+
+# scene_component(), cached until refresh(): the filter reads every scene column of every row.
+func _scene_values(scene: PackedScene, script_path: String) -> Dictionary:
+	if scene == null:
+		return {}
+	var key := "%d:%s" % [scene.get_instance_id(), script_path]
+	if not _scene_cache.has(key):
+		_scene_cache[key] = scene_component(scene, script_path)
+	return _scene_cache[key]
 
 
 static func _component_in_state(state: SceneState, script_path: String, depth: int) -> Dictionary:
