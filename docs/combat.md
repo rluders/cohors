@@ -895,9 +895,12 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
   `ProjectileSpec.Suppression` is above 0 reports its end there, after its damage. `Step` collects the reports
   and sends them once every projectile has advanced, so a handler that steps again, spawns or cancels does not
   disturb the step; a step started from a handler sends its reports after the waiting ones. Each report goes to
-  the sink that was set when its projectile ended, even if `Suppression` changes before it is sent. If a sink
-  throws, `States` is still rebuilt and the reports the failed step added are dropped, also for a nested step
-  whose caller catches the exception; the outer step keeps its own.
+  the sink that was set when its projectile ended, even if `Suppression` changes before it is sent. No report of
+  a projectile that ended is lost: if the damage sink throws, `States` is still rebuilt and the waiting reports
+  go out with the next send (the enclosing step's when a caller catches a nested step's failure, otherwise the
+  next `Step`'s); if a suppression sink throws, the other reports are still sent and the exception follows them.
+  Since reports go out after the loop, a suppression handler cannot cancel a projectile that hits later in the
+  same step; it can still cancel the ones in flight.
 - `SuppressionBridge` is the GDScript handle: it owns a field, applies and removes the threshold effects
   through a `StatusEffectBridge`, and emits `threshold_entered` / `threshold_exited` after them (before them when
   the fire comes from a status effect signal handler, see Effects below).
@@ -941,7 +944,8 @@ does is a status effect the game defines. Morale, retreat and surrender are out 
   still active. When the entity leaves and enters again before the queued application runs, the newer entry
   takes over the instance the older one started. `StatusEffectBridge.configure` ends the effects held through it;
   each held record carries the bridge's configuration (`Generation`), so suppression never removes an instance
-  of a later configuration that reuses the ID. Give it `DurationTicks = 0` so only suppression ends it. When the
+  of a later configuration that reuses the ID. An entity still in a threshold then has no effect until it leaves
+  and enters the threshold again: more fire while it stays in does not apply it. Give it `DurationTicks = 0` so only suppression ends it. When the
   host also reports the death to the `StatusEffectBridge`, the effect ends there (TargetDestroyed) and the
   bridge's removal is a no-op.
 - **Determinism.** No clocks or randomness; reports and steps visit entities in `EntityId` order. Step the

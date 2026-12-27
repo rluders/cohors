@@ -371,7 +371,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 - **Suppression edge cases after #453 (#467).** `ProjectileSimulation.Step` sends its suppression reports once
   every projectile has advanced, so a `threshold_entered` handler (or a damage sink) that steps the simulation
   again no longer breaks the step, and a projectile being resolved cannot hit twice; `States` is rebuilt even when
-  a sink throws. A status effect handler that pins, recovers and pins an entity again before the queued
+  a sink throws, and no report of a projectile that ended is lost (a throwing suppression sink does not stop the
+  others). A status effect handler that pins, recovers and pins an entity again before the queued
   applications run keeps the effect on it, and a `StatusEffectBridge` configured again never has an effect of its
   new configuration removed by suppression. An application `SuppressionBridge` requests while `configure()` ends
   the old effects is refused (`NotConfigured`) instead of leaving its modifier behind.

@@ -296,24 +296,31 @@ public class ProjectileSimulationTest
 		AssertThat(sim.States[0].Position.Z).IsEqualApprox(20f - 2f, 0.01f);
 	}
 
+	// Throws on its first report only.
 	private sealed class ThrowingSuppression : ISuppressionSink
 	{
 		public int Reports;
 
 		public void Report(in FireReport report)
 		{
-			Reports++;
-			throw new System.InvalidOperationException("handler failed");
+			if (++Reports == 1)
+			{
+				throw new System.InvalidOperationException("handler failed");
+			}
 		}
 	}
 
+	// Throws on its first hit only.
 	private sealed class ThrowingSink : IProjectileDamageSink
 	{
-		public int Apply(in DamageRequest request) => throw new System.InvalidOperationException("sink failed");
+		public int Calls;
+
+		public int Apply(in DamageRequest request) =>
+			++Calls == 1 ? throw new System.InvalidOperationException("sink failed") : request.Amount;
 	}
 
 	[TestCase]
-	public void AThrowingSuppressionSinkStillRebuildsTheStates()
+	public void AThrowingSuppressionSinkStillRebuildsTheStatesAndTheOtherReportsGoOut()
 	{
 		var (sim, _, sink) = Make(new Vector3(1, 0, 0));
 		var suppression = new ThrowingSuppression();
@@ -332,26 +339,30 @@ public class ProjectileSimulationTest
 		}
 		AssertThat(threw).IsTrue();
 		AssertThat(sink.Calls.Count).IsEqual(2);  // every projectile advanced before the reports went out
+		AssertThat(suppression.Reports).IsEqual(2);  // the first report threw; the second still went out
 		AssertThat(sim.Count).IsEqual(1);
 		AssertThat(sim.States.Count).IsEqual(1);
 		AssertThat(sim.States[0].Id == late).IsTrue();
-		// The failed step's other report is dropped, not sent by the next step.
+		// Nothing is sent twice: the next step sends no report, to the old sink or the new one.
 		var next = new SteppingSuppression { Stepped = true };
 		sim.Suppression = next;
 		sim.Step(0.1f);
-		AssertThat(suppression.Reports).IsEqual(1);
+		AssertThat(suppression.Reports).IsEqual(2);
 		AssertThat(next.Reports.Count).IsEqual(0);
 		AssertThat(sim.States[0].Position.Z).IsEqualApprox(20f - 2f, 0.01f);
 	}
 
 	[TestCase]
-	public void AThrowingDamageSinkStillRebuildsTheStates()
+	public void AThrowingDamageSinkStillRebuildsTheStatesAndKeepsTheReports()
 	{
 		var targets = new Targets();
 		targets.Live[Victim] = new Vector3(1, 0, 0);
-		var sim = new ProjectileSimulation(targets, new ThrowingSink());
-		sim.Spawn(Bolt, Vector3.Zero, new EntityId(3, 1), Attacker);  // its target is gone: retired first
-		var hit = sim.Spawn(Bolt, new Vector3(0.9f, 0, 0), Victim, Attacker);  // its hit throws
+		var damage = new ThrowingSink();
+		var sim = new ProjectileSimulation(targets, damage);
+		var reports = new SteppingSuppression { Stepped = true };
+		sim.Suppression = reports;
+		sim.Spawn(Bolt with { Suppression = 0.3f }, Vector3.Zero, new EntityId(3, 1), Attacker);  // its target is gone: retired first
+		var hit = sim.Spawn(Bolt with { Suppression = 0.3f }, new Vector3(0.9f, 0, 0), Victim, Attacker);  // its hit throws
 		bool threw = false;
 		try
 		{
@@ -366,6 +377,14 @@ public class ProjectileSimulationTest
 		AssertThat(sim.Count).IsEqual(1);
 		AssertThat(sim.States.Count).IsEqual(1);
 		AssertThat(sim.States[0].Id == hit).IsTrue();
+		AssertThat(reports.Reports.Count).IsEqual(0);
+		// The lost one's report waits for the next send: it goes out first, then the hit's.
+		sim.Step(0.1f);
+		AssertThat(damage.Calls).IsEqual(2);
+		AssertThat(sim.Count).IsEqual(0);
+		AssertThat(reports.Reports.Count).IsEqual(2);
+		AssertThat(reports.Reports[0].Target == EntityId.Invalid).IsTrue();
+		AssertThat(reports.Reports[1].Target == Victim).IsTrue();
 	}
 
 	// #467 review: switches the suppression sink when it resolves a hit.
@@ -430,7 +449,7 @@ public class ProjectileSimulationTest
 	}
 
 	[TestCase]
-	public void ACaughtNestedStepFailureDropsOnlyThatStepsReports()
+	public void ACaughtNestedStepFailureKeepsEveryReport()
 	{
 		var targets = new Targets();
 		targets.Live[Victim] = new Vector3(1, 0, 0);
@@ -439,15 +458,22 @@ public class ProjectileSimulationTest
 		sink.Sim = sim;
 		var reports = new SteppingSuppression { Stepped = true };
 		sim.Suppression = reports;
+		var gone = new EntityId(3, 1);
+		var outerLost = new Vector3(0, 0, 5);
+		var nestedLost = new Vector3(0, 0, 7);
+		sim.Spawn(Bolt with { Suppression = 0.3f }, outerLost, gone, Attacker);  // lost in the outer step: queued first
 		sim.Spawn(Bolt with { Suppression = 0.3f }, new Vector3(0.9f, 0, 0), Victim, Attacker);  // hits; its sink steps
-		sim.Spawn(Bolt with { Suppression = 0.3f }, Vector3.Zero, new EntityId(3, 1), Attacker);  // lost in the nested step
+		sim.Spawn(Bolt with { Suppression = 0.3f }, nestedLost, gone, Attacker);  // lost in the nested step
 		sim.Spawn(Bolt, new Vector3(0.8f, 0, 0), Victim, Attacker);  // throws in the nested step, hits in the outer one
 		sim.Step(0.1f);
 		AssertThat(sink.Calls).IsEqual(3);
 		AssertThat(sim.Count).IsEqual(0);
-		// The outer step's report arrives; the one the failed nested step added does not.
-		AssertThat(reports.Reports.Count).IsEqual(1);
-		AssertThat(reports.Reports[0].Target == Victim).IsTrue();
+		// Every ended projectile reports once, in the order they ended: the outer step's report queued before the
+		// nested failure, the nested step's, then the outer hit's.
+		AssertThat(reports.Reports.Count).IsEqual(3);
+		AssertThat(reports.Reports[0].Impact).IsEqual(outerLost);
+		AssertThat(reports.Reports[1].Impact).IsEqual(nestedLost);
+		AssertThat(reports.Reports[2].Target == Victim).IsTrue();
 	}
 
 	[TestCase]

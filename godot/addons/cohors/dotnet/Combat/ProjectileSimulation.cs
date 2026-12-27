@@ -3,6 +3,7 @@ namespace Cohors.Combat;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using Cohors.Core;
 using Cohors.Movement;
 using Cohors.Simulation;
@@ -206,9 +207,11 @@ public sealed class ProjectileSimulation
 	/// (<see cref="Spawn"/>, <see cref="Cancel"/>, even <see cref="Step"/>): a nested step advances the projectiles live
 	/// at that moment and the outer one skips any that ended meanwhile; the reports of a step started from a sink are
 	/// sent after the ones already waiting. Each report goes to the <see cref="Suppression"/> sink that was set when its
-	/// projectile ended. <see cref="States"/> is rebuilt even when a sink throws; the reports the failed step added and
-	/// had not sent are then dropped, also when the caller of a nested step catches the exception and the outer step
-	/// goes on (the outer step's own reports are kept).
+	/// projectile ended. No report of a projectile that ended is lost: <see cref="States"/> is rebuilt even when a sink
+	/// throws, and when the damage sink throws, the reports already waiting stay queued and go out with the next send
+	/// (the enclosing step's, when a caller catches the failure of a nested step; otherwise the next
+	/// <see cref="Step"/>'s). When a suppression sink throws, the other reports are still sent and the exception is
+	/// thrown after them (an <see cref="AggregateException"/> when several throw).
 	/// </summary>
 	public void Step(float dt)
 	{
@@ -223,8 +226,6 @@ public sealed class ProjectileSimulation
 			_batch.AddRange(_live);
 			_advancing = true;
 		}
-		int firstReport = _reports.Count;
-		bool failed = true;
 		try
 		{
 			try
@@ -240,15 +241,9 @@ public sealed class ProjectileSimulation
 				}
 			}
 			SendReports();
-			failed = false;
 		}
 		finally
 		{
-			// The reports from firstReport on are this step's (an outer send is past them: it is delivering an earlier one).
-			if (failed && _reports.Count > firstReport)
-			{
-				_reports.RemoveRange(firstReport, _reports.Count - firstReport);
-			}
 			RebuildStates();
 		}
 	}
@@ -280,7 +275,7 @@ public sealed class ProjectileSimulation
 	}
 
 	// Sends the reports once no loop is running: a suppression handler may step again, and the running send reaches
-	// the reports that step adds.
+	// the reports that step adds. A sink that throws does not stop the others; its exception is thrown at the end.
 	private void SendReports()
 	{
 		if (_advancing || _reporting)
@@ -288,18 +283,34 @@ public sealed class ProjectileSimulation
 			return;
 		}
 		_reporting = true;
+		List<Exception>? failures = null;
 		try
 		{
 			for (int i = 0; i < _reports.Count; i++)
 			{
 				var (sink, report) = _reports[i];
-				sink.Report(report);
+				try
+				{
+					sink.Report(report);
+				}
+				catch (Exception e)
+				{
+					(failures ??= new List<Exception>()).Add(e);
+				}
 			}
 		}
 		finally
 		{
 			_reports.Clear();
 			_reporting = false;
+		}
+		if (failures is { Count: 1 })
+		{
+			ExceptionDispatchInfo.Capture(failures[0]).Throw();
+		}
+		if (failures != null)
+		{
+			throw new AggregateException("suppression sinks failed", failures);
 		}
 	}
 
