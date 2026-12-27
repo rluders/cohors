@@ -367,6 +367,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **A downed unit whose `DownedComponent` is removed is lost, not left half-down (#478).** Removing the
+  component while its entity is down (freed, or taken out of the tree and not back by the end of the frame) used to
+  leave the episode without a tick, with the unit taking orders and attacking while still down in the damage
+  model. Now the `DamageableComponent` destroys it the way a bleed-out does: `ENTITY_DESTROYED` once, `other` the
+  one that put it down, `payload.cause` `component_removed`, and `lost(killer, &"component_removed")` if the
+  component still exists. Reparenting the component (out and back in the same frame) keeps the episode, and so
+  does taking the whole entity out of the tree. A handler that matches on `cause` may need the new value.
 - **3D drag handles when a component is selected (#477).** Selecting an `AttackComponent` or
   `ProductionComponent` in 3D now gives its entity draggable range and rally handles, as selecting the entity
   does. Godot gives handles only to the selected node's gizmo, so the gizmo draws markers for the active entity
