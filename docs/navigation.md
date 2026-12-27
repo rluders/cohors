@@ -245,6 +245,12 @@ read.
 
 Tests: `tests/gdscript/test_navigation_grid_bake.gd` over `tests/fixtures/navigation/grid_bake_level_{2d,3d}.tscn`.
 
+A `NavigationGridResource` loaded from a file stays in memory for the session, one per resource path
+(#398): Godot's C# bindings cannot revive the managed side of a cached C# resource after the .NET GC
+collected it, and reloading a map would then hand out a grid that fails every call ("Handle is not
+initialized") and aborts the engine in its finalizer. `tests/gdscript/test_navigation_grid_reload.gd`
+reloads a map grid and a grid file under GC pressure in a child process.
+
 ## Runtime obstacles (M2-05)
 
 `NavigationGridRuntime` (C# `Node`, `[GlobalClass]`) owns a working copy of a baked

@@ -1,5 +1,6 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
+using System.Collections.Generic;
 using Godot;
 using Cohors.Navigation.Grid;
 
@@ -11,12 +12,24 @@ namespace Cohors.Navigation;
 /// <see cref="set_cells"/> (the grid bake) and reads it through the query methods. It is a tool
 /// class so editor tool scripts (AreaScatter3D, #440) can query a saved grid; it only stores and
 /// decodes data, so nothing of the running game happens in the editor.
+///
+/// A grid loaded from a file stays in memory for the session, one per resource path (#398). Godot's C#
+/// bindings cannot bring back the managed side of a cached C# resource once the GC has collected it.
+/// A map loaded again after its last user was freed reuses the cached grid (a sub-resource is cached
+/// as "map.tres::id"); if the GC collected the managed object first, every call fails with "Handle is
+/// not initialized" and its finalizer aborts the engine ("gchandle.is_released()"). Keeping a strong
+/// managed reference to each cached grid prevents that. A grid built in code and never loaded is not
+/// kept.
 /// </summary>
 [Tool]
 [GlobalClass]
 [Icon("res://addons/cohors/icons/navigation_grid_resource.svg")]
 public partial class NavigationGridResource : Resource
 {
+	/// <summary>The loaded grid of each resource path; see the class remarks.</summary>
+	private static readonly Dictionary<string, NavigationGridResource> Loaded = new();
+	private static readonly object LoadedLock = new();
+
 	private byte[] _data = Array.Empty<byte>();
 	private NavigationWorld? _world;
 
@@ -29,6 +42,30 @@ public partial class NavigationGridResource : Resource
 		{
 			_data = value ?? Array.Empty<byte>();
 			_world = null;
+			// The loader sets Data before a file's own path (a sub-resource has its path already), so
+			// look at the path once loading is done. The pending call holds this object until then.
+			Callable.From(KeepIfLoaded).CallDeferred();
+		}
+	}
+
+	/// <summary>True when this grid is the one kept for its resource path.</summary>
+	public bool is_kept_loaded()
+	{
+		lock (LoadedLock)
+		{
+			return ResourcePath.Length > 0 && Loaded.TryGetValue(ResourcePath, out var kept) && kept == this;
+		}
+	}
+
+	private void KeepIfLoaded()
+	{
+		if (ResourcePath.Length == 0)
+		{
+			return;
+		}
+		lock (LoadedLock)
+		{
+			Loaded[ResourcePath] = this;
 		}
 	}
 

@@ -143,7 +143,9 @@ Source: `addons/cohors/dotnet/Navigation/NavigationGridResource.cs`. Contracts a
 
 - **Exports:** `Data` (the serialized grid bytes; set by the baker, not by hand)
 
-- **Methods:** `set_cells(width, height, cellSize, chunkSize, origin, cost, elevation, blocked)`, `has_grid()`, `width_cells()`, `height_cells()`, `cell_size()`, `chunk_size()`, `chunk_of(cell)`, `chunk_revision(chunk)`, `origin()`, `is_blocked(x, y)`, `cost_at(x, y)`, `world_to_cell(point)`, `blocked_count()`, `blocked_cells()` (every blocked flag, row-major, in one call), `content_hash()`
+- **Methods:** `set_cells(width, height, cellSize, chunkSize, origin, cost, elevation, blocked)`, `has_grid()`, `width_cells()`, `height_cells()`, `cell_size()`, `chunk_size()`, `chunk_of(cell)`, `chunk_revision(chunk)`, `origin()`, `is_blocked(x, y)`, `cost_at(x, y)`, `world_to_cell(point)`, `blocked_count()`, `blocked_cells()` (every blocked flag, row-major, in one call), `content_hash()`, `is_kept_loaded()` (true for the grid kept for its resource path)
+
+A grid loaded from a file stays in memory for the rest of the session, one per resource path. Godot's C# bindings cannot bring back the managed side of a cached C# resource once the .NET GC has collected it, so a map loaded again after its last user was freed would otherwise get a grid that fails every call and aborts the engine when finalized. A grid built in code and never loaded is not kept.
 
 #### `NavigationGridRuntime`
 
