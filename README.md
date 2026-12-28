@@ -67,6 +67,12 @@ formation, presentation, base builder, combat and squads, and more). Pick a card
 how to drive it, then play its 2D or 3D scene; Esc in a demo opens the menu with Settings and Back to demos. See
 [Demos](https://rluders.github.io/cohors/en/docs/demos) for the full list.
 
+To use Cohors in your own project, follow the
+[tutorials](https://rluders.github.io/cohors/en/docs/tutorials): install, first scene, units, selection and
+orders, navigation, vision, and economy and production. See
+[Prototype status](https://rluders.github.io/cohors/en/docs/prototype-status) for the parts that are still
+prototype code.
+
 <p align="center">
   <img src="website/content/docs/images/demo-launcher.webp" alt="The Cohors demo launcher: a page of demo cards with thumbnails, filters and a paginator" width="100%">
 </p>
@@ -74,11 +80,6 @@ how to drive it, then play its 2D or 3D scene; Esc in a demo opens the menu with
 | Simulation 5k (3D): 5,000 units | Combat (3D) |
 |---|---|
 | <img src="website/content/docs/images/demo-simulation-3d.webp" alt="Simulation 5k in 3D with 5,000 units" width="100%"> | <img src="website/content/docs/images/demo-combat-3d.webp" alt="Combat demo in 3D" width="100%"> |
- To use Cohors in your own project, follow the
-[tutorials](https://rluders.github.io/cohors/en/docs/tutorials): install, first scene, units, selection and
-orders, navigation, vision, and economy and production. See
-[Prototype status](https://rluders.github.io/cohors/en/docs/prototype-status) for the parts that are still
-prototype code.
 
 ## Repository layout
 
