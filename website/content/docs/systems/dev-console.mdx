@@ -28,6 +28,9 @@ DevConsoleCommands.register_time(console, simulation_driver)
 Press the key left of 1 (`toggle_key`; backquote on a US keyboard) to open it. **Enter** runs the line, **Tab**
 completes the command or argument, **Up** and **Down** walk the history, **Escape** closes it.
 
+The log above the line follows the newest line; scroll back with the mouse wheel to read older ones, such as
+a long `help`. `visible_lines` (default 14) sets its height in lines of its theme font.
+
 `toggle_key` is a key position, not a character: it is compared with the event's `physical_keycode`, named as on
 a US QWERTY keyboard, so the default `KEY_QUOTELEFT` is the key left of 1 on every layout, also where it types an
 apostrophe (Brazilian ABNT2) or a dead circumflex (German). What the key types, a dead key's character included,

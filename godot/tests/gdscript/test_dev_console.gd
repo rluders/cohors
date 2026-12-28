@@ -202,6 +202,46 @@ func test_the_overlay_toggles_completes_and_runs_lines() -> void:
 	assert_int(overlay.console.local_team).is_equal(4)
 
 
+## #506: the newest line of the log is on screen, not only in get_shown_text(), with more lines than fit,
+## a large font and an answer that wraps.
+func test_the_newest_log_line_is_on_screen() -> void:
+	var overlay: DevConsoleOverlay = auto_free(DevConsoleOverlay.new())
+	overlay.available = true
+	overlay.console.print_to_output = false
+	add_child(overlay)
+	overlay.open()
+	for size in [16, 40]:
+		overlay._output.add_theme_font_size_override(&"normal_font_size", size)
+		overlay.console.execute("help")
+		for i in 20:
+			overlay.console.write("line %d" % i)
+		overlay.console.write("long answer ".repeat(60).strip_edges())
+		overlay.console.write("the newest line")
+		await await_idle_frame()
+		await await_idle_frame()
+		var output: Control = overlay._output
+		assert_str(overlay.get_shown_text()).ends_with("the newest line")
+		var line := output.get_theme_font(&"normal_font").get_height(size)
+		# visible_lines lines of the font fit.
+		assert_float(output.size.y).is_greater_equal(overlay.visible_lines * line)
+		assert_bool(_last_line_on_screen(output, line)).is_true()
+
+
+## Whether the last line of a log control is drawn inside it: a RichTextLabel scrolled to the bottom with its
+## last paragraph in view, or a Label (the log before #506) that clips none of its last lines.
+func _last_line_on_screen(output: Control, line_height: float) -> bool:
+	if output is Label:
+		var label := output as Label
+		return label.lines_skipped + label.get_visible_line_count() >= label.get_line_count()
+	var text := output as RichTextLabel
+	if text == null or text.get_content_height() <= text.size.y:
+		return false # the test fills more than fits, so a log that does not overflow is not showing it all
+	var scroll := text.get_v_scroll_bar()
+	var top := text.get_paragraph_offset(text.get_paragraph_count() - 1)
+	return scroll.value + scroll.page >= scroll.max_value - 1.0 and top >= scroll.value \
+			and top + line_height <= scroll.value + text.size.y + 1.0
+
+
 ## #505: the toggle key is a position. On a Brazilian ABNT2 keyboard the key left of 1 has the keycode of
 ## an apostrophe, and on a German one it is a dead circumflex; both have the physical keycode KEY_QUOTELEFT.
 func test_the_toggle_key_is_matched_by_its_physical_key_on_any_layout() -> void:

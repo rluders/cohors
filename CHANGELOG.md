@@ -407,6 +407,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **The developer console shows the newest lines of its log (#506).** The log of `DevConsoleOverlay` is now
+  a scrolling `RichTextLabel` that follows the newest line, `visible_lines` lines of its theme font high; the
+  fixed 18-pixel lines of the old `Label` cut off the last lines (the answer just typed) with the default
+  font or when a line wrapped. Older lines can be scrolled back to.
 - **The developer console opens with the key left of 1 on every keyboard layout (#505).**
   `DevConsoleOverlay.toggle_key` is now a key position, compared with `physical_keycode` (with `keycode` for an
   event without a physical key), so the default `KEY_QUOTELEFT` also works where that key types an apostrophe

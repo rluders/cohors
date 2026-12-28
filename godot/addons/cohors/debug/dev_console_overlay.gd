@@ -21,7 +21,9 @@ signal toggled(open: bool)
 @export var toggle_key: Key = KEY_QUOTELEFT
 ## Where every line run goes as CONSOLE_COMMAND (E-12); handed to `console`. Optional.
 @export var events: EventChannel
-## Log lines shown above the input line.
+## Height of the log above the input line, in lines of its font (the theme's `normal_font` and
+## `normal_font_size` with `line_separation`). The log scrolls: it follows the newest line, and the mouse
+## wheel scrolls back through the older ones (up to the console's `log_size`).
 @export_range(1, 100, 1) var visible_lines := 14
 
 var console := DevConsole.new()
@@ -29,7 +31,7 @@ var console := DevConsole.new()
 var available := DevConsole.is_available()
 
 var _panel: PanelContainer
-var _output: Label
+var _output: RichTextLabel
 var _line: LineEdit
 ## While set, the character the toggle key types, which the first text entered after the console opened
 ## must not start with (a dead key's character arrives with the next key, or as IME text); see
@@ -96,7 +98,7 @@ func submit() -> void:
 	console.execute(line)
 
 
-## The log lines on screen.
+## The text of the log view: the whole log, whose newest lines are on screen ("" without a UI).
 func get_shown_text() -> String:
 	return _output.text if _output != null else ""
 
@@ -189,11 +191,13 @@ func _build() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var box := VBoxContainer.new()
-	_output = Label.new()
+	# A RichTextLabel scrolls where a Label clips: with scroll_following the newest line stays on screen
+	# whatever the font size and however the lines wrap (#506).
+	_output = RichTextLabel.new()
+	_output.bbcode_enabled = false # log lines are shown as typed
 	_output.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_output.custom_minimum_size = Vector2(0, visible_lines * 18)
-	_output.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_output.clip_text = true
+	_output.scroll_following = true
+	_output.theme_changed.connect(_fit_output_height)
 	_line = LineEdit.new()
 	_line.placeholder_text = "help, Tab completes, Up/Down history"
 	_line.keep_editing_on_text_submit = true
@@ -202,7 +206,17 @@ func _build() -> void:
 	box.add_child(_line)
 	_panel.add_child(box)
 	add_child(_panel)
+	_fit_output_height()
 	_refresh_output()
+
+
+## Makes the log `visible_lines` lines of its font high; again when the theme changes.
+func _fit_output_height() -> void:
+	var font := _output.get_theme_font(&"normal_font")
+	var size := _output.get_theme_font_size(&"normal_font_size")
+	var line := font.get_height(size) + _output.get_theme_constant(&"line_separation")
+	var margins := _output.get_theme_stylebox(&"normal").get_minimum_size().y
+	_output.custom_minimum_size = Vector2(0, ceilf(visible_lines * line + margins))
 
 
 func _on_output_added(_text: String) -> void:
@@ -214,5 +228,4 @@ func _on_command_executed(_text: String, _ok: bool, _output_text: String) -> voi
 
 
 func _refresh_output() -> void:
-	var lines := console.get_log()
-	_output.text = "\n".join(lines.slice(maxi(lines.size() - visible_lines, 0)))
+	_output.text = "\n".join(console.get_log())

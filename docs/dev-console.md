@@ -35,6 +35,10 @@ User guide: [website/content/docs/systems/dev-console.mdx](../website/content/do
   layout (#505). The toggle event is handled before the line sees it; the character the key types can still
   come later (a dead key's with the next key, or as IME text, which bypasses `_input`), so until the line first
   changes after opening, a leading copy of that character is dropped.
+- **The log scrolls, it never clips.** The overlay's log is a `RichTextLabel` with `scroll_following` holding
+  the whole log (up to `DevConsole.log_size`), `visible_lines` lines of its theme font high, so the newest line
+  is on screen with any font size and when answers wrap, and the wheel scrolls back through a long `help`
+  (#506). A `Label` of a fixed height dropped the last lines once the text was taller than it.
 - **`cooldowns` is a hook.** Cooldowns live in several systems (attack rules, the ability runtime) with no
   common switch, so the game passes what `cooldowns on|off` does.
 
