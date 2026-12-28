@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=8 format=3]
+[gd_resource type="Theme" load_steps=16 format=3]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 8.0
@@ -107,8 +107,47 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.35, 0.37, 0.42, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cooldown"]
+bg_color = Color(0, 0, 0, 0.55)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_cooldown_bg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_command"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.17, 0.18, 0.21, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.37, 0.42, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_command_hover"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.24, 0.26, 0.3, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.72, 0.48, 0.08, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
 [resource]
 default_font_size = 15
+GridContainer/constants/h_separation = 4
+GridContainer/constants/v_separation = 4
 HBoxContainer/constants/separation = 6
 HudCard/base_type = &"PanelContainer"
 HudCard/styles/panel = SubResource("StyleBoxFlat_card")
@@ -120,6 +159,20 @@ HudHealthBar/styles/fill = SubResource("StyleBoxFlat_health_fill")
 HudShieldBar/base_type = &"ProgressBar"
 HudShieldBar/styles/background = SubResource("StyleBoxFlat_bar_background")
 HudShieldBar/styles/fill = SubResource("StyleBoxFlat_shield_fill")
+HudCommandButton/base_type = &"Button"
+HudCommandButton/colors/font_color = Color(0.9, 0.91, 0.93, 1)
+HudCommandButton/colors/font_disabled_color = Color(0.5, 0.51, 0.54, 1)
+HudCommandButton/font_sizes/font_size = 12
+HudCommandButton/styles/disabled = SubResource("StyleBoxFlat_command")
+HudCommandButton/styles/hover = SubResource("StyleBoxFlat_command_hover")
+HudCommandButton/styles/normal = SubResource("StyleBoxFlat_command")
+HudCommandButton/styles/pressed = SubResource("StyleBoxFlat_command_hover")
+HudCooldownBar/base_type = &"ProgressBar"
+HudCooldownBar/styles/background = SubResource("StyleBoxEmpty_cooldown_bg")
+HudCooldownBar/styles/fill = SubResource("StyleBoxFlat_cooldown")
+HudHotkeyLabel/base_type = &"Label"
+HudHotkeyLabel/colors/font_color = Color(1, 0.78, 0.35, 1)
+HudHotkeyLabel/font_sizes/font_size = 11
 HudProgressBar/base_type = &"ProgressBar"
 HudProgressBar/styles/background = SubResource("StyleBoxFlat_progress_background")
 HudProgressBar/styles/fill = SubResource("StyleBoxFlat_progress_fill")

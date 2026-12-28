@@ -7,8 +7,9 @@ extends Resource
 ## RequirementModule) and the editor read, so both agree.
 ##
 ## Validation (get_warnings(), reported by CohorsValidation): null entries, empty and duplicate ids,
-## `requires` naming neither an entry nor a custom requirement, cycles through `requires`, and a unit
-## or building without a scene. Lookups return the first entry with an id.
+## `requires` naming neither an entry nor a custom requirement, cycles through `requires`, a unit
+## or building without a scene, and two entries of one producer kind (so on one command card, #415) with
+## the same hotkey or the same card cell. Lookups return the first entry with an id.
 ##
 ## Requirements: register_requirements() defines one RequirementModule requirement per entry, under
 ## the entry's id: all of its `requires` must pass. Another entry's id passes when the context lists it
@@ -134,12 +135,30 @@ func _entry_warnings(i: int, index_of: Dictionary) -> PackedStringArray:
 			warnings.append("duplicate id '%s' (entries %d and %d)" % [entry.id, first, i])
 		elif requirements.has(entry.id):
 			warnings.append("'%s' is both an entry and a custom requirement" % entry.id)
+	warnings.append_array(_card_warnings(i))
 	for required in entry.requires:
 		# An empty id is never indexed, but has_entry(&"") is true when an entry has no id: keep that.
 		if not index_of.has(required) and not requirements.has(required) and not (required.is_empty() and has_entry(required)):
 			warnings.append("'%s' requires unknown id '%s'" % [_name(entry, i), required])
 	if (entry.kind == CatalogEntry.Kind.UNIT or entry.kind == CatalogEntry.Kind.BUILDING) and entry.scene == null:
 		warnings.append("'%s' is a %s without a scene" % [_name(entry, i), "unit" if entry.kind == CatalogEntry.Kind.UNIT else "building"])
+	return warnings
+
+
+## A command card shows every entry of a producer kind at once (#415): an entry whose hotkey or card cell an
+## earlier entry of one of its producer kinds already uses is reported, once per kind and clash.
+func _card_warnings(i: int) -> PackedStringArray:
+	var warnings := PackedStringArray()
+	var entry := entries[i]
+	for kind in entry.producer_kinds:
+		for j in i:
+			var other := entries[j]
+			if other == null or not other.is_made_by(kind):
+				continue
+			if entry.hotkey != KEY_NONE and other.hotkey == entry.hotkey:
+				warnings.append("'%s' and '%s' both use the hotkey %s on the '%s' command card" % [_name(other, j), _name(entry, i), OS.get_keycode_string(entry.hotkey), kind])
+			if entry.card_cell.x >= 0 and entry.card_cell.y >= 0 and other.card_cell == entry.card_cell:
+				warnings.append("'%s' and '%s' both take the cell %s of the '%s' command card" % [_name(other, j), _name(entry, i), entry.card_cell, kind])
 	return warnings
 
 

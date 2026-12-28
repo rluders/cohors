@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/ui/command_card/command_card.gd" id="1_card"]
+[ext_resource type="PackedScene" path="res://addons/cohors/ui/command_card/command_card_cell.tscn" id="2_cell"]
+
+[node name="CommandCard" type="PanelContainer"]
+offset_right = 376.0
+offset_bottom = 184.0
+mouse_filter = 0
+script = ExtResource("1_card")
+cell_scene = ExtResource("2_cell")
+
+[node name="Grid" type="GridContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1
+columns = 5

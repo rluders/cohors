@@ -166,15 +166,23 @@ public partial class AbilityRuntimeBridge : RefCounted
 	public bool cancel(long owner) => _runtime.Cancel(EntityId.FromGodot(owner));
 	public bool interrupt(long owner, string reason) => _runtime.Interrupt(EntityId.FromGodot(owner), reason);
 
-	public void tick(long tick) => _runtime.Tick(tick);
+	/// <summary>Emitted at the end of every <see cref="tick"/>, after its cooldowns, charges and activations changed:
+	/// a HUD (the command card, #415) reads the slots it shows then, instead of every frame.</summary>
+	[Signal] public delegate void tickedEventHandler(long tick);
+
+	public void tick(long tick)
+	{
+		_runtime.Tick(tick);
+		EmitSignal(SignalName.ticked, tick);
+	}
 
 	public int get_cooldown_remaining(long owner, int slot) => _runtime.CooldownRemaining(EntityId.FromGodot(owner), slot);
 	public int get_charges(long owner, int slot) => _runtime.Charges(EntityId.FromGodot(owner), slot);
 
 	/// <summary>
 	/// The owner's live slots in slot order, as Dictionaries: slot, ability_id, target_kind (from the registered
-	/// definition), passive, cooldown_remaining, charges. Revoked slots are skipped; an unknown owner gives an empty
-	/// Array. Read-only: for a command card (#407).
+	/// definition), passive, cooldown_remaining, charges, cooldown_ticks and max_charges (the definition's, #415).
+	/// Revoked slots are skipped; an unknown owner gives an empty Array. Read-only: for a command card (#407).
 	/// </summary>
 	public Array<Dictionary> get_slots(long owner)
 	{
@@ -191,6 +199,8 @@ public partial class AbilityRuntimeBridge : RefCounted
 				["passive"] = s.Passive,
 				["cooldown_remaining"] = s.CooldownRemaining,
 				["charges"] = s.Charges,
+				["cooldown_ticks"] = s.CooldownTicks,
+				["max_charges"] = s.MaxCharges,
 			});
 		}
 		return list;

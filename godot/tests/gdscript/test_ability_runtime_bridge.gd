@@ -86,10 +86,10 @@ func test_get_slots_lists_slots_in_order_after_grant_revoke_and_duplicates() -> 
 	assert_int(bridge.grant(OWNER, "bolt")).is_equal(-1)
 	var bolt_again: int = bridge.grant_duplicate(OWNER, "bolt")
 	assert_array(bridge.get_slots(OWNER)).is_equal([
-		{"slot": bolt, "ability_id": "bolt", "target_kind": 2, "passive": false, "cooldown_remaining": 0, "charges": 0},
-		{"slot": blink, "ability_id": "blink", "target_kind": 3, "passive": false, "cooldown_remaining": 0, "charges": 2},
-		{"slot": aura, "ability_id": "aura", "target_kind": 0, "passive": true, "cooldown_remaining": 0, "charges": 0},
-		{"slot": bolt_again, "ability_id": "bolt", "target_kind": 2, "passive": false, "cooldown_remaining": 0, "charges": 0},
+		{"slot": bolt, "ability_id": "bolt", "target_kind": 2, "passive": false, "cooldown_remaining": 0, "charges": 0, "cooldown_ticks": 3, "max_charges": 0},
+		{"slot": blink, "ability_id": "blink", "target_kind": 3, "passive": false, "cooldown_remaining": 0, "charges": 2, "cooldown_ticks": 0, "max_charges": 2},
+		{"slot": aura, "ability_id": "aura", "target_kind": 0, "passive": true, "cooldown_remaining": 0, "charges": 0, "cooldown_ticks": 0, "max_charges": 0},
+		{"slot": bolt_again, "ability_id": "bolt", "target_kind": 2, "passive": false, "cooldown_remaining": 0, "charges": 0, "cooldown_ticks": 3, "max_charges": 0},
 	])
 	# Cooldowns and charges are the live values.
 	bridge.submit(OWNER, bolt, 2, ENEMY, 0.0, 0.0)
@@ -109,6 +109,18 @@ func test_get_slots_lists_slots_in_order_after_grant_revoke_and_duplicates() -> 
 	bridge.remove_owner(OWNER)
 	assert_array(bridge.get_slots(OWNER)).is_empty()
 
+
+
+## #415: `ticked` follows every tick, after its cooldowns changed, so a HUD reads the slots then.
+func test_ticked_fires_after_each_tick_with_the_new_cooldowns() -> void:
+	var bridge := _make()
+	var slot: int = bridge.grant(OWNER, "bolt")
+	var seen: Array = []
+	bridge.ticked.connect(func(tick: int) -> void: seen.append([tick, bridge.get_cooldown_remaining(OWNER, slot)]))
+	bridge.submit(OWNER, slot, 2, ENEMY, 0.0, 0.0)
+	bridge.tick(1)
+	bridge.tick(2)
+	assert_array(seen).is_equal([[1, 3], [2, 2]])
 
 func _reserve(_owner: int, _ability_id: String, _cost: Variant) -> int:
 	return 1
