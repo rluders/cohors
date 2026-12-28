@@ -27,6 +27,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **Demo thumbnails and screenshots (#489).** The launcher cards now show a captured thumbnail for 23 of
+  the 25 demos (Presentation adapters and Line of fire keep the placeholder card, since their scenes show
+  little at thumbnail size). The README and the Demos page show the launcher and two demos in 3D. To
+  refresh a thumbnail, run `tools/demo/capture-thumbnails.sh <feature>` and commit the images that look good.
 - **Charge research when it is queued, refund it on cancel (#480).** After
   `ProductionComponent.use_economy(economy, stock)`, `request_item(key, duration, cost, population, charge)` takes
   `charge` (`{type: amount}`) from the stock when it queues the item (all or nothing), refunds it on cancel by

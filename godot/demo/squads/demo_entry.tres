@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/squads/thumbnail.png" id="2_885gn"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,11 @@ summary = "Two squads and two solo units on one squad registry."
 description = "Two squads and two individual units share one squad registry (M9-01). A squad order becomes one move per member; members stay independent units. 1/2: move a squad; 3: move the solo units; T: transfer a leader; K: despawn a leader; D: dissolve a squad."
 category = &"gameplay"
 tags = PackedStringArray("squads", "orders", "leader", "registry")
-controls = "1 / 2: move a squad.\n3: move the solo units.\nT: transfer a leader. K: despawn a leader.\nD: dissolve a squad."
+thumbnail = ExtResource("2_885gn")
+controls = "1 / 2: move a squad.
+3: move the solo units.
+T: transfer a leader. K: despawn a leader.
+D: dissolve a squad."
 order = 120
 scene_2d = "res://demo/squads/squads_2d.tscn"
 scene_3d = "res://demo/squads/squads_3d.tscn"

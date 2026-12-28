@@ -10,6 +10,8 @@ mostra todas como cartões.
 
 ## O lançador
 
+![O lançador de demonstrações em 1920 × 1080: chips de categoria, uma página 3 × 3 de cartões com miniaturas e o paginador](./images/demo-launcher.webp)
+
 O projeto abre `demo/launcher.tscn`. Cada demonstração é um **cartão** com uma miniatura 16:9, o
 título, um resumo de uma linha e um selo **2D** / **3D** para cada variante que ela tem. Os cartões
 ficam em páginas: as colunas seguem a largura da janela e as linhas a altura (3 × 3 em 1080p), e o
@@ -25,6 +27,12 @@ Um cartão abre o **painel de detalhes**: uma miniatura maior, a descrição com
 controles e o que observar) e **Play 2D** / **Play 3D** para as variantes que a demonstração tem. A
 última variante jogada recebe o foco; Enter a inicia e Esc fecha o painel. Todo o lançador funciona com
 teclado e gamepad.
+
+Duas das demonstrações, ambas em 3D, em 1920 × 1080:
+
+![Simulation 5k em 3D: 5.000 unidades a partir de snapshots, com os tempos do tick, das etapas e do quadro no canto](./images/demo-simulation-3d.webp)
+
+![Combat em 3D: unidades corpo a corpo e à distância em volta de um alvo, com os alcances de ataque e o dano](./images/demo-combat-3d.webp)
 
 ## O menu dentro da demonstração
 

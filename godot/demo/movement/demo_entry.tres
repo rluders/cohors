@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/movement/thumbnail.png" id="2_pje68"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,10 @@ summary = "Units follow grid paths through the steering stages of one MovementSy
 description = "Units follow grid paths with the C# steering stages through one MovementSystem, no NavigationAgent (M3-02). Left click: move every unit there. S: slow every unit, R: root the first (movement_speed attribute, #342)."
 category = &"movement"
 tags = PackedStringArray("steering", "paths", "speed", "attributes")
-controls = "Left click: move every unit there.\nS: slow every unit.\nR: root the first one."
+thumbnail = ExtResource("2_pje68")
+controls = "Left click: move every unit there.
+S: slow every unit.
+R: root the first one."
 order = 40
 scene_2d = "res://demo/movement/movement_2d.tscn"
 scene_3d = "res://demo/movement/movement_3d.tscn"

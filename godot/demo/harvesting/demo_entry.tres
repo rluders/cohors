@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/harvesting/thumbnail.png" id="2_tvrl5"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,10 @@ summary = "Collectors gather from resource nodes and deliver as tasks."
 description = "Three collectors gather from several nodes and deliver to two drop-offs as harvest tasks; game-owned policies decide loads and valid drop-offs (M8-03). 1: cancel/restart a collector; 2: reassign one."
 category = &"economy"
 tags = PackedStringArray("harvest", "gather", "resources", "tasks")
-controls = "1: cancel or restart a collector.\n2: reassign one.\nLook for: the drop-off each load goes to."
+thumbnail = ExtResource("2_tvrl5")
+controls = "1: cancel or restart a collector.
+2: reassign one.
+Look for: the drop-off each load goes to."
 order = 160
 scene_2d = "res://demo/harvesting/harvesting_2d.tscn"
 scene_3d = "res://demo/harvesting/harvesting_3d.tscn"

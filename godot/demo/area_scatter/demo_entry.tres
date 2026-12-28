@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/area_scatter/thumbnail.png" id="2_5qkjh"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,6 +10,8 @@ summary = "Seeded grass, bushes and rocks over a whole map as chunked MultiMeshe
 description = "Map authoring: AreaScatter3D covers an 80 x 80 m map with seeded grass (noise mask, exclusions around a base and a resource field), bushes on walkable cells and rocks on two blocked ridges, as chunked MultiMeshes. Left click places a building and clears the cover under it."
 category = &"map_authoring"
 tags = PackedStringArray("scatter", "foliage", "multimesh", "AreaScatter3D")
-controls = "Left click: place a building; the cover under it clears.\nLook for: grass kept off the base and the resource field, rocks only on the blocked ridges."
+thumbnail = ExtResource("2_5qkjh")
+controls = "Left click: place a building; the cover under it clears.
+Look for: grass kept off the base and the resource field, rocks only on the blocked ridges."
 order = 210
 scene_3d = "res://demo/area_scatter/area_scatter_3d.tscn"

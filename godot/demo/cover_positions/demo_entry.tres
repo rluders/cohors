@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/cover_positions/thumbnail.png" id="2_x4dfm"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,10 @@ summary = "A squad finds, claims and re-checks positions in cover."
 description = "A squad finds, claims and re-checks positions in cover behind low walls with a budget per tick; a flanked unit moves (#452). Left click: move the flank threat. Right click: destroy or rebuild a wall."
 category = &"combat"
 tags = PackedStringArray("cover", "squad", "positions", "flank")
-controls = "Left click: move the flank threat.\nRight click: destroy or rebuild a wall.\nLook for: a flanked unit moving to a new cell."
+thumbnail = ExtResource("2_x4dfm")
+controls = "Left click: move the flank threat.
+Right click: destroy or rebuild a wall.
+Look for: a flanked unit moving to a new cell."
 order = 152
 scene_2d = "res://demo/cover_positions/cover_positions_2d.tscn"
 scene_3d = "res://demo/cover_positions/cover_positions_3d.tscn"

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/sandbox/thumbnail.png" id="2_hf0ni"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,11 @@ summary = "Camera, input, selection and the 2D/3D spatial adapter."
 description = "Camera, input, and the 2D/3D spatial adapter. The 3D scene is the prototype scene until later tasks replace it."
 category = &"basics"
 tags = PackedStringArray("camera", "selection", "control groups", "input")
-controls = "Arrow keys or screen edges: pan. Mouse wheel: zoom.\nClick or drag: select.\nCtrl+0-9: save a control group; 0-9: recall it.\nRight click (3D): issue a command."
+thumbnail = ExtResource("2_hf0ni")
+controls = "Arrow keys or screen edges: pan. Mouse wheel: zoom.
+Click or drag: select.
+Ctrl+0-9: save a control group; 0-9: recall it.
+Right click (3D): issue a command."
 order = 10
 scene_2d = "res://demo/sandbox/sandbox_2d.tscn"
 scene_3d = "res://demo/sandbox/sandbox_3d.tscn"

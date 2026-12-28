@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/construction/thumbnail.png" id="2_cqtga"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,9 @@ summary = "Placement previews, builder work, cancellation and the finished build
 description = "Placement previews and commits, a batch where the lower request id wins, builder work, a cancellation, and the host spawning the building on completion (M8-04). R: restart."
 category = &"economy"
 tags = PackedStringArray("building", "placement", "builder")
-controls = "R: restart.\nLook for: the lower request id winning a batch, and the cancelled site."
+thumbnail = ExtResource("2_cqtga")
+controls = "R: restart.
+Look for: the lower request id winning a batch, and the cancelled site."
 order = 190
 scene_2d = "res://demo/construction/construction_2d.tscn"
 scene_3d = "res://demo/construction/construction_3d.tscn"

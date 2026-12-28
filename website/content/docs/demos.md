@@ -9,6 +9,8 @@ and a 3D scene sharing the same scripts (the map-authoring demos, Path scatter a
 
 ## The launcher
 
+![The demo launcher at 1920 × 1080: category chips, a 3 × 3 page of demo cards with thumbnails, and the paginator](./images/demo-launcher.webp)
+
 The project opens `demo/launcher.tscn`. Each demo is a **card** with a 16:9 thumbnail, its title, a
 one-line summary and a **2D** / **3D** badge for each variant it has. The cards are in pages: the
 columns follow the window width and the rows its height (3 × 3 at 1080p), and the paginator under them
@@ -23,6 +25,12 @@ A card opens the **details panel**: a larger thumbnail, the full description, **
 controls and what to look for) and **Play 2D** / **Play 3D** for the variants the demo has. The last
 variant you played has the focus; Enter plays it and Esc closes the panel. The whole launcher works
 with the keyboard and a gamepad.
+
+Two of the demos, both 3D, at 1920 × 1080:
+
+![Simulation 5k in 3D: 5,000 units from snapshots, with the tick, stage and frame timings in the corner](./images/demo-simulation-3d.webp)
+
+![Combat in 3D: melee and ranged units around a target, with attack ranges and the damage readout](./images/demo-combat-3d.webp)
 
 ## The in-demo menu
 

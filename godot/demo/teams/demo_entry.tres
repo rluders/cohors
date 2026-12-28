@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/teams/thumbnail.png" id="2_cvxaq"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,11 @@ summary = "Two teams with a doctrine each: a passive modifier and an ability."
 description = "Two teams with a doctrine each, granted as data on the TeamId: a passive build-speed modifier and a strategic capability activated through the ability runtime (M10-04). Left click: red barrage; right click: blue recon; R: revoke/re-grant red; E: eliminate blue."
 category = &"gameplay"
 tags = PackedStringArray("teams", "doctrine", "modifiers", "abilities")
-controls = "Left click: red barrage.\nRight click: blue recon.\nR: revoke or re-grant the red doctrine.\nE: eliminate blue."
+thumbnail = ExtResource("2_cvxaq")
+controls = "Left click: red barrage.
+Right click: blue recon.
+R: revoke or re-grant the red doctrine.
+E: eliminate blue."
 order = 180
 scene_2d = "res://demo/teams/team_modifiers_2d.tscn"
 scene_3d = "res://demo/teams/team_modifiers_3d.tscn"

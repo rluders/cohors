@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/path_scatter/thumbnail.png" id="2_iaskv"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,6 +10,8 @@ summary = "Fence posts and seeded trees placed along paths."
 description = "Map authoring: PathScatter3D places fence posts along one Path3D and seeded, randomly turned and scaled trees, snapped to the ground and a hill, around a closed one. Edit the paths in the editor to see the copies regenerate."
 category = &"map_authoring"
 tags = PackedStringArray("scatter", "Path3D", "PathScatter3D", "trees", "fence")
-controls = "Open the scene in the editor and edit the paths to see the copies regenerate.\nLook for: copies snapped to the ground and the hill."
+thumbnail = ExtResource("2_iaskv")
+controls = "Open the scene in the editor and edit the paths to see the copies regenerate.
+Look for: copies snapped to the ground and the hill."
 order = 200
 scene_3d = "res://demo/path_scatter/path_scatter_3d.tscn"

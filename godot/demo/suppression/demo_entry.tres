@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DemoEntry" format=3]
 
 [ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+[ext_resource type="Texture2D" path="res://demo/suppression/thumbnail.png" id="2_bmrrn"]
 
 [resource]
 script = ExtResource("1_entry")
@@ -9,7 +10,9 @@ summary = "A firing line pins an advancing group with near misses."
 description = "A blue firing line pins an advancing red group with harmless shots and near misses; thresholds hold status effects that slow and then stop each unit, and the unit in cover takes half (#453). Space: cease fire."
 category = &"combat"
 tags = PackedStringArray("suppression", "pinned", "status effects", "cover")
-controls = "Space: cease fire.\nLook for: units slowing, then stopping, and recovering after the cease fire."
+thumbnail = ExtResource("2_bmrrn")
+controls = "Space: cease fire.
+Look for: units slowing, then stopping, and recovering after the cease fire."
 order = 155
 scene_2d = "res://demo/suppression/suppression_2d.tscn"
 scene_3d = "res://demo/suppression/suppression_3d.tscn"
