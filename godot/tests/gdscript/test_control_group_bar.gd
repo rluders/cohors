@@ -19,6 +19,7 @@ var viewport: SubViewport
 var registry: EntityRegistry
 var manager: SelectionManager
 var fake_camera: FakeCamera
+var combat_channel: EventChannel
 var kinds := {} # entity id -> kind, read by the context's kind_of
 
 
@@ -33,8 +34,11 @@ func before_test() -> void:
 	camera.look_at_from_position(Vector3(0.0, 20.0, 20.0), Vector3.ZERO)
 	registry = EntityRegistry.new()
 	viewport.add_child(registry)
+	combat_channel = EventChannel.new()
+	combat_channel.warn_without_listeners = false
 	manager = SelectionManager.new()
 	manager.set_process(false)
+	manager.combat_events = combat_channel
 	viewport.add_child(manager)
 	fake_camera = FakeCamera.new()
 	viewport.add_child(fake_camera)
@@ -47,7 +51,7 @@ func after_test() -> void:
 		viewport.free()
 
 
-func _unit(kind: StringName, position := Vector3.ZERO) -> BaseEntity:
+func _unit(kind: StringName, position := Vector3.ZERO, health := 0) -> BaseEntity:
 	var body := StaticBody3D.new()
 	body.set_script(BaseEntity)
 	var entity := body as Node as BaseEntity
@@ -58,6 +62,12 @@ func _unit(kind: StringName, position := Vector3.ZERO) -> BaseEntity:
 	var selectable := SelectableComponent.new()
 	selectable.root_entity = entity
 	components.add_child(selectable)
+	if health > 0:
+		var damageable := DamageableComponent.new()
+		damageable.max_health = health
+		damageable.event_channel = combat_channel
+		components.add_child(damageable)
+		damageable.owner = body
 	viewport.add_child(body)
 	kinds[entity.entity_id] = kind
 	return entity
@@ -164,6 +174,44 @@ func test_members_dying_leave_the_slot() -> void:
 	assert_bool(model.is_empty(7)).is_true()
 	assert_str(String(model.get_kind(7))).is_empty()
 	assert_array(changed).is_equal([7, 7, 7])
+
+
+## A member killed while its Node stays in the tree (a death animation) leaves the slot through the real
+## SelectionManager signal (combat_events' ENTITY_DESTROYED), and stays out after a rebind.
+func test_a_member_killed_in_the_tree_leaves_the_slot() -> void:
+	var a := _unit(&"footman", Vector3.ZERO, 10)
+	var b := _unit(&"archer", Vector3.ZERO, 10)
+	manager.select_ids(_ids([a, b]))
+	manager.save_control_group(4)
+	var model := _model()
+	var relayed: Array[int] = []
+	manager.control_groups_changed.connect(func(digit: int) -> void: relayed.append(digit))
+	var changed: Array[int] = []
+	model.slot_changed.connect(func(digit: int) -> void: changed.append(digit))
+	var damageable := b.get_component(DamageableComponent) as DamageableComponent
+	assert_int(damageable.apply_damage(50)).is_greater(0)
+	assert_bool(damageable.is_alive()).is_false()
+	assert_bool(b.is_inside_tree()).is_true()
+	assert_array(relayed).is_equal([4])
+	assert_array(changed).is_equal([4])
+	assert_int(model.get_count(4)).is_equal(1)
+	assert_dict(model.get_breakdown(4)).is_equal({&"footman": 1})
+	# A fresh bind reads the group again: the dead member is still out.
+	var rebound := _model()
+	assert_int(rebound.get_count(4)).is_equal(1)
+	assert_array(manager.get_control_group(4)).is_equal(_ids([a]))
+
+
+## Without combat_events, a dead member (a DamageableComponent that is not alive) is still never live.
+func test_a_dead_member_is_not_live_without_combat_events() -> void:
+	manager.combat_events = null
+	var a := _unit(&"footman", Vector3.ZERO, 10)
+	var b := _unit(&"archer", Vector3.ZERO, 10)
+	manager.select_ids(_ids([a, b]))
+	manager.save_control_group(2)
+	(b.get_component(DamageableComponent) as DamageableComponent).apply_damage(50)
+	assert_int(_model().get_count(2)).is_equal(1)
+	assert_array(manager.get_control_group(2)).is_equal(_ids([a]))
 
 
 ## A member that changes team (OWNERSHIP_CHANGED) leaves the slot too.

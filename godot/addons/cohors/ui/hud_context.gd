@@ -81,6 +81,8 @@ func bind(modules: Dictionary) -> bool:
 			ok = false
 			continue
 		var value: Variant = modules[key]
+		if value == null and (name == &"team_of" or name == &"kind_of"):
+			value = Callable()  # null clears a callable module too
 		if not _accepts(name, value):
 			_warn("HudContext.bind: \"%s\" cannot be a %s." % [name, type_string(typeof(value)) if not value is Object else (value as Object).get_class()])
 			ok = false

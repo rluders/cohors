@@ -60,7 +60,7 @@ func after_test() -> void:
 		viewport.free()
 
 
-func _entity(with_production: bool, refund_fraction := 0.0) -> BaseEntity:
+func _entity(with_production: bool, refund_fraction := 0.0, health := 0) -> BaseEntity:
 	var body := StaticBody3D.new()
 	body.set_script(BaseEntity)
 	var entity := body as Node as BaseEntity
@@ -77,6 +77,11 @@ func _entity(with_production: bool, refund_fraction := 0.0) -> BaseEntity:
 		production.cancel_refund_fraction = refund_fraction
 		components.add_child(production)
 		production.owner = body
+	if health > 0:
+		var damageable := DamageableComponent.new()
+		damageable.max_health = health
+		components.add_child(damageable)
+		damageable.owner = body
 	viewport.add_child(body)
 	return entity
 
@@ -183,6 +188,24 @@ func test_cancel_returns_what_the_component_reports() -> void:
 	model.cancel(0)
 	assert_int(model.get_item_count()).is_equal(0)
 	assert_float(model.get_progress()).is_equal(0.0)
+
+
+## The refund preview reads what the queue charged: a request_item() charge too, not only a catalog cost.
+func test_the_refund_preview_reads_what_the_queue_charged() -> void:
+	var barracks := _entity(true, 0.5)
+	var production := _production(barracks)
+	production.use_economy(economy, stock)
+	manager.select_ids([barracks.entity_id] as Array[int])
+	var model := _model()
+	assert_bool(production.request_item(&"footman", 1.0, 0, 0, {"gold": 60})).is_true()
+	assert_bool(production.request(PackedScene.new(), 1.0, 30)).is_true()
+	assert_dict(production.get_charge(0)).is_equal({"gold": 60})
+	assert_dict(production.get_charge(1)).is_empty()
+	assert_dict(production.get_charge(7)).is_empty()
+	assert_dict(model.get_refund(0)).is_equal({"gold": 30})
+	assert_dict(model.get_refund(1)).is_empty()
+	assert_int(model.cancel(0)).is_equal(0)
+	assert_int(economy.stock_amount(stock, "gold")).is_equal(170)
 
 
 ## Blocked (#343): the head waits for population; a provider lets it start; cancelling a held head clears it.
@@ -306,6 +329,22 @@ func test_a_destroyed_producer_is_released_before_it_leaves_the_tree() -> void:
 	# Its signals no longer reach the model.
 	production.request_entry(footman)
 	assert_int(model.get_item_count()).is_equal(0)
+
+
+## A destroyed producer that stays in the tree is skipped when the queue looks for one, at bind() too.
+func test_a_destroyed_producer_is_skipped_on_discovery() -> void:
+	var a := _entity(true, 0.0, 10)
+	var b := _entity(true)
+	var damageable := a.get_component(DamageableComponent) as DamageableComponent
+	damageable.apply_damage(50)
+	assert_bool(damageable.is_alive()).is_false()
+	manager.select_ids([a.entity_id, b.entity_id] as Array[int])
+	var model := _model()
+	assert_object(model.producer).is_same(_production(b))
+	manager.select_ids([a.entity_id] as Array[int])
+	assert_bool(model.has_producer()).is_false()
+	manager.select_ids([a.entity_id, b.entity_id] as Array[int])
+	assert_int(model.producer_id).is_equal(b.entity_id)
 
 
 func test_a_context_without_a_selection_warns_and_does_not_fail() -> void:

@@ -31,6 +31,8 @@ func test_bind_sets_the_modules_and_emits_bound_once() -> void:
 	assert_object(hud.economy).is_null()
 	assert_object(hud.population).is_same(population)
 	assert_int(emitted[0]).is_equal(2)
+	assert_bool(hud.bind({"team_of": null})).is_true()  # a callable module clears with null too
+	assert_bool(hud.has_module(&"team_of")).is_false()
 
 
 ## #413: the selection panel's catalog (names and icons) and kind_of (the kind of an entity).
@@ -70,6 +72,10 @@ func test_kind_for_and_kind_name() -> void:
 	hud.bind({"kind_of": func(id: int) -> StringName: return &"archer" if id == 2 else &""})
 	assert_str(String(hud.kind_for(2, made))).is_equal("archer")
 	assert_str(String(hud.kind_for(1, made))).is_equal("knight")
+	# null clears kind_of: kind_for() falls back to the catalog again.
+	assert_bool(hud.bind({"kind_of": null})).is_true()
+	assert_bool(hud.has_module(&"kind_of")).is_false()
+	assert_str(String(hud.kind_for(2, made))).is_equal("knight")
 	assert_object(hud.entry_for(&"knight")).is_same(entry)
 	assert_object(hud.entry_for(&"archer")).is_null()
 	assert_str(hud.kind_name(&"knight")).is_equal("Sir Knight")

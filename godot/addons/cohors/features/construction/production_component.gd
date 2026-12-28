@@ -397,6 +397,15 @@ func get_entry(index: int) -> CatalogEntry:
 	return _entries.get(_model.get_handle(index)) as CatalogEntry
 
 
+## What the item at `index` (0 = in progress) was charged from the economy stock ({type: amount}, a copy):
+## the entry's cost for request_entry(), the `charge` for request_item(). Empty for an item charged nothing
+## (no use_economy(), a request() item, or no such item). A cancel refunds floor(amount *
+## cancel_refund_fraction) of each type of it to the stock (#414: the HUD's cancel tooltip reads it).
+func get_charge(index: int) -> Dictionary:
+	var charged: Dictionary = _charged.get(_model.get_handle(index), {})
+	return (charged["cost"] as Dictionary).duplicate() if not charged.is_empty() else {}
+
+
 ## The rally point: {"kind": RALLY_NONE / RALLY_POINT / RALLY_ENTITY, "position": Vector2 (the point, or
 ## where the entity was when set; Vector2.INF for none), "target": the entity's EntityId (INVALID
 ## unless RALLY_ENTITY)}. A copy.

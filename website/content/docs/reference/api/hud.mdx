@@ -128,7 +128,8 @@ Extends `PanelContainer`. Source: `addons/cohors/ui/control_group_bar/control_gr
 What a production queue shows, without rendering: the queue of the selection's first producer (an entity with a
 `ProductionComponent`), the progress of its head item, whether the head waits for population, and its rally. It
 updates from `selection_changed` and the component's own signals, and lets go of the producer when it leaves the
-tree or an `ENTITY_DESTROYED` for it reaches `combat_channel`.
+tree or an `ENTITY_DESTROYED` for it reaches `combat_channel`; a producer whose `DamageableComponent` is not alive
+is never picked. `get_refund(index)` is floor(amount * `cancel_refund_fraction`) of `ProductionComponent.get_charge(index)`.
 
 Extends `RefCounted`. Source: `addons/cohors/ui/production_queue/production_queue_model.gd`.
 

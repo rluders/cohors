@@ -123,7 +123,8 @@ icon of the kind most members have (the kind's name in its place when it has no 
   current selection as that group. These call `recall_control_group`, `center_on_control_group` and
   `save_control_group` on the `SelectionManager`; centring needs its `camera` (a node with `center_on(point)`).
 - It updates from `control_groups_changed` only. A member that dies, despawns, is freed or changes team leaves
-  its slot at once.
+  its slot at once. For a unit or building that is destroyed but stays in the tree (a death animation), set the
+  `SelectionManager`'s `combat_events` to your combat channel.
 - A slot uses the theme type variation `HudSlot`, an empty one `HudSlotEmpty`. Set `hide_empty` to hide the
   empty ones. Each slot is an instance of `slot_scene`, a `Button` with an `Icon`, a `Digit`, a `Count` and a `Kind` (the name shown without an icon).
 
@@ -134,7 +135,7 @@ that has a `ProductionComponent` under its `Components`, and hides when there is
 
 - **Items:** one button per queued item, with its catalog entry's icon, or its name on up to two lines, ending in an ellipsis when it is longer. **Click** an item to cancel
   it: the panel calls `ProductionComponent.cancel(index)`, which gives a charged entry's refund back to the
-  stock itself. The tooltip says what the cancel gives back.
+  stock itself. The tooltip says what the cancel gives back: a share of what the queue charged for the item.
 - **Progress:** a bar (`HudProgressBar`) with the progress of the item in progress.
 - **Population blocked:** while the head item waits for population (#343), a `population blocked` label
   (`HudWarningLabel`) shows.
@@ -142,7 +143,8 @@ that has a `ProductionComponent` under its `Components`, and hides when there is
   button (#344). The button starts `CommandManager` targeting for a move: the next click on the world sets the
   rally, as a right-click does. Bind `commands` to enable it.
 - It updates from the producer's own signals. When the building is destroyed, despawned or freed, or an
-  `ENTITY_DESTROYED` for it reaches the context's `combat_channel`, the panel lets go of it and hides.
+  `ENTITY_DESTROYED` for it reaches the context's `combat_channel`, the panel lets go of it and hides. A
+  destroyed building that stays selected is skipped, and the next selected producer is shown.
 
 In the base-builder demo, the building is selected and saved as group 1 when it is placed. Drag a box around
 the footmen and press Ctrl+2 (or Ctrl+click slot 2) to save them.

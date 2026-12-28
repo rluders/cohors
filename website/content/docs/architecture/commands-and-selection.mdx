@@ -103,7 +103,9 @@ Order matters for command targeting.
   hides occupants by removing or reparenting their Nodes drops them from their groups.
   `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node member
   leaves the tree (any tree exit: death, despawn, removal or reparenting), when an `ownership_events` OWNERSHIP_CHANGED takes a
-  Node member off this team, and when a read prunes a member that left another way.
+  Node member off this team, when a `combat_events` ENTITY_DESTROYED names a member whose Node stays in the tree
+  (a wreck or a death animation), and when a read prunes a member that left another way. A member whose
+  `DamageableComponent` is no longer alive is never a live member, with or without `combat_events`.
 - **Camera:** `camera` is a `CameraController` or `CameraController2D`; both have `center_on(point)`.
   The 3D rig keeps its height and shifts so its view centre lands on the centroid (through
   `move_to_position`); the 2D camera moves there, clamped to `map_bounds`.

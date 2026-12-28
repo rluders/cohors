@@ -127,11 +127,11 @@ Selects entities by `EntityId`: click, drag a box, or `select_ids()`. It keeps a
 
 Extends `BaseManager`. Contracts and events: C-01, C-02, C-03, C-04, C-12, E-02. Source: `addons/cohors/features/selection/selection_manager.gd`.
 
-- **Exports:** `selection_box`, `picking_profile`, `selection_events`, `simulation`, `max_presentation_height`, `click_radius`, `camera`, `double_press_window`, `team`
+- **Exports:** `selection_box`, `picking_profile`, `selection_events`, `ownership_events`, `combat_events` (optional E-04 channel: an ENTITY_DESTROYED takes the entity out of its control groups at once), `simulation`, `max_presentation_height`, `click_radius`, `camera`, `double_press_window`, `team`
 
 - **Properties:** `control_groups` (`ControlGroups`)
 
-- **Signals:** `selection_changed`, `control_groups_changed(digit)` (once per change of a group: saved or cleared, a Node member left the tree for any reason or, on `ownership_events`, this team, or a read pruned a member)
+- **Signals:** `selection_changed`, `control_groups_changed(digit)` (once per change of a group: saved or cleared, a Node member left the tree for any reason or, on `ownership_events`, this team, or on `combat_events` was destroyed, or a read pruned a member; a member whose `DamageableComponent` is not alive is never live)
 
 - **Methods:** `get_selected_ids() -> Array[int]`, `is_selected(id) -> bool`, `select_at(screen_position) -> void`, `select_in_rect(rect) -> void`, `clear_selection() -> void`, `select_ids(ids) -> void`, `save_control_group(digit) -> bool`, `recall_control_group(digit) -> bool`, `get_control_group(digit) -> Array[int]` (the live members, in saved order; a member inside a container stays in the list but a recall does not select it), `get_control_group_count(digit) -> int`, `center_on_control_group(digit) -> bool`, `control_group_centroid(digit) -> Variant`
 

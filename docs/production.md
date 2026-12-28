@@ -31,7 +31,8 @@ them. `cost` is only reported for the refund, as with `request()`. After `use_ec
 argument, `charge` (`{type: int amount}`), is taken from the stock when the item is queued (all or nothing, as for
 `request_entry`), refunded on cancel by `cancel_refund_fraction` (the reported refund is then 0), given back in full
 when the queue is dropped, and handed over on completion as `item_completed(key, paid)` (#480); `paid` is empty for
-an item that charged nothing. Research applies through `UpgradeModule.submit_paid(team, key, paid)` (charged when
+an item that charged nothing. `get_charge(index)` reads what an item in the queue was charged (an entry's cost or an
+item's `charge`; empty when nothing was), so a HUD can preview the cancel refund (#414). Research applies through `UpgradeModule.submit_paid(team, key, paid)` (charged when
 queued) or `UpgradeModule.submit(team, key)` (pays when applied) on `item_completed`; see [upgrades.md](upgrades.md).
 
 ## Rules

@@ -21,8 +21,11 @@ extends RefCounted
 ## makes it, else the scene file's name. Names and icons come from the entry (HudContext.kind_name()).
 ##
 ## Cancel (cancel()) is ProductionComponent.cancel(index), and returns what it reports: the refund it pays
-## out (0 for an item it charged itself: it gave floor(cost * cancel_refund_fraction) of each type back to
+## out (0 for an item it charged itself: it gave floor(charge * cancel_refund_fraction) of each type back to
 ## the stock already, see get_refund()), or -1 when there is no such item.
+##
+## A producer whose entity has a DamageableComponent that is no longer alive is skipped, at bind() and at every
+## selection change, so a destroyed building that stays in the tree is never shown again.
 ##
 ## Rally (begin_rally()): the next world click sets it, through the context's CommandManager targeting
 ## (`begin_targeting(Command.MOVE)`, #408). The MOVE reaches the selected producer's `_on_command_issued`
@@ -52,6 +55,7 @@ var _combat: EventChannel
 var _registry: EntityRegistry
 var _kinds: Array[StringName] = []
 var _entries: Array[CatalogEntry] = []
+var _charges: Array[Dictionary] = [] # what each item was charged (ProductionComponent.get_charge)
 var _progress := 0.0
 var _blocked := false
 var _rally := {}
@@ -125,15 +129,16 @@ func get_item_icon(index: int) -> Texture2D:
 	return entry.icon if entry != null else null
 
 
-## What cancelling the item at `index` gives back, per resource type ({type: amount}):
-## floor(cost * cancel_refund_fraction) of its catalog entry's cost. Empty for an item without an entry.
+## What cancelling the item at `index` gives back to the stock, per resource type ({type: amount}):
+## floor(amount * cancel_refund_fraction) of what the queue charged for it (ProductionComponent.get_charge:
+## the entry's cost, or a request_item() charge). Empty for an item that was charged nothing.
 func get_refund(index: int) -> Dictionary:
 	var refund := {}
-	var entry := _entries[index]
-	if entry == null or producer == null:
+	if producer == null:
 		return refund
-	for type: String in entry.cost:
-		var amount := floori(entry.cost[type] * producer.cancel_refund_fraction)
+	var charge := _charges[index]
+	for type: String in charge:
+		var amount := floori(charge[type] * producer.cancel_refund_fraction)
 		if amount > 0:
 			refund[type] = amount
 	return refund
@@ -216,8 +221,9 @@ func _find_producer(ids: Array[int]) -> Dictionary:
 	if _get_registry() == null:
 		return {}
 	for id in ids:
-		var component := BaseComponent.find_on(_registry.resolve(id) as Node, ProductionComponent) as ProductionComponent
-		if component != null:
+		var entity := _registry.resolve(id) as Node
+		var component := BaseComponent.find_on(entity, ProductionComponent) as ProductionComponent
+		if component != null and not _is_dead(entity):
 			return {"component": component, "id": id}
 	return {}
 
@@ -258,6 +264,7 @@ func _untrack() -> void:
 	producer_id = EntityId.INVALID
 	_kinds.clear()
 	_entries.clear()
+	_charges.clear()
 	_progress = 0.0
 	_blocked = false
 	_rally = {}
@@ -267,6 +274,7 @@ func _read_queue() -> void:
 	var count := producer.get_count()
 	_kinds.resize(count)
 	_entries.resize(count)
+	_charges.resize(count)
 	for i in count:
 		var entry := producer.get_entry(i)
 		var kind := entry.id if entry != null else producer.get_item(i)
@@ -276,8 +284,15 @@ func _read_queue() -> void:
 			entry = context.entry_for(kind)
 		_kinds[i] = kind
 		_entries[i] = entry
+		_charges[i] = producer.get_charge(i)
 	_progress = producer.get_progress() if count > 0 else 0.0
 	_blocked = producer.is_population_blocked()
+
+
+# True when `entity` has a DamageableComponent that is no longer alive (destroyed, still in the tree).
+static func _is_dead(entity: Node) -> bool:
+	var damageable := BaseComponent.find_on(entity, DamageableComponent) as DamageableComponent
+	return damageable != null and not damageable.is_alive()
 
 
 func _kind_of_scene(scene: PackedScene) -> StringName:

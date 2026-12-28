@@ -2,8 +2,8 @@
 
 The HUD kit is a set of unstyled, data-bound `Control` scenes under `godot/addons/cohors/ui/` that a game
 themes. #412 sets the structure every piece follows and ships the first one, the resource bar; #413 adds
-the selection panel. The control groups and production queue (#414), command card (#415) and minimap frame
-(#416) follow the same rules.
+the selection panel and #414 the control group bar and the production queue. The command card (#415) and
+minimap frame (#416) follow the same rules.
 
 Code: `ui/hud_context.gd` (`HudContext`), `ui/resource_bar/` (`ResourceBarModel`, `ResourceBar`,
 `resource_bar.tscn`, `resource_bar_item.tscn`), `ui/selection_panel/` (`SelectionPanelModel`,
@@ -106,7 +106,9 @@ at bind.
 `ControlGroupBarModel` follows `SelectionManager.control_groups_changed(digit)` (#407) and nothing else. It
 reads the ten groups once at bind, then reads one group again (`get_control_group`) each time its signal
 fires. That covers a save or clear, a Node member leaving the tree (died, despawned, freed), a member that
-changed team, and a simulated unit pruned on a read. A read can prune and signal again; the model skips that
+changed team, a member destroyed while its Node stays in the tree (the SelectionManager's `combat_events`
+ENTITY_DESTROYED; a member whose `DamageableComponent` is not alive is never live either, #541 review), and a
+simulated unit pruned on a read. A read can prune and signal again; the model skips that
 nested signal for the digit it is reading. It keeps counts and kinds per digit, never a connection per member,
 so a member that goes away leaves nothing to release.
 
@@ -130,12 +132,15 @@ so a member that goes away leaves nothing to release.
 - **Leaving.** The component's `tree_exiting` (the building was destroyed, despawned or freed; children leave
   with it) and `ENTITY_DESTROYED` of the producer on the context's `combat_channel` (a building that stays in
   the tree while it dies) both disconnect every signal at once. This is the #491 lesson: the resource bar's
-  highlight stayed on after its producer was destroyed.
+  highlight stayed on after its producer was destroyed. A producer whose `DamageableComponent` is no longer
+  alive is skipped when the model looks for one (at bind and on every selection change), so a wreck that stays
+  selected is never shown again and the next producer is.
 - **Items.** A `request_entry` item is its entry; a `request_item` key is the catalog entry of that id when
   there is one, else the key; a `request` scene is the entry that makes it, else the scene's name.
 - **Cancel.** A click calls `ProductionComponent.cancel(index)` and returns what it reports: 0 for an item it
   charged (it already refunded the stock), the policy refund for an uncharged one, -1 for no item. The tooltip
-  says what an entry's cancel gives back: floor(cost * `cancel_refund_fraction`) per type.
+  says what the cancel gives back to the stock: floor(amount * `cancel_refund_fraction`) per type of what the
+  queue charged for the item (`ProductionComponent.get_charge`: an entry's cost or a `request_item` charge).
 - **Rally.** The button calls `CommandManager.begin_targeting(Command.MOVE)` (#408): the next world click is a
   MOVE for the selection, which reaches the producer's `_on_command_issued` (`BuildingEntity` forwards it to
   `apply_command`, a point rally). It is disabled while the context has no `commands`. A MOVE goes to the whole

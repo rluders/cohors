@@ -128,7 +128,8 @@ lista os tipos, por exemplo `Group 3: 5 (3 Footman, 2 Archer)`.
   para salvar a seleção atual nesse grupo. Eles chamam `recall_control_group`, `center_on_control_group` e
   `save_control_group` no `SelectionManager`; centralizar precisa da `camera` dele (um nó com `center_on(point)`).
 - Ela se atualiza só com `control_groups_changed`. Um membro que morre, sai do mundo, é liberado ou muda de time
-  sai do espaço na hora.
+  sai do espaço na hora. Para uma unidade ou edifício destruído que continua na árvore (uma animação de morte),
+  defina o `combat_events` do `SelectionManager` como o seu canal de combate.
 - Um espaço usa a variação de tipo do tema `HudSlot`, e um vazio `HudSlotEmpty`. Ligue `hide_empty` para esconder
   os vazios. Cada espaço é uma instância de `slot_scene`, um `Button` com um `Icon`, um `Digit`, um `Count` e um `Kind` (o nome mostrado sem ícone).
 
@@ -139,7 +140,7 @@ que tem um `ProductionComponent` em `Components`, e se esconde quando não há n
 
 - **Itens:** um botão por item na fila, com o ícone da entrada do catálogo, ou o nome em até duas linhas, terminando em reticências quando é mais longo. **Clique** em um item para
   cancelá-lo: o painel chama `ProductionComponent.cancel(index)`, que devolve ao estoque o reembolso de uma
-  entrada cobrada. A dica diz o que o cancelamento devolve.
+  entrada cobrada. A dica diz o que o cancelamento devolve: uma parte do que a fila cobrou pelo item.
 - **Progresso:** uma barra (`HudProgressBar`) com o progresso do item em produção.
 - **População bloqueada:** enquanto o primeiro item espera população (#343), aparece um rótulo `population
   blocked` (`HudWarningLabel`).
@@ -147,7 +148,8 @@ que tem um `ProductionComponent` em `Components`, e se esconde quando não há n
   **Set rally** (#344). O botão inicia a mira do `CommandManager` para um movimento: o próximo clique no mundo
   define o ponto, como um clique direito. Ligue `commands` para habilitá-lo.
 - Ela se atualiza com os sinais do próprio produtor. Quando o edifício é destruído, sai do mundo ou é liberado, ou
-  um `ENTITY_DESTROYED` dele chega ao `combat_channel` do contexto, o painel o solta e se esconde.
+  um `ENTITY_DESTROYED` dele chega ao `combat_channel` do contexto, o painel o solta e se esconde. Um edifício
+  destruído que continua selecionado é ignorado, e o próximo produtor selecionado aparece.
 
 Na demo de construção de base, o edifício é selecionado e salvo como grupo 1 quando é posicionado. Arraste uma
 caixa em volta dos soldados e pressione Ctrl+2 (ou Ctrl+clique no espaço 2) para salvá-los.

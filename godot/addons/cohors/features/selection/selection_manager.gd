@@ -26,8 +26,10 @@ class_name SelectionManager
 ## buildings) and simulated units; they are pruned on use, so despawned or converted members drop out.
 ## For a HUD (#407), `get_control_group(digit)` and `get_control_group_count(digit)` read a group's live
 ## members, and `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node
-## member leaves the tree (it died, despawned, or was removed or reparented) or, on `ownership_events`, leaves this team, and when a
-## read prunes a member that left another way (a simulated unit).
+## member leaves the tree (it died, despawned, or was removed or reparented), on `ownership_events` leaves this
+## team, or on `combat_events` is destroyed while its Node stays in the tree (#414), and when a read prunes a
+## member that left another way (a simulated unit). A Node member whose DamageableComponent is no longer alive
+## is never a live member, with or without `combat_events`.
 
 ## Emitted once per actual change with the new selection, in insertion order.
 signal selection_changed(ids: Array[int])
@@ -47,6 +49,9 @@ const CONTROL_GROUP_SAVE_ACTION := "control_group_save_%d"
 ## Channel for E-11 ownership events; optional (M9-03). An entity that leaves this manager's team is dropped
 ## from the selection.
 @export var ownership_events: EventChannel
+## Channel for E-04 combat events; optional (#414). An ENTITY_DESTROYED takes the entity out of its control
+## groups at once (a dead building or unit can stay in the tree for its death animation).
+@export var combat_events: EventChannel
 ## The simulation whose units can be selected by ID; optional (M4-06).
 @export var simulation: SimulationFacade
 ## Where simulated units are drawn (M4-04): when set, the 3D box test projects each unit's presentation
@@ -103,6 +108,8 @@ func _ready() -> void:
 		return
 	if ownership_events != null:
 		ownership_events.subscribe(_on_ownership_event)
+	if combat_events != null:
+		combat_events.subscribe(_on_combat_event)
 
 
 ## The scene tree warnings (#398): the selection channel the rest of the scene listens on.
@@ -111,6 +118,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 	NodeWarnings.add(warnings, NodeWarnings.missing_channel(selection_events, "selection_events", &"selection", "selection changes are not published, so the CommandManager orders nobody"))
 	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(selection_events, "selection_events", &"selection"))
 	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(ownership_events, "ownership_events", &"ownership"))
+	NodeWarnings.add(warnings, NodeWarnings.channel_domain_problem(combat_events, "combat_events", &"combat"))
 	return warnings
 
 
@@ -128,6 +136,8 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if ownership_events != null:
 		ownership_events.unsubscribe(_on_ownership_event)
+	if combat_events != null:
+		combat_events.unsubscribe(_on_combat_event)
 	for id in _group_watchers.keys():
 		_unwatch_group_member(id)
 
@@ -242,15 +252,31 @@ func _is_action(event: InputEvent, action: StringName) -> bool:
 	return InputMap.has_action(action) and event.is_action_pressed(action, false, true)
 
 
-## ControlGroups member filter: this team's selectable Node entities and live simulated units.
+## ControlGroups member filter: this team's selectable Node entities that are not dead, and live simulated units.
 func _group_members(ids: Array[int]) -> Array[int]:
 	var view := _view()
 	view.prefetch(ids)
 	var kept: Array[int] = []
 	for id in ids:
-		if _selectable(id) != null or view.is_simulated(id):
+		var selectable := _selectable(id)
+		if (selectable != null and not _is_dead(id)) or (selectable == null and view.is_simulated(id)):
 			kept.append(id)
 	return kept
+
+
+## True when `id`'s Node has a DamageableComponent that is no longer alive (destroyed, still in the tree).
+func _is_dead(id: int) -> bool:
+	var registry := _get_registry()
+	var entity: Node = registry.resolve(id) as Node if registry != null else null
+	var damageable := BaseComponent.find_on(entity, DamageableComponent) as DamageableComponent
+	return damageable != null and not damageable.is_alive()
+
+
+## ENTITY_DESTROYED (#414): a destroyed entity leaves its control groups now, even while its Node stays in the
+## tree; control_groups_changed fires for each group that held it.
+func _on_combat_event(event: GameEvent) -> void:
+	if event.name == GameEvents.ENTITY_DESTROYED:
+		control_groups.remove(event.subject)
 
 
 ## group_changed: watches the tree exit of every Node member, then relays the change.
