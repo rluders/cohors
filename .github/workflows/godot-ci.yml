@@ -64,6 +64,10 @@ jobs:
 
       - name: Check documentation coverage and links
         run: |
+          # check-docs.py compares tools/ci/pt-br-pending.txt with the base branch: it may only shrink.
+          if [ -n "${GITHUB_BASE_REF:-}" ]; then
+            git fetch --no-tags --depth=1 origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"
+          fi
           python3 tools/ci/test_check_docs.py
           python3 tools/ci/check-docs.py
 

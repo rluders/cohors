@@ -14,14 +14,19 @@
    labels) and a bare `#` in a label (Mermaid reads it as an entity and cuts the label; write `#35;`).
 5. Every English page of website/content/docs/ has a Portuguese twin (`<page>.pt-br.md[x]`) and every
    `.pt-br` page has an English page. Pages still waiting for a translation are listed, one path per line,
-   in tools/ci/pt-br-pending.txt; a listed page that now has its twin, or that does not exist, is an error,
-   so the list only shrinks. Where a folder has both `meta.json` and `meta.pt-br.json`, they list the same
-   pages (separators such as `---Title---` are translated and not compared).
+   in tools/ci/pt-br-pending.txt; a listed page that now has its twin, or that does not exist, is an error.
+   The list only shrinks: a path that is not in the list on the base branch is an error too. The base is
+   `origin/$GITHUB_BASE_REF` in a pull request, else `upstream/main` or `origin/main`, compared from their
+   merge base with HEAD; the comparison is skipped, with a notice, outside a git checkout, when no base is
+   found, or when the base has no list yet. Where a folder has both `meta.json` and `meta.pt-br.json`,
+   they list the same pages (separators such as `---Title---` are translated and not compared).
 
 Usage: tools/ci/check-docs.py        (from anywhere; exits 1 on any problem)
 """
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -156,49 +161,100 @@ def pt_br_twin(page: Path) -> Path:
     return page.with_name(f"{page.stem}.pt-br{page.suffix}")
 
 
-def check_translations(docs: Path, pending_file: Path, root: Path) -> list[str]:
-    """Pages without their pt-br twin (or the reverse), the pending list, and meta.json pairs."""
+def pending_entries(text: str) -> list[tuple[int, str]]:
+    """(line number, path) for each entry of a pending list; blank lines and `#` comments are skipped."""
+    entries = []
+    for number, line in enumerate(text.splitlines(), 1):
+        entry = line.strip()
+        if entry and not entry.startswith("#"):
+            entries.append((number, entry))
+    return entries
+
+
+def base_pending_text(root: Path, pending_file: Path) -> str | None:
+    """The pending list on the base branch, or None (with a notice) when there is none to compare with."""
+    def git(*args: str) -> str | None:
+        try:
+            run = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
+        except OSError:
+            return None
+        return run.stdout if run.returncode == 0 else None
+
+    base_ref = os.environ.get("GITHUB_BASE_REF")
+    candidates = [f"origin/{base_ref}"] if base_ref else ["upstream/main", "origin/main"]
+    ref = next((c for c in candidates if git("rev-parse", "--verify", "--quiet", f"{c}^{{commit}}")), None)
+    if ref is None:
+        if base_ref:  # a pull request run must compare; the workflow fetches the base branch
+            problems.append(f"cannot read the base branch {candidates[0]} to check that {pending_file.name} only shrinks")
+        else:
+            print(f"::notice::no base branch ({', '.join(candidates)}); not checking that {pending_file.name} only shrinks")
+        return None
+    base = (git("merge-base", "HEAD", ref) or "").strip() or ref  # a shallow clone has no merge base: use the tip
+    text = git("show", f"{base}:{pending_file.relative_to(root).as_posix()}")
+    if text is None:
+        print(f"::notice::{ref} has no {pending_file.name}; not checking that it only shrinks")
+    return text
+
+
+def check_translations(docs: Path, pending_file: Path, root: Path, base_pending: str | None = None) -> list[str]:
+    """Pages without their pt-br twin (or the reverse), the pending list, and meta.json pairs.
+
+    base_pending is the pending list on the base branch; when given, a path it does not list is an error.
+    """
     found: list[str] = []
     rel = lambda p: p.relative_to(root).as_posix()
-    pages = sorted(p for p in docs.rglob("*") if p.suffix in (".md", ".mdx"))
+    pages = sorted(p for p in docs.rglob("*") if p.suffix in (".md", ".mdx") and p.is_file())
     english = [p for p in pages if not p.stem.endswith(".pt-br")]
     portuguese = [p for p in pages if p.stem.endswith(".pt-br")]
 
     pending: set[str] = set()
-    lines = pending_file.read_text(encoding="utf-8").splitlines() if pending_file.exists() else []
-    for number, line in enumerate(lines, 1):
-        entry = line.strip()
-        if not entry or entry.startswith("#"):
-            continue
+    text = pending_file.read_text(encoding="utf-8") if pending_file.is_file() else ""
+    on_base = None if base_pending is None else {entry for _, entry in pending_entries(base_pending)}
+    for number, entry in pending_entries(text):
         where = f"{rel(pending_file)}:{number}"
         path = root / entry
         if entry in pending:
             found.append(f"{where}: {entry} is listed twice")
         elif not path.is_file() or path.suffix not in (".md", ".mdx") or path.stem.endswith(".pt-br") or docs not in path.parents:
             found.append(f"{where}: {entry} is not an English page under {rel(docs)}/; remove the line")
-        elif pt_br_twin(path).exists():
+        elif pt_br_twin(path).is_file():
             found.append(f"{where}: {entry} now has its twin {rel(pt_br_twin(path))}; remove the line")
+        elif on_base is not None and entry not in on_base:
+            found.append(
+                f"{where}: {entry} is not in the list on the base branch; the list only shrinks, "
+                f"so add {rel(pt_br_twin(path))} instead"
+            )
         pending.add(entry)
 
     for page in english:
-        if rel(page) not in pending and not pt_br_twin(page).exists():
+        if rel(page) not in pending and not pt_br_twin(page).is_file():
             found.append(
                 f"{rel(page)}: no Portuguese twin; add {rel(pt_br_twin(page))} "
                 f"(or, only for an existing page, list it in {rel(pending_file)})"
             )
     for page in portuguese:
         source = page.with_name(page.stem.removesuffix(".pt-br") + page.suffix)
-        if not source.exists():
+        if not source.is_file():
             found.append(f"{rel(page)}: no English page; add {rel(source)} or remove the twin")
 
     for meta in sorted(docs.rglob("meta.json")):
         twin = meta.with_name("meta.pt-br.json")
-        if not twin.exists():
+        if not twin.is_file():
             continue  # Fumadocs falls back to meta.json for pt-br
         listed = {}
         for path in (meta, twin):
-            entries = json.loads(path.read_text(encoding="utf-8")).get("pages", [])
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except ValueError as error:
+                found.append(f"{rel(path)}: not valid JSON ({error})")
+                continue
+            entries = data.get("pages", []) if isinstance(data, dict) else None
+            if not isinstance(entries, list) or not all(isinstance(e, str) for e in entries):
+                found.append(f"{rel(path)}: \"pages\" must be a list of strings")
+                continue
             listed[path] = {e for e in entries if not re.fullmatch(r"---.*---", e)}
+        if len(listed) < 2:
+            continue
         for path, other in ((meta, twin), (twin, meta)):
             for entry in sorted(listed[path] - listed[other]):
                 found.append(f"{rel(other)}: missing \"{entry}\", which {rel(path)} lists")
@@ -209,7 +265,7 @@ def main() -> None:
     check_reference()
     check_links()
     check_mermaid()
-    problems.extend(check_translations(DOCS, PENDING, ROOT))
+    problems.extend(check_translations(DOCS, PENDING, ROOT, base_pending_text(ROOT, PENDING)))
     for problem in problems:
         print("::error::" + problem)
     if problems:

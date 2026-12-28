@@ -117,6 +117,8 @@ translated); a pt-br reader sees the English page until its twin exists.
 `.pt-br` page without its English page, and on a `meta.json`/`meta.pt-br.json` pair that lists
 different pages. The pages that had no twin when the check was added are listed, one path per line, in
 [`tools/ci/pt-br-pending.txt`](../tools/ci/pt-br-pending.txt). The list only shrinks: a new page
-ships with its twin and is never added to it, and the check fails while a listed page has its twin
-or no longer exists, so the change that adds a twin also removes its line. The translation batches
-empty the list. `python3 tools/ci/test_check_docs.py` tests the check.
+ships with its twin, and the check fails on a path that the list on the base branch does not have
+(in a pull request, `origin/<base>`; locally `upstream/main` or `origin/main`). It also fails while a
+listed page has its twin or no longer exists, so the change that adds a twin also removes its line.
+The translation batches empty the list. From the repository root, `python3 tools/ci/test_check_docs.py`
+tests the check.

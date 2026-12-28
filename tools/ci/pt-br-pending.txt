@@ -1,6 +1,7 @@
 # English pages of website/content/docs/ that still have no Portuguese (.pt-br) twin.
-# tools/ci/check-docs.py accepts a missing twin only for a page listed here. Do not add new pages:
-# a new page ships with its twin. When a twin lands, remove its line (the check fails until you do).
+# tools/ci/check-docs.py accepts a missing twin only for a page listed here. The list only shrinks:
+# a path that the list on the base branch does not have fails the check, so a new page ships with its
+# twin. When a twin lands, remove its line (the check fails until you do).
 website/content/docs/architecture/commands-and-selection.mdx
 website/content/docs/architecture/editor-workflow.mdx
 website/content/docs/architecture/entities-and-identity.mdx
