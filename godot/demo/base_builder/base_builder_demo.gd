@@ -18,7 +18,7 @@ extends Node
 ## never reads a framework field that starts with an underscore. Time advances in step(), a fixed
 ## step, so a run is the same on every machine and tests call it directly.
 ##
-## Developer console (#403): backquote opens a DevConsoleOverlay whose commands are the framework's
+## Developer console (#403): the key left of 1 opens a DevConsoleOverlay whose commands are the framework's
 ## (DevConsoleCommands) over this demo's modules: `give gold 1000`, `pop 10`, `spawn footman [team]
 ## [count]` at the cursor, `finish`, `speed 4`, `pause`, `step [n]`, `reveal` / `fog on|off` for the
 ## VisionManager's fog. The demo is the clock (set_time_scale ... advance_ticks), as it owns the fixed step.

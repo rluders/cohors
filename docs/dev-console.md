@@ -30,6 +30,11 @@ User guide: [website/content/docs/systems/dev-console.mdx](../website/content/do
 - **Every line is recorded.** The log, the output (`print_to_output`) and `GameEvents.CONSOLE_COMMAND` (E-12,
   domain `debug`) on `events`. Running the recorded `line`s again through `execute()` repeats a session; there
   is no replay system yet to listen to it.
+- **The toggle key is a position.** `DevConsoleOverlay.toggle_key` is compared with `physical_keycode` (with
+  `keycode` when the event has no physical key, as in tests), so the default is the key left of 1 on every
+  layout (#505). The toggle event is handled before the line sees it; the character the key types can still
+  come later (a dead key's with the next key, or as IME text, which bypasses `_input`), so until the line first
+  changes after opening, a leading copy of that character is dropped.
 - **`cooldowns` is a hook.** Cooldowns live in several systems (attack rules, the ability runtime) with no
   common switch, so the game passes what `cooldowns on|off` does.
 

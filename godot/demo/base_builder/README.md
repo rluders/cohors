@@ -31,7 +31,7 @@ A unit appears on the first free cell around the building's footprint that `Prod
 the demo's placement adapter (`base_builder_world.gd`); the rocks east of the building block the nearest cells,
 so the first unit steps out at the corner just past them.
 
-**Developer console (#403).** Backquote (the key left of 1) opens a `DevConsoleOverlay` with the framework's
+**Developer console (#403).** The key left of 1 (backquote on a US keyboard) opens a `DevConsoleOverlay` with the framework's
 commands over the demo's modules (`DevConsoleCommands`): `give gold 1000`, `pop 10`, `spawn footman [team]
 [count]` at the cursor (next to the building when the mouse is off the ground), `finish` the unit in
 production, `speed 4`, `pause`, `step [n]`, and `reveal` / `fog on|off` for the demo's `VisionManager` fog

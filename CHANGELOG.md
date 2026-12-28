@@ -402,6 +402,11 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 
 ### Fixed
 
+- **The developer console opens with the key left of 1 on every keyboard layout (#505).**
+  `DevConsoleOverlay.toggle_key` is now a key position, compared with `physical_keycode` (with `keycode` for an
+  event without a physical key), so the default `KEY_QUOTELEFT` also works where that key types an apostrophe
+  (Brazilian ABNT2) or a dead circumflex (German). The character the key types, a dead key's included, is kept
+  out of the input line.
 - **The engine no longer aborts when a cached `NavigationGridResource` is loaded again while the .NET GC runs
   (#497).** A grid whose wrapper the GC collected could be handed back by `load()` (for example a map's
   ground grid), then fail with `Handle is not initialized` and abort the engine with

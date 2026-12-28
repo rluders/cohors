@@ -26,8 +26,14 @@ DevConsoleCommands.register_vision(console, vision_manager)
 DevConsoleCommands.register_time(console, simulation_driver)
 ```
 
-Aperte a **crase** (a tecla à esquerda do 1, `toggle_key`) para abrir. **Enter** executa a linha, **Tab**
-completa o comando ou o argumento, **Cima** e **Baixo** percorrem o histórico, **Esc** fecha.
+Aperte a tecla à esquerda do 1 (`toggle_key`; a crase num teclado americano) para abrir. **Enter** executa a
+linha, **Tab** completa o comando ou o argumento, **Cima** e **Baixo** percorrem o histórico, **Esc** fecha.
+
+`toggle_key` é uma posição de tecla, não um caractere: é comparada com o `physical_keycode` do evento, nomeado
+como num teclado QWERTY americano, então o padrão `KEY_QUOTELEFT` é a tecla à esquerda do 1 em qualquer layout,
+também onde ela digita um apóstrofo (ABNT2) ou um circunflexo morto (alemão). O que a tecla digita, inclusive o
+caractere de uma tecla morta, fica fora da linha de entrada. Um evento sem tecla física (`KEY_NONE`, como os de
+teste) é comparado pelo `keycode`.
 
 ## Comandos
 

@@ -25,8 +25,14 @@ DevConsoleCommands.register_vision(console, vision_manager)
 DevConsoleCommands.register_time(console, simulation_driver)
 ```
 
-Press **backquote** (the key left of 1, `toggle_key`) to open it. **Enter** runs the line, **Tab** completes
-the command or argument, **Up** and **Down** walk the history, **Escape** closes it.
+Press the key left of 1 (`toggle_key`; backquote on a US keyboard) to open it. **Enter** runs the line, **Tab**
+completes the command or argument, **Up** and **Down** walk the history, **Escape** closes it.
+
+`toggle_key` is a key position, not a character: it is compared with the event's `physical_keycode`, named as on
+a US QWERTY keyboard, so the default `KEY_QUOTELEFT` is the key left of 1 on every layout, also where it types an
+apostrophe (Brazilian ABNT2) or a dead circumflex (German). What the key types, a dead key's character included,
+is kept out of the input line. An event without a physical key (`KEY_NONE`, as tests make) is compared by its
+`keycode`.
 
 ## Commands
 

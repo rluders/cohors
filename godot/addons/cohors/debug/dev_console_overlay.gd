@@ -13,7 +13,11 @@ extends CanvasLayer
 ## Emitted when the console opens or closes.
 signal toggled(open: bool)
 
-## Opens and closes the console. Backquote (the key left of 1) by default.
+## Opens and closes the console. A key position, not a character: the key is matched by its
+## `physical_keycode`, as on a US QWERTY keyboard, so the default (KEY_QUOTELEFT) is the key left of 1 on
+## every layout, whatever it types there (backquote in the US, an apostrophe on a Brazilian ABNT2, a
+## circumflex on a German one). An event without a physical key (KEY_NONE, as a test makes) is matched by
+## its `keycode`. What the key types, dead keys included, is kept out of the input line.
 @export var toggle_key: Key = KEY_QUOTELEFT
 ## Where every line run goes as CONSOLE_COMMAND (E-12); handed to `console`. Optional.
 @export var events: EventChannel
@@ -27,10 +31,16 @@ var available := DevConsole.is_available()
 var _panel: PanelContainer
 var _output: Label
 var _line: LineEdit
+## While set, the character the toggle key types, which the first text entered after the console opened
+## must not start with (a dead key's character arrives with the next key, or as IME text); see
+## _strip_toggle_text.
+var _toggle_char := ""
+var _text_on_open := ""
 
 
 func _ready() -> void:
 	layer = 100
+	set_process(false) # runs only while _guard_toggle_text waits for the line's first change
 	console.enabled = available
 	if not available:
 		set_process_input(false)
@@ -71,6 +81,7 @@ func get_input_text() -> String:
 
 
 func set_input_text(text: String) -> void:
+	_toggle_char = ""
 	if _line != null:
 		_line.text = text
 		_line.caret_column = text.length()
@@ -94,8 +105,10 @@ func _input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == toggle_key:
+	if _is_toggle_key(key):
 		toggle()
+		if is_open():
+			_guard_toggle_text(key)
 		get_viewport().set_input_as_handled()
 		return
 	if is_open():
@@ -115,6 +128,48 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Whether `event` is the toggle key: by its physical key, or by its keycode when it has none.
+func _is_toggle_key(event: InputEventKey) -> bool:
+	var code := event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+	return code == toggle_key
+
+
+func _process(_delta: float) -> void:
+	_strip_toggle_text()
+
+
+## The toggle key's event is handled here, so the line never gets it, but the character it types can still
+## arrive afterwards: a dead key's comes with the next key ("´" then "h" gives "´h"), and IME text bypasses
+## _input. Until the line's text first changes, a leading copy of that character is dropped from it.
+func _guard_toggle_text(key: InputEventKey) -> void:
+	var code := key.unicode if key.unicode != 0 else key.key_label
+	if code < 32 or code >= KEY_SPECIAL:
+		_toggle_char = ""
+		return
+	_toggle_char = char(code)
+	_text_on_open = _line.text
+	set_process(true)
+
+
+func _strip_toggle_text() -> void:
+	if _toggle_char.is_empty() or _line == null:
+		set_process(false)
+		return
+	var text := _line.text
+	if text == _text_on_open:
+		return
+	var start := 0
+	while start < mini(text.length(), _text_on_open.length()) and text[start] == _text_on_open[start]:
+		start += 1
+	var added := text.length() - _text_on_open.length()
+	if added >= _toggle_char.length() and text.substr(start).begins_with(_toggle_char):
+		var caret := _line.caret_column
+		_line.text = text.substr(0, start) + text.substr(start + _toggle_char.length())
+		_line.caret_column = caret - _toggle_char.length() if caret > start else caret
+	_toggle_char = ""
+	set_process(false)
+
+
 func _set_open(open_it: bool) -> void:
 	if _panel == null or _panel.visible == open_it:
 		return
@@ -123,6 +178,8 @@ func _set_open(open_it: bool) -> void:
 		_line.grab_focus()
 	else:
 		_line.release_focus()
+		_toggle_char = ""
+		set_process(false)
 	toggled.emit(open_it)
 
 

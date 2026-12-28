@@ -202,6 +202,48 @@ func test_the_overlay_toggles_completes_and_runs_lines() -> void:
 	assert_int(overlay.console.local_team).is_equal(4)
 
 
+## #505: the toggle key is a position. On a Brazilian ABNT2 keyboard the key left of 1 has the keycode of
+## an apostrophe, and on a German one it is a dead circumflex; both have the physical keycode KEY_QUOTELEFT.
+func test_the_toggle_key_is_matched_by_its_physical_key_on_any_layout() -> void:
+	var overlay: DevConsoleOverlay = auto_free(DevConsoleOverlay.new())
+	overlay.available = true
+	overlay.console.print_to_output = false
+	add_child(overlay)
+	assert_int(overlay.toggle_key).is_equal(KEY_QUOTELEFT)
+	# ABNT2: keycode apostrophe, physical backquote position.
+	overlay._input(_layout_key(KEY_APOSTROPHE, KEY_QUOTELEFT, "'".unicode_at(0)))
+	assert_bool(overlay.is_open()).is_true()
+	# The apostrophe arrives in the line anyway (as IME text); it is dropped, the next key's text kept.
+	overlay._line.insert_text_at_caret("'h")
+	await await_idle_frame()
+	assert_str(overlay.get_input_text()).is_equal("h")
+	# Only the first text after opening is guarded.
+	overlay._line.insert_text_at_caret("'")
+	await await_idle_frame()
+	assert_str(overlay.get_input_text()).is_equal("h'")
+	overlay._input(_layout_key(KEY_APOSTROPHE, KEY_QUOTELEFT, "'".unicode_at(0)))
+	assert_bool(overlay.is_open()).is_false()
+	# A key whose keycode is the backquote elsewhere on the keyboard does not toggle.
+	overlay._input(_layout_key(KEY_QUOTELEFT, KEY_BRACKETRIGHT, "`".unicode_at(0)))
+	assert_bool(overlay.is_open()).is_false()
+	# German: a dead circumflex types nothing itself; its character comes with the next key.
+	overlay.set_input_text("")
+	var dead := _layout_key(KEY_NONE, KEY_QUOTELEFT, 0)
+	dead.key_label = KEY_ASCIICIRCUM
+	overlay._input(dead)
+	assert_bool(overlay.is_open()).is_true()
+	overlay._line.insert_text_at_caret("^h")
+	await await_idle_frame()
+	assert_str(overlay.get_input_text()).is_equal("h")
+	assert_int(overlay._line.caret_column).is_equal(1)
+	# A composed character is the player's own and stays.
+	overlay.close()
+	overlay._input(dead)
+	overlay._line.insert_text_at_caret("ê")
+	await await_idle_frame()
+	assert_str(overlay.get_input_text()).is_equal("hê")
+
+
 func test_give_deposits_and_takes_through_the_team_stock() -> void:
 	var console := _console()
 	var economy := EconomyModule.new()
@@ -393,6 +435,15 @@ func test_release_drops_commands_bindings_and_connections() -> void:
 
 class _Holder extends Node:
 	var entity_id: int = EntityId.pack(41, 1)
+
+
+func _layout_key(keycode: Key, physical: Key, unicode: int) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.keycode = keycode
+	event.physical_keycode = physical
+	event.unicode = unicode
+	event.pressed = true
+	return event
 
 
 func _key(keycode: Key) -> InputEventKey:
