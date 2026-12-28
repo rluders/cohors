@@ -36,7 +36,8 @@ with the same filter, search and category, and the demo's card focused.
 
 **Settings**, in the launcher header and in the pause menu, reads and writes through
 [`CohorsSettings`](./systems/settings.mdx), so the values persist in `user://cohors_settings.cfg`.
-Changes apply at once; **Reset to defaults** puts everything back. A run under `--script` (the
+Changes apply at once; **Reset to defaults** puts video, audio and the key bindings back (the
+launcher's **2D | 3D | All** choice is kept). A run under `--script` (the
 benchmark runner, the test runner, the thumbnail capture) does not load the saved settings, so its
 results do not depend on what a player chose.
 

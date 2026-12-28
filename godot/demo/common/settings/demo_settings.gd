@@ -9,6 +9,9 @@ extends RefCounted
 ## quality also to the RenderingServer, and SSAO to the environment `viewport` shows (`apply_to_scene()`
 ## after a scene change).
 
+## Every save: OK, or the error that kept the file from being written (the change still applies).
+signal save_finished(error: Error)
+
 const VIDEO := CohorsSettings.SECTION_VIDEO
 const AUDIO := CohorsSettings.SECTION_AUDIO
 const DEMOS := "demos"
@@ -48,6 +51,8 @@ const SHADOW_FILTERS: Array[int] = [RenderingServer.SHADOW_QUALITY_HARD, Renderi
 var store: CohorsSettings
 var _viewport: Viewport
 var _applying_preset := false
+## The result of the last save(): OK, or the error a settings screen shows.
+var last_save_error := OK
 
 
 func _init(viewport: Viewport, settings_path: String = CohorsSettings.DEFAULT_PATH) -> void:
@@ -77,6 +82,7 @@ func get_value(section: String, key: String) -> Variant:
 
 
 ## Sets, applies and saves a value. A value a preset sets, changed by hand, turns the preset to Custom.
+## Returns whether the value was accepted; whether it was saved is in `last_save_error` and `save_finished`.
 func set_value(section: String, key: String, value: Variant) -> bool:
 	if not store.set_value(section, key, value):
 		return false
@@ -107,8 +113,11 @@ func reset_to_defaults() -> void:
 	save()
 
 
+## Writes the file and reports the outcome through `save_finished` and `last_save_error`.
 func save() -> Error:
-	return store.save_settings()
+	last_save_error = store.save_settings()
+	save_finished.emit(last_save_error)
+	return last_save_error
 
 
 ## Applies what depends on the scene shown: SSAO on its environment.

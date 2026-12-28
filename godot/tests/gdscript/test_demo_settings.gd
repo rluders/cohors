@@ -231,3 +231,32 @@ func test_a_script_run_keeps_the_engine_defaults_instead_of_the_saved_settings()
 	assert_float(get_tree().root.scaling_3d_scale).is_equal(1.0)
 	assert_int(get_tree().root.positional_shadow_atlas_size).is_equal(
 		int(ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/atlas_size", 4096)))
+
+
+func test_a_failed_save_keeps_the_change_and_the_screen_says_so() -> void:
+	var settings := DemoSettings.new(_viewport, "user://no_such_folder_489/settings.cfg")
+	settings.load_settings()
+	var screen := _screen(settings)
+	assert_bool(settings.set_value(DemoSettings.VIDEO, DemoSettings.MAX_FPS, 60)).is_true()
+	assert_int(Engine.max_fps).is_equal(60)
+	assert_int(settings.last_save_error).is_not_equal(OK)
+	assert_str(screen.status_text()).contains("Could not save")
+	# A later save that works clears the message.
+	settings.store.path = PATH
+	settings.set_value(DemoSettings.VIDEO, DemoSettings.MAX_FPS, 30)
+	assert_int(settings.last_save_error).is_equal(OK)
+	assert_str(screen.status_text()).is_empty()
+
+
+func test_the_screen_keeps_reset_and_close_on_screen_in_a_short_window() -> void:
+	var screen: SettingsScreen = auto_free(SettingsScreen.new())
+	screen.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	add_child(screen)
+	screen.size = Vector2(900, 480)
+	screen.open(_settings())
+	for i in 3:
+		await await_idle_frame()
+	for button in screen.find_children("*", "Button", true, false):
+		if button.text in ["Reset to defaults", "Close"]:
+			assert_bool(screen.get_global_rect().encloses(button.get_global_rect())).override_failure_message(
+				"%s at %s is outside %s" % [button.text, button.get_global_rect(), screen.get_global_rect()]).is_true()

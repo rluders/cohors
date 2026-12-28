@@ -17,6 +17,11 @@ var _controls_heading: Label
 var _controls: Label
 var _play: Dictionary = {}
 var _close: Button
+var _panel: PanelContainer
+var _scroll: ScrollContainer
+var _row: BoxContainer
+var _frame: AspectRatioContainer
+var _bindings_note: Label
 var _preferred := 3
 
 
@@ -36,25 +41,32 @@ func _init() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	var panel := PanelContainer.new()
-	panel.name = "Panel"
-	panel.custom_minimum_size = Vector2(1180, 0)
-	center.add_child(panel)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 28)
-	panel.add_child(row)
-	var frame := AspectRatioContainer.new()
-	frame.ratio = 16.0 / 9.0
-	frame.custom_minimum_size = Vector2(560, 315)
-	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_panel = PanelContainer.new()
+	_panel.name = "Panel"
+	center.add_child(_panel)
+	var outer := VBoxContainer.new()
+	outer.add_theme_constant_override("separation", 16)
+	_panel.add_child(outer)
+	# The content scrolls inside a box sized to the window; the Play and Close row stays below it.
+	_scroll = ScrollContainer.new()
+	_scroll.name = "Scroll"
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.add_child(_scroll)
+	_row = BoxContainer.new()
+	_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row.add_theme_constant_override("separation", 28)
+	_scroll.add_child(_row)
+	_frame = AspectRatioContainer.new()
+	_frame.ratio = 16.0 / 9.0
+	_frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_thumbnail = DemoThumbnail.new()
 	_thumbnail.name = "Thumbnail"
-	frame.add_child(_thumbnail)
-	row.add_child(frame)
+	_frame.add_child(_thumbnail)
+	_row.add_child(_frame)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 10)
-	row.add_child(column)
+	_row.add_child(column)
 	_title = _label(column, "Title", &"HeaderMedium")
 	_category = _label(column, "Category", &"MutedLabel")
 	_description = _label(column, "Description", &"")
@@ -63,12 +75,12 @@ func _init() -> void:
 	_controls_heading.text = "What to try"
 	_controls = _label(column, "WhatToTry", &"")
 	_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(spacer)
+	_bindings_note = _label(column, "BindingsNote", &"MutedLabel")
+	_bindings_note.text = "Keys and buttons are the defaults; Settings > Controls shows yours."
+	_bindings_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)
-	column.add_child(buttons)
+	outer.add_child(buttons)
 	for dimension in [2, 3]:
 		var play := Button.new()
 		play.name = "Play%dD" % dimension
@@ -85,6 +97,23 @@ func _init() -> void:
 	_close.text = "Close (Esc)"
 	_close.pressed.connect(close)
 	buttons.add_child(_close)
+	resized.connect(func() -> void: fit(size))
+	fit(Vector2(1920, 1080))
+
+
+## Lays the panel out for an `area` (the launcher's size): side by side when there is room, the
+## thumbnail above the text in a narrow window, and never wider or taller than the area, so that the
+## Play and Close buttons stay on screen.
+func fit(area: Vector2) -> void:
+	var width := clampf(area.x - 48.0, 320.0, 1180.0)
+	var narrow := width < 1000.0
+	_row.vertical = narrow
+	var inner := width - 48.0
+	var thumb := minf(480.0 if narrow else 560.0, inner)
+	_frame.custom_minimum_size = Vector2(thumb, thumb * 9.0 / 16.0)
+	_panel.custom_minimum_size = Vector2(width, 0)
+	# Panel margins (2 x 20) and the button row (52 + 16) take the rest of the height.
+	_scroll.custom_minimum_size = Vector2(inner, clampf(area.y - 48.0 - 40.0 - 68.0, 120.0, 560.0))
 
 
 ## Shows `demo`, with the focus on Play of `preferred` (2 or 3) when it has that variant.
@@ -98,6 +127,7 @@ func open(demo: DemoEntry, preferred: int) -> void:
 	_controls_heading.visible = not demo.controls.is_empty()
 	_controls.visible = not demo.controls.is_empty()
 	_controls.text = demo.controls
+	_bindings_note.visible = not demo.controls.is_empty()
 	var shown: Array[Button] = []
 	for dimension: int in _play:
 		var button := _play[dimension] as Button

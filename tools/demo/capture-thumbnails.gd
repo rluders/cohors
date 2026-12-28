@@ -21,12 +21,16 @@ func _initialize() -> void:
 		match args[i]:
 			"--link":
 				_link = true
-			"--seconds":
+			"--seconds", "--variant":
+				if i + 1 >= args.size():
+					printerr("capture-thumbnails: %s needs a value, e.g. --seconds 3 or --variant 2" % args[i])
+					quit(2)
+					return
 				i += 1
-				_seconds = float(args[i])
-			"--variant":
-				i += 1
-				_variant = int(args[i])
+				if args[i - 1] == "--seconds":
+					_seconds = float(args[i])
+				else:
+					_variant = int(args[i])
 			_:
 				_features.append(args[i])
 		i += 1

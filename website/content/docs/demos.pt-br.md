@@ -38,7 +38,8 @@ filtro, busca e categoria, e o cartão da demonstração em foco.
 
 **Settings**, no cabeçalho do lançador e no menu de pausa, lê e grava por meio de
 [`CohorsSettings`](./systems/settings.mdx), então os valores persistem em `user://cohors_settings.cfg`.
-As mudanças valem na hora; **Reset to defaults** restaura tudo. Uma execução com `--script` (o
+As mudanças valem na hora; **Reset to defaults** restaura vídeo, áudio e as teclas (a escolha
+**2D | 3D | Todas** do lançador é mantida). Uma execução com `--script` (o
 executor de benchmarks, o de testes, a captura de miniaturas) não carrega as configurações salvas,
 então seus resultados não dependem do que um jogador escolheu.
 

@@ -24,6 +24,8 @@ var _tabs: TabContainer
 var _bindings: VBoxContainer
 var _close: Button
 var _refreshing := false
+var _panel: PanelContainer
+var _status: Label
 
 
 func _init() -> void:
@@ -38,9 +40,9 @@ func _init() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(760, 620)
-	center.add_child(panel)
+	_panel = PanelContainer.new()
+	center.add_child(_panel)
+	var panel := _panel
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
 	panel.add_child(column)
@@ -58,6 +60,12 @@ func _init() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	buttons.add_theme_constant_override("separation", 12)
+	_status = Label.new()
+	_status.name = "Status"
+	_status.theme_type_variation = &"HeaderSmall"
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.visible = false
+	column.add_child(_status)
 	column.add_child(buttons)
 	var reset := Button.new()
 	reset.name = "Reset"
@@ -69,6 +77,19 @@ func _init() -> void:
 	_close.text = "Close"
 	_close.pressed.connect(close)
 	buttons.add_child(_close)
+	resized.connect(func() -> void: fit(size))
+	fit(Vector2(1920, 1080))
+
+
+## Sizes the panel to an `area` (the window): at most 760 x 620, and smaller in a shorter or narrower
+## window, where each tab scrolls, so that Reset to defaults and Close stay on screen.
+func fit(area: Vector2) -> void:
+	_panel.custom_minimum_size = Vector2(clampf(area.x - 48.0, 360.0, 760.0), clampf(area.y - 48.0, 280.0, 620.0))
+
+
+## The message shown after a save failed, or "" when the last save worked.
+func status_text() -> String:
+	return _status.text if _status.visible else ""
 
 
 ## Shows the screen for `demo_settings` and focuses its first control.
@@ -77,9 +98,11 @@ func open(demo_settings: DemoSettings) -> void:
 		if settings != null and settings.store.setting_changed.is_connected(_on_setting_changed):
 			settings.store.setting_changed.disconnect(_on_setting_changed)
 			settings.store.binding_changed.disconnect(_on_binding_changed)
+			settings.save_finished.disconnect(_on_save_finished)
 		settings = demo_settings
 		settings.store.setting_changed.connect(_on_setting_changed)
 		settings.store.binding_changed.connect(_on_binding_changed)
+		settings.save_finished.connect(_on_save_finished)
 		_build_bindings()
 	refresh()
 	visible = true
@@ -201,13 +224,13 @@ func _video_tab() -> Control:
 	_option(grid, DemoSettings.SHADOW_QUALITY, "Shadow quality", SHADOW_NAMES,
 		func(index: int) -> void: _change(DemoSettings.VIDEO, DemoSettings.SHADOW_QUALITY, index))
 	_check(grid, DemoSettings.SSAO, "SSAO")
-	return grid.get_parent()
+	return grid.get_parent().get_parent()
 
 
 func _audio_tab() -> Control:
 	var grid := _tab_grid("Audio")
 	_slider(grid, DemoSettings.AUDIO, DemoSettings.MASTER_VOLUME, "Master volume", 0.0, 1.0, 0.05, "%d %%", 100.0)
-	return grid.get_parent()
+	return grid.get_parent().get_parent()
 
 
 func _controls_tab() -> Control:
@@ -255,8 +278,12 @@ func _build_bindings() -> void:
 
 
 func _tab_grid(tab_name: String) -> GridContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var margin := MarginContainer.new()
-	margin.name = tab_name
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(margin)
 	for side in ["left", "top", "right", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 12)
 	var grid := GridContainer.new()
@@ -361,3 +388,9 @@ func _on_binding_changed(action: StringName) -> void:
 	for other: StringName in _binding_buttons:
 		if other != action:
 			_refresh_binding(other)
+
+
+func _on_save_finished(error: Error) -> void:
+	_status.visible = error != OK
+	if error != OK:
+		_status.text = "Could not save the settings to %s (%s). The change applies until you quit; check that the folder is writable, then change a value again to retry." % [settings.store.path, error_string(error)]

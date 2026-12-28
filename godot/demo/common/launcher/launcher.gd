@@ -66,9 +66,16 @@ func _ready() -> void:
 	if not category.is_empty() and not _chips.has(category):
 		category = &""
 	page = state.get("page", 0)
+	var focus: String = state.get("focus", "")
+	if not focus.is_empty() and not _matches_filters(focus):
+		# Back from a scene the filters hide (run with F6 while 2D was chosen, say): show every demo for
+		# this visit, without changing the saved choice, so that its card can take the focus.
+		variant = DemoCatalog.VARIANT_ALL
+		category = &""
+		query = ""
 	_search.text = query
 	_update_layout()
-	_refresh(state.get("focus", ""))
+	_refresh(focus)
 	var shown := cards()
 	if get_viewport().gui_get_focus_owner() == null and not shown.is_empty():
 		shown[0].grab_focus()
@@ -173,6 +180,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _matches_filters(entry_path: String) -> bool:
+	return DemoCatalog.filter(_entries, variant, query, category).any(
+		func(entry: DemoEntry) -> bool: return entry.resource_path == entry_path)
+
+
 ## Columns from the width and rows from the height, about 3 x 3 on 1080p.
 static func layout_for(area: Vector2) -> Vector2i:
 	var card := DemoCard.MIN_SIZE
@@ -186,9 +198,13 @@ func _on_resized() -> void:
 	var before := Vector2i(_columns, _rows)
 	_update_layout()
 	if before != Vector2i(_columns, _rows):
+		# The card to keep in view: the one the details panel shows, else the focused one. With the panel
+		# open the focus stays on it; the card gets the focus back when the panel closes.
 		var focused := get_viewport().gui_get_focus_owner()
-		var focus_path: String = (focused as DemoCard).entry.resource_path if focused is DemoCard else ""
-		_refresh(focus_path)
+		var anchor: String = (focused as DemoCard).entry.resource_path if focused is DemoCard else ""
+		if _details.is_open() and _details.entry != null:
+			anchor = _details.entry.resource_path
+		_refresh(anchor, not _details.is_open())
 
 
 func _update_layout() -> void:
@@ -199,8 +215,8 @@ func _update_layout() -> void:
 
 
 ## Rebuilds the page. With `focus_path` (an entry's resource path) among the visible demos, shows its
-## page and focuses its card.
-func _refresh(focus_path: String = "") -> void:
+## page, and focuses its card when `take_focus` is set.
+func _refresh(focus_path: String = "", take_focus := true) -> void:
 	_visible = DemoCatalog.filter(_entries, variant, query, category)
 	var focus_index := -1
 	for i in _visible.size():
@@ -225,7 +241,7 @@ func _refresh(focus_path: String = "") -> void:
 		(_chips[key] as Button).set_pressed_no_signal(key == category)
 	_update_paginator()
 	_link_focus()
-	if focus_index >= 0:
+	if focus_index >= 0 and take_focus:
 		var shown := cards()
 		shown[focus_index - first].grab_focus()
 

@@ -322,6 +322,61 @@ func test_esc_closes_the_details_and_enter_plays() -> void:
 	assert_array(played).is_equal([[entry, DemoShell.last_variant]])
 
 
+func _inside(control: Control, area: Control) -> bool:
+	return area.get_global_rect().encloses(control.get_global_rect())
+
+
+func test_the_details_keep_play_and_close_on_screen_in_a_small_window() -> void:
+	for area in [Vector2(640, 480), Vector2(1280, 720), FULL_HD]:
+		var launcher := await _launcher(area)
+		launcher.open_details(_entry("Movement"))
+		var details: DemoDetails = launcher.details()
+		for i in 3:
+			await await_idle_frame()
+		for button: Control in [details.play_button(2), details.play_button(3), details.find_child("Close", true, false)]:
+			assert_bool(_inside(button, launcher)).override_failure_message(
+				"%s at %s: %s is outside %s" % [button.name, area, button.get_global_rect(), launcher.get_global_rect()]).is_true()
+		launcher.free()
+
+
+func test_the_details_say_the_listed_keys_are_the_defaults() -> void:
+	var launcher := await _launcher()
+	launcher.open_details(_entry("Sandbox"))
+	var note := launcher.details().find_child("BindingsNote", true, false) as Label
+	assert_bool(note.visible).is_true()
+	assert_str(note.text).contains("Settings > Controls")
+
+
+func test_a_resize_keeps_the_open_details_card_as_the_page_and_focus_anchor() -> void:
+	var launcher := await _launcher()
+	var ninth: DemoCard = launcher.cards()[8]
+	var shown := ninth.entry
+	ninth.pressed.emit()
+	var details: DemoDetails = launcher.details()
+	var play := launcher.get_viewport().gui_get_focus_owner()
+	launcher.size = Vector2(1280, 720)
+	await await_idle_frame()
+	assert_bool(details.is_open()).is_true()
+	assert_object(launcher.get_viewport().gui_get_focus_owner()).override_failure_message("the resize moved the focus off the panel").is_equal(play)
+	details.close()
+	var focused := launcher.get_viewport().gui_get_focus_owner()
+	assert_object(focused).is_instanceof(DemoCard)
+	assert_object((focused as DemoCard).entry).is_equal(shown)
+
+
+func test_back_from_a_scene_the_filter_hides_shows_every_demo_and_focuses_its_card() -> void:
+	DemoShell.settings.set_value(DemoSettings.DEMOS, DemoSettings.LAUNCHER_VARIANT, DemoCatalog.VARIANT_2D)
+	# Path scatter has no 2D scene: run directly (F6), then Back to demos.
+	assert_bool(DemoShell.focus_scene("res://demo/path_scatter/path_scatter_3d.tscn")).is_true()
+	var back := await _launcher()
+	assert_int(back.variant).is_equal(DemoCatalog.VARIANT_ALL)
+	var focused := back.get_viewport().gui_get_focus_owner() as DemoCard
+	assert_object(focused).is_not_null()
+	assert_str(focused.entry.title).is_equal("Path scatter")
+	# The saved choice is kept for the next visit.
+	assert_int(DemoShell.settings.get_value(DemoSettings.DEMOS, DemoSettings.LAUNCHER_VARIANT)).is_equal(DemoCatalog.VARIANT_2D)
+
+
 # --- DemoShell: pause and Back to demos ---------------------------------------------------------------------
 
 

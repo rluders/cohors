@@ -209,7 +209,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   filter and focus. The Settings screen stores video (quality presets, window mode, VSync, max FPS, render
   scale, MSAA, shadows, SSAO), audio and key bindings through `CohorsSettings`. `DemoEntry` gains `summary`,
   `category`, `tags`, `thumbnail` and `controls`; `tools/demo/capture-thumbnails.sh` captures thumbnails
-  locally. Nothing in `addons/` changes.
+  locally. All of it lives in `godot/demo/common/`; this change adds nothing to `addons/` (the
+  `CohorsSettings` behaviour it uses, such as Escape reserved for a pause menu, comes from #418).
 - **Read APIs for a HUD (#407).** `SelectionManager.get_control_group(digit)` returns a control group's live
   members (the ones a recall selects) and `get_control_group_count(digit)` their number. The new signal
   `control_groups_changed(digit)` fires once per change: on save or clear, as soon as a Node member leaves the
