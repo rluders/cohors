@@ -442,3 +442,46 @@ func test_no_per_frame_work_or_allocation() -> void:
 	assert_float(resources_after).is_less_equal(resources)
 	assert_float(objects_after).is_less_equal(objects)
 	assert_float((queue.get_node(^"Column/Progress") as ProgressBar).value).is_equal_approx(0.0201, 0.00001)
+
+
+## Why `label` does not draw its text inside `box` (review of #541), or "" when it does: its rect is inside the
+## box, and the text needs no more room than the label has. One line must be no wider than the label; wrapped
+## text must show every line with every word no wider than the label. A label that trims with an ellipsis
+## fits by construction; clip_text cuts letters off, so it does not count.
+func _overflow(label: Label, box: Control) -> String:
+	if not box.get_global_rect().grow(0.5).encloses(label.get_global_rect()):
+		return "%s %s is not inside %s" % [label.name, label.get_global_rect(), box.get_global_rect()]
+	var font := label.get_theme_font(&"font")
+	var font_size := label.get_theme_font_size(&"font_size")
+	var trims := label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
+	var width := func(text: String) -> float:
+		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		if trims or width.call(label.text) <= label.size.x:
+			return ""
+		return "\"%s\" is %.0f px wide in a %.0f px label" % [label.text, width.call(label.text), label.size.x]
+	for word in label.text.split(" ", false):
+		if width.call(word) > label.size.x and not trims:
+			return "\"%s\" is %.0f px wide in a %.0f px label" % [word, width.call(word), label.size.x]
+	if label.get_line_count() > label.get_visible_line_count() and not trims:
+		return "%d lines, %d visible" % [label.get_line_count(), label.get_visible_line_count()]
+	return ""
+
+
+## Review of #541: an item without an icon draws its name, which was clipped on both sides ("late Armo"). The
+## name wraps, and a long one ends in an ellipsis, inside its item.
+func test_a_name_without_an_icon_stays_inside_its_item() -> void:
+	var barracks := _entity(true)
+	var production := _production(barracks)
+	var queue := _queue(_context())
+	manager.select_ids([barracks.entity_id] as Array[int])
+	production.request_item(&"plate_armor", 1.0)
+	production.request_item(&"reinforced_plate_armor_of_the_northern_kingdoms", 1.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for index in 2:
+		var item := queue.get_item(index)
+		var label := item.get_node(^"Name") as Label
+		assert_bool(label.visible).is_true()
+		assert_str(_overflow(label, item)).override_failure_message("item %d: %s" % [index, _overflow(label, item)]).is_empty()
+	assert_str((queue.get_item(0).get_node(^"Name") as Label).text).is_equal("Plate Armor")

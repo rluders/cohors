@@ -116,7 +116,7 @@ The combat demo (`demo/combat/`) shows the panel in 2D and 3D, with every blue u
 
 `ControlGroupBar` (`ui/control_group_bar/control_group_bar.tscn`) shows the ten control groups of the context's
 `selection`, in keyboard order (1 to 9, then 0). Each slot shows its digit, the number of live members, and the
-icon of the kind most members have (the kind's name when it has no icon). The tooltip lists the kinds, e.g.
+icon of the kind most members have (the kind's name in its place when it has no icon, cut with an ellipsis to fit). The tooltip lists the kinds, e.g.
 `Group 3: 5 (3 Footman, 2 Archer)`.
 
 - **Click** a slot to select its group, **double-click** to centre the camera on it, **Ctrl+click** to save the
@@ -125,14 +125,14 @@ icon of the kind most members have (the kind's name when it has no icon). The to
 - It updates from `control_groups_changed` only. A member that dies, despawns, is freed or changes team leaves
   its slot at once.
 - A slot uses the theme type variation `HudSlot`, an empty one `HudSlotEmpty`. Set `hide_empty` to hide the
-  empty ones. Each slot is an instance of `slot_scene`, a `Button` with an `Icon`, a `Digit` and a `Count`.
+  empty ones. Each slot is an instance of `slot_scene`, a `Button` with an `Icon`, a `Digit`, a `Count` and a `Kind` (the name shown without an icon).
 
 ## Production queue
 
 `ProductionQueue` (`ui/production_queue/production_queue.tscn`) shows the queue of the first selected entity
 that has a `ProductionComponent` under its `Components`, and hides when there is none.
 
-- **Items:** one button per queued item, with its catalog entry's icon (or its name). **Click** an item to cancel
+- **Items:** one button per queued item, with its catalog entry's icon, or its name on up to two lines, ending in an ellipsis when it is longer. **Click** an item to cancel
   it: the panel calls `ProductionComponent.cancel(index)`, which gives a charged entry's refund back to the
   stock itself. The tooltip says what the cancel gives back.
 - **Progress:** a bar (`HudProgressBar`) with the progress of the item in progress.

@@ -121,7 +121,7 @@ início.
 
 A `ControlGroupBar` (`ui/control_group_bar/control_group_bar.tscn`) mostra os dez grupos de controle do
 `selection` do contexto, na ordem do teclado (1 a 9, depois 0). Cada espaço mostra o dígito, o número de
-membros vivos e o ícone do tipo que a maioria dos membros tem (o nome do tipo quando ele não tem ícone). A dica
+membros vivos e o ícone do tipo que a maioria dos membros tem (o nome do tipo no lugar dele quando não há ícone, cortado com reticências para caber). A dica
 lista os tipos, por exemplo `Group 3: 5 (3 Footman, 2 Archer)`.
 
 - **Clique** em um espaço para selecionar o grupo, **clique duplo** para centralizar a câmera nele, **Ctrl+clique**
@@ -130,14 +130,14 @@ lista os tipos, por exemplo `Group 3: 5 (3 Footman, 2 Archer)`.
 - Ela se atualiza só com `control_groups_changed`. Um membro que morre, sai do mundo, é liberado ou muda de time
   sai do espaço na hora.
 - Um espaço usa a variação de tipo do tema `HudSlot`, e um vazio `HudSlotEmpty`. Ligue `hide_empty` para esconder
-  os vazios. Cada espaço é uma instância de `slot_scene`, um `Button` com um `Icon`, um `Digit` e um `Count`.
+  os vazios. Cada espaço é uma instância de `slot_scene`, um `Button` com um `Icon`, um `Digit`, um `Count` e um `Kind` (o nome mostrado sem ícone).
 
 ## Fila de produção
 
 A `ProductionQueue` (`ui/production_queue/production_queue.tscn`) mostra a fila da primeira entidade selecionada
 que tem um `ProductionComponent` em `Components`, e se esconde quando não há nenhuma.
 
-- **Itens:** um botão por item na fila, com o ícone da entrada do catálogo (ou o nome). **Clique** em um item para
+- **Itens:** um botão por item na fila, com o ícone da entrada do catálogo, ou o nome em até duas linhas, terminando em reticências quando é mais longo. **Clique** em um item para
   cancelá-lo: o painel chama `ProductionComponent.cancel(index)`, que devolve ao estoque o reembolso de uma
   entrada cobrada. A dica diz o que o cancelamento devolve.
 - **Progresso:** uma barra (`HudProgressBar`) com o progresso do item em produção.

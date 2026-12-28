@@ -250,6 +250,13 @@ func _count_label(slot: Control) -> Label:
 	return slot.get_node(^"Count") as Label
 
 
+## "2 Footman": the count, then the kind's name when the slot shows it (no icon).
+func _slot_text(slot: Control) -> String:
+	var kind := slot.get_node(^"Kind") as Label
+	var count := _count_label(slot).text
+	return "%s %s" % [count, kind.text] if kind.visible else count
+
+
 func test_the_bar_draws_ten_slots_in_keyboard_order_and_takes_clicks() -> void:
 	var bar := _bar(_context())
 	assert_int(bar.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
@@ -268,7 +275,7 @@ func test_the_bar_draws_ten_slots_in_keyboard_order_and_takes_clicks() -> void:
 	var b := _unit(&"footman", Vector3(4, 0, 0))
 	manager.select_ids(_ids([a, b]))
 	_click(slot, false, true)
-	assert_str(_count_label(slot).text).is_equal("2 Footman")
+	assert_str(_slot_text(slot)).is_equal("2 Footman")
 	assert_str(String(slot.theme_type_variation)).is_equal(String(ControlGroupBar.SLOT_VARIATION))
 	assert_str(slot.tooltip_text).starts_with("Group 2: 2 (2 Footman)")
 	manager.clear_selection()
@@ -278,7 +285,7 @@ func test_the_bar_draws_ten_slots_in_keyboard_order_and_takes_clicks() -> void:
 	assert_array(fake_camera.centred).is_equal([Vector3(3, 0, 0)])
 	# A member dies: the slot redraws; the last one empties it.
 	a.free()
-	assert_str(_count_label(slot).text).is_equal("1 Footman")
+	assert_str(_slot_text(slot)).is_equal("1 Footman")
 	b.free()
 	assert_str(_count_label(slot).text).is_empty()
 	assert_str(String(slot.theme_type_variation)).is_equal(String(ControlGroupBar.EMPTY_VARIATION))
@@ -322,7 +329,7 @@ func test_a_bind_later_in_the_frame_gives_no_warning() -> void:
 	hud.bind({"selection": manager})
 	await get_tree().process_frame
 	assert_array(Array(hud.warnings)).is_empty()
-	assert_str(_count_label(bar.get_slot(6)).text).is_equal("1 Unit")
+	assert_str(_slot_text(bar.get_slot(6))).is_equal("1 Unit")
 
 
 ## A theme swap changes the look and nothing else: the same texts and variations.
@@ -376,4 +383,50 @@ func test_no_per_frame_work_or_allocation() -> void:
 	assert_float(nodes_after).is_equal(nodes)
 	assert_float(resources_after).is_less_equal(resources)
 	assert_float(objects_after).is_less_equal(objects)
-	assert_str(_count_label(bar.get_slot(1)).text).is_equal("1 Footman")
+	assert_str(_slot_text(bar.get_slot(1))).is_equal("1 Footman")
+
+
+## Why `label` does not draw its text inside `box` (review of #541), or "" when it does: its rect is inside the
+## box, and the text needs no more room than the label has. One line must be no wider than the label; wrapped
+## text must show every line with every word no wider than the label. A label that trims with an ellipsis
+## fits by construction; clip_text cuts letters off, so it does not count.
+func _overflow(label: Label, box: Control) -> String:
+	if not box.get_global_rect().grow(0.5).encloses(label.get_global_rect()):
+		return "%s %s is not inside %s" % [label.name, label.get_global_rect(), box.get_global_rect()]
+	var font := label.get_theme_font(&"font")
+	var font_size := label.get_theme_font_size(&"font_size")
+	var trims := label.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING
+	var width := func(text: String) -> float:
+		return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	if label.autowrap_mode == TextServer.AUTOWRAP_OFF:
+		if trims or width.call(label.text) <= label.size.x:
+			return ""
+		return "\"%s\" is %.0f px wide in a %.0f px label" % [label.text, width.call(label.text), label.size.x]
+	for word in label.text.split(" ", false):
+		if width.call(word) > label.size.x and not trims:
+			return "\"%s\" is %.0f px wide in a %.0f px label" % [word, width.call(word), label.size.x]
+	if label.get_line_count() > label.get_visible_line_count() and not trims:
+		return "%d lines, %d visible" % [label.get_line_count(), label.get_visible_line_count()]
+	return ""
+
+
+## Review of #541: a kind without an icon ("1 Barracks" spilled past both borders). The count and the kind's
+## name, however long, stay inside the slot.
+func test_the_count_and_a_long_kind_name_stay_inside_the_slot() -> void:
+	var bar := _bar(_context())
+	manager.select_ids(_ids([_unit(&"barracks"), _unit(&"barracks")]))
+	manager.save_control_group(1)
+	manager.select_ids(_ids([_unit(&"siege_workshop_of_the_north")]))
+	manager.save_control_group(2)
+	manager.select_ids(_ids(range(12).map(func(_i: int) -> BaseEntity: return _unit(&"footman"))))
+	manager.save_control_group(3)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for digit in [1, 2, 3]:
+		var slot := bar.get_slot(digit)
+		var kind := slot.get_node(^"Kind") as Label
+		assert_bool(kind.visible).is_true()
+		for label: Label in [_count_label(slot), kind, slot.get_node(^"Digit") as Label]:
+			assert_str(_overflow(label, slot)).override_failure_message("slot %d: %s" % [digit, _overflow(label, slot)]).is_empty()
+	assert_str(_slot_text(bar.get_slot(2))).is_equal("1 Siege Workshop Of The North")
+	assert_str(_slot_text(bar.get_slot(3))).is_equal("12 Footman")

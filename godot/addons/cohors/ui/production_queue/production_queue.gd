@@ -10,9 +10,10 @@ extends PanelContainer
 ## A ProductionQueueModel holds the state and follows the selection and the producer's signals; this node
 ## only draws it, when the model says so, and does nothing per frame (no _process): a progress step only sets
 ## the bar's value. Each item is an instance of `item_scene`: a Button with an `Icon` (TextureRect) and a
-## `Name` (Label). Items use the theme type variation `HudSlot`, the bar `HudProgressBar` and the blocked label
-## `HudWarningLabel`, so the look stays in the theme. The panel and its buttons stop the mouse, so a click on
-## them never reaches the world. The rally button is disabled while the context has no CommandManager.
+## `Name` (Label) that wraps over two lines and ends in an ellipsis when it is still too long, so a name
+## without an icon stays inside its item. Items use the theme type variation `HudSlot`, the bar
+## `HudProgressBar` and the blocked label `HudWarningLabel`, so the look stays in the theme. The panel and
+## its buttons stop the mouse, so a click on them never reaches the world. The rally button is disabled while the context has no CommandManager.
 
 const ITEM_SCENE := "res://addons/cohors/ui/production_queue/production_queue_item.tscn"
 

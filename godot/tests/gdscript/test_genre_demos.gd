@@ -159,8 +159,8 @@ func test_base_builder_control_groups_and_production_queue(dimension: int, _name
 	demo.place_building(demo.BUILDING_GROUND)
 	assert_array(Array(demo.hud.warnings)).is_empty()
 	assert_bool(queue.visible).is_true()
-	var count_1 := bar.get_slot(1).get_node(^"Count") as Label
-	assert_str(count_1.text).is_equal("1 Barracks")
+	assert_str((bar.get_slot(1).get_node(^"Count") as Label).text).is_equal("1")
+	assert_str((bar.get_slot(1).get_node(^"Kind") as Label).text).is_equal("Barracks")
 	assert_str((queue.get_node(^"Column/Status/Rally") as Label).text).is_equal("Rally: Gold Mine")
 	for i in 600:
 		demo.step()
@@ -182,11 +182,12 @@ func test_base_builder_control_groups_and_production_queue(dimension: int, _name
 	assert_bool(queue.visible).is_false()
 	assert_bool(bar.model.press(2, false, true)).is_true()
 	var count_2 := bar.get_slot(2).get_node(^"Count") as Label
-	assert_str(count_2.text).is_equal("2 Footman")
+	assert_str(count_2.text).is_equal("2")
+	assert_str((bar.get_slot(2).get_node(^"Kind") as Label).text).is_equal("Footman")
 	# A footman is removed (it dies): it leaves the group, and the held unit is produced.
 	demo.remove_unit()
 	await get_tree().process_frame
-	assert_str(count_2.text).is_equal("1 Footman")
+	assert_str(count_2.text).is_equal("1")
 	# Group 1 brings the building back; a double click centres the camera on it.
 	assert_bool(bar.model.press(1)).is_true()
 	assert_bool(queue.visible).is_true()

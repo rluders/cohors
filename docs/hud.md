@@ -111,7 +111,8 @@ nested signal for the digit it is reading. It keeps counts and kinds per digit, 
 so a member that goes away leaves nothing to release.
 
 - **Kind.** The kind most members have (`HudContext.kind_for`); a tie goes to the kind the group lists first.
-  The icon is that kind's catalog entry icon; a slot without one shows the count and the kind name.
+  The icon is that kind's catalog entry icon. Without one, the slot's `Kind` label shows the kind name in its
+  place, cut with an ellipsis to fit; `Count` holds only the number, so neither leaves the slot (#541 review).
 - **Clicks.** A click calls `recall_control_group`, a double click `center_on_control_group` (the first click
   of the pair already recalled), and Ctrl+click `save_control_group`. The bar only calls the SelectionManager.
 - **Slots.** Ten `slot_scene` instances in keyboard order (1 to 9, then 0), `HudSlot` or `HudSlotEmpty`;
@@ -139,6 +140,8 @@ so a member that goes away leaves nothing to release.
   MOVE for the selection, which reaches the producer's `_on_command_issued` (`BuildingEntity` forwards it to
   `apply_command`, a point rally). It is disabled while the context has no `commands`. A MOVE goes to the whole
   selection, so with units selected too they move as well.
+- **Names.** An item without an icon shows its name on up to two wrapped lines, ending in an ellipsis when it
+  is longer, so the name stays inside the item (#541 review).
 - **Per frame.** Items are pooled: a queue that shrinks hides the extra items, so a cancel and a new request
   create no node. A progress step only sets the bar's value.
 
