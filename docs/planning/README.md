@@ -25,6 +25,7 @@ documentation map.
 | `plan/09` | Language tiers, editor workflow, modules, 2D/3D |
 | `plan/10` | Performance budgets and tier promotion rules |
 | `plan/11` | Execution index |
+| `plan/12` | v0.2.0 candidates (draft, not accepted): RTS survey, proposed themes, measured performance work |
 | `execution/` | One file per milestone; one task = one issue = one PR |
 | `templates/issue-refinement.md` | Refinement template, used when an issue becomes Ready |
 | `reports/` | Dated audit evidence; a report is a snapshot and is not updated afterwards |
