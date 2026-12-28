@@ -61,6 +61,22 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   live. `ProductionComponent.get_charge(index)` reads what the queue charged for an item, and the queue's refund
   tooltip uses it; its new `queue_reset` signal fires when `use_population()` drops the queue. `HudContext.bind()`
   clears `team_of` and `kind_of` with null.
+- **HUD command card (#415).** `CommandCard` (`addons/cohors/ui/command_card/command_card.tscn`) and its
+  headless `CommandCardModel` show a fixed grid of buttons for the selection. The grid is 5 x 3 by default. It
+  shows orders (`CommandCardOrder`; Move, Stop, Hold and Attack-move by default), abilities from
+  `AbilityRuntimeBridge.get_slots` with a cooldown sweep and charges, and the `Catalog` entries the selected
+  producer makes, with cost, time and requirements. A mixed selection shows the actions its kinds share plus
+  the abilities of the most numerous kind. A disabled button says why in its tooltip (a requirement,
+  resources, population, a full queue, a cooldown). Targeted buttons start `CommandManager.begin_targeting`,
+  the others act at once. To use it, bind the `HudContext` with a `selection_channel` and the new optional
+  `describe_entity(id) -> Dictionary` (`kind`, `orders`, `producer`). `HudContext` also gains
+  `requirements`, `requirement_context` and `entity_channel`, and `bind()` clears
+  `describe_entity` and `requirement_context` with null. `CatalogEntry.card_cell` places an entry on the
+  card. `Catalog` validation reports two entries of one producer kind with the same hotkey or cell.
+  `CommandManager.issue_stop()` queues a STOP for the selection. `AbilityRuntimeBridge.ticked(tick)` is
+  emitted after every `tick()`. The base-builder demo (Footman, Q, while the building is selected; the
+  card sits at the bottom centre) and the combat demo (the selected blue units'
+  orders, Bravo's bolt) use the card; a card without its own `catalog` uses the context's (#413).
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
   passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
   `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in
@@ -405,6 +421,12 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   data (no environment, no blocked cell with a height), naming both ways to supply heights.
 
 ### Changed
+
+- **`AbilityRuntimeBridge.get_slots` (#415)** adds `cooldown_ticks` and `max_charges` (the definition's) to
+  each slot Dictionary. Code that compares a whole slot Dictionary must expect the two keys.
+- **Combat demo (#415):** the bolt runs on `AbilityRuntimeBridge` instead of `AbilityLibraryBridge` and
+  `AbilityBridge`, so the command card shows it. Its units are registered in an `EntityRegistry` and take
+  orders from a `CommandManager`. The scripted scenario plays out as before.
 
 - **Breaking (#480):** `ProductionComponent.item_completed` reports what the item paid. It is now
   `item_completed(key, paid: Dictionary)`; `paid` is empty for an item that charged nothing. Add the second

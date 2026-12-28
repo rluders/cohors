@@ -1,6 +1,6 @@
 ---
 title: "HUD"
-description: HudContext, the resource bar, the selection panel, the control group bar, the production queue and their models.
+description: HudContext, the resource bar, the selection panel, the control group bar, the production queue, the command card and their models.
 ---
 
 The HUD kit (#401) under `addons/cohors/ui/`. Every widget reads one `HudContext` and draws a `RefCounted`
@@ -16,9 +16,9 @@ every widget below it.
 
 Extends `Control`. Source: `addons/cohors/ui/hud_context.gd`.
 
-- **Exports:** `selection`, `commands`, `local_team` (0), `catalog`, `selection_channel`, `orders_channel`, `combat_channel`, `economy_channel`, `production_channel`
+- **Exports:** `selection`, `commands`, `local_team` (0), `catalog`, `selection_channel`, `orders_channel`, `combat_channel`, `economy_channel`, `production_channel`, `entity_channel`
 
-- **Properties:** `economy`, `population`, `abilities`, `team_of` (optional `func(entity_id) -> int`), `kind_of` (optional `func(entity_id) -> StringName`, #413), `warnings`
+- **Properties:** `economy`, `population`, `abilities`, `requirements` (a `RequirementModule`), `team_of` (optional `func(entity_id) -> int`), `kind_of` (optional `func(entity_id) -> StringName`, #413), `describe_entity` (optional `func(entity_id) -> Dictionary` with `kind`, `orders`, `producer`), `requirement_context` (optional `func(team) -> Dictionary`), `warnings`
 
 - **Constants:** `MODULES` (the keys `bind()` accepts), `DEFAULT_THEME`
 
@@ -156,3 +156,59 @@ Extends `PanelContainer`. Source: `addons/cohors/ui/production_queue/production_
 - **Constants:** `ITEM_SCENE`
 
 - **Methods:** `rebind() -> void`, `get_item(index) -> Control`, `get_item_count() -> int`
+
+### `CommandCardModel`
+
+What a command card shows, without rendering: a fixed grid (`columns` x `rows`, 5 x 3 by default) of
+`CommandCardButton`s for the selection, from the orders every selected entity takes, the abilities of the
+leading kind (`AbilityRuntimeBridge.get_slots`), and the `Catalog` entries the selected producers make. A
+mixed selection shows what its kinds share plus the abilities of the most numerous kind (ties: the kind
+selected first). See [HUD](../../systems/hud.mdx#command-card).
+
+Extends `RefCounted`. Source: `addons/cohors/ui/command_card/command_card_model.gd`.
+
+- **Properties:** `context`, `catalog`, `columns`, `rows`, `warnings` (every conflict that warned)
+
+- **Constants:** `DEFAULT_COLUMNS` (5), `DEFAULT_ROWS` (3), `HOME_ROWS`, `PRODUCER_SIGNALS`, `PRODUCTION_KINDS`
+
+- **Signals:** `buttons_changed` (rebuilt), `button_changed(index)` (one button's state)
+
+- **Methods:** `bind(hud, catalog, orders = [], columns = 5, rows = 3, widget = "CommandCard") -> bool` (false without a `selection_channel`), `release() -> void`, `set_selection(ids) -> void`, `refresh() -> void` (after the requirement context or the ability grants changed), `get_selection() -> Array[int]`, `get_leading_kind() -> StringName`, `button_count() -> int`, `get_button(index) -> CommandCardButton`, `get_button_at(cell) -> CommandCardButton`, `index_of(id) -> int`, `index_of_button(button) -> int`, `index_of_hotkey(key) -> int`, `get_conflicts() -> PackedStringArray`, `press(index) -> bool`, `press_hotkey(key) -> bool`
+
+### `CommandCardButton`
+
+One button of a command card, filled by the model: `id`, `source` (`Source.ORDER`, `ABILITY`, `PRODUCTION`),
+`label`, `icon`, `hotkey`, `cell`, `enabled`, `reason` (why it is disabled), `targeted`, `order_type`,
+`entry`, `target_kind`, `cooldown` (the remaining fraction, for the sweep), `charges` (-1 without charges).
+
+Extends `RefCounted`. Source: `addons/cohors/ui/command_card/command_card_button.gd`.
+
+- **Methods:** `get_tooltip() -> String` (name and hotkey, cost, population and time, charges, the reason), `get_hotkey_text() -> String`
+
+### `CommandCardOrder`
+
+One order button: `order` (`Command.MOVE`, `STOP`, `HOLD`, `ATTACK_MOVE`), `display_name`, `icon`, `hotkey`,
+`cell` ((-1, -1): the first free cell of the top row).
+
+Extends `Resource`. Source: `addons/cohors/ui/command_card/command_card_order.gd`.
+
+- **Constants:** `TARGETED` (MOVE, ATTACK_MOVE: they start `CommandManager.begin_targeting`), `INSTANT`
+
+- **Methods:** `static create(order, label, hotkey, cell) -> CommandCardOrder`, `static defaults() -> Array[CommandCardOrder]` (Move M, Stop S, Hold H, Attack-move A), `is_targeted() -> bool`
+
+### `CommandCard`
+
+The command card widget (`command_card.tscn`): one `cell_scene` per cell, each a `Button` with `Cooldown`
+(`ProgressBar`), `Hotkey` and `Charges`. It draws a `CommandCardModel`, presses a button on a click or on its
+hotkey (`_shortcut_input`), stops the mouse and has no per-frame work. Type variations: `HudCommandButton`,
+`HudCooldownBar`, `HudHotkeyLabel`.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/command_card/command_card.gd`.
+
+- **Exports:** `context_path`, `catalog`, `orders` (empty: `CommandCardOrder.defaults()`), `columns` (5), `rows` (3), `cell_scene`
+
+- **Properties:** `model`, `context`
+
+- **Constants:** `CELL_SCENE`
+
+- **Methods:** `rebind() -> void`, `get_cell(cell) -> Control`, `get_cell_button(cell) -> Button`

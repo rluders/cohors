@@ -18,7 +18,7 @@ Um `CatalogEntry` contém:
 | Identidade e exibição | `id` (único no catálogo), `display_name`, `description`, `icon`, `kind` (`UNIT`, `BUILDING`, `UPGRADE`, `ABILITY`, `ORDER`) |
 | O que produz | `scene` (unidades e construções), ou `definition` (um `BuildingDefinition` ou `AbilityDefinition`) |
 | Produção | `cost` (tipo de recurso para quantidade, por exemplo `{"gold": 40}`), `time` (segundos), `population` |
-| Requisitos e entrada | `requires` (ids de outras entradas e ids de requisitos próprios), `hotkey`, `producer_kinds` (quais produtores podem fazê-la) |
+| Requisitos e entrada | `requires` (ids de outras entradas e ids de requisitos próprios), `hotkey`, `card_cell` (a célula no [painel de comandos](./hud.mdx#painel-de-comandos); (-1, -1) deixa o painel escolher), `producer_kinds` (quais produtores podem fazê-la) |
 
 Busque entradas com `get_entry(id)` e `get_entries_for_producer(kind)` (na ordem do catálogo). O arquivo
 `demo/base_builder/base_builder_catalog_2d.tres` da demo base-builder é um exemplo pequeno.

@@ -10,7 +10,7 @@ User docs: [Game data](../website/content/docs/systems/game-data.mdx). Tests: `g
 
 | Piece | Where | Role |
 |---|---|---|
-| `CatalogEntry` | `addons/cohors/features/catalog/catalog_entry.gd` | One unit, building, upgrade, ability or order: display, `scene` / `definition`, `cost` / `time` / `population`, `requires`, `hotkey`, `producer_kinds`. Data only. |
+| `CatalogEntry` | `addons/cohors/features/catalog/catalog_entry.gd` | One unit, building, upgrade, ability or order: display, `scene` / `definition`, `cost` / `time` / `population`, `requires`, `hotkey`, `card_cell` (its command card cell, #415), `producer_kinds`. Data only. |
 | `Catalog` | `addons/cohors/features/catalog/catalog.gd` | Ordered `entries`, custom `requirements`; lookups by id and producer kind; `get_warnings()`; `register_requirements()`. |
 | `ProductionComponent` | `addons/cohors/features/construction/production_component.gd` | `producer_kind`, `use_economy(economy, stock)`, `request_entry(entry)`, `can_afford(entry)`, `get_entry(index)`. |
 | `CohorsValidation` | `addons/cohors/editor/cohors_validation.gd` | Reports `Catalog.get_warnings()` as errors, in the inspector and `validate_project.gd`; `validate_catalog_entry(catalog, index)` gives one entry's share (`Catalog.get_entry_warnings`) for the Data table's rows. |
@@ -26,6 +26,9 @@ User docs: [Game data](../website/content/docs/systems/game-data.mdx). Tests: `g
   requirement, so inlining keeps one evaluation per check. An id that is neither is a validation error, so a
   typo is never a silent "always locked". Every entry is defined, even with no `requires` (an empty `all`,
   which passes), so a consumer can check any entry id.
+- **Command card (#415).** Every entry of a producer kind shows on that producer's command card at once, so
+  `get_warnings()` reports two entries of one producer kind with the same `hotkey` or the same `card_cell`.
+  `card_cell` (-1, -1) lets the card place the entry. See [hud.md](hud.md).
 - **Cycles** are found by a depth-first walk over entry ids only (custom requirements cannot refer back), one
   message per back edge: `requires cycle: a -> b -> a`.
 - **Producer kinds are an allow-list.** An entry is made only by the kinds it lists; a `ProductionComponent`

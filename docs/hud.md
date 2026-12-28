@@ -2,25 +2,30 @@
 
 The HUD kit is a set of unstyled, data-bound `Control` scenes under `godot/addons/cohors/ui/` that a game
 themes. #412 sets the structure every piece follows and ships the first one, the resource bar; #413 adds
-the selection panel and #414 the control group bar and the production queue. The command card (#415) and
-minimap frame (#416) follow the same rules.
+the selection panel, #414 the control group bar and the production queue, and #415 the command card. The
+minimap frame (#416) follows the same rules.
 
 Code: `ui/hud_context.gd` (`HudContext`), `ui/resource_bar/` (`ResourceBarModel`, `ResourceBar`,
 `resource_bar.tscn`, `resource_bar_item.tscn`), `ui/selection_panel/` (`SelectionPanelModel`,
 `SelectionPanel`, `selection_panel.tscn`, `selection_card.tscn`), `ui/control_group_bar/` (`ControlGroupBarModel`,
 `ControlGroupBar`, `control_group_bar.tscn`, `control_group_slot.tscn`), `ui/production_queue/`
 (`ProductionQueueModel`, `ProductionQueue`, `production_queue.tscn`, `production_queue_item.tscn`),
-`ui/theme/hud_theme.tres`. Tests: `godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`,
-`test_selection_panel.gd`, `test_control_group_bar.gd`, `test_production_queue.gd`, the base-builder acceptance
+`ui/command_card/` (`CommandCardModel`, `CommandCardButton`, `CommandCardOrder`, `CommandCard`,
+`command_card.tscn`, `command_card_cell.tscn`), `ui/theme/hud_theme.tres`. Tests:
+`godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`, `test_selection_panel.gd`,
+`test_control_group_bar.gd`, `test_production_queue.gd`, `test_command_card.gd`, the base-builder acceptance
 in `test_genre_demos.gd` and the combat demo's in `test_combat_demo.gd`. User guide: [website/content/docs/systems/hud.mdx](../website/content/docs/systems/hud.mdx).
 
 ## The structure every widget follows
 
 - **One context.** A `HudContext` holds the modules the HUD reads: `selection` (`SelectionManager`),
   `commands` (`CommandManager`), `economy` (`EconomyModule`), `population` (`PopulationModule`), `abilities`
-  (`AbilityRuntimeBridge`), the `selection`, `orders`, `combat`, `economy` and `production` channels, the
-  `local_team`, the `catalog` (#405, names and icons), and optional `team_of(entity_id) -> int` and
-  `kind_of(entity_id) -> StringName` callables. `kind_for(id, node)` is the kind the control group bar and the
+  (`AbilityRuntimeBridge`), `requirements` (`RequirementModule`), the `selection`, `orders`, `combat`,
+  `economy`, `production` and `entity` channels, the `local_team`, the `catalog` (#405, names and icons; a
+  command card without its own catalog uses it), and four optional callables: `team_of(entity_id) -> int`,
+  `kind_of(entity_id) -> StringName`, `describe_entity(entity_id) -> Dictionary` (`kind`, `orders`, `producer`:
+  what the command card shows for an entity) and `requirement_context(team) -> Dictionary` (the
+  `RequirementModule` context of a team). `kind_for(id, node)` is the kind the control group bar and the
   production queue show: `kind_of`, else the catalog entry whose scene made the node, else the scene's name;
   `kind_name(kind)` and `entry_for(kind)` read the catalog. The nodes and channels are exports. The C#
   modules are `RefCounted`, so they cannot be exported; one `bind({...})` call sets any of them. An unknown
@@ -153,10 +158,72 @@ so a member that goes away leaves nothing to release.
 - **Per frame.** Items are pooled: a queue that shrinks hides the extra items, so a cancel and a new request
   create no node. A progress step only sets the bar's value.
 
+## Command card
+
+`CommandCardModel` builds a fixed grid (`columns` x `rows`, 5 x 3 by default) of `CommandCardButton`s for
+the selection that `SELECTION_CHANGED` on the selection channel reports.
+
+- **Sources.** Orders come from `CommandCardOrder` resources (`CommandCardOrder.defaults()`: Move M, Stop S,
+  Hold H, Attack-move A on the top row). The card shows an order when every selected entity lists it in
+  `describe_entity`'s `orders`. Patrol is not an order type yet, so it has no button. Abilities come from
+  `AbilityRuntimeBridge.get_slots`, one button per ability id. Passive slots get no button. Production comes
+  from the `Catalog` entries (unit, building, upgrade) whose `producer_kinds` list the selected producer's
+  `producer_kind`. A producer with an empty `producer_kind` shows no item, although `request_entry` accepts
+  any entry from it.
+- **Mixed selections.** Entities are grouped by `describe_entity`'s `kind`. The card shows what all of them
+  share: the orders every entity takes, and the production items every selected producer makes (only when
+  every selected entity is a producer). It adds the abilities of the **leading kind**: the most numerous
+  kind, or, on a tie, the kind of the entity selected first. An ability is cast by the first entity of that
+  kind, in selection order, whose slot is ready, else by the one with the least cooldown left. Its cooldown
+  and charges are that entity's.
+- **Cells and hotkeys.** They come from `CommandCardOrder.cell` / `hotkey` and from `CatalogEntry.card_cell`
+  / `hotkey`. An ability takes them from the `ABILITY` entry with its id. A button with no cell goes to the
+  first free cell scanning from its source's home row (orders 0, abilities 1, production 2), wrapping. So
+  does a button whose cell is outside the grid or taken. A button with no free cell is left out. Shared
+  hotkeys, taken cells and left-out buttons are conflicts: `get_conflicts()` lists them, and each warns once.
+  A key presses the first button that has it. `Catalog.get_warnings()` (so `CohorsValidation`) reports two
+  entries of one producer kind with the same hotkey or cell.
+- **Disabled reasons.** For production, the first that fails, in this order:
+  - a requirement: `RequirementModule.check(entry id, requirement_context(local_team))`, with
+    `explain()`'s failures as text, e.g. "Requires Forge";
+  - resources: the producer's `can_pay`, e.g. "Not enough gold: 40 needed, 10 in stock";
+  - population: the entry's population is more than capacity minus used, units in training included;
+  - a full queue on every selected producer.
+
+  An ability is disabled while it cools down or has no charge left. Orders are always enabled.
+  `CommandCardButton.get_tooltip()` shows the name and hotkey, the cost, population and time, the charges,
+  and the reason.
+- **Acting.** Move, Attack-move, and an ability aimed at an entity or a point call
+  `CommandManager.begin_targeting` (the ability with payload `slot`, `target_kind`, `owner`). Stop calls
+  `issue_stop()` (new in #415, beside `issue_hold`). Hold calls `issue_hold(input_policy())`, so Shift
+  appends. An untargeted ability calls `AbilityRuntimeBridge.submit`. A production item queues on the
+  selected producer with the fewest items: `request_entry()` for a unit or building, or
+  `request_item(id, time, total cost, population, cost)` for an upgrade. The upgrade is charged when it is
+  queued, and `item_completed` hands the charge over as `paid`.
+- **Updates.** The card is rebuilt on `SELECTION_CHANGED`, and when a selected entity is destroyed
+  (`ENTITY_DESTROYED` on the combat channel), despawned (`ENTITY_DESPAWNED` on the entity channel), or its
+  producer leaves the tree. Enabled states follow `stock_changed`, `population_changed` and the selected
+  producers' queue signals. Cooldowns and charges follow `AbilityRuntimeBridge.ticked`, a signal #415 added,
+  emitted after each `tick()`. `get_slots` now also returns `cooldown_ticks` and `max_charges`, which the
+  sweep is computed from. Requirement contexts and ability grants have no signal, so a game calls
+  `refresh()` when they change. `release()` disconnects everything, the producers included.
+- **Requirements.** Only `selection_channel` is required. Without `commands` the card shows no order and no
+  targeted ability, and warns once when the selection takes an order. A HUD that only shows production (the
+  base builder) needs no CommandManager.
+- **Widget.** `CommandCard` keeps one `cell_scene` instance per cell: a `Button` with `Cooldown`
+  (`ProgressBar`), `Hotkey` and `Charges`. A cell without a button keeps its place with the button hidden. It
+  redraws the cell whose button changed and has no `_process`. A click presses the button. A key that no
+  focused control took (`_shortcut_input`, Ctrl, Alt and Meta excluded) presses the button with that hotkey.
+  The look is in the theme type variations `HudCommandButton`, `HudCooldownBar` and `HudHotkeyLabel`.
+
+The base-builder demo selects its building (Footman, Q). The combat demo shows the selected blue units' four
+orders and, with Bravo's archers selected, the leader's bolt, which moved from `AbilityBridge` to `AbilityRuntimeBridge` for this. A CommandManager and
+an EntityRegistry carry the card's orders to the demo's units.
+
 ## Not here
 
-The other widgets (#415, #416), a finished art style, and the HUD demo (#416). The base-builder demo
-shows the resource bar, the control group bar and the production queue in 2D and 3D; the combat demo shows the
-selection panel in 2D and 3D. The base-builder hosts are registered with an `EntityRegistry` and carry a
+The minimap frame (#416), a finished art style, and the HUD demo (#416). The base-builder demo
+shows the resource bar, the control group bar, the production queue and the command card in 2D and 3D; the
+combat demo shows the selection panel and the command card in 2D and 3D. The base-builder hosts are registered with an `EntityRegistry` and carry a
 `SelectableComponent`, so a `SelectionManager` box-selects them (they have no colliders, so a single click
 selects nothing), and a `CommandManager` takes the rally button's targeting click.
