@@ -39,6 +39,16 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `SelectionManager` starts with every blue unit, and Space selects them again. `AttackComponent` gains a
   `stance_changed` signal, and a switch to passive that drops the acquired target now emits
   `target_acquired(null)`.
+- **HUD control group bar and production queue (#414).** `ControlGroupBar`
+  (`addons/cohors/ui/control_group_bar/control_group_bar.tscn`) shows the ten control groups of the
+  `HudContext`'s `selection`: count and kind icon per slot; click to recall, double-click to centre, Ctrl+click to
+  save the selection. `ProductionQueue` (`addons/cohors/ui/production_queue/production_queue.tscn`) shows the
+  selected producer's queue: item icons (click to cancel), the head item's progress, the population-blocked
+  state, and the rally point with a **Set rally** button that starts `CommandManager` move targeting. Both are a
+  `RefCounted` model plus a scene, updated from signals only, and let go of entities that die or leave.
+  `HudContext` gains a `catalog` export, an optional `kind_of` callable and `kind_for()`, `entry_for()` and
+  `kind_name()`; the theme gains `HudSlot`, `HudSlotEmpty`, `HudSlotLabel` and `HudProgressBar`. The base-builder
+  demo shows both: its entities are now registered and selectable (box select), and the building is group 1.
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
   passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
   `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in

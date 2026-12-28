@@ -2,7 +2,7 @@
 
 | Scene | What it shows |
 | --- | --- |
-| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit, see it produced and the HUD resource bar (gold, population); units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
+| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit, see it produced and the HUD resource bar (gold, population), control group bar and production queue; units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
 | `base_builder_3d.tscn` | the same with `Node3D` visuals; same script, same modules |
 
 An example built **only from public modules**, not framework internals: `CollectableComponent` and an
@@ -23,6 +23,16 @@ and `population_changed`. The building provides 2 and each unit costs 1, so the 
 **population blocked** (queued, not refused) until **K** removes a unit; then it is produced. While it waits,
 the bar highlights the population and the label says `population blocked`. The label keeps the rest of the
 state (mine, queue, units, rally, fog, speed).
+
+**Control groups and the production queue (#414).** The building, the mine and the footmen are entities of an
+`EntityRegistry`; the building and the footmen carry a `SelectableComponent`, so a `SelectionManager` selects them
+with a **box drag** (they have no colliders, so a single click selects nothing). A `ControlGroupBar` (bottom left)
+shows the ten control groups: placing the building selects it and saves it as group **1**; select the footmen
+and press **Ctrl+2** (or Ctrl+click slot 2) to save them, click a slot to recall it, double-click to centre the
+camera on it. A footman removed with **K** leaves its group at once. A `ProductionQueue` (bottom right) shows the
+selected building's queue: the footman's icon or name per item (click one to cancel it and get its gold back),
+the progress of the one in training, `population blocked` while the third waits, and the rally. **Set rally**
+starts a `CommandManager` move targeting: the next left click sets the rally, as a right-click does.
 
 **Rally and exit (#344).** The building rallies to the mine by default, an entity rally: each produced unit
 walks there and harvests too. **Right-click** (the `command` action) on the ground sets a point rally, on the

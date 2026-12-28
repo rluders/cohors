@@ -1,6 +1,6 @@
 ---
 title: "HUD"
-description: HudContext, the resource bar, the selection panel and their models.
+description: HudContext, the resource bar, the selection panel, the control group bar, the production queue and their models.
 ---
 
 The HUD kit (#401) under `addons/cohors/ui/`. Every widget reads one `HudContext` and draws a `RefCounted`
@@ -24,7 +24,7 @@ Extends `Control`. Source: `addons/cohors/ui/hud_context.gd`.
 
 - **Signals:** `bound`
 
-- **Methods:** `bind(modules) -> bool` (false when a key was unknown or a value of the wrong type; each skipped with a warning), `has_module(module) -> bool`, `require(widget, modules) -> bool` (warns once per widget and missing module), `static find_for(widget, path) -> HudContext` (the context at `path`, else the nearest ancestor; null with a warning)
+- **Methods:** `bind(modules) -> bool` (false when a key was unknown or a value of the wrong type; each skipped with a warning), `has_module(module) -> bool`, `require(widget, modules) -> bool` (warns once per widget and missing module), `kind_for(id, node, fallback = &"unit") -> StringName` (`kind_of`, else the catalog entry whose scene made `node`, else the scene's name, else `fallback`), `entry_for(kind) -> CatalogEntry`, `kind_name(kind) -> String` (the entry's display name, else the kind capitalized), `static find_for(widget, path) -> HudContext` (the context at `path`, else the nearest ancestor; null with a warning)
 
 ### `ResourceBarModel`
 
@@ -90,3 +90,68 @@ Extends `PanelContainer`. Source: `addons/cohors/ui/selection_panel/selection_pa
 - **Constants:** `CARD_SCENE`
 
 - **Methods:** `rebind() -> void`, `get_card(index) -> Control`
+
+### `ControlGroupBarModel`
+
+What a control group bar shows, without rendering: per control group of the context's `selection`, its live
+member count, its kind (the one most members have; a tie goes to the first listed) and the count per kind. It
+updates from `SelectionManager.control_groups_changed` only.
+
+Extends `RefCounted`. Source: `addons/cohors/ui/control_group_bar/control_group_bar_model.gd`.
+
+- **Properties:** `context`
+
+- **Constants:** `DIGIT_COUNT`, `DEFAULT_KIND`
+
+- **Signals:** `slot_changed(digit)`, `slots_changed`
+
+- **Methods:** `bind(hud, widget) -> bool`, `release() -> void`, `get_count(digit) -> int`, `is_empty(digit) -> bool`, `get_kind(digit) -> StringName`, `get_breakdown(digit) -> Dictionary`, `get_kind_name(digit) -> String`, `get_icon(digit) -> Texture2D`, `get_count_text(digit) -> String`, `get_tooltip(digit) -> String`, `press(digit, double_click, ctrl) -> bool` (recall, centre, or save)
+
+### `ControlGroupBar`
+
+The control group bar widget (`control_group_bar.tscn`): ten `slot_scene` instances in keyboard order. A click
+recalls, a double click centres, Ctrl+click saves. Slots use `HudSlot` and `HudSlotEmpty`. It stops the mouse and
+has no per-frame work.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/control_group_bar/control_group_bar.gd`.
+
+- **Exports:** `context_path`, `hide_empty` (false), `slot_scene`
+
+- **Properties:** `model`, `context`
+
+- **Constants:** `SLOT_VARIATION`, `EMPTY_VARIATION`, `SLOT_SCENE`, `DIGITS`
+
+- **Methods:** `rebind() -> void`, `get_slot(digit) -> Control`
+
+### `ProductionQueueModel`
+
+What a production queue shows, without rendering: the queue of the selection's first producer (an entity with a
+`ProductionComponent`), the progress of its head item, whether the head waits for population, and its rally. It
+updates from `selection_changed` and the component's own signals, and lets go of the producer when it leaves the
+tree or an `ENTITY_DESTROYED` for it reaches `combat_channel`.
+
+Extends `RefCounted`. Source: `addons/cohors/ui/production_queue/production_queue_model.gd`.
+
+- **Properties:** `context`, `producer`, `producer_id`
+
+- **Constants:** `DEFAULT_KIND`
+
+- **Signals:** `producer_changed`, `queue_changed`, `progress_changed`, `rally_changed`
+
+- **Methods:** `bind(hud, widget) -> bool`, `release() -> void`, `has_producer() -> bool`, `get_item_count() -> int`, `get_item_kind(index) -> StringName`, `get_item_entry(index) -> CatalogEntry`, `get_item_name(index) -> String`, `get_item_icon(index) -> Texture2D`, `get_refund(index) -> Dictionary`, `get_item_tooltip(index) -> String`, `get_progress() -> float`, `is_blocked() -> bool`, `get_rally() -> Dictionary`, `get_rally_text() -> String`, `can_set_rally() -> bool`, `begin_rally() -> bool` (`CommandManager.begin_targeting(Command.MOVE)`), `cancel(index) -> int` (what `ProductionComponent.cancel` returns)
+
+### `ProductionQueue`
+
+The production queue widget (`production_queue.tscn`): the items (`item_scene`, click to cancel), a progress bar
+(`HudProgressBar`), a `population blocked` label (`HudWarningLabel`), the rally and a **Set rally** button. It
+hides without a producer, stops the mouse and has no per-frame work.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/production_queue/production_queue.gd`.
+
+- **Exports:** `context_path`, `item_scene`
+
+- **Properties:** `model`, `context`
+
+- **Constants:** `ITEM_SCENE`
+
+- **Methods:** `rebind() -> void`, `get_item(index) -> Control`, `get_item_count() -> int`

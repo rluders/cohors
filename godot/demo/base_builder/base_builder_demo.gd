@@ -33,6 +33,14 @@ extends Node
 ## HUD (#412): a HudContext bound to the economy, population and production channel holds a ResourceBar
 ## (the team's gold and population used/capacity, highlighted while population blocks the queue). The
 ## label below it keeps the rest of the demo's state.
+##
+## Control groups and the production queue (#414): the building, the mine and each footman are entities of
+## an EntityRegistry with a SelectableComponent (the mine is not selectable), so a SelectionManager selects
+## them (a box drag; the hosts have no colliders to click) and keeps control groups. A ControlGroupBar (bottom
+## left) shows the ten groups; a ProductionQueue (bottom right) shows the selected building's queue, its
+## progress, the population block and the rally, with a button that starts a CommandManager MOVE targeting:
+## the next click reaches the building's `_on_command_issued`, which sets the rally as a right click does.
+## Placing the building selects it and saves it as group 1.
 
 const STEP := 1.0 / 30.0
 ## Research (30) and three footmen (40 each).
@@ -60,6 +68,13 @@ const MINE_PICK_RADIUS := 1.5
 ## Vision cells of the demo's fog (VisionManager.fog_size).
 const FOG_SIZE := Vector2i(16, 8)
 const RESOURCE_BAR_SCENE := "res://addons/cohors/ui/resource_bar/resource_bar.tscn"
+const CONTROL_GROUP_BAR_SCENE := "res://addons/cohors/ui/control_group_bar/control_group_bar.tscn"
+const PRODUCTION_QUEUE_SCENE := "res://addons/cohors/ui/production_queue/production_queue.tscn"
+## The control group placing the building saves it in.
+const BUILDING_GROUP := 1
+## The kinds the HUD names (HudContext.kind_of): the catalog's footman, and these two.
+const BUILDING_KIND := &"barracks"
+const MINE_KIND := &"gold_mine"
 
 @export_enum("2D:2", "3D:3") var dimension := 2
 ## Steps itself from _process when true; tests turn it off and call step().
@@ -100,6 +115,13 @@ var vision: VisionManager
 ## The HUD (#412): its context and the resource bar in it.
 var hud: HudContext
 var resource_bar: ResourceBar
+## #414: the HUD's control group bar and production queue, and the modules they read.
+var control_group_bar: ControlGroupBar
+var production_queue: ProductionQueue
+var registry: EntityRegistry
+var selection: SelectionManager
+var commands: CommandManager
+var selection_channel := EventChannel.new()
 ## Fixed steps run so far.
 var tick := 0
 ## The clock the console drives: simulated seconds per real second, and whether _process steps.
@@ -112,7 +134,7 @@ var _acc := 0.0
 var _harvest_timer := 0.0
 var _worker := EntityId.pack(900, 1)
 var _label := Label.new()
-var _next_entity := 100
+var _kinds := {} # entity id -> kind (HudContext.kind_of)
 var _unit_targets := {} # unit -> ground position it walks to
 var _unit_harvests := {} # unit -> true once it is harvesting at the mine
 var _unit_timers := {} # unit -> harvest timer
@@ -120,6 +142,7 @@ var _unit_timers := {} # unit -> harvest timer
 
 func _ready() -> void:
 	GenreDemoView.camera(dimension, self)
+	_make_selection()
 	economy = EconomyModule.new()
 	economy.create_team_stock(TEAM, -1)
 	economy.stock_changed.connect(_on_stock_changed)
@@ -224,7 +247,7 @@ func place_building(ground: Vector2) -> bool:
 	production.exit_cell_size = unit_size
 	production.placement_world = world
 	world.block(Rect2(ground - Vector2(1, 1), Vector2(2, 2)))
-	host.add_child(production)
+	host.get_node(^"Components").add_child(production)
 	production.owner = host
 	production.auto_step = false  # step() drives it
 	production.production_completed.connect(_on_produced)
@@ -238,6 +261,11 @@ func place_building(ground: Vector2) -> bool:
 	population.add(host.entity_id, TEAM, BUILDING_POPULATION, 0)
 	rally_markers.markers.set_selection([host.entity_id] as Array[int])  # the one producer is always selected
 	production.set_rally_target(mine_host.entity_id, GenreDemoView.from_ground(dimension, MINE_GROUND))
+	_kinds[host.entity_id] = BUILDING_KIND
+	host.on_command = _on_building_command
+	# The HUD shows its queue at once, and group 1 brings it back.
+	selection.select_ids([host.entity_id] as Array[int])
+	selection.save_control_group(BUILDING_GROUP)
 	_refresh()
 	return true
 
@@ -277,14 +305,16 @@ func cursor_ground() -> Vector2:
 func spawn_unit(entry: CatalogEntry, team: int, ground: Vector2) -> Node:
 	if entry == null or entry.scene == null:
 		return null
-	var unit := entry.scene.instantiate()
+	# The unit is a selectable host entity; the entry's scene is its look.
+	var unit := _make_host(ground)
+	unit.team = team
+	unit.add_child(entry.scene.instantiate())
 	add_child(unit)
 	GenreDemoView.marker(dimension, unit, Color(0.3, 0.6, 0.9), 0.9)
-	GenreDemoView.place(dimension, unit, ground)
 	units.append(unit)
-	_next_entity += 1
-	var id := EntityId.pack(_next_entity, 1)
+	var id: int = unit.entity_id
 	unit_ids.append(id)
+	_kinds[id] = entry.id
 	population.add(id, team, 0, entry.population)
 	# The unit's armor, then everything its team has researched so far.
 	attributes.set_base_batch(PackedInt64Array([id]), attributes.get_attribute_id("armor"), PackedFloat32Array([0.0]))
@@ -360,6 +390,8 @@ func remove_unit() -> bool:
 	upgrades.remove_entity(id)
 	attributes.remove_entities(PackedInt64Array([id]))
 	var unit: Node = units.pop_front()
+	registry.unregister(id)
+	_kinds.erase(id)
 	_unit_targets.erase(unit)
 	_unit_harvests.erase(unit)
 	_unit_timers.erase(unit)
@@ -475,9 +507,62 @@ func _make_hud() -> void:
 	resource_bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
 	resource_bar.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	hud.add_child(resource_bar)
+	control_group_bar = (load(CONTROL_GROUP_BAR_SCENE) as PackedScene).instantiate()
+	control_group_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	control_group_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(control_group_bar)
+	production_queue = (load(PRODUCTION_QUEUE_SCENE) as PackedScene).instantiate()
+	production_queue.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	production_queue.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	production_queue.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(production_queue)
+	var box := ColorRect.new()
+	box.color = Color(0.4, 0.7, 1.0, 0.2)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.visible = false
+	layer.add_child(box)
+	selection.selection_box = box
 	add_child(layer)
 	hud.bind({"economy": economy, "population": population, "economy_channel": economy_channel,
-		"production_channel": production_channel, "local_team": TEAM})
+		"production_channel": production_channel, "local_team": TEAM, "selection": selection,
+		"commands": commands, "selection_channel": selection_channel, "catalog": catalog,
+		"kind_of": func(id: int) -> StringName: return _kinds.get(id, &"")})
+
+
+## #414: the registry the hosts are entities of, the SelectionManager (box select, control groups, centring
+## the camera) and, after it so it takes a targeting click first, the CommandManager the rally button uses.
+func _make_selection() -> void:
+	registry = EntityRegistry.new()
+	add_child(registry)
+	selection_channel.domain = &"selection"
+	selection_channel.warn_without_listeners = false
+	var focus := CameraFocus.new()
+	for child in get_children():
+		if child is Camera2D or child is Camera3D:
+			focus.camera = child
+	add_child(focus)
+	selection = SelectionManager.new()
+	selection.team = TEAM
+	selection.selection_events = selection_channel
+	selection.camera = focus
+	add_child(selection)
+	commands = CommandManager.new()
+	commands.team = TEAM
+	commands.selection_events = selection_channel
+	add_child(commands)
+
+
+## A command for the building (the rally button's MOVE targeting): a move sets the rally as a right click
+## at that point does (on the mine: the entity rally); stop clears it.
+func _on_building_command(command: String, target: Variant, _context: Dictionary) -> void:
+	match command:
+		"move":
+			if target is Vector3:
+				rally_at(Vector2(target.x, target.z))
+			elif target is Vector2:
+				rally_at(GenreDemoView.to_ground(dimension, target))
+		"stop":
+			production.clear_rally()
 
 
 func _make_console() -> void:
@@ -498,8 +583,9 @@ func _make_console() -> void:
 
 
 func _make_mine() -> void:
-	var host := _make_host(MINE_GROUND)
+	var host := _make_host(MINE_GROUND, false)
 	mine_host = host
+	_kinds[host.entity_id] = MINE_KIND
 	GenreDemoView.marker(dimension, host, Color(0.9, 0.8, 0.2), 1.5)
 	mine = CollectableComponent.new()
 	mine.resource_type = "gold"
@@ -511,10 +597,18 @@ func _make_mine() -> void:
 	mine.use_economy(economy)
 
 
-func _make_host(ground: Vector2) -> Node:
+## A host entity at `ground`: an EntityId from the registry and a `Components` node, with a
+## SelectableComponent when `selectable`.
+func _make_host(ground: Vector2, selectable := true) -> Node:
 	var host: Node = HostNode2D.new() if dimension == 2 else HostNode3D.new()
-	_next_entity += 1
-	host.entity_id = EntityId.pack(_next_entity, 1)
+	host.entity_id = registry.register(host)
+	var components := Node.new()
+	components.name = "Components"
+	host.add_child(components)
+	if selectable:
+		var component := SelectableComponent.new()
+		component.root_entity = host
+		components.add_child(component)
 	GenreDemoView.place(dimension, host, ground)
 	return host
 
@@ -555,7 +649,7 @@ func _refresh() -> void:
 		rally = {ProductionComponent.RALLY_NONE: "none", ProductionComponent.RALLY_POINT: "point",
 			ProductionComponent.RALLY_ENTITY: "mine"}[production.get_rally()["kind"]]
 	var armor := "owned" if upgrades != null and upgrades.is_owned(TEAM, RESEARCH_ID) else ("researching" if is_researching() else "-")
-	_label.text = "mine %d | building %s | queue %d (%.0f%%)%s | units %d (%d harvesting) | rally %s | plate armor %s | fog %s | speed %.2f%s\nB: place building  Q: queue a unit  R: research plate armor  K: remove a unit  right-click: rally (ground or mine)  `: console" % [
+	_label.text = "mine %d | building %s | queue %d (%.0f%%)%s | units %d (%d harvesting) | rally %s | plate armor %s | fog %s | speed %.2f%s\nB: place building  Q: queue a unit  R: research plate armor  K: remove a unit  right-click: rally (ground or mine)  drag: select  Ctrl+digit / digit: save / recall a group  `: console" % [
 		mine.resource_amount if mine != null else 0,
 		"yes" if building != null else "no",
 		production.get_count() if production != null else 0,
@@ -564,11 +658,35 @@ func _refresh() -> void:
 		"revealed" if vision != null and vision.reveal_fog else "on", time_scale, " paused" if paused else ""]
 
 
+## A host takes CommandManager orders (`_on_command_issued`) through `on_command`, when it has one.
 class HostNode2D extends Node2D:
 	var entity_id: int = EntityId.INVALID
 	var team := 0
+	var on_command: Callable
+
+	func _on_command_issued(command: String, target: Variant, context: Dictionary) -> void:
+		if on_command.is_valid():
+			on_command.call(command, target, context)
 
 
 class HostNode3D extends Node3D:
 	var entity_id: int = EntityId.INVALID
 	var team := 0
+	var on_command: Callable
+
+	func _on_command_issued(command: String, target: Variant, context: Dictionary) -> void:
+		if on_command.is_valid():
+			on_command.call(command, target, context)
+
+
+## The camera SelectionManager centres on a control group (`center_on`): the 2D camera moves to the point;
+## the 3D camera keeps its height and angle above it.
+class CameraFocus extends Node:
+	const OFFSET_3D := Vector3(0, 22, 16)
+	var camera: Node
+
+	func center_on(point: Variant) -> void:
+		if camera is Camera3D and point is Vector3:
+			(camera as Camera3D).position = point + OFFSET_3D
+		elif camera is Camera2D and point is Vector2:
+			(camera as Camera2D).position = point

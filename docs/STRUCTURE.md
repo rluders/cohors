@@ -28,7 +28,7 @@ cohors/
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,
 │   │   │                         # Requirements, Simulation, Spatial, Tasks, Teams, Unlocks, Upgrades, Vision
 │   │   ├── editor/  debug/       # editor modules, validation, project setup, script and scene templates, debug dock, viewport gizmos; navigation overlays; dev console
-│   │   ├── ui/                   # HUD kit (#401): HudContext, widgets (resource_bar/, selection_panel/), the neutral theme/
+│   │   ├── ui/                   # HUD kit (#401): HudContext, widgets (resource_bar/, selection_panel/, control_group_bar/, production_queue/), the neutral theme/
 │   │   ├── icons/                # editor icons of the public nodes and Resources (style, licence: README.md)
 │   │   ├── native/               # the built GDExtension (not committed; tools/ci/build-native.sh)
 │   │   ├── plugin.cfg  plugin.gd # plugin entry

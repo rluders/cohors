@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[node name="ControlGroupSlot" type="Button"]
+custom_minimum_size = Vector2(52, 44)
+focus_mode = 0
+theme_type_variation = &"HudSlotEmpty"
+
+[node name="Icon" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = -14.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Digit" type="Label" parent="."]
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 16.0
+offset_bottom = 19.0
+theme_type_variation = &"HudSlotLabel"
+text = "0"
+
+[node name="Count" type="Label" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -48.0
+offset_top = -19.0
+offset_right = -4.0
+offset_bottom = -1.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"HudSlotLabel"
+horizontal_alignment = 2

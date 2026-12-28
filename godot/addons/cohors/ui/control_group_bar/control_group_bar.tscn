@@ -1,0 +1,15 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/ui/control_group_bar/control_group_bar.gd" id="1_bar"]
+[ext_resource type="PackedScene" path="res://addons/cohors/ui/control_group_bar/control_group_slot.tscn" id="2_slot"]
+
+[node name="ControlGroupBar" type="PanelContainer"]
+offset_right = 560.0
+offset_bottom = 52.0
+mouse_filter = 0
+script = ExtResource("1_bar")
+slot_scene = ExtResource("2_slot")
+
+[node name="Slots" type="HBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 1

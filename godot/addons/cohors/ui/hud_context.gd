@@ -114,6 +114,36 @@ func require(widget: String, modules: Array[StringName]) -> bool:
 	return ok
 
 
+## The kind of entity `id` (#414): `kind_of(id)` when it is set and returns a kind, else the id of the
+## `catalog` entry whose `scene` made `node` (the entity's Node; null for a simulated unit), else the name of
+## that scene file, else `fallback`.
+func kind_for(id: int, node: Node, fallback: StringName = &"unit") -> StringName:
+	if kind_of.is_valid():
+		var kind := StringName(str(kind_of.call(id)))
+		if not kind.is_empty():
+			return kind
+	if node == null or node.scene_file_path.is_empty():
+		return fallback
+	if catalog != null:
+		for entry in catalog.entries:
+			if entry != null and entry.scene != null and entry.scene.resource_path == node.scene_file_path:
+				return entry.id
+	return StringName(node.scene_file_path.get_file().get_basename())
+
+
+## The `catalog` entry of `kind`, or null (no catalog, or no such entry).
+func entry_for(kind: StringName) -> CatalogEntry:
+	return catalog.get_entry(kind) if catalog != null else null
+
+
+## The name a widget shows for `kind`: its catalog entry's display_name, else the kind, capitalized.
+func kind_name(kind: StringName) -> String:
+	var entry := entry_for(kind)
+	if entry != null and not entry.display_name.is_empty():
+		return entry.display_name
+	return String(kind).capitalize()
+
+
 ## The context of `widget`: the HudContext at `path` (relative to the widget) when it is set, else the
 ## nearest ancestor HudContext. Null, with a warning naming the widget, when there is none.
 static func find_for(widget: Node, path: NodePath = NodePath()) -> HudContext:

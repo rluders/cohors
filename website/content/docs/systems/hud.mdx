@@ -3,12 +3,12 @@ title: HUD
 description: Unstyled, data-bound HUD widgets that read the framework's modules through one HudContext and take their look from a theme.
 ---
 
-<Status state="done" milestone="#412" />
+<Status state="done" milestone="#414" />
 
 The HUD kit is a set of `Control` scenes under `addons/cohors/ui/` that show the state of the framework's
-modules. They have no finished look: a game themes them. The widgets so far are the **resource bar** and the
-**selection panel**. The command card, production queue, control groups and minimap frame follow the same
-structure.
+modules. They have no finished look: a game themes them. The widgets so far are the **resource bar**, the
+**selection panel**, the **control group bar** and the **production queue**. The command card and minimap frame
+follow the same structure.
 
 ## Adding a HUD
 
@@ -111,3 +111,38 @@ the same clicks, so Shift-click removes the last unit. Every change goes through
   `HudShieldBar`. Each card is an instance of `card_scene`. The panel hides while nothing is selected.
 
 The combat demo (`demo/combat/`) shows the panel in 2D and 3D, with every blue unit selected at the start.
+
+## Control group bar
+
+`ControlGroupBar` (`ui/control_group_bar/control_group_bar.tscn`) shows the ten control groups of the context's
+`selection`, in keyboard order (1 to 9, then 0). Each slot shows its digit, the number of live members, and the
+icon of the kind most members have (the kind's name when it has no icon). The tooltip lists the kinds, e.g.
+`Group 3: 5 (3 Footman, 2 Archer)`.
+
+- **Click** a slot to select its group, **double-click** to centre the camera on it, **Ctrl+click** to save the
+  current selection as that group. These call `recall_control_group`, `center_on_control_group` and
+  `save_control_group` on the `SelectionManager`; centring needs its `camera` (a node with `center_on(point)`).
+- It updates from `control_groups_changed` only. A member that dies, despawns, is freed or changes team leaves
+  its slot at once.
+- A slot uses the theme type variation `HudSlot`, an empty one `HudSlotEmpty`. Set `hide_empty` to hide the
+  empty ones. Each slot is an instance of `slot_scene`, a `Button` with an `Icon`, a `Digit` and a `Count`.
+
+## Production queue
+
+`ProductionQueue` (`ui/production_queue/production_queue.tscn`) shows the queue of the first selected entity
+that has a `ProductionComponent` under its `Components`, and hides when there is none.
+
+- **Items:** one button per queued item, with its catalog entry's icon (or its name). **Click** an item to cancel
+  it: the panel calls `ProductionComponent.cancel(index)`, which gives a charged entry's refund back to the
+  stock itself. The tooltip says what the cancel gives back.
+- **Progress:** a bar (`HudProgressBar`) with the progress of the item in progress.
+- **Population blocked:** while the head item waits for population (#343), a `population blocked` label
+  (`HudWarningLabel`) shows.
+- **Rally:** the rally point (`No rally`, `Rally: ground`, or `Rally:` and the target's name) and a **Set rally**
+  button (#344). The button starts `CommandManager` targeting for a move: the next click on the world sets the
+  rally, as a right-click does. Bind `commands` to enable it.
+- It updates from the producer's own signals. When the building is destroyed, despawned or freed, or an
+  `ENTITY_DESTROYED` for it reaches the context's `combat_channel`, the panel lets go of it and hides.
+
+In the base-builder demo, the building is selected and saved as group 1 when it is placed. Drag a box around
+the footmen and press Ctrl+2 (or Ctrl+click slot 2) to save them.

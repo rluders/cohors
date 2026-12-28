@@ -146,6 +146,64 @@ func test_base_builder_resource_bar_follows_gold_and_population(dimension: int, 
 	assert_str(String(pop_label.theme_type_variation)).is_empty()
 
 
+## #414: the HUD's control group bar and production queue in the base builder: the placed building is selected
+## and saved as group 1, its queue shows items, progress, the population block and the rally; footmen saved
+## as group 2 leave it as they are removed; the rally button sets the rally through the CommandManager.
+func test_base_builder_control_groups_and_production_queue(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(BASE_BUILDER[dimension])
+	var bar: ControlGroupBar = demo.control_group_bar
+	var queue: ProductionQueue = demo.production_queue
+	assert_object(HudContext.find_for(bar)).is_same(demo.hud)
+	assert_object(HudContext.find_for(queue)).is_same(demo.hud)
+	assert_bool(queue.visible).is_false()
+	demo.place_building(demo.BUILDING_GROUND)
+	assert_array(Array(demo.hud.warnings)).is_empty()
+	assert_bool(queue.visible).is_true()
+	var count_1 := bar.get_slot(1).get_node(^"Count") as Label
+	assert_str(count_1.text).is_equal("1 Barracks")
+	assert_str((queue.get_node(^"Column/Status/Rally") as Label).text).is_equal("Rally: Gold Mine")
+	for i in 600:
+		demo.step()
+	for i in 3:
+		demo.queue_unit()
+	assert_int(queue.get_item_count()).is_equal(3)
+	assert_str(queue.get_item(0).tooltip_text).starts_with("Footman (in progress).")
+	demo.step()
+	assert_float((queue.get_node(^"Column/Progress") as ProgressBar).value).is_greater(0.0)
+	var steps := 0
+	while demo.units.size() < 2 and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	demo.step()
+	assert_int(queue.get_item_count()).is_equal(1)
+	assert_bool((queue.get_node(^"Column/Status/Blocked") as Label).visible).is_true()
+	# The footmen as group 2 (Ctrl+click on its slot): the queue hides, as no producer is selected.
+	demo.selection.select_ids(demo.unit_ids)
+	assert_bool(queue.visible).is_false()
+	assert_bool(bar.model.press(2, false, true)).is_true()
+	var count_2 := bar.get_slot(2).get_node(^"Count") as Label
+	assert_str(count_2.text).is_equal("2 Footman")
+	# A footman is removed (it dies): it leaves the group, and the held unit is produced.
+	demo.remove_unit()
+	await get_tree().process_frame
+	assert_str(count_2.text).is_equal("1 Footman")
+	# Group 1 brings the building back; a double click centres the camera on it.
+	assert_bool(bar.model.press(1)).is_true()
+	assert_bool(queue.visible).is_true()
+	assert_bool(bar.model.press(1, true)).is_true()
+	# The rally button: a MOVE targeting whose click reaches the building and sets a point rally.
+	(queue.get_node(^"Column/Status/SetRally") as Button).pressed.emit()
+	assert_bool(demo.commands.is_targeting()).is_true()
+	demo.commands.cancel_targeting()
+	var point: Variant = GenreDemoView.from_ground(2, Vector2(-4, 6))
+	if dimension == 3:
+		point = Vector3(-4, 0, 6)
+	demo.commands.issue_hit({"position": point})
+	demo.commands.dispatch()
+	assert_str(String(demo.production.get_rally()["kind"])).is_equal(String(ProductionComponent.RALLY_POINT))
+	assert_str((queue.get_node(^"Column/Status/Rally") as Label).text).is_equal("Rally: ground")
+
+
 ## #344: the unit appears on a free exit cell (the rocks block the nearest ones), never inside the
 ## footprint, and the default entity rally sends it to the mine to harvest.
 func test_base_builder_unit_exits_free_and_harvests_at_the_entity_rally(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
