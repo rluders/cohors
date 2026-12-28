@@ -84,6 +84,9 @@ signal rally_changed(rally: Dictionary)
 signal item_completed(key: StringName, paid: Dictionary)
 ## A request_item() item was cancelled; `refund` as for production_cancelled.
 signal item_cancelled(key: StringName, refund: int)
+## The queue was dropped without a per-item signal (use_population(), or the queue configured again): it is
+## empty now, and what its items were charged went back to the stock (#414: the HUD queue reads it again).
+signal queue_reset
 
 ## Rally kinds (get_rally()["kind"]).
 const RALLY_NONE := &"none"
@@ -187,6 +190,7 @@ func use_population(population: RefCounted, team: int) -> void:
 	_model.use_population(_population, _team)
 	_entries.clear()
 	_return_charges()
+	queue_reset.emit()
 
 
 ## request_entry() charges entry costs, and request_item() its `charge`, from `stock` of `economy` (an
@@ -550,6 +554,7 @@ func _configure() -> void:
 	_model.configure(producer, max_queue_size, cancel_refund_fraction)
 	if _population != null:
 		_model.use_population(_population, _team)
+	queue_reset.emit()
 	_model.connect(&"queued", _on_queued)
 	_model.connect(&"started", _on_started)
 	_model.connect(&"progress", _on_progress)

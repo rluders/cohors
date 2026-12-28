@@ -126,17 +126,19 @@ so a member that goes away leaves nothing to release.
 `ProductionComponent`. It connects to that component's own signals while it shows it, and only to that one:
 
 - `production_queued`, `production_started`, `production_completed`, `production_cancelled`,
-  `item_completed`, `item_cancelled` read the queue again (`get_count`, `get_entry`, `get_item`,
+  `item_completed`, `item_cancelled`, `queue_reset` (the queue dropped by `use_population`) read the queue again (`get_count`, `get_entry`, `get_item`,
   `get_scene`, `get_progress`, `is_population_blocked`); `production_progress` sets the head's progress;
   `production_blocked` marks it held (#343); `rally_changed` the rally (#344).
 - **Leaving.** The component's `tree_exiting` (the building was destroyed, despawned or freed; children leave
   with it) and `ENTITY_DESTROYED` of the producer on the context's `combat_channel` (a building that stays in
   the tree while it dies) both disconnect every signal at once. This is the #491 lesson: the resource bar's
   highlight stayed on after its producer was destroyed. A producer whose `DamageableComponent` is no longer
-  alive is skipped when the model looks for one (at bind and on every selection change), so a wreck that stays
-  selected is never shown again and the next producer is.
+  alive is skipped when the model looks for one (at bind, on every selection change, and right after the shown
+  producer's `ENTITY_DESTROYED`), so a wreck that stays selected is never shown again and the next selected
+  producer shows at once.
 - **Items.** A `request_entry` item is its entry; a `request_item` key is the catalog entry of that id when
-  there is one, else the key; a `request` scene is the entry that makes it, else the scene's name.
+  there is one, else the key; a `request` scene is the entry that makes it (matched by
+  the resource, so a scene built in memory counts), else the scene's name.
 - **Cancel.** A click calls `ProductionComponent.cancel(index)` and returns what it reports: 0 for an item it
   charged (it already refunded the stock), the policy refund for an uncharged one, -1 for no item. The tooltip
   says what the cancel gives back to the stock: floor(amount * `cancel_refund_fraction`) per type of what the

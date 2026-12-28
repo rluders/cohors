@@ -347,6 +347,53 @@ func test_a_destroyed_producer_is_skipped_on_discovery() -> void:
 	assert_int(model.producer_id).is_equal(b.entity_id)
 
 
+## With [A, B] selected, A destroyed while it stays in the tree: B is shown at once, without a selection change.
+func test_the_next_producer_shows_when_the_shown_one_is_destroyed() -> void:
+	var a := _entity(true, 0.0, 10)
+	var b := _entity(true)
+	manager.select_ids([a.entity_id, b.entity_id] as Array[int])
+	var model := _model()
+	assert_int(model.producer_id).is_equal(a.entity_id)
+	(a.get_component(DamageableComponent) as DamageableComponent).apply_damage(50)
+	combat_channel.emit(GameEvent.create(GameEvents.ENTITY_DESTROYED, a.entity_id))
+	assert_int(model.producer_id).is_equal(b.entity_id)
+	assert_object(model.producer).is_same(_production(b))
+
+
+## A queue dropped without a per-item signal (use_population) empties the shown queue: queue_reset.
+func test_a_queue_reset_empties_the_shown_queue() -> void:
+	var barracks := _entity(true)
+	var production := _production(barracks)
+	manager.select_ids([barracks.entity_id] as Array[int])
+	var model := _model()
+	production.request_entry(footman)
+	production.request_entry(footman)
+	production.advance(0.5)
+	assert_int(model.get_item_count()).is_equal(2)
+	var changes := [0]
+	model.queue_changed.connect(func() -> void: changes[0] += 1)
+	production.use_population(population, TEAM)
+	assert_int(production.get_count()).is_equal(0)
+	assert_int(model.get_item_count()).is_equal(0)
+	assert_float(model.get_progress()).is_equal(0.0)
+	assert_int(changes[0]).is_equal(1)
+
+
+## A request() scene with no resource path (built in memory) is still its catalog entry: kind, name and icon.
+func test_an_in_memory_scene_is_its_catalog_entry() -> void:
+	var barracks := _entity(true)
+	var production := _production(barracks)
+	manager.select_ids([barracks.entity_id] as Array[int])
+	var model := _model()
+	assert_str(footman.scene.resource_path).is_empty()
+	assert_bool(production.request(footman.scene, 1.0, 0)).is_true()
+	assert_bool(production.request(PackedScene.new(), 1.0, 0)).is_true()
+	assert_str(String(model.get_item_kind(0))).is_equal("footman")
+	assert_str(model.get_item_name(0)).is_equal("Footman")
+	assert_object(model.get_item_icon(0)).is_same(footman.icon)
+	assert_str(String(model.get_item_kind(1))).is_equal(String(ProductionQueueModel.DEFAULT_KIND))
+
+
 func test_a_context_without_a_selection_warns_and_does_not_fail() -> void:
 	var hud: HudContext = auto_free(HudContext.new())
 	var model := ProductionQueueModel.new()

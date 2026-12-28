@@ -52,7 +52,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `SelectionManager` gains an optional `combat_events` channel: an `ENTITY_DESTROYED` takes the entity out of its
   control groups while its Node stays in the tree, and a member whose `DamageableComponent` is not alive is never
   live. `ProductionComponent.get_charge(index)` reads what the queue charged for an item, and the queue's refund
-  tooltip uses it. `HudContext.bind()` clears `team_of` and `kind_of` with null.
+  tooltip uses it; its new `queue_reset` signal fires when `use_population()` drops the queue. `HudContext.bind()`
+  clears `team_of` and `kind_of` with null.
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
   passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
   `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in

@@ -32,7 +32,8 @@ argument, `charge` (`{type: int amount}`), is taken from the stock when the item
 `request_entry`), refunded on cancel by `cancel_refund_fraction` (the reported refund is then 0), given back in full
 when the queue is dropped, and handed over on completion as `item_completed(key, paid)` (#480); `paid` is empty for
 an item that charged nothing. `get_charge(index)` reads what an item in the queue was charged (an entry's cost or an
-item's `charge`; empty when nothing was), so a HUD can preview the cancel refund (#414). Research applies through `UpgradeModule.submit_paid(team, key, paid)` (charged when
+item's `charge`; empty when nothing was), so a HUD can preview the cancel refund (#414). `queue_reset` fires when the queue is dropped without a per-item
+signal (`use_population()`, or the queue configured again), so a view of the queue reads it again. Research applies through `UpgradeModule.submit_paid(team, key, paid)` (charged when
 queued) or `UpgradeModule.submit(team, key)` (pays when applied) on `item_completed`; see [upgrades.md](upgrades.md).
 
 ## Rules

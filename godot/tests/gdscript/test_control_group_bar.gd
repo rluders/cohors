@@ -177,12 +177,15 @@ func test_members_dying_leave_the_slot() -> void:
 
 
 ## A member killed while its Node stays in the tree (a death animation) leaves the slot through the real
-## SelectionManager signal (combat_events' ENTITY_DESTROYED), and stays out after a rebind.
+## SelectionManager signal (combat_events' ENTITY_DESTROYED): the model and the drawn slot, and both stay right
+## after a rebind.
 func test_a_member_killed_in_the_tree_leaves_the_slot() -> void:
 	var a := _unit(&"footman", Vector3.ZERO, 10)
 	var b := _unit(&"archer", Vector3.ZERO, 10)
 	manager.select_ids(_ids([a, b]))
 	manager.save_control_group(4)
+	var bar := _bar(_context())
+	assert_str(_slot_text(bar.get_slot(4))).is_equal("2 Footman")
 	var model := _model()
 	var relayed: Array[int] = []
 	manager.control_groups_changed.connect(func(digit: int) -> void: relayed.append(digit))
@@ -196,14 +199,20 @@ func test_a_member_killed_in_the_tree_leaves_the_slot() -> void:
 	assert_array(changed).is_equal([4])
 	assert_int(model.get_count(4)).is_equal(1)
 	assert_dict(model.get_breakdown(4)).is_equal({&"footman": 1})
+	assert_str(_slot_text(bar.get_slot(4))).is_equal("1 Footman")
+	assert_str(bar.get_slot(4).tooltip_text).starts_with("Group 4: 1 (1 Footman)")
 	# A fresh bind reads the group again: the dead member is still out.
 	var rebound := _model()
 	assert_int(rebound.get_count(4)).is_equal(1)
 	assert_array(manager.get_control_group(4)).is_equal(_ids([a]))
+	bar.rebind()
+	assert_str(_slot_text(bar.get_slot(4))).is_equal("1 Footman")
 
 
-## Without combat_events, a dead member (a DamageableComponent that is not alive) is still never live.
+## Without combat_events, a dead member (a DamageableComponent that is not alive) is still never live: only the
+## read filter keeps it out (the manager hears no ENTITY_DESTROYED here).
 func test_a_dead_member_is_not_live_without_combat_events() -> void:
+	combat_channel.unsubscribe(manager._on_combat_event)
 	manager.combat_events = null
 	var a := _unit(&"footman", Vector3.ZERO, 10)
 	var b := _unit(&"archer", Vector3.ZERO, 10)

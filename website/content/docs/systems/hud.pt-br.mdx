@@ -148,8 +148,9 @@ que tem um `ProductionComponent` em `Components`, e se esconde quando não há n
   **Set rally** (#344). O botão inicia a mira do `CommandManager` para um movimento: o próximo clique no mundo
   define o ponto, como um clique direito. Ligue `commands` para habilitá-lo.
 - Ela se atualiza com os sinais do próprio produtor. Quando o edifício é destruído, sai do mundo ou é liberado, ou
-  um `ENTITY_DESTROYED` dele chega ao `combat_channel` do contexto, o painel o solta e se esconde. Um edifício
-  destruído que continua selecionado é ignorado, e o próximo produtor selecionado aparece.
+  um `ENTITY_DESTROYED` dele chega ao `combat_channel` do contexto, o painel o solta. Em seguida mostra na hora o
+  próximo produtor selecionado, ou se esconde quando não há nenhum; um edifício destruído que continua
+  selecionado nunca volta a aparecer.
 
 Na demo de construção de base, o edifício é selecionado e salvo como grupo 1 quando é posicionado. Arraste uma
 caixa em volta dos soldados e pressione Ctrl+2 (ou Ctrl+clique no espaço 2) para salvá-los.

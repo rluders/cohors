@@ -40,6 +40,9 @@ const CLICK_DISTANCE_THRESHOLD : float = 16.0
 ## InputMap action names, formatted with the digit 0–9. Undefined actions are ignored.
 const CONTROL_GROUP_ACTION := "control_group_%d"
 const CONTROL_GROUP_SAVE_ACTION := "control_group_save_%d"
+# Loaded by path, never named: DamageableComponent names C# bridge types, and the editor's project setup names this
+# script, so a clean install compiles it before the C# assembly is built (#370, #371).
+const DAMAGEABLE_COMPONENT_PATH := "res://addons/cohors/features/combat/damageable_component.gd"
 
 @export var selection_box: ColorRect
 ## Collision masks for picking (M0-10).
@@ -268,8 +271,8 @@ func _group_members(ids: Array[int]) -> Array[int]:
 func _is_dead(id: int) -> bool:
 	var registry := _get_registry()
 	var entity: Node = registry.resolve(id) as Node if registry != null else null
-	var damageable := BaseComponent.find_on(entity, DamageableComponent) as DamageableComponent
-	return damageable != null and not damageable.is_alive()
+	var damageable: Node = BaseComponent.find_on(entity, load(DAMAGEABLE_COMPONENT_PATH))
+	return damageable != null and not damageable.call(&"is_alive")
 
 
 ## ENTITY_DESTROYED (#414): a destroyed entity leaves its control groups now, even while its Node stays in the
