@@ -29,6 +29,9 @@ DevConsoleCommands.register_time(console, simulation_driver)
 Aperte a tecla à esquerda do 1 (`toggle_key`; a crase num teclado americano) para abrir. **Enter** executa a
 linha, **Tab** completa o comando ou o argumento, **Cima** e **Baixo** percorrem o histórico, **Esc** fecha.
 
+O registro acima da linha acompanha a linha mais nova; role com a roda do mouse para ler as anteriores, como
+um `help` longo. `visible_lines` (padrão 14) define a altura dele em linhas da fonte do tema.
+
 `toggle_key` é uma posição de tecla, não um caractere: é comparada com o `physical_keycode` do evento, nomeado
 como num teclado QWERTY americano, então o padrão `KEY_QUOTELEFT` é a tecla à esquerda do 1 em qualquer layout,
 também onde ela digita um apóstrofo (ABNT2) ou um circunflexo morto (alemão). O que a tecla digita, inclusive o
