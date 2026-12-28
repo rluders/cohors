@@ -11,6 +11,10 @@ using static GdUnit4.Assertions;
 [RequireGodotRuntime]
 public class DamageModelTest
 {
+	// #528: keep the C# scripts loaded so the finalizer never tears one down while a test registers it.
+	[Before]
+	public void KeepCSharpScripts() => CSharpScriptPins.KeepAll();
+
 	private static readonly EntityId Victim = new(1, 1);
 	private static readonly EntityId Attacker = new(2, 1);
 

@@ -20,6 +20,10 @@ using NumVector3 = System.Numerics.Vector3;
 [RequireGodotRuntime]
 public class AreaDamageTest
 {
+	// #528: keep the C# scripts loaded so the finalizer never tears one down while a test registers it.
+	[Before]
+	public void KeepCSharpScripts() => CSharpScriptPins.KeepAll();
+
 	private const int Blue = 0;
 	private const int Red = 1;
 	private static readonly EntityId Attacker = new(1, 1);

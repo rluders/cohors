@@ -40,6 +40,11 @@ Planned folders (`tests/data/`, `tests/fixtures/`) appear with the tasks that ne
 - C# tests that create Godot objects need `[RequireGodotRuntime]`; pure logic tests run without the
   engine and are much faster.
 - Free every node a test creates (`auto_free()` in GDScript, `AutoFree()` in C#).
+- A C# suite that creates a C# `RefCounted` (a bridge or a C# Resource) adds
+  `[Before] public void KeepCSharpScripts() => CSharpScriptPins.KeepAll();` (#528). Without it, the .NET
+  finalizer can free the last instance of a type, and its script with it, while the next `new` registers
+  that script again on the main thread: the engine can deadlock there (godotengine/godot#87405), and the
+  run hangs until VSTest's 10-minute timeout. `CSharpScriptPinsTest` fails when a suite misses the hook.
 - Tests and the runner addon stay out of builds: `tests/**`, `addons/gdUnit4/**`, and the adapter's
   generated `gdunit4_testadapter_v5/` are removed from export (non-Debug) compilation and excluded by
   both export presets.
