@@ -378,7 +378,7 @@ func _add_production(infos: Array[Dictionary]) -> void:
 	var producers: Array[ProductionComponent] = []
 	for info in infos:
 		var producer: Variant = info.get("producer")
-		if not producer is ProductionComponent or not is_instance_valid(producer):
+		if not is_instance_valid(producer) or not producer is ProductionComponent:
 			return
 		producers.append(producer)
 	if producers.is_empty():
