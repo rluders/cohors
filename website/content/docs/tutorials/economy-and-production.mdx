@@ -206,7 +206,9 @@ the mine is empty; `production_log` shows `production_queued`, `production_start
 - A full queue rejects the new item and leaves the queue unchanged.
 - `production_completed` hands over the exit cell and the rally point. Without a `placement_world` every
   cell around `footprint_size` counts as free; give it the adapter your placement uses so units never
-  appear inside a wall. Set the rally with `set_rally_point(position)` or `set_rally_target(id, position)`,
+  appear inside a wall. Units that need different exits (a tank, an aircraft): give the adapter
+  `query_exit(outline, scene) -> int` as well, and the search asks it with the finished unit's scene.
+  Set the rally with `set_rally_point(position)` or `set_rally_target(id, position)`,
   or let a selected `BuildingEntity` take it from a right-click (the `command` action).
 - Cancelling refunds `floor(cost * cancel_refund_fraction)`; the default fraction is 0, so refunds are
   opt-in.

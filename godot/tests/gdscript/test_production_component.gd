@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 ## are covered in C# (ProductionQueueTest); here the Node wrapper, its signals, and its events.
 ## #344: the rally point (point, entity, cleared) and the exit cell the completion carries.
 ## #397: the authored rally_offset becomes the rally point in _ready.
+## #504: the exit search tells the world which scene the exit is for (query_exit).
 
 const STEP := 1.0 / 30.0
 
@@ -43,6 +44,17 @@ class CellWorld extends RefCounted:
 
 	func is_free(point: Vector2) -> bool:
 		return not blocked.has(Vector2i(floori(point.x), floori(point.y)))
+
+
+## A world whose cells are blocked for one scene only (a ground unit; an aircraft passes), through
+## query_exit(); records the scene of every query. query() would block nothing.
+class SceneWorld extends CellWorld:
+	var ground: PackedScene
+	var seen: Array = []
+
+	func query_exit(outline: PackedVector2Array, scene: PackedScene) -> int:
+		seen.append(scene)
+		return query(outline) if scene == ground else 0
 
 
 func before_test() -> void:
@@ -301,6 +313,60 @@ func test_no_free_cell_gives_inf_and_no_world_counts_every_cell_free() -> void:
 	assert_vector(production.find_exit_position()).is_equal(Vector2.INF)
 	var open := _make_2d(Vector2(0, 0))
 	assert_vector(open.find_exit_position()).is_equal(Vector2(-0.5, 1.5))
+
+
+func test_exit_search_is_for_the_finished_item_not_the_next_one() -> void:
+	var world := SceneWorld.new()
+	world.ground = scene_a
+	for x in range(8, 12):
+		world.block_cell(Vector2i(x, 11))
+	var production := _make_2d(Vector2(10, 10), world)
+	var exits: Array[Vector2] = []
+	var scenes: Array[PackedScene] = []
+	production.production_completed.connect(func(s: PackedScene, e: Vector2, _r: Dictionary) -> void:
+		scenes.append(s)
+		exits.append(e))
+	production.request(scene_a, 0.5)
+	production.request(scene_b, 0.5)
+	production.advance(0.5)
+	# The ground unit's exit skips the blocked +Y side, although the aircraft is next in the queue.
+	assert_array(scenes).contains_exactly([scene_a])
+	assert_vector(exits[0]).is_equal(Vector2(8.5, 10.5))
+	assert_bool(world.seen.all(func(s: PackedScene) -> bool: return s == scene_a)).is_true()
+	# The last item: the queue is empty during its search, the world still knows the scene.
+	world.seen.clear()
+	production.advance(0.5)
+	assert_array(scenes).contains_exactly([scene_a, scene_b])
+	assert_vector(exits[1]).is_equal(Vector2(9.5, 11.5))
+	assert_array(world.seen).contains_exactly([scene_b])
+
+
+func test_single_item_exit_is_asked_for_its_scene_and_query_alone_still_works() -> void:
+	var world := SceneWorld.new()
+	world.ground = scene_a
+	world.block_cell(Vector2i(9, 11))
+	var production := _make_2d(Vector2(10, 10), world)
+	var exits: Array[Vector2] = []
+	production.production_completed.connect(func(_s: PackedScene, e: Vector2, _r: Dictionary) -> void: exits.append(e))
+	production.request(scene_a, 0.5)
+	production.advance(0.5)
+	assert_array(world.seen).contains_exactly([scene_a, scene_a])
+	assert_vector(exits[0]).is_equal(Vector2(10.5, 11.5))
+	# find_exit_position(scene) passes it on; without one the world gets null.
+	world.seen.clear()
+	assert_vector(production.find_exit_position(scene_b)).is_equal(Vector2(9.5, 11.5))
+	assert_vector(production.find_exit_position()).is_equal(Vector2(9.5, 11.5))
+	assert_array(world.seen).contains_exactly([scene_b, null])
+	# A world with only query(): asked as before, for any scene.
+	var plain := CellWorld.new()
+	plain.block_cell(Vector2i(9, 11))
+	var old := _make_2d(Vector2(10, 10), plain)
+	old.request(scene_b, 0.5)
+	var plain_exits: Array[Vector2] = []
+	old.production_completed.connect(func(_s: PackedScene, e: Vector2, _r: Dictionary) -> void: plain_exits.append(e))
+	old.advance(0.5)
+	assert_vector(plain_exits[0]).is_equal(Vector2(10.5, 11.5))
+	assert_int(plain.queries).is_equal(2)
 
 
 func test_rally_offset_sets_the_rally_point_when_ready() -> void:

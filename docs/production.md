@@ -92,11 +92,16 @@ where the unit goes, so a game does not reinvent it:
 
 - **Exit.** The first free cell around the building's footprint. `footprint_size` (axis-aligned, centred on the
   owner), `exit_cell_size` and `exit_search_rings` describe the search; `placement_world` is the same adapter
-  object `ConstructionBridge.configure()` takes (only `query(outline) -> int` is used, 0 = free; see
-  [construction.md](construction.md)). Rings are tried from the inside out; in a ring the cell nearest the rally
+  object `ConstructionBridge.configure()` takes (`query(outline) -> int`, 0 = free; see
+  [construction.md](construction.md)). A world whose units need different exits (ground, air) also gives
+  `query_exit(outline, scene) -> int`: when it has one, the search asks it instead of `query()`, with the
+  finished item's scene (#504). During the search the finished item has already left the queue, so
+  `get_scene(0)` is the next item, or null after the last one: the scene argument, not the queue, says what
+  the exit is for. Rings are tried from the inside out; in a ring the cell nearest the rally
   position comes first (no rally: the +Y side's middle), ties in ring order, so the result is deterministic.
   Every cell blocked: `exit` is `Vector2.INF` and the spawner decides. No world: every cell counts as free.
-  `find_exit_position()` gives the same answer at any time.
+  `find_exit_position(scene)` gives the same answer at any time (`scene` is passed to `query_exit()`, null
+  when omitted).
 - **Rally.** `get_rally()` is `{"kind", "position", "target"}`: `RALLY_NONE`, `RALLY_POINT` (a ground position)
   or `RALLY_ENTITY` (an `EntityId`, with the position it had when set). `set_rally_point`, `set_rally_target`,
   `clear_rally`; `rally_changed(rally)` fires on each change. The spawner moves the unit to a point, or

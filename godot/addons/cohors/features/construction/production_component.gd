@@ -10,6 +10,8 @@ class_name ProductionComponent
 ##
 ## - `exit`: the first free cell around the building's footprint, asked of `placement_world` (the same
 ##   adapter object ConstructionBridge takes: `query(outline: PackedVector2Array) -> int`, 0 = free).
+##   The search is for the finished item's scene: a world that also has
+##   `query_exit(outline: PackedVector2Array, scene: PackedScene) -> int` is asked that instead (#504).
 ##   Rings of `exit_cell_size` cells around `footprint_size` are tried from the inside out; within a ring
 ##   the cell nearest the rally point comes first (else the +Y side), ties in ring order. Vector2.INF
 ##   when every cell of `exit_search_rings` rings is blocked. Without a world every cell counts as free.
@@ -119,6 +121,13 @@ const RALLY_ENTITY := &"entity"
 ## The placement adapter asked for free exit cells: any object with `query(outline: PackedVector2Array)
 ## -> int` (0 free, 1 out of bounds, 2 blocked), e.g. the one ConstructionBridge.configure() takes. Null:
 ## every cell is free.
+##
+## Units that need different exits (a ground unit, an aircraft): give the object an optional
+## `query_exit(outline: PackedVector2Array, scene: PackedScene) -> int` too. When it has one, the exit
+## search asks it instead of query(), with the scene the exit is for: on completion the finished item's
+## scene, from find_exit_position(scene) the scene passed (null without one). During the search on
+## completion the finished item has already left the queue: get_scene(0) is the next item (null when it
+## was the last), so do not read the queue to know what the exit is for.
 var placement_world: Object
 
 const MODEL_SCRIPT := "res://addons/cohors/dotnet/Production/ProductionModel.cs"
@@ -446,17 +455,24 @@ func get_ground_position() -> Vector2:
 	return _ground_of(owner if owner != null else get_parent())
 
 
-## The first free exit cell around the footprint (see the class doc), or Vector2.INF.
-func find_exit_position() -> Vector2:
+## The first free exit cell around the footprint (see the class doc), or Vector2.INF. `scene` is what the
+## exit is for: passed to placement_world.query_exit() when the world has it (see placement_world).
+func find_exit_position(scene: PackedScene = null) -> Vector2:
 	var center := get_ground_position()
 	var cell := maxf(exit_cell_size, 0.0001)
 	var rally_position: Vector2 = _live_rally()["position"]
 	var toward: Vector2 = rally_position if rally_position != Vector2.INF else exit_front(center, footprint_size, cell, exit_search_rings)
 	var half := Vector2(cell, cell) * 0.5
+	var for_scene := placement_world != null and placement_world.has_method(&"query_exit")
 	for ring in range(1, exit_search_rings + 1):
 		for c in exit_candidates(center, footprint_size, ring, cell, toward):
-			if placement_world == null or int(placement_world.call(&"query", PackedVector2Array([
-					c - half, Vector2(c.x + half.x, c.y - half.y), c + half, Vector2(c.x - half.x, c.y + half.y)]))) == 0:
+			if placement_world == null:
+				return c
+			var outline := PackedVector2Array([
+					c - half, Vector2(c.x + half.x, c.y - half.y), c + half, Vector2(c.x - half.x, c.y + half.y)])
+			var result: int = int(placement_world.call(&"query_exit", outline, scene)) if for_scene \
+					else int(placement_world.call(&"query", outline))
+			if result == 0:
 				return c
 	return Vector2.INF
 
@@ -557,7 +573,7 @@ func _on_completed(handle: int) -> void:
 		item_completed.emit(key, paid)
 		return
 	var scene := _scenes.get(handle) as PackedScene
-	var exit := find_exit_position()
+	var exit := find_exit_position(scene)
 	_emit_event(GameEvents.PRODUCTION_COMPLETED, handle, {"scene": scene, "exit_position": exit, "rally": get_rally()})
 	_scenes.erase(handle)
 	_entries.erase(handle)
