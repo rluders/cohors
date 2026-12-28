@@ -63,7 +63,9 @@ jobs:
         run: tools/ci/test-godot-import.sh
 
       - name: Check documentation coverage and links
-        run: python3 tools/ci/check-docs.py
+        run: |
+          python3 tools/ci/test_check_docs.py
+          python3 tools/ci/check-docs.py
 
       - name: Import project headless
         run: tools/ci/godot-import.sh godot

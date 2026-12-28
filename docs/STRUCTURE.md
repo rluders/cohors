@@ -115,7 +115,7 @@ Demos are technical feature scenes, not games; the folder list and owning tasks 
 | `godot/**`, `tools/ci/**` | .NET build, headless import, GDScript and C# tests, desktop exports (see [ci.md](ci.md), [testing.md](testing.md)); demo boot from M0-11 |
 | `native/**` | CMake build, Catch2, extension load, equivalence tests (from M2-08) |
 | `godot/benchmarks/**` | benchmark harness tests and the CI smoke run (see [benchmarks.md](benchmarks.md)) |
-| shared root files, `docs/**`, `CHANGELOG.md` | all checks whose inputs changed; `python3 tools/ci/check-docs.py` (API reference coverage and links) |
+| shared root files, `docs/**`, `CHANGELOG.md` | all checks whose inputs changed; `python3 tools/ci/check-docs.py` (API reference coverage, links and pt-br twins) |
 | `website/content/docs/tutorials/**` | `tests/gdscript/test_tutorials.gd` runs every `gdscript title="..."` block in 2D and 3D |
 
 Do not commit `.godot/`, build outputs, `bin/`/`obj/`, native binaries, or website build output.

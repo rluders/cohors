@@ -109,4 +109,14 @@ sequence, state and pie diagrams; do not use the experimental C4 types (their la
 and write `#` in a label as `#35;` (for example `C#35;`), or Mermaid cuts the label at it.
 
 Page order is set in `content/docs/meta.json`. Every page has a Portuguese twin
-(`<page>.pt-br.md`); update both in the same change.
+(`<page>.pt-br.md`, `<page>.pt-br.mdx`); update both in the same change. Where a folder has a
+`meta.pt-br.json`, it lists the same pages as its `meta.json` (only the `---Title---` separators are
+translated); a pt-br reader sees the English page until its twin exists.
+
+`tools/ci/check-docs.py` enforces the twins. It fails on an English page without its twin, on a
+`.pt-br` page without its English page, and on a `meta.json`/`meta.pt-br.json` pair that lists
+different pages. The pages that had no twin when the check was added are listed, one path per line, in
+[`tools/ci/pt-br-pending.txt`](../tools/ci/pt-br-pending.txt). The list only shrinks: a new page
+ships with its twin and is never added to it, and the check fails while a listed page has its twin
+or no longer exists, so the change that adds a twin also removes its line. The translation batches
+empty the list. `python3 tools/ci/test_check_docs.py` tests the check.

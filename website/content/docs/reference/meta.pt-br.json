@@ -1,4 +1,4 @@
 {
   "title": "Referência",
-  "pages": ["contracts", "events", "decisions", "performance-budgets", "glossary"]
+  "pages": ["api", "migration", "contracts", "events", "decisions", "performance-budgets", "glossary"]
 }
