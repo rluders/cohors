@@ -13,7 +13,8 @@ extends PanelContainer
 ## `card_scene` with an `Icon` (TextureRect), a `Name` and a `Count` (Label) and a `Health` (ProgressBar) under
 ## `Box`. The look is the theme's: the cards use the `HudCard` type variation, the bars `HudHealthBar` and
 ## `HudShieldBar`. The panel and its cards stop the mouse, so a click on them never reaches the world; a card
-## press changes the selection through `SelectionManager.select_ids` only. The panel hides while nothing is
+## press, or a press on the single-unit view (as card 0), changes the selection through `SelectionManager.select_ids`
+## only. The panel hides while nothing is
 ## selected.
 
 const CARD_SCENE := "res://addons/cohors/ui/selection_panel/selection_card.tscn"
@@ -43,6 +44,11 @@ func _ready() -> void:
 	if card_scene == null:
 		card_scene = load(CARD_SCENE)
 	columns = columns
+	# The single-unit view takes the same clicks as a card (Shift-click removes the last unit).
+	var single := get_node_or_null(^"Box/Single") as Control
+	if single != null:
+		single.mouse_filter = Control.MOUSE_FILTER_STOP
+		single.gui_input.connect(_on_card_input.bind(0))
 	model.layout_changed.connect(_draw_layout)
 	model.card_changed.connect(_draw_card)
 	_attach()
@@ -81,9 +87,11 @@ func rebind() -> void:
 	model.bind(context, max_cards)
 
 
-## The card drawn at `index`, or null (tests and games restyle cards through it).
+## The grid card drawn at `index`, or null when the grid does not show it (the single-unit view has no grid card).
+## Tests and games restyle cards through it.
 func get_card(index: int) -> Control:
-	return _cards[index] if index >= 0 and index < model.card_count() and index < _cards.size() else null
+	var grid_shown := model.get_layout() == SelectionPanelModel.Layout.MULTI or model.get_layout() == SelectionPanelModel.Layout.GROUPED
+	return _cards[index] if grid_shown and index >= 0 and index < model.card_count() and index < _cards.size() else null
 
 
 func _bind_later() -> void:

@@ -41,6 +41,9 @@ signal target_acquired(target: Node)
 signal acquisition_move_requested(ground: Vector2, target: Node)
 ## Target acquisition (#339): the unit should stop moving (it reached range, or has nothing left to chase).
 signal acquisition_stopped()
+## `stance` changed (a HUD redraws it, #413). A switch to passive that drops the acquired target also emits
+## `target_acquired(null)`.
+signal stance_changed(stance: int)
 
 ## Maximum ground-plane distance, in world units, at which a target can be attacked.
 @export_range(0, 100, 0.1, "or_greater") var attack_range: float = 10.0:
@@ -89,8 +92,11 @@ signal acquisition_stopped()
 ## an `acquisition` feed. See UnitStances.
 @export var stance: UnitStances.Stance = UnitStances.Stance.PASSIVE:
 	set(value):
+		var changed := stance != value
 		stance = value
 		_sync_acquisition()
+		if changed:
+			stance_changed.emit(stance)
 ## Aggressive scan radius in world units; 0 uses `attack_range`. Other stances scan their weapon range.
 @export_range(0, 100, 0.1, "or_greater") var acquisition_radius: float = 0.0:
 	set(value):
@@ -303,8 +309,11 @@ func _sync_acquisition() -> void:
 		return
 	if stance == UnitStances.Stance.PASSIVE:
 		acquisition.remove_component(self)
+		var had_target := _acquired != null
 		_acquired = null
 		_acquisition_action = UnitStances.Action.IDLE
+		if had_target:
+			target_acquired.emit(null)
 	else:
 		acquisition.add_component(self)
 

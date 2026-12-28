@@ -36,7 +36,9 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   leaves it at once. `HudContext` gains a `catalog` export and an optional `kind_of(entity_id) -> StringName`
   for `bind()`. The theme gains `HudCard`, `HudCardLabel`, `HudHealthBar` and `HudShieldBar`. The combat demo
   shows the panel in 2D and 3D: its units now get their EntityIds from an `EntityRegistry`, blue's
-  `SelectionManager` starts with every blue unit, and Space selects them again.
+  `SelectionManager` starts with every blue unit, and Space selects them again. `AttackComponent` gains a
+  `stance_changed` signal, and a switch to passive that drops the acquired target now emits
+  `target_acquired(null)`.
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
   passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
   `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in

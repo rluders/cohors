@@ -67,28 +67,33 @@ at bind.
 - **Layouts.** `EMPTY` (the panel hides), `SINGLE` (one unit: name, icon, health and shield bars, stance,
   order, current target), `MULTI` (one card per unit, grouped by kind: kinds in the order the selection first
   lists them, units in selection order) and, past `max_cards`, `GROUPED` (one card per kind with its count;
-  kinds that do not fit are counted in `get_hidden_count()`, drawn as `+N`).
+  the units of kinds that do not fit are counted in `get_hidden_count()`, drawn as `+N`: one left-out kind
+  of two archers reads `+2`).
 - **Units.** Node entities resolved through the selection's `EntityRegistry`. Health from the
   `DamageableComponent`, the shield from the `ShieldComponent`, the stance and the self-picked target
-  (`target_acquired`) from the `AttackComponent`. Health and shield are read again on the unit's E-04 events
-  (damage, absorption, shield broken or restored, max health, downed, rescued). Repair and shield regeneration
-  have no event, so they show at the next event or selection change. A simulated unit (no Node) shows its
+  (`target_acquired`, and `stance_changed`, #540 review) from the `AttackComponent`. Health and shield are read again on the unit's E-04 events
+  (damage, absorption, shield broken or restored, max health, downed, rescued). Repair and the gradual
+  regeneration of a shield have no event, so they show at the next event or selection change (units kept
+  across a selection change are read again); a broken shield coming back sends `SHIELD_RESTORED`. A simulated unit (no Node) shows its
   kind only.
 - **Kinds.** `kind_of(id)`, else the id of the catalog entry whose `scene` made the unit (matched on
   `scene_file_path`), else that scene file's name, else `unit`. Names and icons come from the catalog entry.
   `CatalogEntry` has no reverse lookup from an entity, which is why the context carries `kind_of`.
 - **Orders.** `ORDER_ISSUED` (`payload.command`, `payload.recipients`, `other` as the target) sets the order;
-  `ORDER_COMPLETED`, `ORDER_CANCELLED` and `ORDER_EXECUTION_FAILED` end it. Orders are kept for every unit of
-  the local team, not only the shown ones, so a unit selected later shows the order it was given before. Node
+  `ORDER_COMPLETED`, `ORDER_CANCELLED` and `ORDER_EXECUTION_FAILED` end it. The simulation cancels the running
+  order after the replacement's `ORDER_ISSUED`, so the end of the order that was running (its `ORDER_STARTED`
+  `order_id`) when a newer one was issued is ignored. Orders are kept for every unit of the local team when
+  `team_of` is bound (every team on the channel otherwise), not only the shown ones, so a unit selected later shows the order it was given before. Node
   units emit no completion today (only the simulation does), so their order reads as the last one given.
 - **Entities that leave.** `ENTITY_DESTROYED` drops the unit's card, its `target_acquired` connection and its
   order, and clears it as anyone's target; it stays out while the selection still lists it (a wreck that stays
   in the tree). A freed or despawned unit leaves through `selection_changed` (the `SelectionManager` watches
-  `tree_exiting`), and its order goes with a one-shot `tree_exiting` watcher. A target that no longer resolves
-  is no target.
+  `tree_exiting`), and its order goes with a one-shot `tree_exiting` watcher. A target (of an order or picked by
+  a shown unit) is watched the same way, selected or not, so the card redraws when it leaves; the watcher goes
+  when nothing refers to it any more and on `release()`.
 - **Clicks.** `press_card(index, shift, ctrl)` only calls `SelectionManager.select_ids`: a card selects its
   unit (a grouped card its kind), Shift removes the card's units, Ctrl selects the card's kind. The widget sends
-  a left press from the card's `gui_input`, with Cmd counted as Ctrl.
+  a left press from the card's `gui_input`, or the single-unit view's as card 0, with Cmd counted as Ctrl.
 - **Theme.** Cards use `HudCard` and `HudCardLabel`, bars `HudHealthBar` and `HudShieldBar`.
 
 ## Not here

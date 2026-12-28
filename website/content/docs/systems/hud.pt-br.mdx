@@ -92,20 +92,24 @@ hud.bind({"selection": selection, "combat_channel": combat_channel, "orders_chan
   `DamageableComponent` e do `ShieldComponent`), a postura (`AttackComponent.stance`), a ordem e o alvo atual: o
   que o `AttackComponent` escolheu, senão o da ordem.
 - **Várias unidades.** Uma grade de cartões pequenos (`columns`), agrupados por tipo. Quando mais de
-  `max_cards` estão selecionadas, cada tipo ganha um cartão com a contagem, e os tipos que não cabem aparecem
-  como `+N`.
+  `max_cards` estão selecionadas, cada tipo ganha um cartão com a contagem. Os tipos que não cabem aparecem
+  como `+N`, onde N conta as unidades deles.
 - **Cliques.** Clique num cartão para selecionar só aquela unidade, Shift-clique para removê-la, Ctrl-clique
-  (Cmd no macOS) para selecionar só o tipo dela. Num cartão que representa um tipo, o clique seleciona o tipo.
+  (Cmd no macOS) para selecionar só o tipo dela. Num cartão que representa um tipo, o clique seleciona o tipo. A
+  visão de uma unidade recebe os mesmos cliques, então Shift-clique remove a última unidade.
   Toda mudança passa por `SelectionManager.select_ids`.
 - **Tipos.** `kind_of(entity_id)` quando definido, senão a entrada do catálogo cuja `scene` instanciou a
   unidade, senão o nome desse arquivo de cena. Sem entrada no catálogo, o nome é o tipo com inicial maiúscula, e
   não há ícone.
 - **Atualizações.** A seleção vem de `selection_changed`. Vida e escudos, dos eventos de combate da unidade.
-  Reparo e regeneração de escudo não geram evento, então as barras os mostram no próximo golpe ou mudança de
-  seleção. As ordens vêm de `ORDER_ISSUED` até `ORDER_COMPLETED`, `ORDER_CANCELLED` ou `ORDER_EXECUTION_FAILED`,
-  guardadas para toda unidade do time local, então uma unidade selecionada depois mostra a ordem que já tem.
+  Reparo e a regeneração gradual do escudo não geram evento, então as barras os mostram no próximo golpe ou
+  mudança de seleção. Um escudo quebrado que volta gera `SHIELD_RESTORED`. As ordens vêm de `ORDER_ISSUED` até
+  `ORDER_COMPLETED`, `ORDER_CANCELLED` ou `ORDER_EXECUTION_FAILED`; o fim de uma ordem substituída por outra mais
+  nova mantém a nova. As ordens ficam guardadas para toda unidade, então uma unidade selecionada depois mostra a
+  ordem que já tem. Sem `team_of`, isso vale para todos os times do canal de ordens: vincule `team_of` quando o
+  canal for compartilhado. Uma mudança de postura redesenha na hora.
 - **Unidades que morrem ou saem.** O cartão de uma unidade destruída some na hora, mesmo que a seleção ainda a
-  liste. Uma unidade liberada ou removida sai junto com a seleção. Um alvo destruído não é alvo de ninguém.
+  liste. Uma unidade liberada ou removida sai junto com a seleção. Um alvo destruído ou que sai da árvore não é alvo de ninguém.
 - **Tema.** Os cartões usam as variações de tipo `HudCard` e `HudCardLabel`, as barras `HudHealthBar` e
   `HudShieldBar`. Cada cartão é uma instância de `card_scene`. O painel se esconde enquanto nada está
   selecionado.

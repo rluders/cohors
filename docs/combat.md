@@ -551,7 +551,8 @@ types, no clocks, no randomness.
   attacks an `ATTACK` target the rules accept now (`try_attack`; `MeleeAttackComponent.attack`;
   `ProjectileAttackComponent` launches into its `projectile_simulation`), and leaves movement to the host:
   `acquisition_move_requested(ground, target)` for a chase (follow `target`) or a return (`target` null), emitted
-  when the action or target changes, and `acquisition_stopped`. A successful `try_attack` on a unit whose
+  when the action or target changes, and `acquisition_stopped`. Changing `stance` emits `stance_changed`, and a
+  switch to passive that drops the acquired target emits `target_acquired(null)` (#413). A successful `try_attack` on a unit whose
   component has a feed reports the hit (`notify_attacked`), so the victim returns fire. Attack-move (#340) builds
   on this path.
 

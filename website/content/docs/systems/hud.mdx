@@ -91,18 +91,22 @@ hud.bind({"selection": selection, "combat_channel": combat_channel, "orders_chan
   `DamageableComponent` and `ShieldComponent`), its stance (`AttackComponent.stance`), its order and its current
   target: the one its `AttackComponent` picked, else its order's.
 - **Several units.** A grid of small cards (`columns`), grouped by kind. When more than `max_cards` are selected,
-  each kind gets one card with its count, and kinds that do not fit show as `+N`.
+  each kind gets one card with its count. Kinds that do not fit show as `+N`, where N counts their units.
 - **Clicks.** Click a card to select only that unit, Shift-click to remove it, Ctrl-click (Cmd on macOS) to
-  select only its kind. On a card that stands for a kind, a click selects that kind. Every change goes through
+  select only its kind. On a card that stands for a kind, a click selects that kind. The single-unit view takes
+the same clicks, so Shift-click removes the last unit. Every change goes through
   `SelectionManager.select_ids`.
 - **Kinds.** `kind_of(entity_id)` when set, else the catalog entry whose `scene` the unit was instanced from,
   else that scene file's name. Without a catalog entry the name is the kind, capitalized, and there is no icon.
 - **Updates.** The selection from `selection_changed`. Health and shields from the unit's combat events. Repair
-  and shield regeneration send no event, so the bars show them at the next hit or selection change. Orders from
-  `ORDER_ISSUED` until `ORDER_COMPLETED`, `ORDER_CANCELLED` or `ORDER_EXECUTION_FAILED`, kept for every unit of the
-  local team, so a unit you select later shows the order it already has.
+  and the gradual regeneration of a shield send no event, so the bars show them at the next hit or selection
+  change. A broken shield that comes back does send `SHIELD_RESTORED`. Orders from `ORDER_ISSUED` until
+  `ORDER_COMPLETED`, `ORDER_CANCELLED` or `ORDER_EXECUTION_FAILED`; the end of an order that a newer one replaced
+  keeps the newer one. Orders are kept for every unit, so a unit you select later shows the order it already
+  has. Without `team_of` that is every team on the orders channel: bind `team_of` when the channel is shared.
+  A stance change redraws at once.
 - **Units that die or leave.** A destroyed unit's card goes at once, even when the selection still lists it.
-  A freed or despawned unit leaves with the selection. A destroyed target is nobody's target.
+  A freed or despawned unit leaves with the selection. A target that is destroyed or leaves the tree is nobody's target.
 - **Theme.** Cards use the `HudCard` and `HudCardLabel` type variations, the bars `HudHealthBar` and
   `HudShieldBar`. Each card is an instance of `card_scene`. The panel hides while nothing is selected.
 

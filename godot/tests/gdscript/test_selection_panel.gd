@@ -524,3 +524,96 @@ func test_no_per_frame_work_or_allocation() -> void:
 	assert_float(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)).is_equal(nodes)
 	assert_float(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)).is_less_equal(resources)
 	assert_str(panel.get_card(0).tooltip_text).is_equal("Swordsman: 99799 / 100000")
+
+
+## Review of #540: a unit still selected after a selection change is read again (a repair has no event).
+func test_a_selection_change_reads_the_units_it_keeps_again() -> void:
+	var a := _unit(SWORDSMAN)
+	var b := _unit(ARCHER)
+	var model := _model()
+	_select([a, b])
+	a.health.apply_damage(10)
+	a.health.is_repairable = true
+	a.health.repair(10)
+	assert_str(model.get_health_text(model.card_of(a.entity_id))).is_equal("30 / 40")
+	_select([a])
+	assert_str(model.get_health_text(0)).is_equal("40 / 40")
+
+
+## Review of #540: the simulation cancels the running order after the replacement's ORDER_ISSUED; the
+## replacement stays shown until its own end.
+func test_the_end_of_a_replaced_order_keeps_the_replacement() -> void:
+	var a := _unit(SWORDSMAN)
+	var enemy := _unit(ARCHER, 20, 0, -1, TEAM + 1)
+	var model := _model()
+	_select([a])
+	_issue(Command.MOVE, [a])
+	orders.emit(GameEvent.create(GameEvents.ORDER_STARTED, a.entity_id, EntityId.INVALID, null, {"order_id": 1, "sequence": 0}))
+	_issue(Command.ATTACK, [a], enemy.entity_id)
+	orders.emit(GameEvent.create(GameEvents.ORDER_CANCELLED, a.entity_id, EntityId.INVALID, null, {"order_id": 1, "sequence": 0, "reason": "replaced"}))
+	assert_str(model.get_order_text(0)).is_equal("attack")
+	assert_int(model.get_target(0)).is_equal(enemy.entity_id)
+	orders.emit(GameEvent.create(GameEvents.ORDER_STARTED, a.entity_id, EntityId.INVALID, null, {"order_id": 2, "sequence": 1}))
+	assert_str(model.get_order_text(0)).is_equal("attack")
+	orders.emit(GameEvent.create(GameEvents.ORDER_COMPLETED, a.entity_id, EntityId.INVALID, null, {"order_id": 2, "sequence": 1}))
+	assert_str(model.get_order_text(0)).is_empty()
+
+
+## Review of #540: an unselected target whose node leaves the tree is nobody's target, and the shown card redraws.
+func test_an_unselected_target_that_leaves_the_tree_redraws_the_card() -> void:
+	var a := _unit(SWORDSMAN)
+	var b := _unit(ARCHER, 20, 0, -1, TEAM + 1)
+	var c := _unit(ARCHER, 20, 0, -1, TEAM + 1)
+	var panel := _panel(_context())
+	_select([a])
+	_issue(Command.ATTACK, [a], b.entity_id)
+	var target_label := _label(panel, ^"Box/Single/Info/Target")
+	assert_str(target_label.text).is_equal("target: Archer")
+	assert_int(b.tree_exiting.get_connections().size()).is_equal(1)
+	# Retargeting stops watching the old target.
+	_issue(Command.ATTACK, [a], c.entity_id)
+	assert_int(b.tree_exiting.get_connections().size()).is_equal(0)
+	c.free()
+	assert_bool(target_label.visible).is_false()
+	assert_int(panel.model.get_target(0)).is_equal(EntityId.INVALID)
+	assert_str(panel.model.get_order_text(0)).is_equal("attack")
+	# release() drops every target watcher.
+	_issue(Command.ATTACK, [a], b.entity_id)
+	assert_int(b.tree_exiting.get_connections().size()).is_equal(1)
+	panel.model.release()
+	assert_int(b.tree_exiting.get_connections().size()).is_equal(0)
+
+
+## Review of #540: a stance change redraws the stance, and passive drops the target the unit picked.
+func test_a_stance_change_redraws_the_card() -> void:
+	var a := _unit(SWORDSMAN, 40, 0, UnitStances.Stance.AGGRESSIVE)
+	var enemy := _unit(ARCHER, 20, 0, -1, TEAM + 1)
+	var feed := TargetAcquisitionFeed.new()
+	a.attack.acquisition = feed
+	var panel := _panel(_context())
+	_select([a])
+	a.attack.follow_acquisition(UnitStances.Action.IDLE, enemy, Vector2.ZERO)
+	assert_str(_label(panel, ^"Box/Single/Info/Target").text).is_equal("target: Archer")
+	a.attack.stance = UnitStances.Stance.PASSIVE
+	assert_str(_label(panel, ^"Box/Single/Info/Stance").text).is_equal("stance: passive")
+	assert_bool(_label(panel, ^"Box/Single/Info/Target").visible).is_false()
+	assert_int(a.attack.stance_changed.get_connections().size()).is_equal(1)
+	panel.model.release()
+	assert_int(a.attack.stance_changed.get_connections().size()).is_equal(0)
+
+
+## Review of #540: the single-unit view takes card clicks (Shift-click removes the last unit), and get_card()
+## returns no hidden grid card.
+func test_the_single_view_takes_clicks_and_has_no_grid_card() -> void:
+	var a := _unit(SWORDSMAN)
+	var b := _unit(ARCHER)
+	var panel := _panel(_context())
+	_select([a, b])
+	assert_object(panel.get_card(0)).is_not_null()
+	_select([b])
+	assert_object(panel.get_card(0)).is_null()
+	var single := panel.get_node(^"Box/Single") as Control
+	assert_int(single.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+	_click(single, true)
+	assert_array(selection.get_selected_ids()).is_empty()
+	assert_bool(panel.visible).is_false()

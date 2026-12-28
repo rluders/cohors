@@ -11,16 +11,19 @@ extends RefCounted
 ##   anyone's target;
 ## - the context's `orders_channel` (E-03), optional: ORDER_ISSUED sets the order (`payload.command`) and its
 ##   target (`other`) of each recipient (`payload.recipients`, or the subject); ORDER_COMPLETED, ORDER_CANCELLED
-##   and ORDER_EXECUTION_FAILED clear it. Orders are kept for every unit (with `HudContext.team_of`, the local
+##   and ORDER_EXECUTION_FAILED clear it, except the end of the order that was running when a newer one was issued
+##   (`payload.order_id` of its ORDER_STARTED): a replacement cancels the old order, and the replacement stays.
+##   Orders are kept for every unit (with `HudContext.team_of`, the local
 ##   team's only), so a unit selected later shows the order it got before; an entry goes when its order ends,
 ##   when the unit is destroyed, when its node leaves the tree (despawned or freed), and, for a simulated unit,
 ##   at the next selection change once it is gone from the world;
-## - a shown unit's AttackComponent: `stance`, and `target_acquired` for the target it picked on its own, which
-##   wins over its order's target.
+## - a shown unit's AttackComponent: `stance` (redrawn on `stance_changed`), and `target_acquired` for the target
+##   it picked on its own, which wins over its order's target. A target's node leaving the tree clears it as
+##   anyone's target, selected or not.
 ## Units are Node entities found through the selection's EntityRegistry: health from their
 ## DamageableComponent, the shield from their ShieldComponent. A unit without one shows no bar for it; a
 ## simulated unit (no Node) shows its kind only. Repairs and shield regeneration send no event, so they show at
-## the unit's next combat event or selection change.
+## the unit's next combat event or selection change (a broken shield coming back sends SHIELD_RESTORED).
 ##
 ## Kinds: `HudContext.kind_of(entity_id)` when it is set and returns a kind, else the id of the `HudContext.catalog`
 ## entry whose `scene` the unit was instanced from, else the name of that scene file, else DEFAULT_KIND. The name
@@ -60,6 +63,7 @@ class Unit:
 	var shield: ShieldComponent
 	var attack: AttackComponent
 	var watcher: Callable
+	var stance_watcher: Callable
 	var health := 0
 	var max_health := 0
 	var shield_value := 0
@@ -96,6 +100,9 @@ var _destroyed := {} # EntityId -> true: destroyed while the selection still lis
 var _order_command := {} # EntityId -> StringName
 var _order_target := {} # EntityId -> EntityId
 var _order_watchers := {} # EntityId -> Callable on its Node's tree_exiting
+var _running := {} # EntityId -> order_id of its last ORDER_STARTED
+var _superseded := {} # EntityId -> order_id that was running when a newer order was issued
+var _target_watchers := {} # target EntityId -> Callable on its Node's tree_exiting
 var _kind_by_scene := {} # scene path -> catalog entry id
 var _selection: SelectionManager
 var _registry: EntityRegistry
@@ -145,6 +152,8 @@ func release() -> void:
 		_unwatch(unit)
 	for id: int in _order_watchers.keys():
 		_clear_order(id)
+	for target: int in _target_watchers.keys():
+		_unwatch_target(target)
 	_selection = null
 	_registry = null
 	_view = null
@@ -158,6 +167,8 @@ func release() -> void:
 	_destroyed.clear()
 	_order_command.clear()
 	_order_target.clear()
+	_running.clear()
+	_superseded.clear()
 	_kind_by_scene.clear()
 	_hidden = 0
 	_layout = Layout.EMPTY
@@ -347,17 +358,25 @@ func _show(ids: Array[int]) -> void:
 			if unit == null:  # already dead
 				_destroyed[id] = true
 				continue
+		else:
+			unit.read()  # repair and regeneration send no event: show them at least at each selection change
 		kept[id] = unit
 		next.append(id)
+	var dropped: Array[int] = []
 	for id: int in _units:
 		if not kept.has(id):
-			_unwatch(_units[id])
+			var gone: Unit = _units[id]
+			if EntityId.is_valid(gone.acquired):
+				dropped.append(gone.acquired)
+			_unwatch(gone)
 	# A destroyed unit leaves this list once the selection no longer lists it.
 	for id: int in _destroyed.keys():
 		if not ids.has(id):
 			_destroyed.erase(id)
 	_units = kept
 	_ids = next
+	for target in dropped:
+		_release_target(target)
 	_rebuild()
 
 
@@ -418,14 +437,20 @@ func _watch(id: int) -> Unit:
 	if unit.attack != null:
 		var target := unit.attack.get_acquired_target()
 		unit.acquired = BaseComponent.entity_id_of(target) if target != null else EntityId.INVALID
+		_watch_target(unit.acquired)
 		unit.watcher = _on_target_acquired.bind(id)
 		unit.attack.target_acquired.connect(unit.watcher)
+		unit.stance_watcher = _on_stance_changed.bind(id)
+		unit.attack.stance_changed.connect(unit.stance_watcher)
 	return unit
 
 
 func _unwatch(unit: Unit) -> void:
-	if unit.attack != null and is_instance_valid(unit.attack) and unit.attack.target_acquired.is_connected(unit.watcher):
-		unit.attack.target_acquired.disconnect(unit.watcher)
+	if unit.attack != null and is_instance_valid(unit.attack):
+		if unit.attack.target_acquired.is_connected(unit.watcher):
+			unit.attack.target_acquired.disconnect(unit.watcher)
+		if unit.attack.stance_changed.is_connected(unit.stance_watcher):
+			unit.attack.stance_changed.disconnect(unit.stance_watcher)
 	unit.attack = null
 	unit.damageable = null
 	unit.shield = null
@@ -435,7 +460,24 @@ func _on_target_acquired(target: Node, id: int) -> void:
 	var unit: Unit = _units.get(id)
 	if unit == null:
 		return
+	var previous := unit.acquired
 	unit.acquired = BaseComponent.entity_id_of(target) if target != null else EntityId.INVALID
+	_watch_target(unit.acquired)
+	if previous != unit.acquired:
+		_release_target(previous)
+	_changed(id)
+
+
+func _on_stance_changed(_stance: int, id: int) -> void:
+	var unit: Unit = _units.get(id)
+	if unit == null:
+		return
+	# A switch to passive drops the acquired target (target_acquired(null) says so too); read it again.
+	var target := unit.attack.get_acquired_target() if unit.attack != null and is_instance_valid(unit.attack) else null
+	var previous := unit.acquired
+	unit.acquired = BaseComponent.entity_id_of(target) if target != null else EntityId.INVALID
+	if previous != unit.acquired:
+		_release_target(previous)
 	_changed(id)
 
 
@@ -452,22 +494,64 @@ func _on_combat_event(event: GameEvent) -> void:
 
 func _on_destroyed(id: int) -> void:
 	_clear_order(id)
-	# Nobody keeps a destroyed unit as its target.
-	for other: int in _order_target.keys():
-		if _order_target[other] == id:
-			_order_target.erase(other)
-			_changed(other)
-	for unit: Unit in _units.values():
-		if unit.acquired == id:
-			unit.acquired = EntityId.INVALID
-			_changed(unit.id)
+	_forget_target(id)
 	if not _units.has(id):
 		return
+	var acquired := (_units[id] as Unit).acquired
 	_unwatch(_units[id])
 	_units.erase(id)
 	_ids.erase(id)
 	_destroyed[id] = true
+	_release_target(acquired)
 	_rebuild()
+
+
+# Nobody keeps `target` as a target any more (destroyed, or its node left the tree); its cards redraw.
+func _forget_target(target: int) -> void:
+	_unwatch_target(target)
+	for other: int in _order_target.keys():
+		if _order_target[other] == target:
+			_order_target.erase(other)
+			_changed(other)
+	for unit: Unit in _units.values():
+		if unit.acquired == target:
+			unit.acquired = EntityId.INVALID
+			_changed(unit.id)
+
+
+# Watches `target`'s node, so its leaving the tree clears it as a target even when it is not selected.
+func _watch_target(target: int) -> void:
+	if not EntityId.is_valid(target) or _target_watchers.has(target):
+		return
+	var node := _resolve(target)
+	if node == null:
+		return
+	var watcher := _on_target_exiting.bind(target)
+	node.tree_exiting.connect(watcher, CONNECT_ONE_SHOT)
+	_target_watchers[target] = watcher
+
+
+func _unwatch_target(target: int) -> void:
+	var watcher: Callable = _target_watchers.get(target, Callable())
+	_target_watchers.erase(target)
+	var node := _resolve(target) if watcher.is_valid() else null
+	if node != null and node.tree_exiting.is_connected(watcher):
+		node.tree_exiting.disconnect(watcher)
+
+
+# Stops watching `target` once no order and no shown unit refers to it.
+func _release_target(target: int) -> void:
+	if not _target_watchers.has(target) or _order_target.values().has(target):
+		return
+	for unit: Unit in _units.values():
+		if unit.acquired == target:
+			return
+	_unwatch_target(target)
+
+
+func _on_target_exiting(target: int) -> void:
+	_target_watchers.erase(target)  # one shot: already disconnected
+	_forget_target(target)
 
 
 func _on_order_event(event: GameEvent) -> void:
@@ -479,7 +563,20 @@ func _on_order_event(event: GameEvent) -> void:
 				continue
 			_set_order(recipient, command, event.other)
 			_changed(recipient)
-	elif ORDER_END_EVENTS.has(event.name) and _order_command.has(event.subject):
+	elif event.name == GameEvents.ORDER_STARTED:
+		var started: Variant = event.payload.get("order_id")
+		if started != null:
+			_running[event.subject] = started
+	elif ORDER_END_EVENTS.has(event.name):
+		var ended: Variant = event.payload.get("order_id")
+		if ended != null and _superseded.has(event.subject) and _superseded[event.subject] == ended:
+			# The order a newer ORDER_ISSUED replaced ends: the newer one stays.
+			_superseded.erase(event.subject)
+			_running.erase(event.subject)
+			return
+		if not _order_command.has(event.subject):
+			_running.erase(event.subject)
+			return
 		_clear_order(event.subject)
 		_changed(event.subject)
 
@@ -487,10 +584,18 @@ func _on_order_event(event: GameEvent) -> void:
 # Keeps `id`'s order; a Node unit's order goes when the node leaves the tree (despawned, freed or moved).
 func _set_order(id: int, command: StringName, target: int) -> void:
 	_order_command[id] = command
+	# The order running now (if the source reports lifecycle events) is replaced or queued behind: its end does
+	# not end this one.
+	if _running.has(id):
+		_superseded[id] = _running[id]
+	var previous: int = _order_target.get(id, EntityId.INVALID)
 	if EntityId.is_valid(target):
 		_order_target[id] = target
+		_watch_target(target)
 	else:
 		_order_target.erase(id)
+	if previous != target:
+		_release_target(previous)
 	if _order_watchers.has(id):
 		return
 	var node := _resolve(id)
@@ -501,8 +606,12 @@ func _set_order(id: int, command: StringName, target: int) -> void:
 
 
 func _clear_order(id: int) -> void:
+	var target: int = _order_target.get(id, EntityId.INVALID)
 	_order_command.erase(id)
 	_order_target.erase(id)
+	_running.erase(id)
+	_superseded.erase(id)
+	_release_target(target)
 	var watcher: Callable = _order_watchers.get(id, Callable())
 	_order_watchers.erase(id)
 	var node := _resolve(id) if watcher.is_valid() else null
