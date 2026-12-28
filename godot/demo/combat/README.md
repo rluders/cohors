@@ -5,9 +5,10 @@
 | `combat_2d.tscn` | two blue squads form up, take one attack order each, and destroy a guarded red target with melee strikes, projectiles (one an arcing shell with splash) and an ability, while red's units pick their own targets by stance; `Node2D` visuals and a canvas debug overlay |
 | `combat_3d.tscn` | the same with `Node3D` visuals, range circles and target lines as 3D lines, and `Label3D` texts; same scripts, same modules. Rocks, wrecks and a barrier line from the demo model kit (`demo/common/assets/models/`) dress the edges, outside the arena; they have no collision and the units move in straight lines, so they change nothing in the scenario |
 
-The launcher entry is "Combat and squads". The scene plays itself. The only controls are the selection panel's
+The launcher entry is "Combat and squads". The scene plays itself. The controls are the selection panel's
 (step 11): click a card to select only that unit, Shift-click to remove it, Ctrl-click to select its kind, and
-Space to select every live blue unit again.
+Space to select every live blue unit again. You can step in through the command card (bottom right, see
+"Command card" below).
 
 ## The scenario
 
@@ -23,11 +24,12 @@ Space to select every live blue unit again.
    `ProjectileSimulationBridge` resolves the hits at 30 Hz and applies them through one damage sink that calls
    the target's `DamageableComponent`; `ProjectilePresenter` only draws them. The two red guards hit back at
    the nearest blue unit in their range (they hold their post, see step 10).
-4. **Ability with a cooldown.** Bravo's current leader casts "bolt" (`AbilityLibraryBridge` +
-   `AbilityBridge`, 20 damage, range 9, 3 s cooldown) whenever the bridge accepts it. The bridge refuses it
-   with `out_of_range` while Bravo approaches and `on_cooldown` between casts; the effect reaches the target
-   through the library's `effect_requested` signal. If the leader falls, the squad elects the next one and
-   the bolt goes with the leadership.
+4. **Ability with a cooldown.** Bravo's current leader holds the "bolt" slot of an `AbilityRuntimeBridge`
+   (20 energy damage, range 9, 3 s of fixed steps between casts, hostile entities only). While Bravo attacks,
+   the demo submits a cast every step and ticks the bridge with the step. The bridge refuses the cast with
+   `out_of_range` while Bravo approaches and `on_cooldown` between casts (counted from `drain_results`). An
+   accepted cast runs the demo's handler, which damages the target. If the leader falls, the squad elects the
+   next one and the slot goes with the leadership (`remove_owner`, `grant`).
 5. **Typed damage (#337).** Every unit's `DamageableComponent` shares one `DamageTypeMatrixResource`
    (damage types `blade`, `kinetic`, `energy`; armor classes `light`, `heavy`). The red target is `heavy`:
    Alpha's blades (5) land as 3, Bravo's kinetic arrows (4) as 3 and the energy bolt (20) as 30 (half-up
@@ -99,6 +101,24 @@ land and fade after 4 s, and leaves a crater; a fallen unit
 throws 6 grey chunks and leaves a scorch. Each `CombatUnit` holds its `DebrisProfile` in `debris_profile`.
 The marks fade after 30 s. Turn them off with the scene's `marks` export; the scenario plays out the same.
 
+## Command card (#415)
+
+The card reads the HUD's selection (`SELECTION_CHANGED` from the `SelectionManager`, the same one the
+selection panel drives). It shows the four orders every blue unit takes (Move **M**, Stop **S**, Hold **H**,
+Attack-move **A**) and, from `get_slots`, the abilities of the leading kind, the most numerous one. The bolt
+belongs to Bravo's leader, an archer: Ctrl-click an archer's card in the selection panel to see it. It is
+named, placed and given the hotkey **B** by an `ABILITY` entry of the HUD's catalog. Its cooldown sweep and
+its "Cooling down" tooltip follow the bridge's `ticked`.
+
+The units are registered in an `EntityRegistry`, and a `CommandManager` for blue reads the same selection.
+Stop and Hold make the selection stand still. Move and Attack-move start targeting: the next left click sends
+the selection to the ground point. Blue has no engagement on the way, so an attack-move walks like a move here. The bolt
+also starts targeting: a left click on an enemy (each unit has a collider for picking) submits a cast for
+the leader's slot. The cast is out of range until Bravo is within 9 of that enemy. A right click on an enemy
+orders the selection to attack it. The demo has no ground collider, so a right click on the ground does nothing. The
+next scripted squad order (the attack, once both squads
+stand on their slots) replaces these orders.
+
 ## Mapping to the genre references (plan/09 §4)
 
 These are mechanics references only; the demo ships no content from them.
@@ -107,7 +127,7 @@ These are mechanics references only; the demo ships no content from them.
 | --- | --- | --- |
 | Company of Heroes | squads in formation that take one order together | `SquadRegistryBridge`, `SquadBridge`, `FormationLayout` |
 | Dawn of War | squads with leaders and leader succession; a melee squad and a ranged squad | `SquadBridge.get_leader`, `notify_destroyed`, `AttackBridge` |
-| League of Legends | an ability with range and cooldown, bound to one caster | `AbilityLibraryBridge`, `AbilityBridge` |
+| League of Legends | an ability with range and cooldown, bound to one caster | `AbilityRuntimeBridge` |
 | Command & Conquer | a guarded target destroyed by mixed melee and ranged fire | `DamageableComponent`, `ProjectileSimulationBridge` |
 
 Cover, suppression, morale, directional armour, damage over time and AI opponents are out of scope. How a shield
@@ -116,7 +136,7 @@ looks (ripples, collapse) belongs to a game; the demo only draws a bar.
 ## Smoke test
 
 `tests/gdscript/test_combat_demo.gd` runs the scenario headless in 2D and 3D: squad orders, all four damage
-paths (the shell's splash hits the target and both guards and no blue unit), Alpha striking the building from outside its footprint and beyond its reach of the centre (#380), the heavy target's damage multipliers, the target's shield (absorb, break, regenerate after its delay), the ability's cooldown gaps, leader succession, the overlay texts, and the destroyed target, the victory banner, a defeat when every blue unit is destroyed, and red's stances: the sentry acquires a blue unit, hits it, stays within its leash and returns to its post; the guards never move.
+paths (the shell's splash hits the target and both guards and no blue unit), Alpha striking the building from outside its footprint and beyond its reach of the centre (#380), the heavy target's damage multipliers, the target's shield (absorb, break, regenerate after its delay), the ability's cooldown gaps, leader succession, the overlay texts, and the destroyed target, the victory banner, a defeat when every blue unit is destroyed, and red's stances: the sentry acquires a blue unit, hits it, stays within its leash and returns to its post; the guards never move. It also checks the command card (#415): its buttons for Bravo, Hold through the CommandManager, a bolt aimed by a click reaching the ability runtime, and the cooldown sweep.
 It also plays the scenario with the battlefield marks on and off and checks that every tick, position, health,
 damage total and event is the same.
 `tests/gdscript/test_genre_demos.gd` checks that the scripts here touch no private framework member.

@@ -59,7 +59,7 @@ func _text_of(unit: CombatUnit) -> String:
 	if unit.stance >= 0:
 		lines.append(UnitStances.name_of(unit.stance))
 	if unit.entity_id == demo.bravo.get_leader():
-		var cd: float = demo.bolt.get_cooldown_remaining()
+		var cd: float = demo.bolt_cooldown()
 		lines.append("bolt %.1f s" % cd if cd > 0.0 else "bolt ready")
 	var enemy: CombatUnit = demo.target_of(unit)
 	if enemy != null and unit.attack.get_damage() > 0:

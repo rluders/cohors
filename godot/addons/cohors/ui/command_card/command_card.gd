@@ -20,7 +20,7 @@ const CELL_SCENE := "res://addons/cohors/ui/command_card/command_card_cell.tscn"
 
 ## The HudContext to read; empty uses the nearest ancestor HudContext.
 @export var context_path: NodePath
-## Where production items and ability names, icons, hotkeys and cells come from.
+## Where production items and ability names, icons, hotkeys and cells come from; null uses the context's `catalog`.
 @export var catalog: Catalog
 ## The order buttons; empty uses CommandCardOrder.defaults() (Move, Stop, Hold, Attack-move).
 @export var orders: Array[CommandCardOrder] = []

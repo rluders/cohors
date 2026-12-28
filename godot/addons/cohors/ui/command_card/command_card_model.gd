@@ -84,7 +84,8 @@ var _widget := "CommandCard"
 var _bound := {} # what bind() connected: "selection" -> EventChannel, ...
 
 
-## Binds to `hud` (null unbinds) with the `card_catalog`'s production and ability entries and the
+## Binds to `hud` (null unbinds) with the `card_catalog`'s production and ability entries (null: the context's
+## `catalog`, #413) and the
 ## `card_orders` (empty: CommandCardOrder.defaults()). Reads the current selection once (the context's
 ## SelectionManager, else its CommandManager). Returns false, with HudContext.require's warning, when the
 ## context has no selection_channel; the card then shows what it can. Without `commands` the card shows no
@@ -93,7 +94,7 @@ func bind(hud: HudContext, card_catalog: Catalog, card_orders: Array[CommandCard
 		card_rows := DEFAULT_ROWS, widget := "CommandCard") -> bool:
 	release()
 	context = hud
-	catalog = card_catalog
+	catalog = card_catalog if card_catalog != null or hud == null else hud.catalog
 	_orders = card_orders.duplicate() if not card_orders.is_empty() else CommandCardOrder.defaults()
 	columns = maxi(card_columns, 1)
 	rows = maxi(card_rows, 1)

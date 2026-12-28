@@ -18,7 +18,9 @@ extends Node
 ## - AreaDamageBridge (#341): Bravo's last unit fires an arcing shell with a blast. On impact the area
 ##   damage hits every enemy within SHELL_RADIUS of the target, less with distance (linear falloff), in
 ##   EntityId order through its own sink; blue units in the blast are spared (no friendly fire).
-## - AbilityLibraryBridge / AbilityBridge (C-19): the "bolt" ability, its range and its cooldown.
+## - AbilityRuntimeBridge (M10-02): the "bolt" ability of Bravo's leader, its range, cooldown and target rule. The
+##   demo grants the slot to the current leader, submits a cast every step while attacking, ticks the bridge with
+##   the fixed step and counts the refusals from drain_results(); the handler applies the energy damage.
 ## - MatchRulesBridge (#345): the match state. Blue is defeated when every blue unit is destroyed, red
 ##   when its headquarters (the target, tagged "hq") is; the banner shows victory or defeat from blue's side.
 ## - TargetAcquisitionBridge + UnitStances (#339): red has no orders. Its guards hold (they fire at the nearest
@@ -39,8 +41,13 @@ extends Node
 ##   (blue's) holds the selection; it starts with every blue unit. The panel shows the selection from
 ##   selection_changed, the combat channel and the orders channel, with names and icons from a small Catalog.
 ##   Click a card to select only that unit, Shift-click to remove it, Ctrl-click to select its kind; Space
-##   selects every live blue unit again. Units have no colliders, so the world takes no selection clicks: the
-##   SelectionManager reads no input, and a fallen blue unit leaves the selection through select_ids.
+##   selects every live blue unit again. The SelectionManager reads no input, so the world takes no selection
+##   clicks, and a fallen blue unit leaves the selection through select_ids.
+## - HUD command card (#415): the CommandCard shows the orders every selected blue unit takes (Move, Stop, Hold,
+##   Attack-move) and the abilities of the leading kind: select the archers (Ctrl-click an archer's card) to see
+##   the leader's bolt with its cooldown sweep. A CommandManager for blue reads the same selection (the
+##   SelectionManager's selection_channel) and carries the card's orders and a bolt aimed by a click to the units;
+##   a unit's collider lets the click pick it.
 ## The script itself only moves units toward their order and picks the next scripted phase.
 
 const CombatUnit := preload("res://demo/combat/combat_unit.gd")
@@ -63,7 +70,11 @@ const TARGET_FOOTPRINT := Vector2(3, 3)
 const ALPHA_SIZE := 4
 const BRAVO_SIZE := 3
 const BOLT_COOLDOWN := 3.0
-const BOLT_EFFECT := "bolt_damage"
+const BOLT_DAMAGE := 20
+const BOLT_RANGE := 9.0
+## The orders a blue unit takes from the command card or a right click (#415).
+const UNIT_ORDERS: Array[StringName] = [Command.MOVE, Command.STOP, Command.HOLD, Command.ATTACK_MOVE]
+const COMMAND_CARD_SCENE := "res://addons/cohors/ui/command_card/command_card.tscn"
 ## Blast radius of the shell (#341): it reaches the guards beside the target.
 const SHELL_RADIUS := 4.5
 ## Red's sentry (#339): its post, scan radius and leash. It stands outside the shell's blast and acquires
@@ -128,10 +139,18 @@ var battlefield: Node
 ## What a fallen unit leaves, and what the destroyed target leaves (#377).
 var unit_debris := DebrisProfile.new()
 var target_debris := DebrisProfile.new()
-var abilities := AbilityLibraryBridge.new()
-var bolt := AbilityBridge.new()
+## The bolt's runtime (M10-02): the slot of Bravo's leader, its cooldown and target rule.
+var abilities := AbilityRuntimeBridge.new()
+## The leader holding the bolt slot, and the slot.
+var bolt_owner := EntityId.INVALID
+var bolt_slot := -1
 var combat_channel := EventChannel.new()
 var orders_channel := EventChannel.new()
+## Blue's SELECTION_CHANGED (#415): the SelectionManager's events, read by the command card and the CommandManager.
+var selection_channel := EventChannel.new()
+## Orders from the command card and right clicks, for blue (#415).
+var commands := CommandManager.new()
+var command_card: CommandCard
 ## EntityId -> CombatUnit
 var units: Dictionary = {}
 var target_id := EntityId.INVALID
@@ -189,6 +208,8 @@ func _ready() -> void:
 	combat_channel.domain = &"combat"
 	orders_channel.domain = &"orders"
 	orders_channel.warn_without_listeners = false
+	selection_channel.domain = &"selection"
+	selection_channel.warn_without_listeners = false
 	combat_channel.subscribe(_on_combat_event)
 	orders_channel.subscribe(func(e: GameEvent) -> void: log_orders.append(e.name))
 	_setup_damage_types()
@@ -239,8 +260,10 @@ func _ready() -> void:
 	layer.add_child(_banner)
 	add_child(layer)
 	_make_hud()
+	_setup_commands()
 	select_blue()
 	order_formation()
+	_sync_bolt()
 	_refresh()
 
 
@@ -327,7 +350,7 @@ func step() -> void:
 		ticked.attack.tick(STEP)
 		if ticked.shield != null:
 			ticked.shield.tick(STEP)
-	bolt.tick(STEP)
+	_sync_bolt()
 	for id in ids:
 		var unit: CombatUnit = units[id]
 		if unit.is_alive():
@@ -414,15 +437,35 @@ func _try_attack(unit: CombatUnit) -> void:
 				unit.damage_type, DamageableComponent.DamageSource.ATTACK)
 
 
-## Bravo's current leader casts the bolt at the attack target whenever the bridge accepts it.
+## Bravo's current leader casts the bolt at the attack target every step; the bridge accepts it when it is in
+## range and off cooldown, at this step's tick, and every refusal is counted by reason.
 func _try_bolt() -> void:
 	var caster := bravo.get_leader()
-	if phase != Phase.ATTACKING or not is_alive(caster) or not units.has(target_id):
+	if phase == Phase.ATTACKING and is_alive(caster) and caster == bolt_owner and units.has(target_id):
+		abilities.submit(caster, bolt_slot, Command.ABILITY_TARGET_ENTITY, target_id, 0.0, 0.0)
+	abilities.tick(ticks)
+	for result: Dictionary in abilities.drain_results():
+		if result["outcome"] != "Succeeded":
+			bolt_refusals[result["reason"]] = bolt_refusals.get(result["reason"], 0) + 1
+
+
+## The bolt goes with Bravo's leadership: a new leader gets the slot, and the command card reads it.
+func _sync_bolt() -> void:
+	var leader := bravo.get_leader()
+	if leader == bolt_owner:
 		return
-	var unit: CombatUnit = units[caster]
-	var target: CombatUnit = units[target_id]
-	bolt.try_use(caster, unit.pos, unit.team, target_id,
-			{"ground": target.pos, "team": target.team, "alive": target.is_alive()})
+	if bolt_owner != EntityId.INVALID:
+		abilities.remove_owner(bolt_owner)
+	bolt_owner = leader if is_alive(leader) else EntityId.INVALID
+	bolt_slot = abilities.grant(bolt_owner, "bolt") if bolt_owner != EntityId.INVALID else -1
+	# Ability grants have no signal: the command card reads the slots again.
+	if command_card != null:
+		command_card.model.refresh()
+
+
+## The bolt's remaining cooldown in seconds (0 when ready or without a leader).
+func bolt_cooldown() -> float:
+	return abilities.get_cooldown_remaining(bolt_owner, bolt_slot) * STEP if bolt_slot >= 0 else 0.0
 
 
 ## The projectile simulation and the area damage see every live unit at its position (0.5 m up, where
@@ -447,6 +490,10 @@ func _publish_targets() -> void:
 			radii.append(TargetExtents.radius_of(unit))
 			sizes.append(TargetExtents.size_of(unit))
 	projectiles.set_targets(ids, positions, layers)
+	var states := PackedFloat32Array()
+	for i in ids.size():
+		states.append_array([ground[i].x, ground[i].y, heights[i], teams[i], 1.0, layers[i]])
+	abilities.set_target_states(ids, states)
 	area.set_targets(ids, ground, teams, layers, heights)
 	area.set_target_extents(radii, sizes)
 	acquisition.set_targets(ids, ground, teams, layers)
@@ -496,13 +543,17 @@ func _apply_area_damage(target: int, amount: int, source: int, damage_type: Stri
 	return applied
 
 
-# The bolt's damage type comes from its AbilityDefinition, as an id of the damage type table.
-func _on_bolt_effect(effect_id: String, _ability: String, caster: int, target: int, amount: int,
-		damage_type: int) -> void:
-	if effect_id != BOLT_EFFECT or not is_alive(target):
-		return
-	damage_by_kind["ability"] += (units[target] as CombatUnit).health.apply_damage(amount, caster,
-			damage_types.get_damage_type_name(damage_type), DamageableComponent.DamageSource.ABILITY)
+## The bolt's handler, run by the bridge inside tick() for an accepted cast: energy damage to the target, a muzzle
+## flash and a tracer.
+func _cast_bolt(caster: int, _target_kind: int, target: int, _x: float, _y: float, _tick: int, _payload: Variant) -> Dictionary:
+	if not is_alive(target):
+		return {"ok": false, "reason": "target_dead", "payload": null}
+	bolt_ticks.append(ticks)
+	if fx != null:
+		fx.on_attack(caster, target, true)
+	damage_by_kind["ability"] += (units[target] as CombatUnit).health.apply_damage(BOLT_DAMAGE, caster, ENERGY,
+			DamageableComponent.DamageSource.ABILITY)
+	return {"ok": true, "reason": "", "payload": null}
 
 
 func _on_combat_event(event: GameEvent) -> void:
@@ -603,9 +654,7 @@ func _setup_fx() -> void:
 	fx.core.resolve = func(id: int) -> Object: return units.get(id)
 	fx.core.position_of = func(unit: CombatUnit) -> Variant: return Vector3(unit.pos.x, 0.5, unit.pos.y)
 	fx.bind_projectiles(presenter)
-	# The bolt is hitscan: a muzzle flash at the caster and a tracer to the target.
-	bolt.ability_used.connect(func(caster: int, target: int, _ability: String) -> void:
-		fx.on_attack(caster, target, true))
+	# The bolt is hitscan: _cast_bolt plays a muzzle flash at the caster and a tracer to the target.
 
 
 # A fallen unit throws a few grey chunks and leaves a scorch; the target, bigger red chunks and a crater. The
@@ -662,20 +711,59 @@ func _commit_match() -> void:
 
 
 func _setup_bolt() -> void:
-	var definition := AbilityDefinition.new()
-	definition.Id = "bolt"
-	definition.CooldownSeconds = BOLT_COOLDOWN
-	definition.Range = 9.0
-	definition.EffectId = BOLT_EFFECT
-	definition.Amount = 20
-	definition.DamageType = damage_types.get_damage_type_id(ENERGY)
-	abilities.register_effect(BOLT_EFFECT)
-	abilities.effect_requested.connect(_on_bolt_effect)
-	var configured := bolt.configure(definition, abilities)
-	assert(configured, "the bolt effect is not registered")
-	bolt.ability_used.connect(func(_caster: int, _target: int, _ability: String) -> void: bolt_ticks.append(ticks))
-	bolt.ability_failed.connect(func(_caster: int, _target: int, _ability: String, reason: String) -> void:
-		bolt_refusals[reason] = bolt_refusals.get(reason, 0) + 1)
+	# Entity-targeted at hostiles (target_rule 0), in range of the leader, 3 s of fixed steps between casts.
+	var registered := abilities.register_ability({"id": "bolt", "target_kind": Command.ABILITY_TARGET_ENTITY,
+		"target_rule": 0, "range": BOLT_RANGE, "cooldown_ticks": int(round(BOLT_COOLDOWN / STEP))}, _cast_bolt)
+	assert(registered, "the bolt was not registered")
+	var entry := CatalogEntry.new()
+	entry.id = &"bolt"
+	entry.display_name = "Bolt"
+	entry.kind = CatalogEntry.Kind.ABILITY
+	entry.hotkey = KEY_B
+	entry.card_cell = Vector2i(0, 1)
+	catalog.entries.append(entry)
+
+
+## The command card's world (#415): a CommandManager for blue reading the selection's channel, and the card in
+## the HUD at the bottom right. The card names and places the bolt from the HUD's catalog.
+func _setup_commands() -> void:
+	commands.team = BLUE
+	commands.selection_events = selection_channel
+	commands.order_events = orders_channel
+	commands.abilities = abilities
+	add_child(commands)
+	command_card = (load(COMMAND_CARD_SCENE) as PackedScene).instantiate()
+	command_card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	command_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	command_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(command_card)
+	hud.bind({"commands": commands, "abilities": abilities, "selection_channel": selection_channel,
+		"describe_entity": describe_entity})
+
+
+## What the command card knows of a unit (#415): its kind and, for blue, the four orders.
+func describe_entity(id: int) -> Dictionary:
+	if not units.has(id):
+		return {}
+	var unit: CombatUnit = units[id]
+	return {"kind": unit.kind, "orders": UNIT_ORDERS} if unit.team == BLUE else {"kind": unit.kind}
+
+
+## An order from the CommandManager (the card or a right click, #415): move and attack-move walk to the point
+## (blue has no engagement on the way), stop and hold stand still, attack takes the clicked enemy. The next
+## squad order (the scripted attack) replaces it.
+func _on_unit_command(command: String, target: Variant, unit: CombatUnit) -> void:
+	match command:
+		"move", "attack_move":
+			var plane: Vector2 = Vector2(target.x, target.z) if target is Vector3 else target
+			unit.goal = GenreDemoView.to_ground(dimension, plane)
+			unit.target = EntityId.INVALID
+		"stop", "hold":
+			unit.goal = unit.pos
+			unit.target = EntityId.INVALID
+		"attack":
+			if target is CombatUnit:
+				unit.target = (target as CombatUnit).entity_id
 
 
 func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: float, color: Color,
@@ -683,6 +771,7 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 	var unit := CombatUnit.new()
 	var id := registry.register(unit)
 	unit.setup(id, team, pos, hp, combat_channel, damage_types, armor)
+	unit.on_command = _on_unit_command.bind(unit)
 	unit.debris_profile = unit_debris
 	if shielded:
 		unit.add_shield(SHIELD_MAX, SHIELD_REGEN, SHIELD_DELAY, PLASMA)
@@ -690,6 +779,7 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 	unit.attack.configure(reach, dmg, cooldown, -1.0, TargetLayers.ALL, false)
 	add_child(unit)
 	unit.visual = GenreDemoView.marker(dimension, unit, color, size)
+	unit.add_pick_body(dimension, size * (GenreDemoView.SCALE_2D if dimension == 2 else 1.0))
 	GenreDemoView.place(dimension, unit.visual, pos)
 	units[id] = unit
 	var counted := match_rules.add_entity(id, team, tags)
@@ -697,8 +787,8 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 	return id
 
 
-# The selection panel (#413) at the bottom left, over blue's selection. Units have no colliders, so the
-# SelectionManager reads no input: the panel's cards and Space change the selection.
+# The selection panel (#413) at the bottom left, over blue's selection. The SelectionManager reads no input, so
+# the panel's cards and Space change the selection.
 func _make_hud() -> void:
 	var icons := {SWORDSMAN: "melee_attack", ARCHER: "projectile_attack", MORTAR: "projectile_data",
 		HEADQUARTERS: "building", GUARD: "shield", SENTRY: "unit"}
@@ -710,6 +800,7 @@ func _make_hud() -> void:
 		catalog.entries.append(entry)
 	selection = SelectionManager.new()
 	selection.team = BLUE
+	selection.selection_events = selection_channel
 	add_child(selection)
 	selection.set_process_input(false)
 	selection.set_process_unhandled_input(false)
@@ -729,6 +820,6 @@ func _make_hud() -> void:
 func _refresh() -> void:
 	_label.text = "%s | Alpha %d (melee) | Bravo %d (ranged) | target %d hp, heavy armor, shield %d | bolt %s\ndamage: melee %d (blade x0.5), projectile %d (kinetic x0.75), ability %d (energy x1.5), shell splash %d | shield absorbed %d, broken %d, restored %d\nselection panel: click a card to select only it, Shift-click to remove it, Ctrl-click to select its kind; Space: select every blue unit" % [
 		["forming up", "attacking", "target destroyed"][phase], alpha.get_size(), bravo.get_size(),
-		health_of(target_id), shield_of(target_id), "ready" if bolt.get_cooldown_remaining() <= 0.0 else "%.1f s" % bolt.get_cooldown_remaining(),
+		health_of(target_id), shield_of(target_id), "ready" if bolt_cooldown() <= 0.0 else "%.1f s" % bolt_cooldown(),
 		damage_by_kind["melee"], damage_by_kind["projectile"], damage_by_kind["ability"], damage_by_kind["area"],
 		shield_absorbed, shield_breaks, shield_restores]
