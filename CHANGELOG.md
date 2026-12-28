@@ -27,6 +27,11 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
+  passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
+  `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in
+  the queue still finds one. During the search the finished item has already left the queue, so do not read
+  `get_scene(0)` to know what the exit is for. Worlds with only `query()` keep working.
 - **Demo thumbnails and screenshots (#489).** The launcher cards now show a captured thumbnail for 23 of
   the 25 demos (Presentation adapters and Line of fire keep the placeholder card, since their scenes show
   little at thumbnail size). The README and the Demos page show the launcher and two demos in 3D. To
