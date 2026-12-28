@@ -441,10 +441,13 @@ func test_a_context_without_commands_warns_and_shows_what_it_can() -> void:
 	hud.bind({"abilities": abilities, "describe_entity": _describe})
 	var model := CommandCardModel.new()
 	assert_bool(model.bind(hud, catalog)).is_false()
-	assert_int(hud.warnings.size()).is_equal(2)
+	assert_int(hud.warnings.size()).is_equal(1)
 	assert_str(hud.warnings[0]).contains("CommandCard").contains("selection_channel")
-	assert_str(hud.warnings[1]).contains("CommandCard").contains("commands")
+	# Units take orders, but there is no CommandManager to issue them: one warning, the abilities still work.
 	model.set_selection([FOOTMAN_A] as Array[int])
+	model.set_selection([FOOTMAN_A, FOOTMAN_B] as Array[int])
+	assert_int(hud.warnings.size()).is_equal(2)
+	assert_str(hud.warnings[1]).contains("CommandCard").contains("commands")
 	assert_array(_ids(model)).is_equal(["charge"])
 	assert_bool(model.press(0)).is_true()
 

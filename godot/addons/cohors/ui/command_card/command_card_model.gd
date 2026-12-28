@@ -80,13 +80,15 @@ var _full := {} # ability CommandCardButton -> [cooldown_ticks, max_charges]
 var _owner := {} # ability CommandCardButton -> [owner, slot] that a press casts
 var _producer_for := {} # production CommandCardButton -> ProductionComponent a press queues on
 var _warned := {}
+var _widget := "CommandCard"
 var _bound := {} # what bind() connected: "selection" -> EventChannel, ...
 
 
 ## Binds to `hud` (null unbinds) with the `card_catalog`'s production and ability entries and the
 ## `card_orders` (empty: CommandCardOrder.defaults()). Reads the current selection once (the context's
 ## SelectionManager, else its CommandManager). Returns false, with HudContext.require's warning, when the
-## context has no selection_channel or no commands; the card then shows what it can.
+## context has no selection_channel; the card then shows what it can. Without `commands` the card shows no
+## order and no targeted ability, and warns once when the selection takes an order.
 func bind(hud: HudContext, card_catalog: Catalog, card_orders: Array[CommandCardOrder] = [], card_columns := DEFAULT_COLUMNS,
 		card_rows := DEFAULT_ROWS, widget := "CommandCard") -> bool:
 	release()
@@ -99,7 +101,8 @@ func bind(hud: HudContext, card_catalog: Catalog, card_orders: Array[CommandCard
 	if hud == null:
 		_rebuild()
 		return false
-	var ok := hud.require(widget, [&"selection_channel", &"commands"] as Array[StringName])
+	_widget = widget
+	var ok := hud.require(widget, [&"selection_channel"] as Array[StringName])
 	_subscribe(&"selection", hud.selection_channel, _on_selection_event)
 	_subscribe(&"combat", hud.combat_channel, _on_lifecycle_event)
 	_subscribe(&"entity", hud.entity_channel, _on_lifecycle_event)
@@ -298,8 +301,6 @@ func _describe(id: int) -> Dictionary:
 
 
 func _add_orders(infos: Array[Dictionary]) -> void:
-	if context.commands == null:
-		return
 	for definition in _orders:
 		if definition == null:
 			continue
@@ -310,6 +311,9 @@ func _add_orders(infos: Array[Dictionary]) -> void:
 				break
 		if not shared:
 			continue
+		if context.commands == null:
+			context.require(_widget, [&"commands"] as Array[StringName])
+			return
 		var button := CommandCardButton.new()
 		button.id = definition.order
 		button.source = CommandCardButton.Source.ORDER

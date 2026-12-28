@@ -97,7 +97,7 @@ func _attach() -> void:
 	if context != null:
 		context.bound.connect(rebind)
 	# As the resource bar: bind now when the context has what the card reads, else at the end of the frame.
-	if context != null and context.has_module(&"selection_channel") and context.has_module(&"commands"):
+	if context != null and context.has_module(&"selection_channel"):
 		rebind()
 	else:
 		_draw_all()
