@@ -33,6 +33,19 @@ func test_bind_sets_the_modules_and_emits_bound_once() -> void:
 	assert_int(emitted[0]).is_equal(2)
 
 
+## #413: the selection panel's catalog (names and icons) and kind_of (the kind of an entity).
+func test_bind_sets_the_catalog_and_kind_of() -> void:
+	var hud := _context()
+	var catalog := Catalog.new()
+	var kind_of := func(_id: int) -> StringName: return &"archer"
+	assert_bool(hud.bind({"catalog": catalog, "kind_of": kind_of})).is_true()
+	assert_object(hud.catalog).is_same(catalog)
+	assert_bool(hud.has_module(&"kind_of")).is_true()
+	assert_bool(hud.bind({"catalog": EconomyModule.new(), "kind_of": 3})).is_false()
+	assert_object(hud.catalog).is_same(catalog)
+	assert_int(hud.warnings.size()).is_equal(2)
+
+
 func test_bind_skips_unknown_keys_and_wrong_types_with_a_warning() -> void:
 	var hud := _context()
 	var economy := EconomyModule.new()

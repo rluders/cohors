@@ -6,9 +6,9 @@ description: Widgets de HUD sem estilo e ligados aos dados, que leem os módulos
 <Status state="done" milestone="#412" />
 
 O kit de HUD é um conjunto de cenas `Control` em `addons/cohors/ui/` que mostram o estado dos módulos do
-framework. Elas não têm uma aparência final: o jogo aplica o próprio tema. O primeiro widget é a **barra de
-recursos**. O painel de seleção, o painel de comandos, a fila de produção, os grupos de controle e a moldura do
-minimapa seguem a mesma estrutura.
+framework. Elas não têm uma aparência final: o jogo aplica o próprio tema. Os widgets até agora são a **barra de
+recursos** e o **painel de seleção**. O painel de comandos, a fila de produção, os grupos de controle e a moldura
+do minimapa seguem a mesma estrutura.
 
 ## Adicionando um HUD
 
@@ -32,7 +32,8 @@ O `HudContext` guarda o que os widgets leem. Os nós e os canais podem ser defin
 produção. Os módulos C# só podem ser definidos com `bind()`: `economy` (`EconomyModule`), `population`
 (`PopulationModule`) e `abilities` (`AbilityRuntimeBridge`). O `bind()` também define `local_team` e um
 `team_of(entity_id) -> int` opcional, que os widgets usam para manter só os eventos do time local de um canal
-compartilhado. O `bind()` avisa sobre uma chave desconhecida ou um valor de tipo errado e o ignora. Cada chamada
+compartilhado. O `catalog` (um export) e um `kind_of(entity_id) -> StringName` opcional dão nome às unidades que
+o painel de seleção mostra. O `bind()` avisa sobre uma chave desconhecida ou um valor de tipo errado e o ignora. Cada chamada
 avisa os widgets para lerem o contexto de novo.
 
 ## Como cada widget funciona
@@ -73,3 +74,41 @@ unidades e 2 em treinamento ela mostra `8 / 10`, e a dica mostra a divisão (`6 
 
 A demo de construção de base (`demo/base_builder/`) mostra a barra em 2D e 3D. Coloque três unidades na fila
 para ver a população bloquear a terceira.
+
+## Painel de seleção
+
+O `SelectionPanel` (`ui/selection_panel/selection_panel.tscn`) mostra a seleção do `SelectionManager` do
+contexto. Vincule `selection` e `combat_channel`, e `orders_channel` para mostrar as ordens. Defina `catalog`
+para nomes e ícones, e `kind_of` quando suas unidades não forem instanciadas da cena de uma entrada do catálogo:
+
+```gdscript
+var panel: SelectionPanel = load("res://addons/cohors/ui/selection_panel/selection_panel.tscn").instantiate()
+hud.add_child(panel)
+hud.bind({"selection": selection, "combat_channel": combat_channel, "orders_channel": orders_channel,
+	"catalog": catalog, "kind_of": func(id: int) -> StringName: return kinds.get(id, &"")})
+```
+
+- **Uma unidade.** O nome e o ícone da sua `CatalogEntry`, barras de vida e de escudo (do seu
+  `DamageableComponent` e do `ShieldComponent`), a postura (`AttackComponent.stance`), a ordem e o alvo atual: o
+  que o `AttackComponent` escolheu, senão o da ordem.
+- **Várias unidades.** Uma grade de cartões pequenos (`columns`), agrupados por tipo. Quando mais de
+  `max_cards` estão selecionadas, cada tipo ganha um cartão com a contagem, e os tipos que não cabem aparecem
+  como `+N`.
+- **Cliques.** Clique num cartão para selecionar só aquela unidade, Shift-clique para removê-la, Ctrl-clique
+  (Cmd no macOS) para selecionar só o tipo dela. Num cartão que representa um tipo, o clique seleciona o tipo.
+  Toda mudança passa por `SelectionManager.select_ids`.
+- **Tipos.** `kind_of(entity_id)` quando definido, senão a entrada do catálogo cuja `scene` instanciou a
+  unidade, senão o nome desse arquivo de cena. Sem entrada no catálogo, o nome é o tipo com inicial maiúscula, e
+  não há ícone.
+- **Atualizações.** A seleção vem de `selection_changed`. Vida e escudos, dos eventos de combate da unidade.
+  Reparo e regeneração de escudo não geram evento, então as barras os mostram no próximo golpe ou mudança de
+  seleção. As ordens vêm de `ORDER_ISSUED` até `ORDER_COMPLETED`, `ORDER_CANCELLED` ou `ORDER_EXECUTION_FAILED`,
+  guardadas para toda unidade do time local, então uma unidade selecionada depois mostra a ordem que já tem.
+- **Unidades que morrem ou saem.** O cartão de uma unidade destruída some na hora, mesmo que a seleção ainda a
+  liste. Uma unidade liberada ou removida sai junto com a seleção. Um alvo destruído não é alvo de ninguém.
+- **Tema.** Os cartões usam as variações de tipo `HudCard` e `HudCardLabel`, as barras `HudHealthBar` e
+  `HudShieldBar`. Cada cartão é uma instância de `card_scene`. O painel se esconde enquanto nada está
+  selecionado.
+
+A demo de combate (`demo/combat/`) mostra o painel em 2D e 3D, com todas as unidades azuis selecionadas no
+início.

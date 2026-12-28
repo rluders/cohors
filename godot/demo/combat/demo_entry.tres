@@ -12,6 +12,7 @@ category = &"combat"
 tags = PackedStringArray("damage", "armor", "shield", "squad", "ability")
 thumbnail = ExtResource("2_63d0n")
 controls = "Watch: both squads form up and attack on their own.
+Selection panel: click a card to select only that unit, Shift-click to remove it, Ctrl-click to select its kind; Space selects every blue unit.
 Look for: health, cooldowns, targets and ranges in the debug overlay."
 order = 110
 scene_2d = "res://demo/combat/combat_2d.tscn"

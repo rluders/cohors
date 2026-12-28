@@ -1,6 +1,6 @@
 ---
 title: "HUD"
-description: HudContext, the resource bar and its model.
+description: HudContext, the resource bar, the selection panel and their models.
 ---
 
 The HUD kit (#401) under `addons/cohors/ui/`. Every widget reads one `HudContext` and draws a `RefCounted`
@@ -16,9 +16,9 @@ every widget below it.
 
 Extends `Control`. Source: `addons/cohors/ui/hud_context.gd`.
 
-- **Exports:** `selection`, `commands`, `local_team` (0), `selection_channel`, `orders_channel`, `combat_channel`, `economy_channel`, `production_channel`
+- **Exports:** `selection`, `commands`, `local_team` (0), `catalog`, `selection_channel`, `orders_channel`, `combat_channel`, `economy_channel`, `production_channel`
 
-- **Properties:** `economy`, `population`, `abilities`, `team_of` (optional `func(entity_id) -> int`), `warnings`
+- **Properties:** `economy`, `population`, `abilities`, `team_of` (optional `func(entity_id) -> int`), `kind_of` (optional `func(entity_id) -> StringName`, #413), `warnings`
 
 - **Constants:** `MODULES` (the keys `bind()` accepts), `DEFAULT_THEME`
 
@@ -56,3 +56,37 @@ Extends `PanelContainer`. Source: `addons/cohors/ui/resource_bar/resource_bar.gd
 - **Constants:** `WARNING_VARIATION`, `ITEM_SCENE`
 
 - **Methods:** `rebind() -> void`, `get_item(type) -> Control`, `get_population_item() -> Control`
+
+### `SelectionPanelModel`
+
+What a selection panel shows, without rendering (#413): the selected units as cards in the `EMPTY`, `SINGLE`,
+`MULTI` or `GROUPED` layout (`Layout`), each card's name, icon, health and shield, and the stance, order and
+target of a card's first unit. It updates from `selection_changed`, the combat channel and the orders channel,
+and changes the selection through `SelectionManager.select_ids` only.
+
+Extends `RefCounted`. Source: `addons/cohors/ui/selection_panel/selection_panel_model.gd`.
+
+- **Properties:** `context`, `max_cards` (12)
+
+- **Constants:** `DEFAULT_KIND`, `HEALTH_EVENTS`, `ORDER_END_EVENTS`
+
+- **Signals:** `layout_changed`, `card_changed(index)`
+
+- **Methods:** `bind(hud, cards, widget) -> bool`, `release() -> void`, `get_layout() -> Layout`, `get_ids() -> Array[int]`, `card_count() -> int`, `get_hidden_count() -> int`, `card_of(id) -> int`, `get_card_ids(index) -> Array[int]`, `get_card_kind(index) -> StringName`, `get_card_count(index) -> int`, `get_card_name(index) -> String`, `get_card_icon(index) -> Texture2D`, `get_health(index) -> int`, `get_max_health(index) -> int`, `has_health(index) -> bool`, `has_shield(index) -> bool`, `get_shield(index) -> int`, `get_max_shield(index) -> int`, `get_health_text(index) -> String`, `get_shield_text(index) -> String`, `get_stance_text(index) -> String`, `get_order_text(index) -> String`, `get_order_of(id) -> String`, `get_target(index) -> int`, `get_target_text(index) -> String`, `get_kind_name(kind) -> String`, `press_card(index, shift, ctrl) -> Array[int]`
+
+### `SelectionPanel`
+
+The selection panel widget (`selection_panel.tscn`). It draws a `SelectionPanelModel`: the single unit's details,
+or a grid of `card_scene` instances. Cards use the theme type variations `HudCard` and `HudCardLabel`, bars
+`HudHealthBar` and `HudShieldBar`. The panel and its cards stop the mouse; a left press on a card calls
+`press_card` with Shift and Ctrl (or Cmd). It hides while nothing is selected and has no per-frame work.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/selection_panel/selection_panel.gd`.
+
+- **Exports:** `context_path`, `max_cards` (12), `columns` (6), `card_scene`
+
+- **Properties:** `model`, `context`
+
+- **Constants:** `CARD_SCENE`
+
+- **Methods:** `rebind() -> void`, `get_card(index) -> Control`

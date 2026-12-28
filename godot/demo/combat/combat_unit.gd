@@ -6,6 +6,8 @@ extends Node
 
 var entity_id := EntityId.INVALID
 var team := 0
+## The unit's kind, an entry id of the demo's Catalog; the selection panel (#413) names it with it.
+var kind := &""
 ## Ground-plane position in world units; `visual` follows it.
 var pos := Vector2.ZERO
 ## The move order's destination.
@@ -56,6 +58,10 @@ func setup(id: int, unit_team: int, start: Vector2, max_health: int, channel: Ev
 	health.armor_class = armor_class
 	components.add_child(health)
 	health.owner = self
+	# The SelectionManager selects entities with a SelectableComponent (#413).
+	var selectable := SelectableComponent.new()
+	selectable.root_entity = self
+	components.add_child(selectable)
 
 
 ## Gives the unit an energy shield (#378): a ShieldComponent next to the DamageableComponent. Call before the

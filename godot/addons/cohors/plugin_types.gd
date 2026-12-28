@@ -81,6 +81,7 @@ const TYPES: Array[Dictionary] = [
 	# HUD
 	{"name": "HudContext", "base": "Control", "script": "res://addons/cohors/ui/hud_context.gd"},
 	{"name": "ResourceBar", "base": "PanelContainer", "script": "res://addons/cohors/ui/resource_bar/resource_bar.gd"},
+	{"name": "SelectionPanel", "base": "PanelContainer", "script": "res://addons/cohors/ui/selection_panel/selection_panel.gd"},
 	# Map authoring
 	{"name": "PathScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/path_scatter_3d.gd"},
 	{"name": "AreaScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/area_scatter_3d.gd"},

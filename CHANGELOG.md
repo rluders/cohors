@@ -27,6 +27,16 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **The HUD selection panel (#413, part of #401).** `SelectionPanel` (`ui/selection_panel/selection_panel.tscn`,
+  model `SelectionPanelModel`) shows the context's selection. One unit: its name and icon from its
+  `CatalogEntry`, health and shield bars, its stance, order and current target. Several: a grid of cards grouped
+  by kind, one card per kind with a count past `max_cards`. Click a card to select only that unit, Shift-click to
+  remove it, Ctrl-click to select its kind; every change goes through `SelectionManager.select_ids`. It updates
+  from `selection_changed`, the combat channel and the orders channel, and a unit destroyed while selected
+  leaves it at once. `HudContext` gains a `catalog` export and an optional `kind_of(entity_id) -> StringName`
+  for `bind()`. The theme gains `HudCard`, `HudCardLabel`, `HudHealthBar` and `HudShieldBar`. The combat demo
+  shows the panel in 2D and 3D: its units now get their EntityIds from an `EntityRegistry`, blue's
+  `SelectionManager` starts with every blue unit, and Space selects them again.
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`
   passes the scene on, and a `placement_world` with `query_exit(outline, scene) -> int` is asked that instead of
   `query(outline)`, so a ground unit and an aircraft in one queue each get their own exit, and the last item in

@@ -28,7 +28,7 @@ signal bound
 const MODULES: Array[StringName] = [
 	&"selection", &"commands", &"economy", &"population", &"abilities",
 	&"selection_channel", &"orders_channel", &"combat_channel", &"economy_channel", &"production_channel",
-	&"local_team", &"team_of",
+	&"local_team", &"team_of", &"catalog", &"kind_of",
 ]
 ## The neutral theme a context starts with.
 const DEFAULT_THEME := "res://addons/cohors/ui/theme/hud_theme.tres"
@@ -37,6 +37,8 @@ const DEFAULT_THEME := "res://addons/cohors/ui/theme/hud_theme.tres"
 @export var commands: CommandManager
 ## The team whose stock, population and selection the HUD shows.
 @export var local_team := 0
+## What the game makes (#405): widgets take names and icons from its entries (the selection panel, #413).
+@export var catalog: Catalog
 @export_group("Event channels")
 @export var selection_channel: EventChannel
 @export var orders_channel: EventChannel
@@ -52,6 +54,9 @@ var abilities: AbilityRuntimeBridge
 ## Optional `func(entity_id: int) -> int`: the team of an entity. Widgets use it to keep only the local
 ## team's events from a shared channel (a producer's PRODUCTION_BLOCKED); without it every event counts.
 var team_of: Callable
+## Optional `func(entity_id: int) -> StringName`: the kind of an entity, a `catalog` entry id when it has one
+## (#413). Without it, or when it returns "", a widget takes the catalog entry whose scene made the entity.
+var kind_of: Callable
 ## Every warning this context gave, in order (tests read it; each also went to push_warning).
 var warnings: PackedStringArray = []
 
@@ -130,7 +135,7 @@ static func find_for(widget: Node, path: NodePath = NodePath()) -> HudContext:
 func _accepts(name: StringName, value: Variant) -> bool:
 	if name == &"local_team":
 		return value is int
-	if name == &"team_of":
+	if name == &"team_of" or name == &"kind_of":
 		return value is Callable
 	if value == null:
 		return true
@@ -145,6 +150,8 @@ func _accepts(name: StringName, value: Variant) -> bool:
 			return value is PopulationModule
 		&"abilities":
 			return value is AbilityRuntimeBridge
+		&"catalog":
+			return value is Catalog
 	return value is EventChannel
 
 

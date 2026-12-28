@@ -35,6 +35,12 @@ extends Node
 ## - BattlefieldMarks2D / BattlefieldMarks3D (#377): a fallen unit throws pooled debris that lands and fades,
 ##   and leaves a scorch mark; the target leaves bigger red chunks and a crater. Each unit's DebrisProfile says
 ##   what; presentation only, from the same combat channel.
+## - HudContext + SelectionPanel (#413): an EntityRegistry gives every unit its EntityId and a SelectionManager
+##   (blue's) holds the selection; it starts with every blue unit. The panel shows the selection from
+##   selection_changed, the combat channel and the orders channel, with names and icons from a small Catalog.
+##   Click a card to select only that unit, Shift-click to remove it, Ctrl-click to select its kind; Space
+##   selects every live blue unit again. Units have no colliders, so the world takes no selection clicks: the
+##   SelectionManager reads no input, and a fallen blue unit leaves the selection through select_ids.
 ## The script itself only moves units toward their order and picks the next scripted phase.
 
 const CombatUnit := preload("res://demo/combat/combat_unit.gd")
@@ -79,6 +85,14 @@ const SHIELD_REGEN := 5.0
 const SHIELD_DELAY := 3.0
 ## The tag of red's key entity (#345).
 const HQ_TAG := "hq"
+const SELECTION_PANEL_SCENE := "res://addons/cohors/ui/selection_panel/selection_panel.tscn"
+## The kinds of the units, entry ids of `catalog` (#413).
+const SWORDSMAN := &"swordsman"
+const ARCHER := &"archer"
+const MORTAR := &"mortar"
+const HEADQUARTERS := &"headquarters"
+const GUARD := &"guard"
+const SENTRY := &"sentry"
 
 enum Phase { FORMING, ATTACKING, DONE }
 
@@ -146,13 +160,21 @@ var match_rules := MatchRulesBridge.new()
 var match_events: Array[Dictionary] = []
 ## Empty while the match runs, then "VICTORY", "DEFEAT" or "DRAW" from blue's side.
 var match_text := ""
+## Every unit's EntityId comes from here, so the SelectionManager resolves them (#413).
+var registry := EntityRegistry.new()
+## Blue's selection; the panel changes it through select_ids only.
+var selection: SelectionManager
+## What the selection panel names the units with: one entry per kind, with a display name and an icon.
+var catalog := Catalog.new()
+## The HUD (#413): its context and the selection panel in it.
+var hud: HudContext
+var selection_panel: SelectionPanel
 
 var _overlay: CombatOverlay
 # The projectile root; the 2D one maps world units to pixels, so the effects sit under it too.
 var _world_root: Node
 var _arrow := ProjectileData.new()
 var _shell := ProjectileData.new()
-var _next := 1
 var _acc := 0.0
 var _label := Label.new()
 var _banner := Label.new()
@@ -160,6 +182,7 @@ var _banner := Label.new()
 
 func _ready() -> void:
 	GenreDemoView.camera(dimension, self)
+	add_child(registry)
 	layout.kind = FormationLayout.Kind.GRID
 	layout.spacing = 1.5
 	layout.ranks = 2
@@ -185,10 +208,12 @@ func _ready() -> void:
 	for i in ALPHA_SIZE:
 		var member := _spawn(BLUE, Vector2(-11, -5.5 + i * 1.5), 40, 1.5, 5, 0.6, Color(0.3, 0.6, 0.9))
 		(units[member] as CombatUnit).damage_type = BLADE
+		(units[member] as CombatUnit).kind = SWORDSMAN
 		batch.append({"op": "add", "squad": alpha.get_squad(), "member": member})
 	for i in BRAVO_SIZE:
 		var id := _spawn(BLUE, Vector2(-11, 2 + i * 1.5), 30, 7.0, 4, 1.0, Color(0.35, 0.85, 0.75))
 		(units[id] as CombatUnit).projectile = _shell if i == BRAVO_SIZE - 1 else _arrow
+		(units[id] as CombatUnit).kind = MORTAR if i == BRAVO_SIZE - 1 else ARCHER
 		batch.append({"op": "add", "squad": bravo.get_squad(), "member": id})
 	var failures := squads.apply(batch)
 	assert(failures.is_empty(), "squad setup failed: %s" % [failures])
@@ -196,11 +221,14 @@ func _ready() -> void:
 			PackedStringArray([HQ_TAG]), true)
 	(units[target_id] as CombatUnit).debris_profile = target_debris
 	(units[target_id] as CombatUnit).target_size = TARGET_FOOTPRINT
+	(units[target_id] as CombatUnit).kind = HEADQUARTERS
 	acquisition.reveal_all()
 	for offset: Vector2 in [Vector2(-2, -2), Vector2(-2, 2)]:
 		var guard := _spawn(RED, TARGET_POS + offset, 40, 2.5, 4, 0.8, Color(0.9, 0.5, 0.2))
 		_add_stance(guard, UnitStances.Stance.HOLD)
+		(units[guard] as CombatUnit).kind = GUARD
 	sentry_id = _spawn(RED, SENTRY_POS, 30, 2.0, 2, 1.0, Color(0.95, 0.35, 0.6))
+	(units[sentry_id] as CombatUnit).kind = SENTRY
 	(units[sentry_id] as CombatUnit).mobile = true
 	_add_stance(sentry_id, UnitStances.Stance.AGGRESSIVE, SENTRY_ACQUISITION, SENTRY_LEASH)
 	_overlay = CombatOverlay.new()
@@ -210,8 +238,28 @@ func _ready() -> void:
 	layer.add_child(_label)
 	layer.add_child(_banner)
 	add_child(layer)
+	_make_hud()
+	select_blue()
 	order_formation()
 	_refresh()
+
+
+## Space: every live blue unit is selected again (#413).
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_SPACE:
+		select_blue()
+		get_viewport().set_input_as_handled()
+
+
+## Selects every live blue unit, in EntityId order, through SelectionManager.select_ids.
+func select_blue() -> void:
+	var ids: Array[int] = []
+	for id: int in units:
+		if (units[id] as CombatUnit).team == BLUE and is_alive(id):
+			ids.append(id)
+	ids.sort()
+	selection.select_ids(ids)
 
 
 func _process(delta: float) -> void:
@@ -320,12 +368,12 @@ func _on_move_requested(member: int, destination: Vector2) -> void:
 	var unit: CombatUnit = units[member]
 	unit.goal = destination
 	unit.target = EntityId.INVALID
-	orders_channel.emit(GameEvent.create(GameEvents.ORDER_ISSUED, member, EntityId.INVALID, destination, {"kind": "move"}))
+	orders_channel.emit(GameEvent.create(GameEvents.ORDER_ISSUED, member, EntityId.INVALID, destination, {"command": Command.MOVE}))
 
 
 func _on_attack_requested(member: int, target: int) -> void:
 	(units[member] as CombatUnit).target = target
-	orders_channel.emit(GameEvent.create(GameEvents.ORDER_ISSUED, member, target, null, {"kind": "attack"}))
+	orders_channel.emit(GameEvent.create(GameEvents.ORDER_ISSUED, member, target, null, {"command": Command.ATTACK}))
 
 
 func _move(unit: CombatUnit) -> void:
@@ -473,6 +521,11 @@ func _on_combat_event(event: GameEvent) -> void:
 		return
 	var unit: CombatUnit = units[event.subject]
 	unit.visual.visible = false
+	# The wreck stays in the tree, so the SelectionManager would keep it: the fallen unit leaves the selection.
+	if selection.is_selected(event.subject):
+		var selected := selection.get_selected_ids()
+		selected.erase(event.subject)
+		selection.select_ids(selected)
 	# A fallen member leaves its squad; the next live member leads.
 	squads.notify_destroyed(event.subject)
 	# The match checks the defeat conditions at the next commit, at the end of the step.
@@ -628,8 +681,7 @@ func _setup_bolt() -> void:
 func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: float, color: Color,
 		size := 0.9, armor := LIGHT, tags := PackedStringArray(), shielded := false) -> int:
 	var unit := CombatUnit.new()
-	var id := EntityId.pack(_next, 1)
-	_next += 1
+	var id := registry.register(unit)
 	unit.setup(id, team, pos, hp, combat_channel, damage_types, armor)
 	unit.debris_profile = unit_debris
 	if shielded:
@@ -645,8 +697,37 @@ func _spawn(team: int, pos: Vector2, hp: int, reach: float, dmg: int, cooldown: 
 	return id
 
 
+# The selection panel (#413) at the bottom left, over blue's selection. Units have no colliders, so the
+# SelectionManager reads no input: the panel's cards and Space change the selection.
+func _make_hud() -> void:
+	var icons := {SWORDSMAN: "melee_attack", ARCHER: "projectile_attack", MORTAR: "projectile_data",
+		HEADQUARTERS: "building", GUARD: "shield", SENTRY: "unit"}
+	for kind: StringName in [SWORDSMAN, ARCHER, MORTAR, HEADQUARTERS, GUARD, SENTRY]:
+		var entry := CatalogEntry.new()
+		entry.id = kind
+		entry.display_name = String(kind).capitalize()
+		entry.icon = load("res://addons/cohors/icons/%s.svg" % icons[kind])
+		catalog.entries.append(entry)
+	selection = SelectionManager.new()
+	selection.team = BLUE
+	add_child(selection)
+	selection.set_process_input(false)
+	selection.set_process_unhandled_input(false)
+	var layer := CanvasLayer.new()
+	hud = HudContext.new()
+	layer.add_child(hud)
+	selection_panel = (load(SELECTION_PANEL_SCENE) as PackedScene).instantiate()
+	selection_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 8)
+	selection_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(selection_panel)
+	add_child(layer)
+	hud.bind({"selection": selection, "combat_channel": combat_channel, "orders_channel": orders_channel,
+		"local_team": BLUE, "catalog": catalog,
+		"kind_of": func(id: int) -> StringName: return (units[id] as CombatUnit).kind if units.has(id) else &""})
+
+
 func _refresh() -> void:
-	_label.text = "%s | Alpha %d (melee) | Bravo %d (ranged) | target %d hp, heavy armor, shield %d | bolt %s\ndamage: melee %d (blade x0.5), projectile %d (kinetic x0.75), ability %d (energy x1.5), shell splash %d | shield absorbed %d, broken %d, restored %d" % [
+	_label.text = "%s | Alpha %d (melee) | Bravo %d (ranged) | target %d hp, heavy armor, shield %d | bolt %s\ndamage: melee %d (blade x0.5), projectile %d (kinetic x0.75), ability %d (energy x1.5), shell splash %d | shield absorbed %d, broken %d, restored %d\nselection panel: click a card to select only it, Shift-click to remove it, Ctrl-click to select its kind; Space: select every blue unit" % [
 		["forming up", "attacking", "target destroyed"][phase], alpha.get_size(), bravo.get_size(),
 		health_of(target_id), shield_of(target_id), "ready" if bolt.get_cooldown_remaining() <= 0.0 else "%.1f s" % bolt.get_cooldown_remaining(),
 		damage_by_kind["melee"], damage_by_kind["projectile"], damage_by_kind["ability"], damage_by_kind["area"],

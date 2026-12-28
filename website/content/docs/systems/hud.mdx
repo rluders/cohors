@@ -6,8 +6,9 @@ description: Unstyled, data-bound HUD widgets that read the framework's modules 
 <Status state="done" milestone="#412" />
 
 The HUD kit is a set of `Control` scenes under `addons/cohors/ui/` that show the state of the framework's
-modules. They have no finished look: a game themes them. The first widget is the **resource bar**. The
-selection panel, command card, production queue, control groups and minimap frame follow the same structure.
+modules. They have no finished look: a game themes them. The widgets so far are the **resource bar** and the
+**selection panel**. The command card, production queue, control groups and minimap frame follow the same
+structure.
 
 ## Adding a HUD
 
@@ -30,7 +31,9 @@ hud.bind({"economy": economy, "population": population, "production_channel": pr
 (`SelectionManager`), `commands` (`CommandManager`), and the selection, orders, combat, economy and production
 channels. The C# modules can only be set with `bind()`: `economy` (`EconomyModule`), `population`
 (`PopulationModule`) and `abilities` (`AbilityRuntimeBridge`). `bind()` also sets `local_team` and an optional
-`team_of(entity_id) -> int`, which widgets use to keep only the local team's events from a shared channel.
+`team_of(entity_id) -> int`, which widgets use to keep only the local team's events from a shared channel. The
+`catalog` (an export) and an optional `kind_of(entity_id) -> StringName` name the units the selection panel
+shows.
 `bind()` warns about an unknown key or a value of the wrong type and skips it. Each call tells the widgets to
 read the context again.
 
@@ -70,3 +73,37 @@ then the stock's capacity when it has one (`120 / 500`). After them it shows pop
 
 The base-builder demo (`demo/base_builder/`) shows the bar in 2D and 3D. Queue three units to see population
 block the third.
+
+## Selection panel
+
+`SelectionPanel` (`ui/selection_panel/selection_panel.tscn`) shows the selection of the context's
+`SelectionManager`. Bind `selection` and `combat_channel`, and `orders_channel` to show orders. Set `catalog`
+for names and icons, and `kind_of` when your units are not instanced from a catalog entry's scene:
+
+```gdscript
+var panel: SelectionPanel = load("res://addons/cohors/ui/selection_panel/selection_panel.tscn").instantiate()
+hud.add_child(panel)
+hud.bind({"selection": selection, "combat_channel": combat_channel, "orders_channel": orders_channel,
+	"catalog": catalog, "kind_of": func(id: int) -> StringName: return kinds.get(id, &"")})
+```
+
+- **One unit.** Its name and icon from its `CatalogEntry`, health and shield bars (from its
+  `DamageableComponent` and `ShieldComponent`), its stance (`AttackComponent.stance`), its order and its current
+  target: the one its `AttackComponent` picked, else its order's.
+- **Several units.** A grid of small cards (`columns`), grouped by kind. When more than `max_cards` are selected,
+  each kind gets one card with its count, and kinds that do not fit show as `+N`.
+- **Clicks.** Click a card to select only that unit, Shift-click to remove it, Ctrl-click (Cmd on macOS) to
+  select only its kind. On a card that stands for a kind, a click selects that kind. Every change goes through
+  `SelectionManager.select_ids`.
+- **Kinds.** `kind_of(entity_id)` when set, else the catalog entry whose `scene` the unit was instanced from,
+  else that scene file's name. Without a catalog entry the name is the kind, capitalized, and there is no icon.
+- **Updates.** The selection from `selection_changed`. Health and shields from the unit's combat events. Repair
+  and shield regeneration send no event, so the bars show them at the next hit or selection change. Orders from
+  `ORDER_ISSUED` until `ORDER_COMPLETED`, `ORDER_CANCELLED` or `ORDER_EXECUTION_FAILED`, kept for every unit of the
+  local team, so a unit you select later shows the order it already has.
+- **Units that die or leave.** A destroyed unit's card goes at once, even when the selection still lists it.
+  A freed or despawned unit leaves with the selection. A destroyed target is nobody's target.
+- **Theme.** Cards use the `HudCard` and `HudCardLabel` type variations, the bars `HudHealthBar` and
+  `HudShieldBar`. Each card is an instance of `card_scene`. The panel hides while nothing is selected.
+
+The combat demo (`demo/combat/`) shows the panel in 2D and 3D, with every blue unit selected at the start.

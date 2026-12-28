@@ -5,7 +5,9 @@
 | `combat_2d.tscn` | two blue squads form up, take one attack order each, and destroy a guarded red target with melee strikes, projectiles (one an arcing shell with splash) and an ability, while red's units pick their own targets by stance; `Node2D` visuals and a canvas debug overlay |
 | `combat_3d.tscn` | the same with `Node3D` visuals, range circles and target lines as 3D lines, and `Label3D` texts; same scripts, same modules. Rocks, wrecks and a barrier line from the demo model kit (`demo/common/assets/models/`) dress the edges, outside the arena; they have no collision and the units move in straight lines, so they change nothing in the scenario |
 
-The launcher entry is "Combat and squads". The scene plays itself; there are no controls.
+The launcher entry is "Combat and squads". The scene plays itself. The only controls are the selection panel's
+(step 11): click a card to select only that unit, Shift-click to remove it, Ctrl-click to select its kind, and
+Space to select every live blue unit again.
 
 ## The scenario
 
@@ -59,6 +61,15 @@ The launcher entry is "Combat and squads". The scene plays itself; there are no 
    comes within reach it acquires the nearest Bravo unit, chases it into range and hits it, keeps that target while
    it is valid, and walks back to its post when the blue units leave its leash after the target falls. Every hit on
    a red unit is reported with `notify_attacked` (return fire). The demo has no fog, so it calls `reveal_all`.
+11. **Selection panel (#413).** Every unit gets its `EntityId` from an `EntityRegistry` and carries a
+   `SelectableComponent`, and blue's `SelectionManager` starts with every blue unit selected. A `HudContext` at the
+   bottom left holds a `SelectionPanel` bound to the selection, the combat channel and the orders channel, with a
+   small `Catalog` (one entry per kind: swordsman, archer, mortar, headquarters, guard, sentry; the icons are
+   the add-on's editor icons) and a `kind_of` callable that reads the unit's `kind`. Seven units are selected,
+   so the panel shows seven cards grouped by kind, each with a health bar. Select one and it shows its health,
+   its order (`move`, then `attack`) and its target (`Headquarters`). The units have no colliders, so the world
+   takes no clicks: the `SelectionManager` reads no input, and the panel's cards and Space change the selection
+   through `select_ids`. A fallen blue unit leaves its card at once and the selection through `select_ids`.
 
 ## What to look at
 

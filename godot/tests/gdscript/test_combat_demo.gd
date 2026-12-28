@@ -265,3 +265,47 @@ func test_melee_strikes_the_building_from_beside_its_wall(dimension: int, _name:
 		var offset: Vector2 = (pos - demo.TARGET_POS).abs()
 		assert_bool(offset.x > half.x or offset.y > half.y).override_failure_message("striker inside the footprint").is_true()
 		assert_float(pos.distance_to(demo.TARGET_POS)).is_greater(reach)
+
+
+## #413: the selection panel shows blue's selection: seven cards grouped by kind, one unit's health, order and
+## target, narrowing and removing through the cards, and a unit destroyed while selected.
+func test_the_selection_panel_shows_the_blue_units(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(dimension)
+	var panel: SelectionPanel = demo.selection_panel
+	var model := panel.model
+	assert_bool(panel.visible).is_true()
+	assert_int(model.get_layout()).is_equal(SelectionPanelModel.Layout.MULTI)
+	assert_int(model.card_count()).is_equal(demo.ALPHA_SIZE + demo.BRAVO_SIZE)
+	var names := []
+	for i in model.card_count():
+		names.append(model.get_card_name(i))
+	assert_array(names).is_equal(["Swordsman", "Swordsman", "Swordsman", "Swordsman", "Archer", "Archer", "Mortar"])
+	assert_object(model.get_card_icon(0)).is_not_null()
+	# Ctrl on an archer: both archers; Shift on one of them: the other; a click on a swordsman: only it.
+	model.press_card(4, false, true)
+	assert_int(demo.selection.get_selected_ids().size()).is_equal(2)
+	model.press_card(0, true)
+	assert_int(model.get_layout()).is_equal(SelectionPanelModel.Layout.SINGLE)
+	assert_str(model.get_card_name(0)).is_equal("Archer")
+	demo.select_blue()
+	var swordsman: int = model.get_card_ids(0)[0]
+	model.press_card(0)
+	assert_array(demo.selection.get_selected_ids()).is_equal([swordsman])
+	assert_str(model.get_order_text(0)).is_equal("move")
+	var steps := 0
+	while demo.phase == demo.Phase.FORMING and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_str(model.get_order_text(0)).is_equal("attack")
+	assert_str(model.get_target_text(0)).is_equal("Headquarters")
+	assert_str(model.get_health_text(0)).is_equal("40 / 40")
+	var unit: Node = demo.units[swordsman]
+	unit.health.apply_damage(15)
+	assert_str(model.get_health_text(0)).is_equal("25 / 40")
+	# Destroyed while selected: the card goes, and the unit leaves the selection.
+	unit.health.apply_damage(25)
+	assert_int(model.get_layout()).is_equal(SelectionPanelModel.Layout.EMPTY)
+	assert_bool(panel.visible).is_false()
+	assert_array(demo.selection.get_selected_ids()).is_empty()
+	demo.select_blue()
+	assert_int(model.card_count()).is_equal(demo.ALPHA_SIZE + demo.BRAVO_SIZE - 1)

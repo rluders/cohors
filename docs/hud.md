@@ -1,21 +1,23 @@
 # HUD kit (#401)
 
 The HUD kit is a set of unstyled, data-bound `Control` scenes under `godot/addons/cohors/ui/` that a game
-themes. #412 sets the structure every piece follows and ships the first one, the resource bar. The
-selection panel (#413), control groups and production queue (#414), command card (#415) and minimap frame
+themes. #412 sets the structure every piece follows and ships the first one, the resource bar; #413 adds
+the selection panel. The control groups and production queue (#414), command card (#415) and minimap frame
 (#416) follow the same rules.
 
 Code: `ui/hud_context.gd` (`HudContext`), `ui/resource_bar/` (`ResourceBarModel`, `ResourceBar`,
-`resource_bar.tscn`, `resource_bar_item.tscn`), `ui/theme/hud_theme.tres`. Tests:
-`godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`, and the base-builder acceptance in
-`test_genre_demos.gd`. User guide: [website/content/docs/systems/hud.mdx](../website/content/docs/systems/hud.mdx).
+`resource_bar.tscn`, `resource_bar_item.tscn`), `ui/selection_panel/` (`SelectionPanelModel`,
+`SelectionPanel`, `selection_panel.tscn`, `selection_card.tscn`), `ui/theme/hud_theme.tres`. Tests:
+`godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`, `test_selection_panel.gd`, the
+base-builder acceptance in `test_genre_demos.gd` and the combat demo's in `test_combat_demo.gd`. User guide: [website/content/docs/systems/hud.mdx](../website/content/docs/systems/hud.mdx).
 
 ## The structure every widget follows
 
 - **One context.** A `HudContext` holds the modules the HUD reads: `selection` (`SelectionManager`),
   `commands` (`CommandManager`), `economy` (`EconomyModule`), `population` (`PopulationModule`), `abilities`
   (`AbilityRuntimeBridge`), the `selection`, `orders`, `combat`, `economy` and `production` channels, the
-  `local_team`, and an optional `team_of(entity_id) -> int`. The nodes and channels are exports. The C#
+  `local_team`, the `catalog` (#405, names and icons), and optional `team_of(entity_id) -> int` and
+  `kind_of(entity_id) -> StringName` callables. The nodes and channels are exports. The C#
   modules are `RefCounted`, so they cannot be exported; one `bind({...})` call sets any of them. An unknown
   key or a value of the wrong type is skipped with a warning, and `bound` tells the widgets to rebind.
 - **Model plus scene.** Each widget is a `RefCounted` model plus a `Control` scene. The model connects to
@@ -58,7 +60,38 @@ at bind.
   `reserved()`). So the bar never reads as having room while it is highlighted. The tooltip gives the split,
   e.g. "6 in use, 2 in training".
 
+## Selection panel
+
+`SelectionPanelModel` needs the context's `selection` and `combat_channel`; `orders_channel` is optional.
+
+- **Layouts.** `EMPTY` (the panel hides), `SINGLE` (one unit: name, icon, health and shield bars, stance,
+  order, current target), `MULTI` (one card per unit, grouped by kind: kinds in the order the selection first
+  lists them, units in selection order) and, past `max_cards`, `GROUPED` (one card per kind with its count;
+  kinds that do not fit are counted in `get_hidden_count()`, drawn as `+N`).
+- **Units.** Node entities resolved through the selection's `EntityRegistry`. Health from the
+  `DamageableComponent`, the shield from the `ShieldComponent`, the stance and the self-picked target
+  (`target_acquired`) from the `AttackComponent`. Health and shield are read again on the unit's E-04 events
+  (damage, absorption, shield broken or restored, max health, downed, rescued). Repair and shield regeneration
+  have no event, so they show at the next event or selection change. A simulated unit (no Node) shows its
+  kind only.
+- **Kinds.** `kind_of(id)`, else the id of the catalog entry whose `scene` made the unit (matched on
+  `scene_file_path`), else that scene file's name, else `unit`. Names and icons come from the catalog entry.
+  `CatalogEntry` has no reverse lookup from an entity, which is why the context carries `kind_of`.
+- **Orders.** `ORDER_ISSUED` (`payload.command`, `payload.recipients`, `other` as the target) sets the order;
+  `ORDER_COMPLETED`, `ORDER_CANCELLED` and `ORDER_EXECUTION_FAILED` end it. Orders are kept for every unit of
+  the local team, not only the shown ones, so a unit selected later shows the order it was given before. Node
+  units emit no completion today (only the simulation does), so their order reads as the last one given.
+- **Entities that leave.** `ENTITY_DESTROYED` drops the unit's card, its `target_acquired` connection and its
+  order, and clears it as anyone's target; it stays out while the selection still lists it (a wreck that stays
+  in the tree). A freed or despawned unit leaves through `selection_changed` (the `SelectionManager` watches
+  `tree_exiting`), and its order goes with a one-shot `tree_exiting` watcher. A target that no longer resolves
+  is no target.
+- **Clicks.** `press_card(index, shift, ctrl)` only calls `SelectionManager.select_ids`: a card selects its
+  unit (a grouped card its kind), Shift removes the card's units, Ctrl selects the card's kind. The widget sends
+  a left press from the card's `gui_input`, with Cmd counted as Ctrl.
+- **Theme.** Cards use `HudCard` and `HudCardLabel`, bars `HudHealthBar` and `HudShieldBar`.
+
 ## Not here
 
-The other widgets (#413 to #416), a finished art style, and the HUD demo (#416). The base-builder demo
-shows the resource bar in 2D and 3D.
+The other widgets (#414 to #416), a finished art style, and the HUD demo (#416). The base-builder demo
+shows the resource bar in 2D and 3D; the combat demo shows the selection panel in 2D and 3D.
