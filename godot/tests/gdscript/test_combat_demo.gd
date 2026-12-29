@@ -365,3 +365,25 @@ func test_the_command_card_orders_bravo_and_aims_the_bolt(dimension: int, _name:
 	assert_bool(bolt_button.disabled).is_true()
 	assert_bool((bolt_button.get_node(^"Cooldown") as ProgressBar).visible).is_true()
 	assert_str(bolt_button.tooltip_text).contains("Cooling down")
+
+
+## #415: a new Bravo leader takes the bolt slot with the cooldown left by the last cast, and the fallen
+## leader's pick collider is turned off, so a click cannot aim at the wreck.
+func test_the_bolt_keeps_its_cooldown_across_a_new_leader(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(dimension)
+	demo.order_attack(demo.target_id)
+	var steps := 0
+	while demo.bolt_ticks.is_empty() and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_array(demo.bolt_ticks).is_not_empty()
+	var cooldown: float = demo.bolt_cooldown()
+	assert_float(cooldown).is_greater(0.0)
+	var leader: int = demo.bravo.get_leader()
+	var unit: Node = demo.units[leader]
+	unit.health.apply_damage(unit.health.max_health)
+	demo.step()
+	assert_int(demo.bolt_owner).is_not_equal(leader)
+	assert_float(demo.bolt_cooldown()).is_equal_approx(cooldown - demo.STEP, 0.001)
+	await get_tree().physics_frame
+	assert_bool(unit._pick_shape.disabled).is_true()

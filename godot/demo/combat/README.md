@@ -29,7 +29,8 @@ Space to select every live blue unit again. You can step in through the command 
    the demo submits a cast every step and ticks the bridge with the step. The bridge refuses the cast with
    `out_of_range` while Bravo approaches and `on_cooldown` between casts (counted from `drain_results`). An
    accepted cast runs the demo's handler, which damages the target. If the leader falls, the squad elects the
-   next one and the slot goes with the leadership (`remove_owner`, `grant`).
+   next one and the slot goes with the leadership (`remove_owner`, `grant`), keeping its remaining cooldown
+   (`set_cooldown_remaining`).
 5. **Typed damage (#337).** Every unit's `DamageableComponent` shares one `DamageTypeMatrixResource`
    (damage types `blade`, `kinetic`, `energy`; armor classes `light`, `heavy`). The red target is `heavy`:
    Alpha's blades (5) land as 3, Bravo's kinetic arrows (4) as 3 and the energy bolt (20) as 30 (half-up
@@ -69,9 +70,9 @@ Space to select every live blue unit again. You can step in through the command 
    small `Catalog` (one entry per kind: swordsman, archer, mortar, headquarters, guard, sentry; the icons are
    the add-on's editor icons) and a `kind_of` callable that reads the unit's `kind`. Seven units are selected,
    so the panel shows seven cards grouped by kind, each with a health bar. Select one and it shows its health,
-   its order (`move`, then `attack`) and its target (`Headquarters`). The units have no colliders, so the world
-   takes no clicks: the `SelectionManager` reads no input, and the panel's cards and Space change the selection
-   through `select_ids`. A fallen blue unit leaves its card at once and the selection through `select_ids`.
+   its order (`move`, then `attack`) and its target (`Headquarters`). The `SelectionManager` reads no input, so a
+   click in the world selects nothing: the panel's cards and Space change the selection through `select_ids`.
+   The units' pick colliders (see "Command card" below) serve the `CommandManager`'s targeting clicks only. A fallen blue unit leaves its card at once and the selection through `select_ids`.
 
 ## What to look at
 
@@ -113,8 +114,8 @@ its "Cooling down" tooltip follow the bridge's `ticked`.
 The units are registered in an `EntityRegistry`, and a `CommandManager` for blue reads the same selection.
 Stop and Hold make the selection stand still. Move and Attack-move start targeting: the next left click sends
 the selection to the ground point. Blue has no engagement on the way, so an attack-move walks like a move here. The bolt
-also starts targeting: a left click on an enemy (each unit has a collider for picking) submits a cast for
-the leader's slot. The cast is out of range until Bravo is within 9 of that enemy. A right click on an enemy
+also starts targeting: a left click on an enemy (each unit has a collider for picking, turned off when it
+falls) submits a cast for the leader's slot. The cast is out of range until Bravo is within 9 of that enemy. A right click on an enemy
 orders the selection to attack it. The demo has no ground collider, so a right click on the ground does nothing. The
 next scripted squad order (the attack, once both squads
 stand on their slots) replaces these orders.

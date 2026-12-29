@@ -449,15 +449,21 @@ func _try_bolt() -> void:
 			bolt_refusals[result["reason"]] = bolt_refusals.get(result["reason"], 0) + 1
 
 
-## The bolt goes with Bravo's leadership: a new leader gets the slot, and the command card reads it.
+## The bolt goes with Bravo's leadership: a new leader gets the slot with its remaining cooldown, and the
+## command card reads it.
 func _sync_bolt() -> void:
 	var leader := bravo.get_leader()
 	if leader == bolt_owner:
 		return
+	# The slot keeps its cooldown: a new leader cannot cast before the last cast's cooldown ran out.
+	var cooldown := 0
 	if bolt_owner != EntityId.INVALID:
+		cooldown = abilities.get_cooldown_remaining(bolt_owner, bolt_slot)
 		abilities.remove_owner(bolt_owner)
 	bolt_owner = leader if is_alive(leader) else EntityId.INVALID
 	bolt_slot = abilities.grant(bolt_owner, "bolt") if bolt_owner != EntityId.INVALID else -1
+	if bolt_slot >= 0:
+		abilities.set_cooldown_remaining(bolt_owner, bolt_slot, cooldown)
 	# Ability grants have no signal: the command card reads the slots again.
 	if command_card != null:
 		command_card.model.refresh()
@@ -572,6 +578,8 @@ func _on_combat_event(event: GameEvent) -> void:
 		return
 	var unit: CombatUnit = units[event.subject]
 	unit.visual.visible = false
+	# A wreck is no longer a target a click can pick.
+	unit.disable_pick_body()
 	# The wreck stays in the tree, so the SelectionManager would keep it: the fallen unit leaves the selection.
 	if selection.is_selected(event.subject):
 		var selected := selection.get_selected_ids()

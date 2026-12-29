@@ -40,6 +40,8 @@ var visual: Node
 ## `func(command: String, target: Variant)`: where the CommandManager's orders for this unit go (#415).
 var on_command: Callable
 
+var _pick_shape: Node # the pick body's CollisionShape2D / CollisionShape3D
+
 
 ## Builds the entity before it enters the tree, so the component's owner is set when it becomes ready.
 func setup(id: int, unit_team: int, start: Vector2, max_health: int, channel: EventChannel,
@@ -98,6 +100,13 @@ func add_pick_body(dimension: int, size: float) -> void:
 		shape_2d.shape = rect
 		body.add_child(shape_2d)
 	visual.add_child(body)
+	_pick_shape = body.get_child(0)
+
+
+## The unit fell: clicks no longer pick it (the CommandManager would aim at the wreck).
+func disable_pick_body() -> void:
+	if _pick_shape != null:
+		_pick_shape.set_deferred(&"disabled", true)
 
 
 ## The CommandManager's call for an order (#415): handed to `on_command`.
