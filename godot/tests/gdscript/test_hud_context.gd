@@ -33,6 +33,15 @@ func test_bind_sets_the_modules_and_emits_bound_once() -> void:
 	assert_int(emitted[0]).is_equal(2)
 	assert_bool(hud.bind({"team_of": null})).is_true()  # a callable module clears with null too
 	assert_bool(hud.has_module(&"team_of")).is_false()
+	# The command card's callables (#415) clear the same way.
+	var describe := func(_id: int) -> Dictionary: return {}
+	var requirement_context := func(_team: int) -> Dictionary: return {}
+	assert_bool(hud.bind({"describe_entity": describe, "requirement_context": requirement_context})).is_true()
+	assert_bool(hud.has_module(&"describe_entity")).is_true()
+	assert_bool(hud.bind({"describe_entity": null, "requirement_context": null})).is_true()
+	assert_bool(hud.has_module(&"describe_entity")).is_false()
+	assert_bool(hud.has_module(&"requirement_context")).is_false()
+	assert_array(Array(hud.warnings)).is_empty()
 
 
 ## #413: the selection panel's catalog (names and icons) and kind_of (the kind of an entity).
