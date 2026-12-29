@@ -118,11 +118,32 @@ func test_a_capacity_change_shows_at_once_before_any_delivery() -> void:
 	assert_int(model.get_capacity()).is_equal(-1)
 	assert_str(model.get_amount_text(0)).is_equal("50")
 	assert_int(rebuilt[0]).is_equal(2)
-	# After release() the model no longer follows the stock.
+	# After release() the model is disconnected and keeps the last capacity it showed.
+	economy.set_stock_capacity(stock, 300)
+	assert_int(rebuilt[0]).is_equal(3)
+	var connected := economy.stock_capacity_changed.get_connections().size()
 	model.release()
+	assert_int(economy.stock_capacity_changed.get_connections().size()).is_equal(connected - 1)
 	economy.set_stock_capacity(stock, 500)
-	assert_int(model.get_capacity()).is_equal(-1)
-	assert_int(rebuilt[0]).is_equal(2)
+	assert_int(model.get_capacity()).is_equal(300)
+	assert_int(rebuilt[0]).is_equal(3)
+
+
+func test_a_capacity_set_again_while_the_signal_is_delivered_shows_the_last_value() -> void:
+	var model := _model()
+	# Connected after the model: it changes the capacity again while the first change is delivered, so the
+	# model sees 300 (nested) before the outer 200 reaches it.
+	var once := [true]
+	economy.stock_capacity_changed.connect(func(s: int, capacity: int) -> void:
+		if once[0] and capacity == 200:
+			once[0] = false
+			economy.set_stock_capacity(s, 300))
+	# Disconnect and reconnect the model so it is delivered after the nesting listener.
+	model.release()
+	assert_bool(model.bind(_context(), PackedStringArray(["gold", "wood"]))).is_true()
+	economy.set_stock_capacity(stock, 200)
+	assert_int(economy.stock_capacity(stock)).is_equal(300)
+	assert_int(model.get_capacity()).is_equal(300)
 
 
 func test_population_changed_follows_the_local_team_only() -> void:

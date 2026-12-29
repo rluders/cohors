@@ -27,6 +27,13 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **The resource bar shows a new storage limit at once (#493).** `EconomyModule` emits
+  `stock_capacity_changed(stock, capacity)` when a stock's capacity really changes (`set_stock_capacity`, or C#
+  through `StockAt` and `ResourceStock.SetCapacity`, which raises the new `ResourceStock.CapacityChanged`), and
+  `ResourceBarModel` follows it, so a raised or removed limit no longer waits for the next delivery. Setting the
+  same value emits nothing. The payload names the stock, not a team and a resource: the capacity is per stock
+  and applies to every resource type in it, so it has no resource of its own; a listener gets the owner with
+  `team_of_stock(stock)` (-1 for a stock without a team) and compares with `stock_of_team(team)`.
 - **The HUD selection panel (#413, part of #401).** `SelectionPanel` (`ui/selection_panel/selection_panel.tscn`,
   model `SelectionPanelModel`) shows the context's selection. One unit: its name and icon from its
   `CatalogEntry`, health and shield bars, its stance, order and current target. Several: a grid of cards grouped

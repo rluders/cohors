@@ -174,11 +174,13 @@ static func _shown_capacity(capacity: int) -> int:
 	return -1 if capacity < 0 or capacity == 2147483647 else capacity
 
 
-## The capacity is shown on every item, so a change rebuilds them all.
-func _on_stock_capacity_changed(stock: int, capacity: int) -> void:
+## The capacity is shown on every item, so a change rebuilds them all. The current capacity is read
+## instead of the payload, so a listener that changes it again while this signal is delivered cannot
+## leave an older value shown.
+func _on_stock_capacity_changed(stock: int, _payload: int) -> void:
 	if context == null or stock != _economy.stock_of_team(context.local_team):
 		return
-	var shown := _shown_capacity(capacity)
+	var shown := _shown_capacity(_economy.stock_capacity(stock))
 	if shown == _capacity:
 		return
 	_capacity = shown
