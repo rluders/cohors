@@ -1,6 +1,6 @@
 ---
 title: "HUD"
-description: HudContext, the resource bar, the selection panel, the control group bar, the production queue and their models.
+description: HudContext, the resource bar, the selection panel, the control group bar, the production queue, the minimap frame and their models.
 ---
 
 The HUD kit (#401) under `addons/cohors/ui/`. Every widget reads one `HudContext` and draws a `RefCounted`
@@ -156,3 +156,42 @@ Extends `PanelContainer`. Source: `addons/cohors/ui/production_queue/production_
 - **Constants:** `ITEM_SCENE`
 
 - **Methods:** `rebind() -> void`, `get_item(index) -> Control`, `get_item_count() -> int`
+### `MinimapFrameModel`
+
+What a minimap frame does, without rendering (#416). `order_at` issues the current order at a map point through
+the context's `CommandManager`: the targeted order while targeting (`issue_targeted_hit`), else the right-click
+order (`input_order_type`), with the held modifiers' policy (`input_policy`). It pings attack alerts:
+`DAMAGE_APPLIED` and `DAMAGE_ABSORBED` on the combat channel for an entity of the local team (`team_of`, else the
+entity's `team`), at its place on the map plane. A hit within `alert_radius` of an alert younger than
+`alert_interval` seconds makes no ping. Pings last `ping_duration` seconds, at most `max_pings`, and keep only a
+position. Time comes from `clock`.
+
+Extends `RefCounted`. Source: `addons/cohors/ui/minimap_frame/minimap_frame_model.gd`.
+
+- **Properties:** `context`, `alerts_enabled` (true), `alert_interval` (8.0), `alert_radius` (10.0), `ping_duration` (3.0), `max_pings` (8), `clock` (`func() -> int`, milliseconds; `Time.get_ticks_msec`), `registry` (where hit entities are resolved)
+
+- **Constants:** `ALERT_EVENTS`
+
+- **Signals:** `pings_changed`, `alerted(world_position, entity_id)`
+
+- **Methods:** `bind(hud, widget) -> bool`, `release() -> void`, `order_at(world_position) -> Array[Command]`, `alert(entity_id, world_position) -> bool`, `expire() -> void`, `next_expiry() -> int` (milliseconds, -1 without pings), `ping_count() -> int`, `get_pings() -> PackedVector2Array`
+
+### `MinimapFrame`
+
+The minimap frame widget (`minimap_frame.tscn`, #416): a panel around a `Minimap` child (an instance of
+`features/vision/minimap.tscn`). A left click or drag pans `camera` (the Minimap's `pan_to`); a right click calls
+`order_at` at the Minimap's `local_to_world` point, lifted to `ground_height` in 3D (`map_point`). It passes
+`vision_manager`, `camera` and `minimap_size` to the Minimap and the context's `selection` for the rings. Pings
+and the footprint colour come from the theme type variation `HudMinimapPing` (`ping_color`, `footprint_color`,
+`ping_radius`, `ping_width`). The panel stops the mouse. A one-shot `Timer` removes expired pings; there is no
+per-frame work.
+
+Extends `PanelContainer`. Source: `addons/cohors/ui/minimap_frame/minimap_frame.gd`.
+
+- **Exports:** `context_path`, `vision_manager`, `camera`, `minimap_size` (200 × 200), `show_alerts` (true), `alert_interval` (8.0), `alert_radius` (10.0), `ping_duration` (3.0)
+
+- **Properties:** `model`, `context`, `minimap`
+
+- **Constants:** `PING_VARIATION`
+
+- **Methods:** `rebind() -> void`, `map_point(plane_position) -> Variant`

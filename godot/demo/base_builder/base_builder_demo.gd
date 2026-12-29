@@ -41,6 +41,9 @@ extends Node
 ## progress, the population block and the rally, with a button that starts a CommandManager MOVE targeting:
 ## the next click reaches the building's `_on_command_issued`, which sets the rally as a right click does.
 ## Placing the building selects it and saves it as group 1.
+##
+## The HUD demo (#416, demo/hud/) runs this scenario with every HUD piece: it extends this script, replaces
+## the camera (_make_camera), orders footmen with walk_to() and makes them viewers (HostNode `sight_range`).
 
 const STEP := 1.0 / 30.0
 ## Research (30) and three footmen (40 each).
@@ -141,7 +144,7 @@ var _unit_timers := {} # unit -> harvest timer
 
 
 func _ready() -> void:
-	GenreDemoView.camera(dimension, self)
+	_make_camera()
 	_make_selection()
 	economy = EconomyModule.new()
 	economy.create_team_stock(TEAM, -1)
@@ -400,6 +403,13 @@ func remove_unit() -> bool:
 	return true
 
 
+## Sends `unit` walking to `ground` (it stops harvesting); the HUD demo's orders use it.
+func walk_to(unit: Node, ground: Vector2) -> void:
+	_unit_harvests.erase(unit)
+	_unit_timers.erase(unit)
+	_unit_targets[unit] = ground
+
+
 ## Where `unit` walks to (its rally), on the ground plane; Vector2.INF when it stays put.
 func move_target(unit: Node) -> Vector2:
 	return _unit_targets.get(unit, Vector2.INF)
@@ -450,6 +460,10 @@ func _step_unit(unit: Node) -> void:
 		_unit_targets.erase(unit)
 		if next.distance_to(MINE_GROUND) <= MINE_PICK_RADIUS:
 			_unit_harvests[unit] = true
+
+
+func _make_camera() -> void:
+	GenreDemoView.camera(dimension, self)
 
 
 func _make_upgrades() -> void:
@@ -662,6 +676,9 @@ func _refresh() -> void:
 class HostNode2D extends Node2D:
 	var entity_id: int = EntityId.INVALID
 	var team := 0
+	## Untyped and null here: the VisionManager takes only an entity with a sight range as a viewer. The HUD
+	## demo (#416) gives its footmen one.
+	var sight_range = null
 	var on_command: Callable
 
 	func _on_command_issued(command: String, target: Variant, context: Dictionary) -> void:
@@ -672,6 +689,9 @@ class HostNode2D extends Node2D:
 class HostNode3D extends Node3D:
 	var entity_id: int = EntityId.INVALID
 	var team := 0
+	## Untyped and null here: the VisionManager takes only an entity with a sight range as a viewer. The HUD
+	## demo (#416) gives its footmen one.
+	var sight_range = null
 	var on_command: Callable
 
 	func _on_command_issued(command: String, target: Variant, context: Dictionary) -> void:

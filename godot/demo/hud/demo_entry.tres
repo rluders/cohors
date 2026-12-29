@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DemoEntry" format=3]
+
+[ext_resource type="Script" path="res://demo/common/launcher/demo_entry.gd" id="1_entry"]
+
+[resource]
+script = ExtResource("1_entry")
+title = "HUD"
+summary = "The base builder with the whole HUD kit: resource bar, selection panel, control groups, production queue and minimap frame."
+description = "The base-builder scenario with every HUD piece of #401 on screen below one HudContext: the resource bar, the selection panel, the control group bar, the production queue and the minimap frame (#416). The minimap pans the camera, orders the selection with a right click and pings attacks on your units. Y swaps to a second theme: the look changes, nothing else."
+category = &"gameplay"
+tags = PackedStringArray("hud", "ui", "minimap", "selection", "theme")
+controls = "Space: select every footman; click a card to narrow the selection.
+Right click: order the selection (Shift: waypoint); with nothing selected, rally the building.
+Minimap: left click or drag pans, right click orders; M then a right click on the minimap: targeted move.
+T: raid (the minimap pings the attack). Y: swap the HUD theme.
+Ctrl+1..9 / 1..9: control groups. B / Q / R / K: the base builder's keys."
+order = 105
+scene_2d = "res://demo/hud/hud_2d.tscn"
+scene_3d = "res://demo/hud/hud_3d.tscn"

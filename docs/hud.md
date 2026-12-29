@@ -2,17 +2,18 @@
 
 The HUD kit is a set of unstyled, data-bound `Control` scenes under `godot/addons/cohors/ui/` that a game
 themes. #412 sets the structure every piece follows and ships the first one, the resource bar; #413 adds
-the selection panel and #414 the control group bar and the production queue. The command card (#415) and
-minimap frame (#416) follow the same rules.
+the selection panel, #414 the control group bar and the production queue, and #416 the minimap frame and the
+HUD demo. The command card (#415) follows the same rules.
 
 Code: `ui/hud_context.gd` (`HudContext`), `ui/resource_bar/` (`ResourceBarModel`, `ResourceBar`,
 `resource_bar.tscn`, `resource_bar_item.tscn`), `ui/selection_panel/` (`SelectionPanelModel`,
 `SelectionPanel`, `selection_panel.tscn`, `selection_card.tscn`), `ui/control_group_bar/` (`ControlGroupBarModel`,
 `ControlGroupBar`, `control_group_bar.tscn`, `control_group_slot.tscn`), `ui/production_queue/`
 (`ProductionQueueModel`, `ProductionQueue`, `production_queue.tscn`, `production_queue_item.tscn`),
-`ui/theme/hud_theme.tres`. Tests: `godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`,
-`test_selection_panel.gd`, `test_control_group_bar.gd`, `test_production_queue.gd`, the base-builder acceptance
-in `test_genre_demos.gd` and the combat demo's in `test_combat_demo.gd`. User guide: [website/content/docs/systems/hud.mdx](../website/content/docs/systems/hud.mdx).
+`ui/minimap_frame/` (`MinimapFrameModel`, `MinimapFrame`, `minimap_frame.tscn`), `ui/theme/hud_theme.tres`. Tests: `godot/tests/gdscript/test_hud_context.gd`, `test_resource_bar.gd`,
+`test_selection_panel.gd`, `test_control_group_bar.gd`, `test_production_queue.gd`, `test_minimap_frame.gd`,
+the base-builder acceptance in `test_genre_demos.gd`, the combat demo's in `test_combat_demo.gd` and the HUD
+demo's in `test_hud_demo.gd`. User guide: [website/content/docs/systems/hud.mdx](../website/content/docs/systems/hud.mdx).
 
 ## The structure every widget follows
 
@@ -153,10 +154,51 @@ so a member that goes away leaves nothing to release.
 - **Per frame.** Items are pooled: a queue that shrinks hides the extra items, so a cancel and a new request
   create no node. A progress step only sets the bar's value.
 
+## Minimap frame
+
+`MinimapFrame` wraps the vision feature's `Minimap` (a `Minimap` child, instanced from `minimap.tscn`) and
+needs the context's `commands`; with `show_alerts` also its `combat_channel`. Its `vision_manager`, `camera`
+and `minimap_size` are passed to the Minimap (before the frame enters the tree: the Minimap reads the fog at
+its `_ready`), and the context's `selection` gives the Minimap's selection rings.
+
+- **Left click and drag.** The Minimap already pans (`pan_to`) and accepts the event; the frame adds nothing.
+- **Right click.** `minimap_clicked(world, MOUSE_BUTTON_RIGHT)` calls `MinimapFrameModel.order_at` with the
+  Minimap's `local_to_world` point, lifted to `Vector3(x, ground_height, y)` when the world is 3D (the Minimap's
+  camera is a `CameraController`, or, without a camera, when the picking seam's dimension is 3D). The order is a point
+  hit (`{"position": ...}`, no collider): while the `CommandManager` is targeting, `issue_targeted_hit` (new in
+  #416: `issue_targeted` without the picking), else `issue_hit` with `input_order_type()`; both with
+  `input_policy()`, so Shift and the attack-move key work as in the world. A left click while targeting keeps
+  the targeting (it only pans): the world's left click ends targeting because left is the targeting click
+  there, while on the minimap left is the camera.
+- **Footprint.** Drawn by the Minimap; the frame sets its `footprint_color` from the theme.
+- **Alerts.** `DAMAGE_APPLIED` and `DAMAGE_ABSORBED` on the combat channel, for an entity of the local team
+  (`team_of`, else the resolved node's `team`), at its map-plane position (resolved through the
+  `EntityRegistry`). The throttle is per place and time: a hit within `alert_radius` of a kept alert younger
+  than `alert_interval` is dropped and does not renew it, so a long fight pings again once per interval. Pings
+  keep only a position (no entity reference), so an entity that is destroyed, despawned or freed leaves no
+  state behind. A one-shot `Timer` (rescheduled for the oldest ping) expires them; there is no `_process`.
+- **Theme.** The `Pings` overlay uses the `HudMinimapPing` type variation (`ping_color`, `footprint_color`,
+  `ping_radius`, `ping_width`). It re-reads the theme on its deferred `theme_changed`: during the
+  notification the overlay's theme cache still holds the old theme.
+- **Map rectangle.** The Minimap maps (0, 0) to `fog_size` (world units). A world centred on its origin has
+  to sit inside that rectangle; the HUD demo moves its 3D root by `OFFSET_3D` for it.
+
+## HUD demo
+
+`demo/hud/` (`hud_demo.gd` extends `base_builder_demo.gd`) runs the base-builder scenario with every HUD piece
+that exists (resource bar, selection panel, control group bar, production queue, minimap frame) under one
+`HudContext`. It reuses the base builder's registry, `SelectionManager` and `CommandManager`, and the base builder
+gained small hooks for it: `_make_camera()`, `walk_to()` and a `sight_range` on its hosts (null there, so the
+base builder has no viewers). The HUD demo gives every host a `DamageableComponent` on its combat channel, makes
+the footmen viewers that take MOVE and ATTACK_MOVE orders, and adds a ground collider (group `surface`), so the
+`CommandManager` picks right clicks and targeting clicks; the building's rally commands (right click with the
+building selected, the production queue's Set rally) take the 3D offset off first. A raid every 4 s (and T) hits
+your entities so the minimap pings. Y swaps `hud_theme.tres` with `hud_theme_alt.tres`.
+
 ## Not here
 
-The other widgets (#415, #416), a finished art style, and the HUD demo (#416). The base-builder demo
-shows the resource bar, the control group bar and the production queue in 2D and 3D; the combat demo shows the
-selection panel in 2D and 3D. The base-builder hosts are registered with an `EntityRegistry` and carry a
-`SelectableComponent`, so a `SelectionManager` box-selects them (they have no colliders, so a single click
-selects nothing), and a `CommandManager` takes the rally button's targeting click.
+The command card (#415) and a finished art style. The base-builder demo shows the resource bar, the control
+group bar and the production queue in 2D and 3D; the combat demo shows the selection panel; the HUD demo shows
+every piece that exists, and the command card joins it when it lands. The base-builder hosts are registered with
+an `EntityRegistry` and carry a `SelectableComponent`, so a `SelectionManager` box-selects them (they have no
+colliders, so a single click selects nothing), and a `CommandManager` takes the rally button's targeting click.

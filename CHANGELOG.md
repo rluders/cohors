@@ -34,6 +34,16 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   same value emits nothing. The payload names the stock, not a team and a resource: the capacity is per stock
   and applies to every resource type in it, so it has no resource of its own; a listener gets the owner with
   `team_of_stock(stock)` (-1 for a stock without a team) and compares with `stock_of_team(team)`.
+- **The HUD minimap frame and the HUD demo (#416, part of #401).** `MinimapFrame`
+  (`ui/minimap_frame/minimap_frame.tscn`, model `MinimapFrameModel`) puts the `Minimap` in a HUD panel. A left
+  click or drag moves the camera; a right click gives the current order at that map point through the context's
+  `CommandManager`: the targeted order while targeting, otherwise a move (an attack-move with the attack-move key),
+  appended with Shift. Hits on the local team's entities (E-04) ping the map, throttled per place
+  (`alert_interval`, `alert_radius`); `model.alerted` is a hook for a sound. The pings and the camera footprint
+  take their colours from the theme's new `HudMinimapPing` type variation. `CommandManager` gains
+  `issue_targeted_hit(hit, policy)`, the targeting click for a hit already made. A "HUD" demo in 2D and 3D runs
+  the base-builder scenario with the resource bar, the selection panel and the minimap frame; Y swaps to a
+  second theme. The base-builder demo gains `walk_to()`, `_make_camera()` and a `sight_range` on its hosts for it.
 - **The HUD selection panel (#413, part of #401).** `SelectionPanel` (`ui/selection_panel/selection_panel.tscn`,
   model `SelectionPanelModel`) shows the context's selection. One unit: its name and icon from its
   `CatalogEntry`, health and shield bars, its stance, order and current target. Several: a grid of cards grouped

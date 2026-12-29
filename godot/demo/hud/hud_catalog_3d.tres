@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="Catalog" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/features/catalog/catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://addons/cohors/features/catalog/catalog_entry.gd" id="2_entry"]
+[ext_resource type="PackedScene" path="res://demo/base_builder/footman_3d.tscn" id="3_footman"]
+[ext_resource type="Texture2D" path="res://addons/cohors/icons/unit.svg" id="4_icon"]
+
+[sub_resource type="Resource" id="Resource_footman"]
+script = ExtResource("2_entry")
+id = &"footman"
+display_name = "Footman"
+description = "A basic unit. It walks to the rally point and harvests at the mine."
+kind = 0
+icon = ExtResource("4_icon")
+scene = ExtResource("3_footman")
+cost = Dictionary[String, int]({
+"gold": 40
+})
+time = 2.0
+population = 1
+hotkey = 81
+producer_kinds = Array[StringName]([&"barracks"])
+
+[resource]
+script = ExtResource("1_catalog")
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_footman")])

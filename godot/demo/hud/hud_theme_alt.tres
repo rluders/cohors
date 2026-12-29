@@ -1,0 +1,83 @@
+[gd_resource type="Theme" load_steps=8 format=3]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.22, 0.15, 0.08, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85, 0.65, 0.3, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+content_margin_left = 3.0
+content_margin_top = 3.0
+content_margin_right = 3.0
+content_margin_bottom = 3.0
+bg_color = Color(0.3, 0.2, 0.1, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.9, 0.7, 0.35, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_background"]
+bg_color = Color(0.05, 0.05, 0.06, 0.9)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health_fill"]
+bg_color = Color(0.85, 0.75, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_shield_fill"]
+bg_color = Color(0.7, 0.45, 0.95, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tooltip"]
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+bg_color = Color(0.06, 0.07, 0.08, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.37, 0.42, 1)
+
+[resource]
+default_font_size = 17
+HBoxContainer/constants/separation = 6
+HudCard/base_type = &"PanelContainer"
+HudCard/styles/panel = SubResource("StyleBoxFlat_card")
+HudCardLabel/base_type = &"Label"
+HudCardLabel/font_sizes/font_size = 11
+HudHealthBar/base_type = &"ProgressBar"
+HudHealthBar/styles/background = SubResource("StyleBoxFlat_bar_background")
+HudHealthBar/styles/fill = SubResource("StyleBoxFlat_health_fill")
+HudShieldBar/base_type = &"ProgressBar"
+HudShieldBar/styles/background = SubResource("StyleBoxFlat_bar_background")
+HudShieldBar/styles/fill = SubResource("StyleBoxFlat_shield_fill")
+HudMinimapPing/base_type = &"Control"
+HudMinimapPing/colors/footprint_color = Color(1, 0.85, 0.3, 1)
+HudMinimapPing/colors/ping_color = Color(1, 0.95, 0.4, 1)
+HudMinimapPing/constants/ping_radius = 9
+HudMinimapPing/constants/ping_width = 3
+HudWarningLabel/base_type = &"Label"
+HudWarningLabel/colors/font_color = Color(1, 0.35, 0.3, 1)
+Label/colors/font_color = Color(1, 0.93, 0.8, 1)
+Label/colors/font_shadow_color = Color(0, 0, 0, 0.6)
+Label/constants/shadow_offset_x = 1
+Label/constants/shadow_offset_y = 1
+Panel/styles/panel = SubResource("StyleBoxFlat_panel")
+PanelContainer/styles/panel = SubResource("StyleBoxFlat_panel")
+TooltipPanel/styles/panel = SubResource("StyleBoxFlat_tooltip")
+TooltipLabel/colors/font_color = Color(0.9, 0.91, 0.93, 1)

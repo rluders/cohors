@@ -265,9 +265,6 @@ func get_targeting_cursor() -> Variant:
 func issue_targeted(screen_position: Vector2, policy: int = Command.POLICY_REPLACE) -> Array[Command]:
 	if not is_targeting():
 		return [] as Array[Command]
-	var order_type := _targeting_type
-	var payload := _targeting_payload
-	_end_targeting()
 	pick_count += 1
 	var picking := Picking.for_viewport(get_viewport())
 	var hit: Dictionary = picking.pick(screen_position, picking_profile.command_mask)
@@ -276,6 +273,18 @@ func issue_targeted(screen_position: Vector2, policy: int = Command.POLICY_REPLA
 		var ground: Variant = picking.screen_to_world(screen_position)
 		if ground != null:
 			hit = {"position": ground}
+	return issue_targeted_hit(hit, policy)
+
+
+## issue_targeted for a picking hit already made (`collider` and `position`, or only a ground `position`,
+## e.g. a point picked on the minimap, #416): ends targeting and issues the targeted order with its payload.
+## Returns the commands that entered the queue; empty when not targeting.
+func issue_targeted_hit(hit: Dictionary, policy: int = Command.POLICY_REPLACE) -> Array[Command]:
+	if not is_targeting():
+		return [] as Array[Command]
+	var order_type := _targeting_type
+	var payload := _targeting_payload
+	_end_targeting()
 	return issue_hit(hit, policy, order_type, payload)
 
 

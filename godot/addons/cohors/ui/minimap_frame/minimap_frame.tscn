@@ -1,0 +1,25 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/cohors/ui/minimap_frame/minimap_frame.gd" id="1_frame"]
+[ext_resource type="PackedScene" uid="uid://bo2b1x0u1j1dg" path="res://addons/cohors/features/vision/minimap.tscn" id="2_minimap"]
+
+[node name="MinimapFrame" type="PanelContainer"]
+offset_right = 216.0
+offset_bottom = 208.0
+mouse_filter = 0
+script = ExtResource("1_frame")
+
+[node name="Minimap" parent="." instance=ExtResource("2_minimap")]
+custom_minimum_size = Vector2(200, 200)
+expand_mode = 1
+layout_mode = 2
+
+[node name="Pings" type="Control" parent="Minimap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"HudMinimapPing"

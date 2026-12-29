@@ -355,7 +355,7 @@ func test_base_builder_research_lands_on_living_and_later_units(dimension: int, 
 
 func test_demo_scripts_touch_no_private_member() -> void:
 	var pattern := RegEx.create_from_string("[A-Za-z_\\)\\]]\\._[a-z]")
-	for dir in ["res://demo/base_builder", "res://demo/combat", "res://demo/squads", "res://demo/common/genre"]:
+	for dir in ["res://demo/base_builder", "res://demo/hud", "res://demo/combat", "res://demo/squads", "res://demo/common/genre"]:
 		for file in DirAccess.get_files_at(dir):
 			if not file.ends_with(".gd"):
 				continue

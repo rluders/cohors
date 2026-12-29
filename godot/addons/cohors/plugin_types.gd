@@ -84,6 +84,7 @@ const TYPES: Array[Dictionary] = [
 	{"name": "SelectionPanel", "base": "PanelContainer", "script": "res://addons/cohors/ui/selection_panel/selection_panel.gd"},
 	{"name": "ControlGroupBar", "base": "PanelContainer", "script": "res://addons/cohors/ui/control_group_bar/control_group_bar.gd"},
 	{"name": "ProductionQueue", "base": "PanelContainer", "script": "res://addons/cohors/ui/production_queue/production_queue.gd"},
+	{"name": "MinimapFrame", "base": "PanelContainer", "script": "res://addons/cohors/ui/minimap_frame/minimap_frame.gd"},
 	# Map authoring
 	{"name": "PathScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/path_scatter_3d.gd"},
 	{"name": "AreaScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/area_scatter_3d.gd"},

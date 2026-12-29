@@ -28,7 +28,7 @@ cohors/
 │   │   │                         # Formation, Gameplay, Logistics, Movement, Navigation, Presentation, Production,
 │   │   │                         # Requirements, Simulation, Spatial, Tasks, Teams, Unlocks, Upgrades, Vision
 │   │   ├── editor/  debug/       # editor modules, validation, project setup, script and scene templates, debug dock, viewport gizmos; navigation overlays; dev console
-│   │   ├── ui/                   # HUD kit (#401): HudContext, widgets (resource_bar/, selection_panel/, control_group_bar/, production_queue/), the neutral theme/
+│   │   ├── ui/                   # HUD kit (#401): HudContext, widgets (resource_bar/, selection_panel/, control_group_bar/, production_queue/, minimap_frame/), the neutral theme/
 │   │   ├── icons/                # editor icons of the public nodes and Resources (style, licence: README.md)
 │   │   ├── native/               # the built GDExtension (not committed; tools/ci/build-native.sh)
 │   │   ├── plugin.cfg  plugin.gd # plugin entry
@@ -43,7 +43,7 @@ cohors/
 │   │   │   ├── settings/         # DemoSettings (video presets over CohorsSettings) and the Settings screen
 │   │   │   └── theme/            # demo_theme.tres for the launcher, menus and settings; DemoGlyphs icons
 │   │   └── <feature>/            # area_scatter, base_builder, combat, construction, control_points, cover,
-│   │                             # cover_positions, crowd, domains, formation, harvesting, line_of_fire, movement, multimesh, navigation, path_scatter,
+│   │                             # cover_positions, crowd, domains, formation, harvesting, hud, line_of_fire, movement, multimesh, navigation, path_scatter,
 │   │                             # presentation, projectiles, sandbox, simulation, squads, suppression, teams, vision
 │   ├── addons/gdUnit4/           # GDScript test runner (test dependency, not shipped)
 │   ├── tests/{gdscript,csharp,editor,data,fixtures}/   # see docs/testing.md; test_tutorials.gd runs the tutorials

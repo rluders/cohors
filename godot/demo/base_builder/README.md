@@ -57,4 +57,7 @@ the building's queue (`ProductionComponent.request_item`). When it completes, th
 (`UpgradeModule.add_entity`). The label shows the research state. The mine holds 150 gold: the research and three
 footmen, so the autoplay still reaches the population block.
 
+**HUD demo (#416).** `demo/hud/` runs this scenario with every HUD piece; it extends this script through an
+`_make_camera()`, `walk_to()` and a `sight_range` on its hosts (null here: the base builder has no viewers).
+
 See [docs/tutorials/genre-demos.md](../../../docs/tutorials/genre-demos.md).

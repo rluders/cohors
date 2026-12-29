@@ -7,8 +7,8 @@ description: Unstyled, data-bound HUD widgets that read the framework's modules 
 
 The HUD kit is a set of `Control` scenes under `addons/cohors/ui/` that show the state of the framework's
 modules. They have no finished look: a game themes them. The widgets so far are the **resource bar**, the
-**selection panel**, the **control group bar** and the **production queue**. The command card and minimap frame
-follow the same structure.
+**selection panel**, the **control group bar**, the **production queue** and the **minimap frame**. The command
+card follows the same structure.
 
 ## Adding a HUD
 
@@ -149,3 +149,43 @@ that has a `ProductionComponent` under its `Components`, and hides when there is
 
 In the base-builder demo, the building is selected and saved as group 1 when it is placed. Drag a box around
 the footmen and press Ctrl+2 (or Ctrl+click slot 2) to save them.
+## Minimap frame
+
+`MinimapFrame` (`ui/minimap_frame/minimap_frame.tscn`) puts the vision feature's `Minimap` in a HUD panel. Give it
+the `VisionManager` and the camera rig, and bind `commands` and `combat_channel`:
+
+```gdscript
+var frame: MinimapFrame = load("res://addons/cohors/ui/minimap_frame/minimap_frame.tscn").instantiate()
+frame.vision_manager = vision      # set both before the frame enters the tree
+frame.camera = camera_rig          # a CameraController or CameraController2D
+frame.minimap_size = Vector2(240, 140)
+hud.add_child(frame)
+hud.bind({"commands": commands, "combat_channel": combat_channel, "selection": selection})
+```
+
+- **Left click or drag** moves the camera to that point of the map.
+- **Right click** gives the current order at that point through the `CommandManager`. While a button started
+  targeting (`begin_targeting`), that is the targeted order. Otherwise it is the order a right click on the
+  ground would give: a move, or an attack-move while the attack-move key is held. Shift appends it, as in the
+  world. The point is a ground point, so a minimap order never becomes an attack or a follow on a unit there.
+  A left click while targeting only moves the camera, and targeting stays on.
+- **Camera footprint.** The `Minimap` outlines what the camera shows. The frame takes the outline colour from the
+  theme.
+- **Attack alerts.** A hit (`DAMAGE_APPLIED` or `DAMAGE_ABSORBED`) on one of the local team's entities pings its
+  place on the map. Bind `team_of` when the entities have no `team` property. A fight makes one ping per place:
+  a hit within `alert_radius` world units of an alert younger than `alert_interval` seconds makes none, while an
+  attack somewhere else pings at once. A ping lasts `ping_duration` seconds. Connect `model.alerted` to play a
+  sound. Set `show_alerts` to false to turn pings off; the frame then needs no combat channel.
+- **Theme.** The `HudMinimapPing` type variation holds `ping_color`, `footprint_color`, `ping_radius` and
+  `ping_width`.
+
+The `Minimap` maps the world from (0, 0) to the `VisionManager`'s `fog_size`, so keep your world inside that
+rectangle.
+
+## HUD demo
+
+The HUD demo (`demo/hud/`, "HUD" in the launcher) runs the base-builder scenario with the resource bar, the
+selection panel and the minimap frame under one `HudContext`, in 2D and 3D. Press Space to select every footman,
+right-click the ground or the minimap to order them, and press T for a raid that the minimap pings. Y swaps
+between the neutral theme and a second one (`demo/hud/hud_theme_alt.tres`): the look changes and nothing else.
+

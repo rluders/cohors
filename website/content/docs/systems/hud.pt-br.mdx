@@ -7,8 +7,8 @@ description: Widgets de HUD sem estilo e ligados aos dados, que leem os módulos
 
 O kit de HUD é um conjunto de cenas `Control` em `addons/cohors/ui/` que mostram o estado dos módulos do
 framework. Elas não têm uma aparência final: o jogo aplica o próprio tema. Os widgets até agora são a **barra
-de recursos**, o **painel de seleção**, a **barra de grupos de controle** e a **fila de produção**. O painel de
-comandos e a moldura do minimapa seguem a mesma estrutura.
+de recursos**, o **painel de seleção**, a **barra de grupos de controle**, a **fila de produção** e a **moldura do
+minimapa**. O painel de comandos segue a mesma estrutura.
 
 ## Adicionando um HUD
 
@@ -154,3 +154,44 @@ que tem um `ProductionComponent` em `Components`, e se esconde quando não há n
 
 Na demo de construção de base, o edifício é selecionado e salvo como grupo 1 quando é posicionado. Arraste uma
 caixa em volta dos soldados e pressione Ctrl+2 (ou Ctrl+clique no espaço 2) para salvá-los.
+## Moldura do minimapa
+
+A `MinimapFrame` (`ui/minimap_frame/minimap_frame.tscn`) coloca o `Minimap` do recurso de visão em um painel do
+HUD. Passe o `VisionManager` e a câmera, e ligue `commands` e `combat_channel`:
+
+```gdscript
+var frame: MinimapFrame = load("res://addons/cohors/ui/minimap_frame/minimap_frame.tscn").instantiate()
+frame.vision_manager = vision      # defina os dois antes de a moldura entrar na árvore
+frame.camera = camera_rig          # um CameraController ou CameraController2D
+frame.minimap_size = Vector2(240, 140)
+hud.add_child(frame)
+hud.bind({"commands": commands, "combat_channel": combat_channel, "selection": selection})
+```
+
+- **Clique esquerdo ou arrastar** leva a câmera para aquele ponto do mapa.
+- **Clique direito** dá a ordem atual naquele ponto pelo `CommandManager`. Enquanto um botão iniciou a mira
+  (`begin_targeting`), é a ordem mirada. Fora disso, é a ordem que um clique direito no chão daria: mover, ou
+  mover atacando enquanto a tecla de mover atacando está pressionada. Shift a coloca no fim da fila, como no
+  mundo. O ponto é um ponto do chão, então uma ordem do minimapa nunca vira ataque ou seguir uma unidade ali.
+  Um clique esquerdo durante a mira só move a câmera, e a mira continua.
+- **Área da câmera.** O `Minimap` contorna o que a câmera mostra. A moldura pega a cor do contorno do tema.
+- **Alertas de ataque.** Um golpe (`DAMAGE_APPLIED` ou `DAMAGE_ABSORBED`) em uma entidade do time local marca o
+  lugar dela no mapa. Ligue `team_of` quando as entidades não têm a propriedade `team`. Uma luta gera um alerta
+  por lugar: um golpe a até `alert_radius` unidades de um alerta com menos de `alert_interval` segundos não gera
+  outro, e um ataque em outro lugar gera na hora. Um alerta dura `ping_duration` segundos. Conecte
+  `model.alerted` para tocar um som. Com `show_alerts` em false não há alertas, e a moldura não precisa de canal
+  de combate.
+- **Tema.** A variação de tipo `HudMinimapPing` guarda `ping_color`, `footprint_color`, `ping_radius` e
+  `ping_width`.
+
+O `Minimap` mapeia o mundo de (0, 0) até o `fog_size` do `VisionManager`; mantenha o mundo dentro desse
+retângulo.
+
+## Demo de HUD
+
+A demo de HUD (`demo/hud/`, "HUD" no lançador) roda o cenário da construção de base com a barra de recursos, o
+painel de seleção e a moldura do minimapa sob um único `HudContext`, em 2D e 3D. Aperte Espaço para selecionar
+todos os soldados, clique com o botão direito no chão ou no minimapa para dar ordens e aperte T para um ataque
+que o minimapa marca. Y troca entre o tema neutro e um segundo tema (`demo/hud/hud_theme_alt.tres`): a aparência
+muda e nada mais.
+
