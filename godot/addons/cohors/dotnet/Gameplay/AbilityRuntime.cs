@@ -406,6 +406,20 @@ public sealed class AbilityRuntime
 	public int Charges(EntityId owner, int slot) => TryGetSlot(owner, slot, out var s) ? s.Charges : 0;
 	public bool IsCasting(EntityId owner) => _casts.Exists(c => c.Owner == owner);
 
+	/// <summary>
+	/// Sets the slot's remaining cooldown, in ticks (negative counts as 0): a slot handed to another owner keeps the
+	/// cooldown of the one it replaces (#415). False for an unknown or revoked slot.
+	/// </summary>
+	public bool SetCooldown(EntityId owner, int slot, int ticks)
+	{
+		if (!TryGetSlot(owner, slot, out var s))
+		{
+			return false;
+		}
+		s.Cooldown = Math.Max(ticks, 0);
+		return true;
+	}
+
 	/// <summary>Advances one simulation tick: timers, completing casts, then the staged requests in order.</summary>
 	public void Tick(long tick)
 	{

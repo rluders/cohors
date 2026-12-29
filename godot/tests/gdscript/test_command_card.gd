@@ -273,6 +273,27 @@ func test_a_cooling_caster_hands_the_ability_to_a_ready_one() -> void:
 	assert_bool(charge.enabled).is_false()
 
 
+## A caster in the middle of a cast is busy: the button casts with an idle one, then says "Casting".
+func test_a_casting_caster_hands_the_ability_to_an_idle_one() -> void:
+	abilities.register_ability({"id": "rally", "target_kind": 0, "cast_ticks": 3}, _cast)
+	for footman in [FOOTMAN_A, FOOTMAN_B]:
+		abilities.grant(footman, "rally")
+	var model := _model()
+	_select([FOOTMAN_A, FOOTMAN_B] as Array[int])
+	var rally := model.get_button(model.index_of(&"rally"))
+	assert_bool(model.press(model.index_of(&"rally"))).is_true()
+	abilities.tick(1)
+	assert_bool(abilities.is_casting(FOOTMAN_A)).is_true()
+	assert_bool(rally.enabled).is_true()
+	assert_bool(model.press(model.index_of(&"rally"))).is_true()
+	abilities.tick(2)
+	var outcomes: Array = abilities.drain_results().map(func(r: Dictionary) -> String: return r["outcome"])
+	assert_array(outcomes).not_contains(["Busy"])
+	assert_bool(abilities.is_casting(FOOTMAN_B)).is_true()
+	assert_bool(rally.enabled).is_false()
+	assert_str(rally.reason).is_equal("Casting")
+
+
 # --- production -----------------------------------------------------------------------------------------
 
 func test_production_lists_the_producer_kinds_entries_at_their_cells() -> void:
@@ -339,6 +360,23 @@ func test_disabled_reasons_requirement_resources_population_and_a_full_queue() -
 	assert_bool(footman.enabled).is_false()
 	assert_str(footman.reason).is_equal("Queue full")
 	production.cancel(1)
+	assert_bool(footman.enabled).is_true()
+
+
+## A queue dropped by use_population() sends only queue_reset: "Queue full" goes with it.
+func test_a_reset_queue_enables_its_items_again() -> void:
+	var production := _producer(BARRACKS)
+	# No economy or population in the context: queue_reset is the only signal the card sees.
+	var hud: HudContext = auto_free(HudContext.new())
+	hud.bind({"selection_channel": selection_channel, "describe_entity": _describe, "local_team": TEAM})
+	var model := _model(hud)
+	_select([BARRACKS] as Array[int])
+	var footman := model.get_button(model.index_of(&"footman"))
+	model.press(model.index_of(&"footman"))
+	model.press(model.index_of(&"footman"))
+	assert_str(footman.reason).is_equal("Queue full")
+	production.use_population(population, TEAM)
+	assert_int(production.get_count()).is_equal(0)
 	assert_bool(footman.enabled).is_true()
 
 
@@ -421,6 +459,17 @@ func test_a_producer_freed_while_shown_empties_the_card_and_keeps_no_connection(
 	assert_int(model.button_count()).is_equal(0)
 
 
+## A producer in a mixed selection is followed too: when it leaves the tree it leaves the card.
+func test_a_producer_in_a_mixed_selection_leaves_the_card_with_its_node() -> void:
+	var production := _producer(BARRACKS)
+	var model := _model()
+	_select([BARRACKS, FOOTMAN_A] as Array[int])
+	assert_int(model.index_of(&"footman")).override_failure_message("no production in a mixed selection").is_equal(-1)
+	production.get_parent().free()
+	assert_array(model.get_selection()).is_equal([FOOTMAN_A])
+	assert_int(model.index_of(&"move")).is_not_equal(-1)
+
+
 func test_release_disconnects_every_source() -> void:
 	var production := _producer(BARRACKS)
 	var stock_listeners := economy.stock_changed.get_connections().size()
@@ -450,6 +499,10 @@ func test_a_context_without_commands_warns_and_shows_what_it_can() -> void:
 	assert_str(hud.warnings[1]).contains("CommandCard").contains("commands")
 	assert_array(_ids(model)).is_equal(["charge"])
 	assert_bool(model.press(0)).is_true()
+	# A point-targeted ability needs a CommandManager to aim: no button that would do nothing.
+	model.set_selection([ARCHER] as Array[int])
+	assert_int(model.button_count()).is_equal(0)
+	assert_int(hud.warnings.size()).is_equal(2)
 
 
 # --- the widget -----------------------------------------------------------------------------------------
@@ -490,6 +543,18 @@ func test_the_card_draws_a_fixed_grid_and_presses_through_clicks_and_keys() -> v
 	assert_float((charge.get_node(^"Cooldown") as ProgressBar).value).is_equal(1.0)
 	assert_str(charge.tooltip_text).is_equal("Charge! (C)\nCooling down")
 	assert_str(String(charge.theme_type_variation)).is_equal("HudCommandButton")
+
+
+## A new shape with as many cells (5 x 3 to 3 x 5): the grid takes the new column count.
+func test_a_new_card_shape_reshapes_the_grid() -> void:
+	var card := _card(_context())
+	card.columns = 3
+	card.rows = 5
+	card.rebind()
+	assert_int((card.get_node(^"Grid") as GridContainer).columns).is_equal(3)
+	_select([FOOTMAN_A] as Array[int])
+	var grid := card.get_node(^"Grid") as GridContainer
+	assert_object(card.get_cell(Vector2i(0, 1))).is_same(grid.get_child(3))
 
 
 func test_a_bind_later_in_the_frame_gives_no_warning() -> void:

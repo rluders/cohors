@@ -116,11 +116,33 @@ func test_ticked_fires_after_each_tick_with_the_new_cooldowns() -> void:
 	var bridge := _make()
 	var slot: int = bridge.grant(OWNER, "bolt")
 	var seen: Array = []
-	bridge.ticked.connect(func(tick: int) -> void: seen.append([tick, bridge.get_cooldown_remaining(OWNER, slot)]))
+	var on_ticked := func(tick: int) -> void: seen.append([tick, bridge.get_cooldown_remaining(OWNER, slot)])
+	bridge.ticked.connect(on_ticked)
 	bridge.submit(OWNER, slot, 2, ENEMY, 0.0, 0.0)
 	bridge.tick(1)
 	bridge.tick(2)
+	bridge.ticked.disconnect(on_ticked)
 	assert_array(seen).is_equal([[1, 3], [2, 2]])
+
+
+## #415: is_casting while a cast runs, and set_cooldown_remaining moves a slot's cooldown to a new owner.
+func test_is_casting_and_set_cooldown_remaining() -> void:
+	var bridge := _make()
+	bridge.register_ability({"id": "channel", "target_kind": 0, "cast_ticks": 3}, _handler)
+	var slot: int = bridge.grant(OWNER, "channel")
+	assert_bool(bridge.is_casting(OWNER)).is_false()
+	bridge.submit(OWNER, slot, 0, EntityId.INVALID, 0.0, 0.0)
+	bridge.tick(1)
+	assert_bool(bridge.is_casting(OWNER)).is_true()
+	for tick in range(2, 6):
+		bridge.tick(tick)
+	assert_bool(bridge.is_casting(OWNER)).is_false()
+	var bolt: int = bridge.grant(OWNER, "bolt")
+	assert_bool(bridge.set_cooldown_remaining(OWNER, bolt, 2)).is_true()
+	assert_int(bridge.get_cooldown_remaining(OWNER, bolt)).is_equal(2)
+	assert_bool(bridge.set_cooldown_remaining(OWNER, bolt, -4)).is_true()
+	assert_int(bridge.get_cooldown_remaining(OWNER, bolt)).is_equal(0)
+	assert_bool(bridge.set_cooldown_remaining(ENEMY, 0, 2)).is_false()
 
 func _reserve(_owner: int, _ability_id: String, _cost: Variant) -> int:
 	return 1

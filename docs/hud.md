@@ -174,8 +174,9 @@ the selection that `SELECTION_CHANGED` on the selection channel reports.
   share: the orders every entity takes, and the production items every selected producer makes (only when
   every selected entity is a producer). It adds the abilities of the **leading kind**: the most numerous
   kind, or, on a tie, the kind of the entity selected first. An ability is cast by the first entity of that
-  kind, in selection order, whose slot is ready, else by the one with the least cooldown left. Its cooldown
-  and charges are that entity's.
+  kind, in selection order, whose slot is ready and who is not casting, else by one not casting with the
+  least cooldown left. Its cooldown and charges are that entity's. Entity- and point-targeted abilities need
+  `commands` to aim; without it they get no button.
 - **Cells and hotkeys.** They come from `CommandCardOrder.cell` / `hotkey` and from `CatalogEntry.card_cell`
   / `hotkey`. An ability takes them from the `ABILITY` entry with its id. A button with no cell goes to the
   first free cell scanning from its source's home row (orders 0, abilities 1, production 2), wrapping. So
@@ -190,7 +191,8 @@ the selection that `SELECTION_CHANGED` on the selection channel reports.
   - population: the entry's population is more than capacity minus used, units in training included;
   - a full queue on every selected producer.
 
-  An ability is disabled while it cools down or has no charge left. Orders are always enabled.
+  An ability is disabled while its caster is casting ("Casting"), while it cools down or has no charge left.
+  Orders are always enabled.
   `CommandCardButton.get_tooltip()` shows the name and hotkey, the cost, population and time, the charges,
   and the reason.
 - **Acting.** Move, Attack-move, and an ability aimed at an entity or a point call

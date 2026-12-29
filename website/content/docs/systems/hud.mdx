@@ -178,8 +178,9 @@ for a building that produces, `producer` (its `ProductionComponent`).
   selected entity takes them. Give the card `orders` (`CommandCardOrder` resources) to change their names,
   icons, keys or cells. Orders need the context's `commands`.
 - **Abilities.** One button per ability in the selected entities' `AbilityRuntimeBridge` slots. Passive
-  abilities have no button. The button shows a cooldown sweep and the charges left. A `Catalog` entry of kind
-  `ABILITY` with the ability's id gives its name, icon, hotkey and cell.
+  abilities have no button, and abilities aimed at an entity or a point need the context's `commands`. The
+  button shows a cooldown sweep and the charges left. A `Catalog` entry of kind `ABILITY` with the ability's
+  id gives its name, icon, hotkey and cell.
 - **Production.** The catalog's units, buildings and upgrades whose `producer_kinds` list the selected
   producer's `producer_kind`. The tooltip shows the cost, population and time.
 
@@ -192,7 +193,7 @@ catalog's validation also reports two entries of one producer kind that share a 
 every selected entity takes, and the production items that every selected producer makes. It adds the
 abilities of the **leading kind**, the kind with the most selected entities. When two kinds have as many, the
 kind of the entity selected first leads. An ability is cast by the first entity of that kind whose slot is
-ready.
+ready and who is not casting.
 
 **Disabled buttons.** A disabled button says why in its tooltip:
 
@@ -200,7 +201,7 @@ ready.
 - not enough resources ("Not enough gold: 40 needed, 10 in stock");
 - no population room;
 - a full queue;
-- an ability that is cooling down or has no charge left.
+- an ability whose caster is casting, or that is cooling down or has no charge left.
 
 The card reads the requirement context and the ability grants only when it is built. Call
 `card.model.refresh()` after an unlock or a new ability.

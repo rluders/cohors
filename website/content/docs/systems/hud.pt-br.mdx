@@ -185,7 +185,8 @@ e, para um prédio que produz, `producer` (o `ProductionComponent` dele).
   `CommandCardOrder`) para mudar nomes, ícones, teclas ou células. As ordens precisam do `commands` do
   contexto.
 - **Habilidades.** Um botão por habilidade nos slots do `AbilityRuntimeBridge` das entidades selecionadas.
-  Habilidades passivas não têm botão. O botão mostra a recarga em varredura e as cargas restantes. Uma
+  Habilidades passivas não têm botão, e as miradas em uma entidade ou um ponto precisam do `commands` do
+  contexto. O botão mostra a recarga em varredura e as cargas restantes. Uma
   entrada do `Catalog` do tipo `ABILITY` com o id da habilidade dá o nome, o ícone, o atalho e a célula.
 - **Produção.** As unidades, os prédios e as melhorias do catálogo cujo `producer_kinds` inclui o
   `producer_kind` do produtor selecionado. A dica mostra o custo, a população e o tempo.
@@ -200,7 +201,7 @@ mesma célula.
 todas as entidades selecionadas aceitam e os itens de produção que todos os produtores selecionados fazem.
 Ele acrescenta as habilidades do **tipo principal**, o tipo com mais entidades selecionadas. Quando dois
 tipos têm a mesma quantidade, vale o tipo da entidade selecionada primeiro. Uma habilidade é lançada pela
-primeira entidade desse tipo cujo slot está pronto.
+primeira entidade desse tipo cujo slot está pronto e que não está conjurando.
 
 **Botões desativados.** Um botão desativado diz o motivo na dica:
 
@@ -208,7 +209,7 @@ primeira entidade desse tipo cujo slot está pronto.
 - recursos insuficientes ("Not enough gold: 40 needed, 10 in stock");
 - falta de espaço de população;
 - uma fila cheia;
-- uma habilidade em recarga ou sem cargas.
+- uma habilidade cujo lançador está conjurando, em recarga ou sem cargas.
 
 O painel lê o contexto de requisitos e as habilidades concedidas só quando é montado. Chame
 `card.model.refresh()` depois de um desbloqueio ou de uma habilidade nova.

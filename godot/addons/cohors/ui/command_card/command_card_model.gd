@@ -7,8 +7,9 @@ extends RefCounted
 ## - **abilities**: the slots `AbilityRuntimeBridge.get_slots` lists for the selected entities of the
 ##   leading kind (see below), one button per ability id; passive slots get none. Each shows the cooldown
 ##   (a fraction for the sweep) and the charges of the entity that would cast it: the first one, in
-##   selection order, whose slot is ready, else the one with the least cooldown left. A Catalog entry of
-##   kind ABILITY with the ability's id gives its name, icon, hotkey and cell.
+##   selection order, whose slot is ready and who is not casting, else one not casting with the least
+##   cooldown left. A Catalog entry of kind ABILITY with the ability's id gives its name, icon, hotkey and
+##   cell. Entity- and point-targeted abilities need `commands`: without it they get no button.
 ## - **production**: the UNIT, BUILDING and UPGRADE entries of the `catalog` every selected producer makes
 ##   (CatalogEntry.is_made_by(ProductionComponent.producer_kind); an empty producer_kind makes nothing
 ##   here). Shown only when every selected entity has a "producer". Pressing one queues it on the selected
@@ -32,7 +33,7 @@ extends RefCounted
 ## `requirement_context(local_team)`; the reason lists RequirementModule.explain's failures, e.g. "Requires
 ## Barracks"), resources (the producer's can_pay(); "Not enough gold: 40 needed, 10 in stock"), population
 ## (`population`: the entry's population over capacity - used), and a full queue. An ability is disabled
-## while it cools down or has no charge left. Orders are always enabled.
+## while its caster is casting, while it cools down or has no charge left. Orders are always enabled.
 ##
 ## **Acting**: a button that needs a target starts CommandManager.begin_targeting (MOVE, ATTACK_MOVE, an
 ## ability aimed at an entity or a point, with payload slot, target_kind and owner); the others act at once:
@@ -57,7 +58,7 @@ const DEFAULT_ROWS := 3
 const HOME_ROWS := {CommandCardButton.Source.ORDER: 0, CommandCardButton.Source.ABILITY: 1, CommandCardButton.Source.PRODUCTION: 2}
 ## The queue signals of a selected producer that change what its buttons show, with their argument counts.
 const PRODUCER_SIGNALS := {&"production_queued": 2, &"production_started": 1, &"production_completed": 3,
-	&"production_cancelled": 2, &"item_completed": 2, &"item_cancelled": 2}
+	&"production_cancelled": 2, &"item_completed": 2, &"item_cancelled": 2, &"queue_reset": 0}
 const PRODUCTION_KINDS: Array[int] = [CatalogEntry.Kind.UNIT, CatalogEntry.Kind.BUILDING, CatalogEntry.Kind.UPGRADE]
 
 var context: HudContext
@@ -350,13 +351,19 @@ func _add_abilities(infos: Array[Dictionary]) -> void:
 			if slot["passive"]:
 				continue
 			var ability_id := StringName(str(slot["ability_id"]))
+			var target_kind: int = slot["target_kind"]
+			if (target_kind == Command.ABILITY_TARGET_ENTITY or target_kind == Command.ABILITY_TARGET_POINT) \
+					and context.commands == null:
+				# Aiming needs a CommandManager: no button that would do nothing (the warning says why).
+				context.require(_widget, [&"commands"] as Array[StringName])
+				continue
 			var button: CommandCardButton = by_id.get(ability_id)
 			if button == null:
 				button = CommandCardButton.new()
 				button.id = ability_id
 				button.source = CommandCardButton.Source.ABILITY
 				button.order_type = Command.ABILITY
-				button.target_kind = slot["target_kind"]
+				button.target_kind = target_kind
 				button.targeted = button.target_kind == Command.ABILITY_TARGET_ENTITY or button.target_kind == Command.ABILITY_TARGET_POINT
 				button.label = String(ability_id).capitalize()
 				button.cell = Vector2i(-1, -1)
@@ -375,29 +382,20 @@ func _add_abilities(infos: Array[Dictionary]) -> void:
 
 
 func _add_production(infos: Array[Dictionary]) -> void:
+	# Every selected producer is followed (its queue, its leaving the tree), even in a mixed selection; the
+	# production buttons need every selected entity to be one.
 	var producers: Array[ProductionComponent] = []
-	for info in infos:
-		var producer: Variant = info.get("producer")
+	var all_producers := true
+	for i in infos.size():
+		var producer: Variant = infos[i].get("producer")
 		if not is_instance_valid(producer) or not producer is ProductionComponent:
-			return
-		producers.append(producer)
-	if producers.is_empty():
-		return
-	for i in producers.size():
-		var producer := producers[i]
-		if _producer_ids.has(producer):
+			all_producers = false
 			continue
-		_producer_ids[producer] = _selection[i]
-		_producers.append(producer)
-		var connected := {}
-		for signal_name: StringName in PRODUCER_SIGNALS:
-			var handler := _on_producer_changed.unbind(PRODUCER_SIGNALS[signal_name])
-			producer.connect(signal_name, handler)
-			connected[signal_name] = handler
-		var exiting := _on_producer_exiting.bind(producer)
-		producer.tree_exiting.connect(exiting)
-		connected[&"tree_exiting"] = exiting
-		_producer_connections[producer] = connected
+		producers.append(producer)
+		_follow_producer(producer, _selection[i])
+	if not all_producers or producers.is_empty():
+		_producers.clear()
+		return
 	if catalog == null:
 		return
 	for entry in catalog.entries:
@@ -419,6 +417,24 @@ func _add_production(infos: Array[Dictionary]) -> void:
 		button.hotkey = entry.hotkey
 		button.cell = entry.card_cell
 		_buttons.append(button)
+
+
+## Connects to `producer`'s queue signals and tree_exiting once, for entity `id`.
+func _follow_producer(producer: ProductionComponent, id: int) -> void:
+	if _producer_ids.has(producer):
+		return
+	_producer_ids[producer] = id
+	_producers.append(producer)
+	var connected := {}
+	for signal_name: StringName in PRODUCER_SIGNALS:
+		var handler := _on_producer_changed.unbind(PRODUCER_SIGNALS[signal_name]) if PRODUCER_SIGNALS[signal_name] > 0 \
+			else _on_producer_changed
+		producer.connect(signal_name, handler)
+		connected[signal_name] = handler
+	var exiting := _on_producer_exiting.bind(producer)
+	producer.tree_exiting.connect(exiting)
+	connected[&"tree_exiting"] = exiting
+	_producer_connections[producer] = connected
 
 
 func _place() -> void:
@@ -499,15 +515,19 @@ func _ability_state(button: CommandCardButton) -> void:
 	var best: Array = []
 	var best_cooldown := 0
 	var best_charges := 0
+	var best_casting := false
 	if abilities != null:
 		for caster: Array in _casters[button]:
 			var remaining: int = abilities.get_cooldown_remaining(caster[0], caster[1])
 			var left: int = abilities.get_charges(caster[0], caster[1])
-			var ready := remaining <= 0 and (max_charges <= 0 or left > 0)
-			if best.is_empty() or ready or remaining < best_cooldown:
+			# A caster in the middle of a cast is busy: the runtime would refuse it.
+			var casting: bool = abilities.is_casting(caster[0])
+			var ready := not casting and remaining <= 0 and (max_charges <= 0 or left > 0)
+			if best.is_empty() or ready or (best_casting and not casting) or (casting == best_casting and remaining < best_cooldown):
 				best = caster
 				best_cooldown = remaining
 				best_charges = left
+				best_casting = casting
 			if ready:
 				break
 	_owner[button] = best
@@ -516,6 +536,9 @@ func _ability_state(button: CommandCardButton) -> void:
 	if best.is_empty():
 		button.enabled = false
 		button.reason = "No caster"
+	elif best_casting:
+		button.enabled = false
+		button.reason = "Casting"
 	elif best_cooldown > 0:
 		button.enabled = false
 		button.reason = "Cooling down"

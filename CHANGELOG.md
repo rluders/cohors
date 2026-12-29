@@ -74,7 +74,8 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
   `describe_entity` and `requirement_context` with null. `CatalogEntry.card_cell` places an entry on the
   card. `Catalog` validation reports two entries of one producer kind with the same hotkey or cell.
   `CommandManager.issue_stop()` queues a STOP for the selection. `AbilityRuntimeBridge.ticked(tick)` is
-  emitted after every `tick()`. The base-builder demo (Footman, Q, while the building is selected; the
+  emitted after every `tick()`, and the bridge gains `is_casting(owner)` and `set_cooldown_remaining(owner,
+  slot, ticks)` (the combat demo's bolt keeps its cooldown when Bravo's leader changes). The base-builder demo (Footman, Q, while the building is selected; the
   card sits at the bottom centre) and the combat demo (the selected blue units'
   orders, Bravo's bolt) use the card; a card without its own `catalog` uses the context's (#413).
 - **Production exits know what they are for (#504).** `ProductionComponent.find_exit_position(scene = null)`

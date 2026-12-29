@@ -179,6 +179,14 @@ public partial class AbilityRuntimeBridge : RefCounted
 	public int get_cooldown_remaining(long owner, int slot) => _runtime.CooldownRemaining(EntityId.FromGodot(owner), slot);
 	public int get_charges(long owner, int slot) => _runtime.Charges(EntityId.FromGodot(owner), slot);
 
+	/// <summary>True while the owner is casting (cast_ticks): another activation of it is refused as busy (#415).</summary>
+	public bool is_casting(long owner) => _runtime.IsCasting(EntityId.FromGodot(owner));
+
+	/// <summary>Sets a slot's remaining cooldown in ticks (negative counts as 0), so a slot moved to another owner
+	/// keeps its cooldown (#415). False for an unknown or revoked slot.</summary>
+	public bool set_cooldown_remaining(long owner, int slot, int ticks) =>
+		_runtime.SetCooldown(EntityId.FromGodot(owner), slot, ticks);
+
 	/// <summary>
 	/// The owner's live slots in slot order, as Dictionaries: slot, ability_id, target_kind (from the registered
 	/// definition), passive, cooldown_remaining, charges, cooldown_ticks and max_charges (the definition's, #415).

@@ -74,8 +74,9 @@ func _shortcut_input(event: InputEvent) -> void:
 ## Reads the context again (after HudContext.bind()); `bound` calls it.
 func rebind() -> void:
 	_bind_pending = false
-	if columns * rows != _cells.size():
-		_make_cells()
+	var grid := get_node_or_null(^"Grid") as GridContainer
+	if columns * rows != _cells.size() or (grid != null and grid.columns != columns):
+		_make_cells()  # the shape changed (5 x 3 to 3 x 5 has as many cells): the grid follows it
 	model.bind(context, catalog, orders, columns, rows)
 
 
@@ -116,6 +117,7 @@ func _make_cells() -> void:
 		push_warning("%s: no Grid node; instance command_card.tscn rather than the script alone." % name)
 		return
 	for cell in _cells:
+		grid.remove_child(cell)  # out of the layout now; freed at the end of the frame
 		cell.queue_free()
 	_cells.clear()
 	_drawn.clear()
