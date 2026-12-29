@@ -17,6 +17,7 @@ cost = Dictionary[String, int]({
 time = 2.0
 population = 1
 hotkey = 81
+card_cell = Vector2i(0, 0)
 producer_kinds = Array[StringName]([&"barracks"])
 
 [resource]

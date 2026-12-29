@@ -379,6 +379,14 @@ func issue_hold(policy: int = Command.POLICY_REPLACE) -> Array[Command]:
 	return [command] as Array[Command] if enqueue(command) else [] as Array[Command]
 
 
+## Queues a STOP for the current selection: it cancels the recipients' active and pending orders (a button's
+## "Stop", #415). Returns the queued command, or empty when the queue was full.
+func issue_stop() -> Array[Command]:
+	var command := Command.create(Command.STOP, team, _selection)
+	command.issuer = _issuer()
+	return [command] as Array[Command] if enqueue(command) else [] as Array[Command]
+
+
 ## A command for the current selection from a picking hit: MOVE on a surface, ATTACK on another
 ## team's entity, FOLLOW on an own entity. With `order_type` Command.ATTACK_MOVE it is an ATTACK_MOVE to
 ## the hit position, on a surface or an entity. A hit with a position and no collider (the ground point

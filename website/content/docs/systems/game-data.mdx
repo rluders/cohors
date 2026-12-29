@@ -18,7 +18,7 @@ A `CatalogEntry` holds:
 | Identity and display | `id` (unique in the catalog), `display_name`, `description`, `icon`, `kind` (`UNIT`, `BUILDING`, `UPGRADE`, `ABILITY`, `ORDER`) |
 | What it makes | `scene` (units and buildings), or `definition` (a `BuildingDefinition` or `AbilityDefinition`) |
 | Production | `cost` (resource type to amount, e.g. `{"gold": 40}`), `time` (seconds), `population` |
-| Gating and input | `requires` (other entry ids, and custom requirement ids), `hotkey`, `producer_kinds` (which producers may make it) |
+| Gating and input | `requires` (other entry ids, and custom requirement ids), `hotkey`, `card_cell` (its cell on the [command card](./hud.mdx#command-card); (-1, -1) lets the card place it), `producer_kinds` (which producers may make it) |
 
 Look entries up with `get_entry(id)` and `get_entries_for_producer(kind)` (catalog order). The base-builder
 demo's `demo/base_builder/base_builder_catalog_2d.tres` is a small example.

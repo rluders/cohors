@@ -194,11 +194,12 @@ func test_the_target_has_a_regenerating_shield(dimension: int, _name: String, te
 
 
 func test_the_bolt_is_an_energy_ability(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
-	# The bolt's AbilityDefinition carries the damage type; the effect signal hands it to the demo.
+	# The bolt's handler applies energy damage as an ability hit; the combat channel carries the type.
 	var demo := _boot(dimension)
 	var hits := []
-	demo.abilities.effect_requested.connect(func(_e: String, _a: String, _c: int, _t: int, _amount: int, damage_type: int) -> void:
-		hits.append(demo.damage_types.get_damage_type_name(damage_type)))
+	demo.combat_channel.subscribe(func(event: GameEvent) -> void:
+		if event.name == GameEvents.DAMAGE_APPLIED and event.payload["kind"] == DamageableComponent.DamageSource.ABILITY:
+			hits.append(String(event.payload["damage_type"])))
 	demo.order_attack(demo.target_id)
 	var steps := 0
 	while hits.is_empty() and steps < MAX_STEPS:
@@ -309,3 +310,80 @@ func test_the_selection_panel_shows_the_blue_units(dimension: int, _name: String
 	assert_array(demo.selection.get_selected_ids()).is_empty()
 	demo.select_blue()
 	assert_int(model.card_count()).is_equal(demo.ALPHA_SIZE + demo.BRAVO_SIZE - 1)
+
+
+## #415: Bravo is the HUD's selection. Its command card shows the four orders and the leader's bolt with the
+## cooldown sweep; Hold reaches the units through the CommandManager, and a bolt aimed with a click on the
+## target reaches the ability runtime (out of range while Bravo still forms up).
+func test_the_command_card_orders_bravo_and_aims_the_bolt(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(dimension)
+	var card: CommandCard = demo.command_card
+	var model: CommandCardModel = card.model
+	assert_array(Array(demo.hud.warnings)).is_empty()
+	# Bravo is two archers and a mortar: the archers lead, and the bolt is the Bravo leader's.
+	var bravo_ids: Array[int] = []
+	bravo_ids.assign(demo.bravo.get_members())
+	demo.selection.select_ids(bravo_ids)
+	assert_str(String(model.get_leading_kind())).is_equal("archer")
+	var ids := []
+	for i in model.button_count():
+		ids.append(String(model.get_button(i).id))
+	assert_array(ids).is_equal(["move", "stop", "hold", "attack_move", "bolt"])
+	var bolt_button := card.get_cell_button(Vector2i(0, 1))
+	assert_str(bolt_button.text).is_equal("Bolt")
+	assert_str((bolt_button.get_node(^"Hotkey") as Label).text).is_equal("B")
+	# Hold: every Bravo unit stands still, through the CommandManager and the registry.
+	for i in 5:
+		demo.step()
+	card.get_cell_button(Vector2i(2, 0)).pressed.emit()
+	demo.commands.dispatch()
+	for id in demo.bravo.get_members():
+		var unit: Node = demo.units[id]
+		assert_vector(unit.goal).is_equal(unit.pos)
+	# The bolt is entity-targeted: the button starts ability targeting for the leader's slot.
+	bolt_button.pressed.emit()
+	assert_str(String(demo.commands.get_targeting_type())).is_equal(String(Command.ABILITY))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var target: Node = demo.units[demo.target_id]
+	var picking := Picking.for_viewport(demo.get_viewport())
+	var world: Variant = Vector3(target.pos.x, 0.5, target.pos.y) if dimension == 3 else GenreDemoView.from_ground(2, target.pos)
+	var issued: Array = demo.commands.issue_targeted(picking.world_to_screen(world))
+	assert_int(issued.size()).is_equal(1)
+	assert_int((issued[0] as Command).target_id).is_equal(demo.target_id)
+	demo.commands.dispatch()
+	demo.step()
+	assert_int(demo.bolt_refusals.get("out_of_range", 0)).is_equal(1)
+	# A cast that lands starts the sweep on the card.
+	demo.bolt_ticks.clear()
+	var steps := 0
+	while demo.bolt_ticks.is_empty() and steps < MAX_STEPS:
+		if demo.phase == demo.Phase.FORMING and steps > 300:
+			demo.order_attack(demo.target_id)
+		demo.step()
+		steps += 1
+	assert_bool(bolt_button.disabled).is_true()
+	assert_bool((bolt_button.get_node(^"Cooldown") as ProgressBar).visible).is_true()
+	assert_str(bolt_button.tooltip_text).contains("Cooling down")
+
+
+## #415: a new Bravo leader takes the bolt slot with the cooldown left by the last cast, and the fallen
+## leader's pick collider is turned off, so a click cannot aim at the wreck.
+func test_the_bolt_keeps_its_cooldown_across_a_new_leader(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(dimension)
+	demo.order_attack(demo.target_id)
+	var steps := 0
+	while demo.bolt_ticks.is_empty() and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_array(demo.bolt_ticks).is_not_empty()
+	var cooldown: float = demo.bolt_cooldown()
+	assert_float(cooldown).is_greater(0.0)
+	var leader: int = demo.bravo.get_leader()
+	var unit: Node = demo.units[leader]
+	unit.health.apply_damage(unit.health.max_health)
+	demo.step()
+	assert_int(demo.bolt_owner).is_not_equal(leader)
+	assert_float(demo.bolt_cooldown()).is_equal_approx(cooldown - demo.STEP, 0.001)
+	await get_tree().physics_frame
+	assert_bool(unit._pick_shape.disabled).is_true()

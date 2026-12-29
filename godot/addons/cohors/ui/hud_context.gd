@@ -26,9 +26,9 @@ signal bound
 
 ## What bind() accepts, each the name of a property here.
 const MODULES: Array[StringName] = [
-	&"selection", &"commands", &"economy", &"population", &"abilities",
+	&"selection", &"commands", &"economy", &"population", &"abilities", &"requirements",
 	&"selection_channel", &"orders_channel", &"combat_channel", &"economy_channel", &"production_channel",
-	&"local_team", &"team_of", &"catalog", &"kind_of",
+	&"entity_channel", &"local_team", &"team_of", &"catalog", &"kind_of", &"describe_entity", &"requirement_context",
 ]
 ## The neutral theme a context starts with.
 const DEFAULT_THEME := "res://addons/cohors/ui/theme/hud_theme.tres"
@@ -45,18 +45,30 @@ const DEFAULT_THEME := "res://addons/cohors/ui/theme/hud_theme.tres"
 @export var combat_channel: EventChannel
 @export var economy_channel: EventChannel
 @export var production_channel: EventChannel
+## The lifecycle channel (EntityRegistry.events): ENTITY_DESPAWNED tells widgets an entity left.
+@export var entity_channel: EventChannel
 @export_group("")
 
 ## The C# modules cannot be exported (they are RefCounted, not Resources): set them with bind().
 var economy: EconomyModule
 var population: PopulationModule
 var abilities: AbilityRuntimeBridge
+## Checks a catalog entry's `requires` (Catalog.register_requirements) for the command card (#415).
+var requirements: RequirementModule
 ## Optional `func(entity_id: int) -> int`: the team of an entity. Widgets use it to keep only the local
 ## team's events from a shared channel (a producer's PRODUCTION_BLOCKED); without it every event counts.
 var team_of: Callable
 ## Optional `func(entity_id: int) -> StringName`: the kind of an entity, a `catalog` entry id when it has one
 ## (#413). Without it, or when it returns "", a widget takes the catalog entry whose scene made the entity.
 var kind_of: Callable
+## Optional `func(entity_id: int) -> Dictionary`: what an entity is, for the command card (#415). Keys, all
+## optional: "kind" (StringName: the entities of a mixed selection are grouped by it), "orders" (Array of
+## order ids it takes: Command.MOVE, STOP, HOLD, ATTACK_MOVE) and "producer" (its ProductionComponent).
+## Without it, or for an empty Dictionary, an entity is of kind &"" and takes no order.
+var describe_entity: Callable
+## Optional `func(team: int) -> Dictionary`: the RequirementModule context of a team ("unlocked", "values",
+## "flags"), which `requirements` checks entries against. Without it the context is empty.
+var requirement_context: Callable
 ## Every warning this context gave, in order (tests read it; each also went to push_warning).
 var warnings: PackedStringArray = []
 
@@ -81,7 +93,7 @@ func bind(modules: Dictionary) -> bool:
 			ok = false
 			continue
 		var value: Variant = modules[key]
-		if value == null and (name == &"team_of" or name == &"kind_of"):
+		if value == null and name in [&"team_of", &"kind_of", &"describe_entity", &"requirement_context"]:
 			value = Callable()  # null clears a callable module too
 		if not _accepts(name, value):
 			_warn("HudContext.bind: \"%s\" cannot be a %s." % [name, type_string(typeof(value)) if not value is Object else (value as Object).get_class()])
@@ -167,7 +179,7 @@ static func find_for(widget: Node, path: NodePath = NodePath()) -> HudContext:
 func _accepts(name: StringName, value: Variant) -> bool:
 	if name == &"local_team":
 		return value is int
-	if name == &"team_of" or name == &"kind_of":
+	if name in [&"team_of", &"kind_of", &"describe_entity", &"requirement_context"]:
 		return value is Callable
 	if value == null:
 		return true
@@ -184,6 +196,8 @@ func _accepts(name: StringName, value: Variant) -> bool:
 			return value is AbilityRuntimeBridge
 		&"catalog":
 			return value is Catalog
+		&"requirements":
+			return value is RequirementModule
 	return value is EventChannel
 
 

@@ -205,6 +205,42 @@ func test_base_builder_control_groups_and_production_queue(dimension: int, _name
 	assert_str((queue.get_node(^"Column/Status/Rally") as Label).text).is_equal("Rally: ground")
 
 
+## #415: the command card shows the building's footman at its cell with its hotkey; it is disabled with the
+## reason while gold is short, queues the unit through the card (click and Q), and shows no population room
+## once the building's population is taken.
+func test_base_builder_command_card_queues_the_footman(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:
+	var demo := _boot(BASE_BUILDER[dimension])
+	var card: CommandCard = demo.command_card
+	assert_object(HudContext.find_for(card)).is_same(demo.hud)
+	assert_int(card.mouse_filter).is_equal(Control.MOUSE_FILTER_STOP)
+	assert_int(card.model.button_count()).override_failure_message("nothing selected yet").is_equal(0)
+	demo.place_building(demo.BUILDING_GROUND)
+	var button := card.get_cell_button(Vector2i(0, 0))
+	assert_bool(button.visible).is_true()
+	assert_str(button.text).is_equal("Footman")
+	assert_str((button.get_node(^"Hotkey") as Label).text).is_equal("Q")
+	assert_bool(button.disabled).is_true()
+	assert_str(button.tooltip_text).contains("40 gold").contains("Not enough gold: 40 needed, 0 in stock")
+	var steps := 0
+	while demo.gold() < 80 and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	assert_bool(button.disabled).is_false()
+	button.pressed.emit()
+	var key := InputEventKey.new()
+	key.keycode = KEY_Q
+	key.pressed = true
+	card._shortcut_input(key)
+	assert_int(demo.production.get_count()).is_equal(2)
+	while demo.units.size() < 2 and steps < MAX_STEPS:
+		demo.step()
+		steps += 1
+	# Both units hold the building's population: the next one has no room.
+	assert_bool(button.disabled).is_true()
+	assert_str(button.tooltip_text).contains("Not enough population")
+	assert_array(Array(demo.hud.warnings)).is_empty()
+
+
 ## #344: the unit appears on a free exit cell (the rocks block the nearest ones), never inside the
 ## footprint, and the default entity rally sends it to the mine to harvest.
 func test_base_builder_unit_exits_free_and_harvests_at_the_entity_rally(dimension: int, _name: String, test_parameters := [[2, "2d"], [3, "3d"]]) -> void:

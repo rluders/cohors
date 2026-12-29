@@ -84,6 +84,7 @@ const TYPES: Array[Dictionary] = [
 	{"name": "SelectionPanel", "base": "PanelContainer", "script": "res://addons/cohors/ui/selection_panel/selection_panel.gd"},
 	{"name": "ControlGroupBar", "base": "PanelContainer", "script": "res://addons/cohors/ui/control_group_bar/control_group_bar.gd"},
 	{"name": "ProductionQueue", "base": "PanelContainer", "script": "res://addons/cohors/ui/production_queue/production_queue.gd"},
+	{"name": "CommandCard", "base": "PanelContainer", "script": "res://addons/cohors/ui/command_card/command_card.gd"},
 	# Map authoring
 	{"name": "PathScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/path_scatter_3d.gd"},
 	{"name": "AreaScatter3D", "base": "Node3D", "script": "res://addons/cohors/features/authoring/area_scatter_3d.gd"},
@@ -100,6 +101,7 @@ const TYPES: Array[Dictionary] = [
 	{"name": "PickingProfile", "base": "Resource", "script": "res://addons/cohors/core/spatial/picking_profile.gd"},
 	{"name": "Catalog", "base": "Resource", "script": "res://addons/cohors/features/catalog/catalog.gd"},
 	{"name": "CatalogEntry", "base": "Resource", "script": "res://addons/cohors/features/catalog/catalog_entry.gd"},
+	{"name": "CommandCardOrder", "base": "Resource", "script": "res://addons/cohors/ui/command_card/command_card_order.gd"},
 	{"name": "FormationLayout", "base": "Resource", "script": "res://addons/cohors/features/formation/formation_layout.gd"},
 	{"name": "MovementProfile", "base": "Resource", "script": "res://addons/cohors/features/movement/movement_profile.gd"},
 	{"name": "NavigationProfile", "base": "Resource", "script": "res://addons/cohors/features/navigation/navigation_profile.gd"},

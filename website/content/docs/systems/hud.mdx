@@ -7,8 +7,8 @@ description: Unstyled, data-bound HUD widgets that read the framework's modules 
 
 The HUD kit is a set of `Control` scenes under `addons/cohors/ui/` that show the state of the framework's
 modules. They have no finished look: a game themes them. The widgets so far are the **resource bar**, the
-**selection panel**, the **control group bar** and the **production queue**. The command card and minimap frame
-follow the same structure.
+**selection panel**, the **control group bar**, the **production queue** and the **command card**. The minimap
+frame follows the same structure.
 
 ## Adding a HUD
 
@@ -30,10 +30,11 @@ hud.bind({"economy": economy, "population": population, "production_channel": pr
 `HudContext` holds what the widgets read. The nodes and channels can be set as exports: `selection`
 (`SelectionManager`), `commands` (`CommandManager`), and the selection, orders, combat, economy and production
 channels. The C# modules can only be set with `bind()`: `economy` (`EconomyModule`), `population`
-(`PopulationModule`) and `abilities` (`AbilityRuntimeBridge`). `bind()` also sets `local_team` and an optional
-`team_of(entity_id) -> int`, which widgets use to keep only the local team's events from a shared channel. The
-`catalog` (an export) and an optional `kind_of(entity_id) -> StringName` name the units the selection panel
-shows.
+(`PopulationModule`), `abilities` (`AbilityRuntimeBridge`) and `requirements` (`RequirementModule`). `bind()`
+also sets `local_team` and the optional callables `team_of(entity_id) -> int`, which widgets use to keep only
+the local team's events from a shared channel, `kind_of(entity_id) -> StringName`, `describe_entity` and
+`requirement_context` (see the command card below). The `catalog` (an export) and `kind_of` name the units the
+selection panel shows; a command card without its own `catalog` uses this one.
 `bind()` warns about an unknown key or a value of the wrong type and skips it. Each call tells the widgets to
 read the context again.
 
@@ -149,3 +150,73 @@ that has a `ProductionComponent` under its `Components`, and hides when there is
 
 In the base-builder demo, the building is selected and saved as group 1 when it is placed. Drag a box around
 the footmen and press Ctrl+2 (or Ctrl+click slot 2) to save them.
+
+## Command card
+
+`CommandCard` (`ui/command_card/command_card.tscn`) is a fixed grid of buttons for the current selection, 5
+columns by 3 rows unless you set `columns` and `rows`. Set its `catalog` and bind the context with a selection
+channel and a `describe_entity` callable that says what each entity is:
+
+```gdscript
+var card: CommandCard = load("res://addons/cohors/ui/command_card/command_card.tscn").instantiate()
+card.catalog = preload("res://my_game/catalog.tres")
+hud.add_child(card)
+hud.bind({"commands": commands, "abilities": abilities, "requirements": requirements,
+	"selection_channel": selection_channel, "combat_channel": combat_channel, "economy": economy,
+	"population": population, "local_team": 0,
+	"describe_entity": func(id: int) -> Dictionary: return my_world.describe(id),
+	"requirement_context": func(team: int) -> Dictionary: return {"unlocked": my_world.unlocked(team)}})
+```
+
+`describe_entity(id)` returns a Dictionary with `kind` (a `StringName`, such as `&"footman"`), `orders` (the
+order types the entity takes, such as `[Command.MOVE, Command.STOP, Command.HOLD, Command.ATTACK_MOVE]`) and,
+for a building that produces, `producer` (its `ProductionComponent`).
+
+**Buttons.** The card fills three sources:
+
+- **Orders.** Move (**M**), Stop (**S**), Hold (**H**) and Attack-move (**A**) on the top row, when every
+  selected entity takes them. Give the card `orders` (`CommandCardOrder` resources) to change their names,
+  icons, keys or cells. Orders need the context's `commands`.
+- **Abilities.** One button per ability in the selected entities' `AbilityRuntimeBridge` slots. Passive
+  abilities have no button, and abilities aimed at an entity or a point need the context's `commands`. The
+  button shows a cooldown sweep and the charges left. A `Catalog` entry of kind `ABILITY` with the ability's
+  id gives its name, icon, hotkey and cell.
+- **Production.** The catalog's units, buildings and upgrades whose `producer_kinds` list the selected
+  producer's `producer_kind`. The tooltip shows the cost, population and time.
+
+Each button takes its cell and hotkey from its order or catalog entry (`card_cell`, `hotkey`). A button with no
+cell goes to the first free cell of its row (orders on the top row, abilities on the second, production on the
+third). Two buttons with the same hotkey, or a button whose cell is taken, are reported with a warning. The
+catalog's validation also reports two entries of one producer kind that share a hotkey or a cell.
+
+**Mixed selections.** When the selection holds several kinds, the card shows what they share: the orders that
+every selected entity takes, and the production items that every selected producer makes. It adds the
+abilities of the **leading kind**, the kind with the most selected entities. When two kinds have as many, the
+kind of the entity selected first leads. An ability is cast by the first entity of that kind whose slot is
+ready and who is not casting.
+
+**Disabled buttons.** A disabled button says why in its tooltip:
+
+- a production item whose requirement fails (`RequirementModule.explain`, for example "Requires Forge");
+- not enough resources ("Not enough gold: 40 needed, 10 in stock");
+- no population room;
+- a full queue;
+- an ability whose caster is casting, or that is cooling down or has no charge left.
+
+The card reads the requirement context and the ability grants only when it is built. Call
+`card.model.refresh()` after an unlock or a new ability.
+
+**Pressing.** A click, or the hotkey when no text field has focus, presses a button:
+
+- **Targeted actions.** Move, Attack-move, and an ability aimed at a unit or a point call
+  `CommandManager.begin_targeting`. The next click on the world issues them.
+- **Instant actions.** Stop and Hold act at once, and Shift + H holds at the end of the route. An untargeted
+  ability is submitted to the ability runtime. A production item is queued on the selected producer with the
+  shortest queue.
+
+When a selected entity is destroyed or despawned, it leaves the card. Its producer leaving the scene does the
+same.
+
+The base-builder demo shows the building's Footman (**Q**). The combat demo shows the orders of the selected blue
+units and, with Bravo's archers selected (Ctrl-click an archer card), the leader's bolt (**B**) with the cooldown
+sweep.

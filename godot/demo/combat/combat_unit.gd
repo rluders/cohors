@@ -37,6 +37,10 @@ var health: DamageableComponent
 ## The unit's absorption layer (#378), or null. The demo ticks it with the fixed step.
 var shield: ShieldComponent
 var visual: Node
+## `func(command: String, target: Variant)`: where the CommandManager's orders for this unit go (#415).
+var on_command: Callable
+
+var _pick_shape: Node # the pick body's CollisionShape2D / CollisionShape3D
 
 
 ## Builds the entity before it enters the tree, so the component's owner is set when it becomes ready.
@@ -75,6 +79,40 @@ func add_shield(max_shield: int, regeneration: float, delay: float, armor_class:
 	shield.auto_step = false
 	get_node(^"Components").add_child(shield)
 	shield.owner = self
+
+
+## A collider under the visual, so a click picks the unit (CommandManager: right-click attack, ability targeting).
+## `size` is the visual's side: pixels in 2D, world units in 3D.
+func add_pick_body(dimension: int, size: float) -> void:
+	var body: Node
+	if dimension == 3:
+		body = StaticBody3D.new()
+		var shape_3d := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(size, size, size)
+		shape_3d.shape = box
+		body.add_child(shape_3d)
+	else:
+		body = StaticBody2D.new()
+		var shape_2d := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(size, size)
+		shape_2d.shape = rect
+		body.add_child(shape_2d)
+	visual.add_child(body)
+	_pick_shape = body.get_child(0)
+
+
+## The unit fell: clicks no longer pick it (the CommandManager would aim at the wreck).
+func disable_pick_body() -> void:
+	if _pick_shape != null:
+		_pick_shape.set_deferred(&"disabled", true)
+
+
+## The CommandManager's call for an order (#415): handed to `on_command`.
+func _on_command_issued(command: String, order_target: Variant, _context: Dictionary) -> void:
+	if on_command.is_valid():
+		on_command.call(command, order_target)
 
 
 func is_alive() -> bool:

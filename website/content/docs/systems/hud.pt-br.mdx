@@ -7,8 +7,8 @@ description: Widgets de HUD sem estilo e ligados aos dados, que leem os módulos
 
 O kit de HUD é um conjunto de cenas `Control` em `addons/cohors/ui/` que mostram o estado dos módulos do
 framework. Elas não têm uma aparência final: o jogo aplica o próprio tema. Os widgets até agora são a **barra
-de recursos**, o **painel de seleção**, a **barra de grupos de controle** e a **fila de produção**. O painel de
-comandos e a moldura do minimapa seguem a mesma estrutura.
+de recursos**, o **painel de seleção**, a **barra de grupos de controle**, a **fila de produção** e o **painel de
+comandos**. A moldura do minimapa segue a mesma estrutura.
 
 ## Adicionando um HUD
 
@@ -30,10 +30,12 @@ hud.bind({"economy": economy, "population": population, "production_channel": pr
 O `HudContext` guarda o que os widgets leem. Os nós e os canais podem ser definidos como exports: `selection`
 (`SelectionManager`), `commands` (`CommandManager`) e os canais de seleção, ordens, combate, economia e
 produção. Os módulos C# só podem ser definidos com `bind()`: `economy` (`EconomyModule`), `population`
-(`PopulationModule`) e `abilities` (`AbilityRuntimeBridge`). O `bind()` também define `local_team` e um
-`team_of(entity_id) -> int` opcional, que os widgets usam para manter só os eventos do time local de um canal
-compartilhado. O `catalog` (um export) e um `kind_of(entity_id) -> StringName` opcional dão nome às unidades que
-o painel de seleção mostra. O `bind()` avisa sobre uma chave desconhecida ou um valor de tipo errado e o ignora. Cada chamada
+(`PopulationModule`), `abilities` (`AbilityRuntimeBridge`) e `requirements` (`RequirementModule`). O `bind()`
+também define `local_team` e os callables opcionais `team_of(entity_id) -> int`, que os widgets usam para manter
+só os eventos do time local de um canal compartilhado, `kind_of(entity_id) -> StringName`, `describe_entity` e
+`requirement_context` (veja o painel de comandos abaixo). O `catalog` (um export) e o `kind_of` dão nome às
+unidades que o painel de seleção mostra; um painel de comandos sem `catalog` próprio usa este. O `bind()` avisa
+sobre uma chave desconhecida ou um valor de tipo errado e o ignora. Cada chamada
 avisa os widgets para lerem o contexto de novo.
 
 ## Como cada widget funciona
@@ -154,3 +156,75 @@ que tem um `ProductionComponent` em `Components`, e se esconde quando não há n
 
 Na demo de construção de base, o edifício é selecionado e salvo como grupo 1 quando é posicionado. Arraste uma
 caixa em volta dos soldados e pressione Ctrl+2 (ou Ctrl+clique no espaço 2) para salvá-los.
+
+## Painel de comandos
+
+`CommandCard` (`ui/command_card/command_card.tscn`) é uma grade fixa de botões para a seleção atual, com 5
+colunas e 3 linhas, a menos que você defina `columns` e `rows`. Defina o `catalog` dele e ligue o contexto com
+um canal de seleção e um callable `describe_entity` que diz o que é cada entidade:
+
+```gdscript
+var card: CommandCard = load("res://addons/cohors/ui/command_card/command_card.tscn").instantiate()
+card.catalog = preload("res://my_game/catalog.tres")
+hud.add_child(card)
+hud.bind({"commands": commands, "abilities": abilities, "requirements": requirements,
+	"selection_channel": selection_channel, "combat_channel": combat_channel, "economy": economy,
+	"population": population, "local_team": 0,
+	"describe_entity": func(id: int) -> Dictionary: return my_world.describe(id),
+	"requirement_context": func(team: int) -> Dictionary: return {"unlocked": my_world.unlocked(team)}})
+```
+
+`describe_entity(id)` devolve um Dictionary com `kind` (um `StringName`, como `&"footman"`), `orders` (os
+tipos de ordem que a entidade aceita, como `[Command.MOVE, Command.STOP, Command.HOLD, Command.ATTACK_MOVE]`)
+e, para um prédio que produz, `producer` (o `ProductionComponent` dele).
+
+**Botões.** O painel usa três fontes:
+
+- **Ordens.** Mover (**M**), Parar (**S**), Manter posição (**H**) e Atacar em movimento (**A**) na linha de
+  cima, quando todas as entidades selecionadas as aceitam. Dê ao painel `orders` (recursos
+  `CommandCardOrder`) para mudar nomes, ícones, teclas ou células. As ordens precisam do `commands` do
+  contexto.
+- **Habilidades.** Um botão por habilidade nos slots do `AbilityRuntimeBridge` das entidades selecionadas.
+  Habilidades passivas não têm botão, e as miradas em uma entidade ou um ponto precisam do `commands` do
+  contexto. O botão mostra a recarga em varredura e as cargas restantes. Uma
+  entrada do `Catalog` do tipo `ABILITY` com o id da habilidade dá o nome, o ícone, o atalho e a célula.
+- **Produção.** As unidades, os prédios e as melhorias do catálogo cujo `producer_kinds` inclui o
+  `producer_kind` do produtor selecionado. A dica mostra o custo, a população e o tempo.
+
+Cada botão pega a célula e o atalho da ordem ou da entrada do catálogo (`card_cell`, `hotkey`). Um botão sem
+célula vai para a primeira célula livre da sua linha (ordens na linha de cima, habilidades na segunda,
+produção na terceira). Dois botões com o mesmo atalho, ou um botão cuja célula já está ocupada, geram um
+aviso. A validação do catálogo também aponta duas entradas do mesmo tipo de produtor com o mesmo atalho ou a
+mesma célula.
+
+**Seleções mistas.** Quando a seleção tem vários tipos, o painel mostra o que eles têm em comum: as ordens que
+todas as entidades selecionadas aceitam e os itens de produção que todos os produtores selecionados fazem.
+Ele acrescenta as habilidades do **tipo principal**, o tipo com mais entidades selecionadas. Quando dois
+tipos têm a mesma quantidade, vale o tipo da entidade selecionada primeiro. Uma habilidade é lançada pela
+primeira entidade desse tipo cujo slot está pronto e que não está conjurando.
+
+**Botões desativados.** Um botão desativado diz o motivo na dica:
+
+- um item de produção cujo requisito falha (`RequirementModule.explain`, por exemplo "Requires Forge");
+- recursos insuficientes ("Not enough gold: 40 needed, 10 in stock");
+- falta de espaço de população;
+- uma fila cheia;
+- uma habilidade cujo lançador está conjurando, em recarga ou sem cargas.
+
+O painel lê o contexto de requisitos e as habilidades concedidas só quando é montado. Chame
+`card.model.refresh()` depois de um desbloqueio ou de uma habilidade nova.
+
+**Pressionar.** Um clique, ou o atalho quando nenhum campo de texto tem o foco, pressiona um botão:
+
+- **Ações com alvo.** Mover, Atacar em movimento e uma habilidade mirada numa unidade ou num ponto chamam
+  `CommandManager.begin_targeting`. O próximo clique no mundo as emite.
+- **Ações imediatas.** Parar e Manter posição agem na hora, e Shift + H mantém a posição no fim da rota. Uma
+  habilidade sem alvo é enviada ao runtime de habilidades. Um item de produção entra na fila do produtor
+  selecionado com a fila mais curta.
+
+Quando uma entidade selecionada é destruída ou removida, ela sai do painel. O mesmo vale quando o produtor
+dela sai da cena.
+
+A demo de construção de base mostra o Footman do prédio (**Q**). A demo de combate mostra as ordens das unidades
+azuis selecionadas e, com os arqueiros de Bravo selecionados (Ctrl-clique no cartão de um arqueiro), o raio (bolt)
+do líder (**B**) com a varredura de recarga.

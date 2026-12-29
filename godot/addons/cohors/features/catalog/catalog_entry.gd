@@ -37,8 +37,12 @@ enum Kind { UNIT, BUILDING, UPGRADE, ABILITY, ORDER }
 ## Ids this entry needs: other entries of the Catalog (they must be unlocked) and custom requirement
 ## ids from Catalog.requirements.
 @export var requires: Array[StringName] = []
-## The key that issues it on a command card. KEY_NONE: no hotkey.
+## The key that issues it on a command card. KEY_NONE: no hotkey. Two entries a producer kind shares must
+## not use the same key (Catalog validation).
 @export var hotkey: Key = KEY_NONE
+## Its cell on a command card (#415): (column, row) from the top left. (-1, -1): the card places it in the
+## first free cell of its row. An ABILITY entry places the ability whose id it has.
+@export var card_cell := Vector2i(-1, -1)
 ## The producer kinds (ProductionComponent.producer_kind) that may make it. Empty: no producer makes it.
 @export var producer_kinds: Array[StringName] = []
 

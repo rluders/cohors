@@ -173,8 +173,10 @@ public readonly record struct AbilityResult(
 	object? Payload);
 
 /// <summary>One live slot of an owner, as <see cref="AbilityRuntime.CopySlots"/> reads it (#407): the slot index, the
-/// ability, its registered target kind and passive flag, and the slot's cooldown and charges now.</summary>
-public readonly record struct AbilitySlotState(int Slot, string AbilityId, AbilityTargetKind TargetKind, bool Passive, int CooldownRemaining, int Charges);
+/// ability, its registered target kind and passive flag, the slot's cooldown and charges now, and the definition's
+/// full cooldown and charge count (#415: a command card draws the cooldown sweep from the two).</summary>
+public readonly record struct AbilitySlotState(int Slot, string AbilityId, AbilityTargetKind TargetKind, bool Passive, int CooldownRemaining, int Charges,
+	int CooldownTicks, int MaxCharges);
 
 /// <summary>
 /// Tick-owned ability execution (M10-02), extending the C-19 model. Definitions (<see cref="AbilitySpec"/>) are
@@ -395,7 +397,7 @@ public sealed class AbilityRuntime
 			if (s != null)
 			{
 				var spec = s.Ability.Spec;
-				into.Add(new AbilitySlotState(i, spec.Id, spec.TargetKind, spec.Passive, s.Cooldown, s.Charges));
+				into.Add(new AbilitySlotState(i, spec.Id, spec.TargetKind, spec.Passive, s.Cooldown, s.Charges, spec.CooldownTicks, spec.MaxCharges));
 			}
 		}
 	}
@@ -403,6 +405,20 @@ public sealed class AbilityRuntime
 	public int CooldownRemaining(EntityId owner, int slot) => TryGetSlot(owner, slot, out var s) ? s.Cooldown : 0;
 	public int Charges(EntityId owner, int slot) => TryGetSlot(owner, slot, out var s) ? s.Charges : 0;
 	public bool IsCasting(EntityId owner) => _casts.Exists(c => c.Owner == owner);
+
+	/// <summary>
+	/// Sets the slot's remaining cooldown, in ticks (negative counts as 0): a slot handed to another owner keeps the
+	/// cooldown of the one it replaces (#415). False for an unknown or revoked slot.
+	/// </summary>
+	public bool SetCooldown(EntityId owner, int slot, int ticks)
+	{
+		if (!TryGetSlot(owner, slot, out var s))
+		{
+			return false;
+		}
+		s.Cooldown = Math.Max(ticks, 0);
+		return true;
+	}
 
 	/// <summary>Advances one simulation tick: timers, completing casts, then the staged requests in order.</summary>
 	public void Tick(long tick)

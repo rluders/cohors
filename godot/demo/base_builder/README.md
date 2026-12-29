@@ -2,15 +2,15 @@
 
 | Scene | What it shows |
 | --- | --- |
-| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit, see it produced and the HUD resource bar (gold, population), control group bar and production queue; units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
+| `base_builder_2d.tscn` | place a building, harvest gold, queue a unit from the command card, see it produced and the HUD resource bar (gold, population), control group bar and production queue; units leave by a free exit cell and walk to the rally point (`Node2D` visuals) |
 | `base_builder_3d.tscn` | the same with `Node3D` visuals; same script, same modules |
 
 An example built **only from public modules**, not framework internals: `CollectableComponent` and an
 `EconomyModule` stock (C-17, E-05), a `PopulationModule` (#343), `ProductionComponent` (C-18, E-06) and
 `EventChannel` resources, plus an `UpgradeModule` over an `AttributeBridge` for research. The scene plays itself
-(build, then keep one unit queued while gold lasts). Keys: **B** place the building, **Q** queue a unit, **R**
-research plate armor, **K** remove a unit. A worker moves 10 gold every 0.5 s from
-the mine into the stockpile; a unit costs 40 and takes 2 s. Cancelling a queued unit refunds its cost.
+(build, then keep one unit queued while gold lasts). Keys: **B** place the building, **Q** queue a unit (the
+command card's hotkey, while the building is selected), **R** research plate armor, **K** remove a unit. A
+worker moves 10 gold every 0.5 s from the mine into the stockpile; a unit costs 40 and takes 2 s. Cancelling a queued unit refunds its cost.
 
 **Game data (#405).** The unit is the `footman` entry of a `Catalog` (`base_builder_catalog_2d.tres` and
 `base_builder_catalog_3d.tres`: the same cost, time and population, a 2D or 3D scene). The building is a
@@ -33,6 +33,12 @@ camera on it. A footman removed with **K** leaves its group at once. A `Producti
 selected building's queue: the footman's icon or name per item (click one to cancel it and get its gold back),
 the progress of the one in training, `population blocked` while the third waits, and the rally. **Set rally**
 starts a `CommandManager` move targeting: the next left click sets the rally, as a right-click does.
+
+**Command card (#415).** While the building is selected (placing it selects it; group **1** brings it
+back), the HUD's `describe_entity` names it a `barracks` producer. The `CommandCard` (bottom centre) shows
+the catalog's **Footman** in its cell (`card_cell` (0, 0)) with its hotkey **Q**. A click or Q queues it through `request_entry()`. The tooltip gives the cost, population and time. While the button is
+disabled it also says why: not enough gold, no population room (two footmen hold the building's 2), or a
+full queue. The autoplay still queues through `queue_unit()`, so it reaches the population block as before.
 
 **Rally and exit (#344).** The building rallies to the mine by default, an entity rally: each produced unit
 walks there and harvests too. **Right-click** (the `command` action) on the ground sets a point rally, on the

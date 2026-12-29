@@ -41,6 +41,11 @@ extends Node
 ## progress, the population block and the rally, with a button that starts a CommandManager MOVE targeting:
 ## the next click reaches the building's `_on_command_issued`, which sets the rally as a right click does.
 ## Placing the building selects it and saves it as group 1.
+## Command card (#415, bottom centre): while the building is selected (SELECTION_CHANGED on
+## `selection_channel`), it is described to the HUD as a `barracks` producer (`describe_entity`). The
+## CommandCard shows the catalog's footman at its cell with its hotkey (Q): pressing it queues the unit
+## through request_entry(); its tooltip gives the cost and time, and the reason while it is disabled (not
+## enough gold, no population room, the queue full).
 
 const STEP := 1.0 / 30.0
 ## Research (30) and three footmen (40 each).
@@ -75,6 +80,7 @@ const BUILDING_GROUP := 1
 ## The kinds the HUD names (HudContext.kind_of): the catalog's footman, and these two.
 const BUILDING_KIND := &"barracks"
 const MINE_KIND := &"gold_mine"
+const COMMAND_CARD_SCENE := "res://addons/cohors/ui/command_card/command_card.tscn"
 
 @export_enum("2D:2", "3D:3") var dimension := 2
 ## Steps itself from _process when true; tests turn it off and call step().
@@ -122,6 +128,8 @@ var registry: EntityRegistry
 var selection: SelectionManager
 var commands: CommandManager
 var selection_channel := EventChannel.new()
+## The command card (#415): the building's production buttons.
+var command_card: CommandCard
 ## Fixed steps run so far.
 var tick := 0
 ## The clock the console drives: simulated seconds per real second, and whether _process steps.
@@ -205,8 +213,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		match (event as InputEventKey).keycode:
 			KEY_B:
 				place_building(BUILDING_GROUND)
-			KEY_Q:
-				queue_unit()
 			KEY_K:
 				remove_unit()
 			KEY_R:
@@ -263,7 +269,7 @@ func place_building(ground: Vector2) -> bool:
 	production.set_rally_target(mine_host.entity_id, GenreDemoView.from_ground(dimension, MINE_GROUND))
 	_kinds[host.entity_id] = BUILDING_KIND
 	host.on_command = _on_building_command
-	# The HUD shows its queue at once, and group 1 brings it back.
+	# The HUD shows its queue and its command card at once, and group 1 brings it back.
 	selection.select_ids([host.entity_id] as Array[int])
 	selection.save_control_group(BUILDING_GROUP)
 	_refresh()
@@ -516,6 +522,12 @@ func _make_hud() -> void:
 	production_queue.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	production_queue.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	hud.add_child(production_queue)
+	command_card = (load(COMMAND_CARD_SCENE) as PackedScene).instantiate()
+	command_card.catalog = catalog
+	command_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 8)
+	command_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	command_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hud.add_child(command_card)
 	var box := ColorRect.new()
 	box.color = Color(0.4, 0.7, 1.0, 0.2)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -526,7 +538,7 @@ func _make_hud() -> void:
 	hud.bind({"economy": economy, "population": population, "economy_channel": economy_channel,
 		"production_channel": production_channel, "local_team": TEAM, "selection": selection,
 		"commands": commands, "selection_channel": selection_channel, "catalog": catalog,
-		"kind_of": func(id: int) -> StringName: return _kinds.get(id, &"")})
+		"kind_of": func(id: int) -> StringName: return _kinds.get(id, &""), "describe_entity": _describe_entity})
 
 
 ## #414: the registry the hosts are entities of, the SelectionManager (box select, control groups, centring
@@ -563,6 +575,14 @@ func _on_building_command(command: String, target: Variant, _context: Dictionary
 				rally_at(GenreDemoView.to_ground(dimension, target))
 		"stop":
 			production.clear_rally()
+
+
+## What the HUD knows of an entity (#415): the building is a barracks producer; the
+## footmen and the mine have no card buttons.
+func _describe_entity(id: int) -> Dictionary:
+	if building != null and id == building.entity_id:
+		return {"kind": PRODUCER_KIND, "producer": production}
+	return {}
 
 
 func _make_console() -> void:
