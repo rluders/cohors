@@ -194,7 +194,8 @@ the mine is empty; `production_log` shows `production_queued`, `production_start
   accepts, and the node only loses what the stock took. `ResourceDepleted` fires once.
 - A stock's capacity can change with its storage: `economy.set_stock_capacity(stock, 500)` when a warehouse
   is completed, a lower value when it is destroyed. The handle stays the same, and a stock shrunk below its
-  content keeps what it holds and accepts no deposit until there is room again.
+  content keeps what it holds and accepts no deposit until there is room again. `stock_capacity_changed(stock,
+  capacity)` fires when the value really changes, so a resource bar shows the new limit at once.
 - With teams, let the economy keep the handle: `economy.create_team_stock(team, -1)` once per team (a second
   call returns -1), then `economy.stock_of_team(team)` wherever you need it. `stock_changed(stock, type,
   amount, delta)` fires once per deposit or withdrawal that changes a stock and never for a refused or zero

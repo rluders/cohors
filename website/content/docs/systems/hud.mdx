@@ -63,8 +63,8 @@ then the stock's capacity when it has one (`120 / 500`). After them it shows pop
 
 - The types in `resource_types` come first, in order, and show even at 0. Any other type the stock changes is
   added at the end.
-- It updates from `stock_changed` and `population_changed`. A capacity change has no signal, so the bar shows it
-  at the next change of the stock.
+- It updates from `stock_changed`, `stock_capacity_changed` and `population_changed`, so a new storage limit
+  shows at once, before any delivery.
 - While population blocks production (a `PRODUCTION_BLOCKED` on the context's production channel), the
   population item is highlighted. The highlight goes when that producer's item starts, completes, or is
   cancelled, or when the producer is destroyed. With `team_of` set, only the local team's producers count.

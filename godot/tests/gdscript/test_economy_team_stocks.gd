@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
 ## #406: EconomyModule team stocks and the stock_changed signal (one per change, nothing for no change).
+## #493: stock_capacity_changed, only when the capacity really changes.
 
 var changes: Array = []
 
@@ -83,3 +84,24 @@ func test_extract_into_signals_the_stock() -> void:
 	assert_int(economy.extract_into(node, "gold", stock, 50, EntityId.INVALID, -1)).is_equal(30)
 	assert_int(economy.extract_into(node, "gold", stock, 50, EntityId.INVALID, -1)).is_equal(0)
 	assert_array(changes).is_equal([[stock, "gold", 30, 30]])
+
+
+func test_stock_capacity_changed_fires_only_on_a_real_change() -> void:
+	var economy := _make()
+	var capacities: Array = []
+	economy.stock_capacity_changed.connect(func(stock: int, capacity: int) -> void:
+		capacities.append([stock, capacity]))
+	var stock: int = economy.create_team_stock(0, 1000)
+	var other: int = economy.create_stock(-1)
+	assert_array(capacities).is_empty()  # creating a stock is not a change
+	assert_bool(economy.set_stock_capacity(stock, 1000)).is_true()  # the same value
+	assert_array(capacities).is_empty()
+	assert_bool(economy.set_stock_capacity(stock, 2000)).is_true()
+	assert_bool(economy.set_stock_capacity(stock, 2000)).is_true()
+	assert_bool(economy.set_stock_capacity(stock, -1)).is_false()  # refused
+	assert_bool(economy.set_stock_capacity(99, 10)).is_false()  # unknown handle
+	assert_bool(economy.set_stock_capacity(other, 2147483647)).is_true()  # already unlimited
+	assert_bool(economy.set_stock_capacity(other, 300)).is_true()
+	assert_array(capacities).is_equal([[stock, 2000], [other, 300]])
+	assert_int(economy.team_of_stock(stock)).is_equal(0)
+	assert_array(changes).is_empty()  # a capacity change is not an amount change

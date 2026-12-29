@@ -89,12 +89,39 @@ func test_a_type_the_stock_gains_joins_the_end_and_capacity_shows_with_the_amoun
 	assert_int(model.item_count()).is_equal(2)
 	assert_int(model.index_of("stone")).is_equal(1)
 	assert_int(model.get_amount(1)).is_equal(5)
-	# The capacity has no signal: it is read with the next change and shown on every item.
+	# The capacity is shown on every item.
 	economy.set_stock_capacity(stock, 200)
 	economy.deposit(stock, "gold", 1)
 	assert_int(model.get_capacity()).is_equal(200)
 	assert_str(model.get_amount_text(0)).is_equal("51 / 200")
 	assert_str(model.get_amount_text(1)).is_equal("5 / 200")
+	assert_int(rebuilt[0]).is_equal(2)
+
+
+func test_a_capacity_change_shows_at_once_before_any_delivery() -> void:
+	# #493: a Depot finished, the limit went from 1000 to 2000 and the bar still read "50 / 1000".
+	economy.set_stock_capacity(stock, 1000)
+	var model := _model()
+	var rebuilt := [0]
+	model.items_changed.connect(func() -> void: rebuilt[0] += 1)
+	assert_str(model.get_amount_text(0)).is_equal("50 / 1000")
+	economy.set_stock_capacity(stock, 2000)
+	assert_int(model.get_capacity()).is_equal(2000)
+	assert_str(model.get_amount_text(0)).is_equal("50 / 2000")
+	assert_str(model.get_amount_text(1)).is_equal("0 / 2000")
+	assert_int(rebuilt[0]).is_equal(1)
+	# The same value, another team's stock and removing the limit.
+	economy.set_stock_capacity(stock, 2000)
+	economy.set_stock_capacity(economy.create_team_stock(TEAM + 1, 10), 20)
+	assert_int(rebuilt[0]).is_equal(1)
+	economy.set_stock_capacity(stock, 2147483647)
+	assert_int(model.get_capacity()).is_equal(-1)
+	assert_str(model.get_amount_text(0)).is_equal("50")
+	assert_int(rebuilt[0]).is_equal(2)
+	# After release() the model no longer follows the stock.
+	model.release()
+	economy.set_stock_capacity(stock, 500)
+	assert_int(model.get_capacity()).is_equal(-1)
 	assert_int(rebuilt[0]).is_equal(2)
 
 

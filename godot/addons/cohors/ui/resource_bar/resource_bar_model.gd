@@ -7,7 +7,8 @@ extends RefCounted
 ## never shows room it does not have; the split is in get_population_tooltip().
 ##
 ## Its sources are the HudContext's modules, through their signals and events only:
-## - `EconomyModule.stock_changed` for the team's stock (the stock of `HudContext.local_team`);
+## - `EconomyModule.stock_changed` for the team's stock (the stock of `HudContext.local_team`), and
+##   `EconomyModule.stock_capacity_changed` for its capacity, so a new storage limit shows at once (#493);
 ## - `PopulationModule.population_changed` for the local team;
 ## - the context's `production_channel`: PRODUCTION_BLOCKED marks a producer as held by population, and
 ##   PRODUCTION_STARTED, PRODUCTION_COMPLETED or a PRODUCTION_CANCELLED of its head item (index 0) from it
@@ -16,8 +17,7 @@ extends RefCounted
 ## bind() reads the current amounts once; after that nothing is read until a signal or an event says so.
 ##
 ## Items: the `types` given to bind() come first, in order, shown at 0 until they change; any other type
-## the stock changes joins at the end. Capacity changes (`set_stock_capacity`) have no signal, so the
-## capacity shown is the one read at bind() or at the last stock change.
+## the stock changes joins at the end.
 
 ## One item's amount (or the capacity shown with it) changed.
 signal item_changed(index: int)
@@ -65,6 +65,7 @@ func bind(hud: HudContext, types: PackedStringArray, show_population := true, wi
 	_economy = hud.economy
 	if _economy != null:
 		_economy.stock_changed.connect(_on_stock_changed)
+		_economy.stock_capacity_changed.connect(_on_stock_capacity_changed)
 		var stock := _economy.stock_of_team(hud.local_team)
 		if stock >= 0:
 			for i in _types.size():
@@ -89,6 +90,8 @@ func bind(hud: HudContext, types: PackedStringArray, show_population := true, wi
 func release() -> void:
 	if _economy != null and _economy.stock_changed.is_connected(_on_stock_changed):
 		_economy.stock_changed.disconnect(_on_stock_changed)
+	if _economy != null and _economy.stock_capacity_changed.is_connected(_on_stock_capacity_changed):
+		_economy.stock_capacity_changed.disconnect(_on_stock_capacity_changed)
 	if _population != null and _population.population_changed.is_connected(_on_population_changed):
 		_population.population_changed.disconnect(_on_population_changed)
 	if _channel != null:
@@ -164,8 +167,22 @@ func is_population_blocked() -> bool:
 
 
 func _read_capacity(stock: int) -> void:
-	var capacity := _economy.stock_capacity(stock)
-	_capacity = -1 if capacity < 0 or capacity == 2147483647 else capacity
+	_capacity = _shown_capacity(_economy.stock_capacity(stock))
+
+
+static func _shown_capacity(capacity: int) -> int:
+	return -1 if capacity < 0 or capacity == 2147483647 else capacity
+
+
+## The capacity is shown on every item, so a change rebuilds them all.
+func _on_stock_capacity_changed(stock: int, capacity: int) -> void:
+	if context == null or stock != _economy.stock_of_team(context.local_team):
+		return
+	var shown := _shown_capacity(capacity)
+	if shown == _capacity:
+		return
+	_capacity = shown
+	items_changed.emit()
 
 
 func _on_stock_changed(stock: int, type: String, amount: int, _delta: int) -> void:

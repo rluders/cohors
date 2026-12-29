@@ -12,7 +12,9 @@ namespace Cohors.Economy;
 /// Stocks are created here and addressed by an int handle; a team can own one stock (<c>create_team_stock</c>,
 /// <c>stock_of_team</c>). <c>stock_changed</c> fires once for each deposit or withdrawal that changes a stock,
 /// whichever path made it (<c>deposit</c>, <c>withdraw</c>, <c>extract_into</c>, a harvest drop-off); the host
-/// forwards it as <c>GameEvents.STOCK_CHANGED</c> (#406).
+/// forwards it as <c>GameEvents.STOCK_CHANGED</c> (#406). <c>stock_capacity_changed</c> fires when a stock's
+/// capacity really changes, whichever path changed it (<c>set_stock_capacity</c>, or C# through the stock), so an
+/// interface follows the storage limit at once (#493).
 /// </summary>
 [GlobalClass]
 public partial class EconomyModule : RefCounted
@@ -23,6 +25,12 @@ public partial class EconomyModule : RefCounted
 
 	/// <summary>A stock's amount of `type` changed to `amount`; `delta` is the signed change, never 0.</summary>
 	[Signal] public delegate void stock_changedEventHandler(int stock, string type, int amount, int delta);
+
+	/// <summary>
+	/// A stock's per-type capacity changed to `capacity` (2147483647 when unlimited); `team_of_stock(stock)` gives
+	/// its owner. Never fires for the same value.
+	/// </summary>
+	[Signal] public delegate void stock_capacity_changedEventHandler(int stock, int capacity);
 
 	private readonly ResourceEconomy _economy = new();
 	private readonly System.Collections.Generic.List<ResourceStock> _stocks = new();
@@ -72,6 +80,7 @@ public partial class EconomyModule : RefCounted
 		var handle = _stocks.Count;
 		_stocks.Add(stock);
 		stock.Changed += (type, amount, delta) => EmitSignal(SignalName.stock_changed, handle, type, amount, delta);
+		stock.CapacityChanged += capacity => EmitSignal(SignalName.stock_capacity_changed, handle, capacity);
 		return handle;
 	}
 
@@ -105,7 +114,8 @@ public partial class EconomyModule : RefCounted
 	/// <summary>
 	/// Changes a stock's capacity in place, so its handle stays valid. Shrinking below the content keeps it and
 	/// refuses deposits until there is room. Returns false, changing nothing, for a negative capacity or an
-	/// unknown handle; pass 2147483647 (`ResourceStock.Unlimited`) to remove the limit.
+	/// unknown handle; pass 2147483647 (`ResourceStock.Unlimited`) to remove the limit. Emits
+	/// <c>stock_capacity_changed</c> when the value really changes.
 	/// </summary>
 	public bool set_stock_capacity(int stock, int capacity)
 	{

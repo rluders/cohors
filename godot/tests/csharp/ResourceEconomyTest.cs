@@ -264,6 +264,30 @@ public class ResourceEconomyTest
 	}
 
 	[TestCase]
+	public void StockRaisesCapacityChangedOnlyWhenTheCapacityChanges()
+	{
+		var stock = new ResourceStock(50);
+		var raised = new List<int>();
+		stock.CapacityChanged += raised.Add;
+		stock.SetCapacity(50);
+		AssertThat(raised.Count).IsEqual(0);
+		stock.SetCapacity(80);
+		stock.SetCapacity(80);
+		stock.SetCapacity(ResourceStock.Unlimited);
+		try
+		{
+			stock.SetCapacity(-1);
+		}
+		catch (System.ArgumentOutOfRangeException)
+		{
+			// Refused, and raises nothing.
+		}
+		AssertThat(raised.Count).IsEqual(2);
+		AssertThat(raised[0]).IsEqual(80);
+		AssertThat(raised[1]).IsEqual(ResourceStock.Unlimited);
+	}
+
+	[TestCase]
 	public void CollectIntoOnlyRemovesWhatTheStockAccepts()
 	{
 		var economy = Make(100);

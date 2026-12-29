@@ -63,8 +63,8 @@ unidades e 2 em treinamento ela mostra `8 / 10`, e a dica mostra a divisão (`6 
 
 - Os tipos de `resource_types` vêm primeiro, na ordem, e aparecem mesmo em 0. Qualquer outro tipo que o estoque
   mude é adicionado no fim.
-- Ela se atualiza com `stock_changed` e `population_changed`. Uma mudança de capacidade não tem sinal, então a
-  barra a mostra na próxima mudança do estoque.
+- Ela se atualiza com `stock_changed`, `stock_capacity_changed` e `population_changed`, então um novo limite de
+  armazenamento aparece na hora, antes de qualquer entrega.
 - Enquanto a população bloqueia a produção (um `PRODUCTION_BLOCKED` no canal de produção do contexto), o item de
   população fica destacado. O destaque some quando o item daquele produtor começa, termina ou é cancelado, ou
   quando o produtor é destruído. Com

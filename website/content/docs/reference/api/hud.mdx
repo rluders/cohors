@@ -30,7 +30,7 @@ Extends `Control`. Source: `addons/cohors/ui/hud_context.gd`.
 
 What a resource bar shows, without rendering: one item per resource type of the local team's stock, the
 stock's per-type capacity, population used and capacity, and whether population holds production. It updates
-from `stock_changed`, `population_changed` and the production channel (`PRODUCTION_BLOCKED`, released by
+from `stock_changed`, `stock_capacity_changed`, `population_changed` and the production channel (`PRODUCTION_BLOCKED`, released by
 `PRODUCTION_STARTED`, `PRODUCTION_COMPLETED` or a `PRODUCTION_CANCELLED` of index 0).
 
 Extends `RefCounted`. Source: `addons/cohors/ui/resource_bar/resource_bar_model.gd`.

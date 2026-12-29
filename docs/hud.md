@@ -41,14 +41,15 @@ base-builder acceptance in `test_genre_demos.gd` and the combat demo's in `test_
 ## Resource bar
 
 `ResourceBarModel` follows the stock of `local_team` (`EconomyModule.stock_of_team`) through
-`stock_changed`, and the team's population through `population_changed`. It reads the current values once
+`stock_changed` and `stock_capacity_changed`, and the team's population through `population_changed`. It reads the current values once
 at bind.
 
 - **Items.** The configured `resource_types` come first and show even at 0. Any other type the stock
   changes is added at the end. `EconomyModule` has no call that lists a stock's types, so the configured
   list is how a game shows a type before it has any.
-- **Capacity.** The stock's per-type capacity is shown as `amount / capacity`. `set_stock_capacity` has no
-  signal, so the bar reads the capacity again at the next stock change.
+- **Capacity.** The stock's per-type capacity is shown as `amount / capacity`. It follows
+  `stock_capacity_changed` (#493), so a new storage limit (a Depot finished) shows at once, before any delivery;
+  an unlimited stock shows the amount alone.
 - **Population blocked.** On the production channel, `PRODUCTION_BLOCKED` marks a producer as held. Its
   `PRODUCTION_STARTED`, `PRODUCTION_COMPLETED`, or a `PRODUCTION_CANCELLED` with `index` 0 (#412 added the
   event) releases it. A `ProductionComponent` freed while its head item is held (the building is destroyed)

@@ -22,13 +22,16 @@ when it is destroyed: `ResourceStock.SetCapacity(capacity)`, or `set_stock_capac
 holds keeps the content (nothing is dropped); `Room` is then 0 and that type accepts no deposit until
 withdrawals bring it under the capacity. A negative capacity is refused (`SetCapacity` throws,
 `set_stock_capacity` returns false), as in the constructor; `ResourceStock.Unlimited` (2147483647) removes the limit.
+A change of the value raises `ResourceStock.CapacityChanged(capacity)`, re-emitted by `EconomyModule` as
+`stock_capacity_changed(stock, capacity)` whichever path changed it, so an interface shows the new limit at once
+(#493); setting the same value, or a refused one, raises nothing. `team_of_stock(stock)` gives the stock's owner.
 
 **Team stocks and change events (#406).** `EconomyModule.create_team_stock(team, capacity)` creates the one stock a
 team owns and `stock_of_team(team)` returns its handle, so a game does not keep the handle itself; a second create
 for the team (or a negative team) returns -1 and creates nothing, and `team_of_stock(stock)` gives the owner (-1 for
 a stock created with `create_stock`). Every stock raises `ResourceStock.Changed(type, amount, delta)` once for each
 deposit or withdrawal that changes an amount, whichever path made it (`deposit`, `withdraw`, `ExtractInto`, a
-harvest drop-off); a refused or zero change, and a capacity change, raise nothing. `EconomyModule` re-emits it as
+harvest drop-off); a refused or zero change, and a capacity change (which has its own signal), raise nothing. `EconomyModule` re-emits it as
 `stock_changed(stock, type, amount, delta)`, and the host forwards that as E-05 `STOCK_CHANGED` (payload `team`,
 `type`, `amount`, `delta`) on its economy channel, as the base-builder demo does.
 
