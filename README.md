@@ -12,6 +12,8 @@
   <p>
     <a href="https://rluders.github.io/cohors/"><strong>Explore the documentation →</strong></a>
     &nbsp;·&nbsp;
+    <a href="https://rluders.github.io/cohors-game-demo/"><strong>Play the game demo →</strong></a>
+    &nbsp;·&nbsp;
     <a href="#status">Status</a>
     &nbsp;·&nbsp;
     <a href="https://github.com/rluders/cohors/issues">Report an issue</a>
@@ -67,6 +69,8 @@ formation, presentation, base builder, combat and squads, and more). Pick a card
 how to drive it, then play its 2D or 3D scene; Esc in a demo opens the menu with Settings and Back to demos. See
 [Demos](https://rluders.github.io/cohors/en/docs/demos) for the full list.
 
+Want to see Cohors in a more game-like experience? **[Play the Cohors game demo](https://rluders.github.io/cohors-game-demo/)** — a separate playable showcase built around the framework. It complements the technical feature scenes in this repository; it is not the framework's demo launcher.
+
 To use Cohors in your own project, follow the
 [tutorials](https://rluders.github.io/cohors/en/docs/tutorials): install, first scene, units, selection and
 orders, navigation, vision, and economy and production. See
@@ -100,6 +104,7 @@ prototype code.
 - **Users**: <https://rluders.github.io/cohors/> — getting started, [tutorials](website/content/docs/tutorials/index.mdx),
   [API reference](website/content/docs/reference/api/index.mdx), architecture, demos, roadmap. Versioning and
   changes: [`CHANGELOG.md`](CHANGELOG.md).
+- **Game demo**: <https://rluders.github.io/cohors-game-demo/> — a playable showcase of Cohors in a game context.
 - **Contributors**: [`docs/README.md`](docs/README.md) says which page owns which topic;
   decisions are in [ADRs](docs/planning/plan/08-architecture-decisions.md).
 
