@@ -27,6 +27,10 @@ alvo o Godot 4.8 .NET, desktop e consoles, e jogos 2D e 3D.
    [demonstrações por recurso](./demos.md) com um botão 2D e um 3D cada. Hoje ele lista o Sandbox; a cena 3D
    dele é a cena do protótipo.
 
+Quer ver o framework em um contexto de RTS jogável? Acesse a **[Cohors Game Demo](https://rluders.github.io/cohors-game-demo/)**.
+Ela é uma demonstração de jogo separada, construída sobre o Cohors; o lançador acima continua sendo o
+lugar para explorar os recursos individuais do framework.
+
 ## Usar no seu próprio projeto
 
 Siga os [tutoriais](./tutorials/index.mdx) (em inglês): [instale o addon](./tutorials/install.mdx), monte uma primeira
@@ -62,5 +66,6 @@ assembly C# novamente.
 - [Referência de API](./reference/api/index.mdx) — cada classe, Resource, sinal e evento público.
 - [Arquitetura](./architecture/index.mdx) — como o framework é projetado.
 - [Demonstrações](./demos.md) — as cenas técnicas e o que cada uma mostra.
+- [Cohors Game Demo](https://rluders.github.io/cohors-game-demo/) — uma demonstração jogável de RTS.
 - [Roteiro](./roadmap.md) — marcos e estado atual.
 - [Estado do protótipo](./prototype-status.md) — o que existe hoje e o que o substitui.
