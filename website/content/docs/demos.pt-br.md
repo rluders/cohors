@@ -8,6 +8,31 @@ como cena 2D e 3D com os mesmos scripts (as de autoria de mapas, Distribuição 
 Distribuição em área, só em 3D) e tem um README com o que observar e os controles. Um lançador
 mostra todas como cartões.
 
+## Conheça a demonstração jogável
+
+Quer ver o Cohors em um contexto de jogo, em vez de apenas recursos isolados do framework? Visite a
+**[Cohors Game Demo](https://rluders.github.io/cohors-game-demo/)** — uma demonstração jogável separada,
+construída sobre o framework.
+
+<p align="center">
+  <a href="https://rluders.github.io/cohors-game-demo/">
+    <img src="https://raw.githubusercontent.com/rluders/cohors-game-demo/main/website/public/brand/cohors-wordmark.webp" alt="Cohors — acesse a demonstração jogável" width="280">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://rluders.github.io/cohors-game-demo/">
+    <img src="https://raw.githubusercontent.com/rluders/cohors-game-demo/main/website/public/screenshots/ai-match.webp" alt="Partida da Cohors Game Demo em andamento, com unidades e campo de batalha" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="https://rluders.github.io/cohors-game-demo/">▶ Visitar a Cohors Game Demo</a></strong>
+</p>
+
+A demonstração jogável complementa as cenas técnicas descritas abaixo: use-a para experimentar o
+Cohors como um RTS jogável e esta página para explorar recursos individuais do framework e seus controles.
+
 ## O lançador
 
 ![O lançador de demonstrações em 1920 × 1080: chips de categoria, uma página 3 × 3 de cartões com miniaturas e o paginador](./images/demo-launcher.webp)
