@@ -27,6 +27,10 @@ Godot 4.8 .NET, desktop and consoles, and both 2D and 3D games.
 3. Run the project. It opens the demo launcher, a list of [feature demos](./demos.md) with a 2D and a 3D
    button each.
 
+Want to see the framework in a playable RTS context first? Open the **[Cohors Game Demo](https://rluders.github.io/cohors-game-demo/)**.
+It is a separate game showcase built around Cohors; the launcher above remains the place to inspect
+individual framework features.
+
 ## Use it in your own project
 
 Follow the [tutorials](./tutorials/index.mdx): [install the addon](./tutorials/install.mdx), then build a first 2D or 3D
@@ -59,5 +63,6 @@ unzip the package into the project root (not into `addons/cohors/`), and rebuild
 - [API reference](./reference/api/index.mdx) — every public class, Resource, signal, and event.
 - [Architecture](./architecture/index.mdx) — how the framework is designed.
 - [Demos](./demos.md) — the technical feature scenes and what each shows.
+- [Cohors Game Demo](https://rluders.github.io/cohors-game-demo/) — a playable RTS showcase.
 - [Roadmap](./roadmap.md) — milestones and current status.
 - [Prototype status](./prototype-status.md) — what exists today and what replaces it.
