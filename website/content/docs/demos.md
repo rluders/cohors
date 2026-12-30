@@ -7,6 +7,31 @@ The demos are **technical feature scenes, not a game**. Each one isolates a feat
 and a 3D scene sharing the same scripts (the map-authoring demos, Path scatter and Area scatter, are
 3D only), and has a README describing what to look at and the controls. A launcher lists them as cards.
 
+## Play the game showcase
+
+Want to see Cohors in a game context, rather than as isolated framework features? Visit the
+**[Cohors Game Demo](https://rluders.github.io/cohors-game-demo/)** — a separate playable showcase
+built around the framework.
+
+<p align="center">
+  <a href="https://rluders.github.io/cohors-game-demo/">
+    <img src="https://raw.githubusercontent.com/rluders/cohors-game-demo/main/website/public/brand/cohors-wordmark.webp" alt="Cohors — open the game demo" width="280">
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://rluders.github.io/cohors-game-demo/">
+    <img src="https://raw.githubusercontent.com/rluders/cohors-game-demo/main/website/public/screenshots/ai-match.webp" alt="A Cohors game-demo match in progress, showing units and the battlefield" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <strong><a href="https://rluders.github.io/cohors-game-demo/">▶ Visit the Cohors Game Demo</a></strong>
+</p>
+
+The game showcase complements the technical scenes documented below: use it to experience Cohors
+as a playable RTS, and use this page to inspect individual framework features and their controls.
+
 ## The launcher
 
 ![The demo launcher at 1920 × 1080: category chips, a 3 × 3 page of demo cards with thumbnails, and the paginator](./images/demo-launcher.webp)
@@ -116,7 +141,8 @@ The first piece of the Sandbox is in: `godot/demo/sandbox/sandbox_2d.tscn` shows
 placed through the 2D spatial adapter, with a `CameraController2D` that pans (arrow keys, screen edges)
 and zooms (mouse wheel), stopping at the map edges. Click or drag a box to select, in both sandboxes,
 through the shared `SelectionManager`; Ctrl+0–9 saves a control group, 0–9 recalls it, and a quick second press centres the camera on it. Right-click issues a command in 3D. The project opens the launcher (`demo/launcher.tscn`), which lists every demo; the Sandbox 3D scene is
-still the prototype scene described in [Prototype status](./prototype-status.md). Performance workloads live in `benchmarks/`, not in the demos.
+still the prototype scene described in [Prototype status](./prototype-status.md). Performance workloads live in
+`benchmarks/`, not in the demos.
 
 The Navigation demo (`demo/navigation/`, launcher entry "Navigation overlay") shows a 2D and a 3D grid
 with walls, a costed patch, the grid backend, runtime obstacles, and the
