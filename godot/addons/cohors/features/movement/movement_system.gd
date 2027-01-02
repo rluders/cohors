@@ -7,15 +7,18 @@ extends Node
 ##   1. answers pending orders through DomainNavigation (M11-01): each unit queries the backend of its
 ##      movement domain (UnitMover.get_domain(), ground by default), one find_paths batch per domain,
 ##      at most that backend profile's query_budget per tick (the rest wait);
-##   2. groups the movers by MovementProfile and movement domain and, per group, advances the path
-##      cursors, builds the neighbour lists, and makes one compute_desired_velocities_2d and one
-##      integrate_limited_2d call on a MovementBackend bound to that profile (C# stages, M3-01). Units of
-##      different domains never separate from each other (an aircraft over a tank);
-##   3. keeps every step on walkable ground with one clamp_moves call per group on the backend of the
-##      group's domain (C-07): whatever moved a unit (path, separation, a stuck side-step, a passive
-##      push), a step into blocked ground slides along it or stops. Physics colliders are not consulted;
-##   4. applies the results through each unit's spatial adapter (C-03) and emits the unit signals
-##      after the whole batch is applied.
+##   2. steps the movers in groups of one MovementProfile and one movement domain, with one
+##      MoverBatchWorkspace.step_group call (C#, #568) per group: path cursors, neighbour lists, desired
+##      velocities, integration, host transforms, timers, and orders. Units of different domains never
+##      separate from each other (an aircraft over a tank);
+##   3. keeps every step on walkable ground with one clamp batch per group on the backend of the group's
+##      domain (C-07, the clamp_moves rule): whatever moved a unit (path, separation, a stuck side-step,
+##      a passive push), a step into blocked ground slides along it or stops. Physics colliders are not
+##      consulted;
+##   4. emits the movers' signals, in registration order, after every group is applied.
+## The per-unit state stays in the workspace between ticks. GDScript sends it changes and receives events,
+## so a tick in which no order starts or ends runs no GDScript per unit (ADR-009). The groups are kept too,
+## and rebuilt when a mover registers, unregisters, or changes profile or domain.
 ## Every unit works on its simulation plane, so 2D and 3D units share all of this code. Units find the
 ## system with MovementSystem.find_for(node), through the GROUP group, like the EntityRegistry.
 ##
@@ -30,8 +33,8 @@ extends Node
 ## (MovementAttributes in C#): slows, roots and buffs change how fast the unit moves without touching its
 ## order. Units the set does not know, and every unit without a binding, move with their profile.
 ## The resolved limits of a group are kept (#357) and read again only when the attribute set's revision
-## changes (any modifier or base change, expiry, removal), a unit registers or unregisters, the group's
-## units change, the profile is edited, or bind_attributes() is called: an unchanged tick reads no entity
+## changes (any modifier or base change, expiry, removal), a unit registers or unregisters, the groups
+## change, the profile is edited, or bind_attributes() is called: an unchanged tick reads no entity
 ## IDs and makes no resolve_limits call. Reconfiguring the bound AttributeBridge needs bind_attributes()
 ## again (its attribute IDs are resolved there).
 ##
@@ -40,11 +43,17 @@ extends Node
 
 const GROUP := &"cohors_movement_system"
 const MOVEMENT_BACKEND := "res://addons/cohors/dotnet/Movement/MovementBackend.cs"
+const WORKSPACE_SCRIPT := "res://addons/cohors/dotnet/Movement/MoverBatchWorkspace.cs"
 const DEFAULT_QUERY_BUDGET := 64
 ## The phases of step() that get_step_timings() reports, in order: path queries, the per-unit gather
 ## (path cursors, packing), neighbour lists, desired velocities, integration, the walkability clamp,
 ## and the per-unit apply (adapter writes, signals).
 const STEP_PHASES: Array[String] = ["paths", "gather", "neighbors", "steering", "integrate", "clamp", "apply"]
+const _WORKSPACE_PHASES: Array[String] = ["gather", "neighbors", "steering", "integrate", "clamp", "apply"]
+## MoverBatchWorkspace event codes.
+const _EVENT_FINISHED := 0
+const _EVENT_PASSIVE_STARTED := 1
+const _EVENT_PASSIVE_FINISHED := 2
 
 ## The navigation backend (C-07) of the ground domain. Used when `domain_navigation` is not set: the
 ## system then routes every query through a ground-only DomainNavigation over this backend, which
@@ -78,12 +87,27 @@ var _warned_profiles: Dictionary = {}
 var _attributes: RefCounted
 var _max_speed_attribute := -1
 var _max_acceleration_attribute := -1
-## Resolved speed limits per group: MovementProfile -> domain -> {revision, registrations, movers, limits,
-## scales}. See _limits_for().
-var _limit_cache: Dictionary = {}
-## Bumped by register() and unregister(): an entity ID changes only across them.
-var _registrations := 0
 var _timings: Dictionary = {}
+
+## The C# per-unit state (typed RefCounted for the same clean-install reason as _attributes).
+var _workspace: RefCounted
+## Workspace slot -> UnitMover (null for a free slot).
+var _slot_movers: Array[UnitMover] = []
+var _next_sequence := 0
+## The groups of a step, in first-registration order; the index is the workspace's group number. Each is
+## {profile, domain, movers, limits_revision}; a limits_revision of -1 reads the limits again.
+var _groups: Array[Dictionary] = []
+var _groups_dirty := true
+## NavigationProfile -> the domain the groups were built with: the resource can be edited in place.
+var _group_domains: Dictionary = {}
+## Movers with signals to emit at the end of the step. While flushing, _flushing holds the pass, by
+## registration number, _flush_index the next one in it, _flush_position the number being flushed (-1:
+## not flushing), and _flush_limit the first number registered after the pass began.
+var _flush_queue: Array[UnitMover] = []
+var _flushing: Array[UnitMover] = []
+var _flush_index := 0
+var _flush_position := -1
+var _flush_limit := -1
 
 
 static func find_for(node: Node) -> MovementSystem:
@@ -132,18 +156,50 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 ## Adds a mover; registering twice is a no-op. Movers are stepped in registration order.
 func register(mover: UnitMover) -> void:
-	if mover != null and not _movers.has(mover):
-		_movers.append(mover)
-		_registrations += 1
+	if mover == null or mover._system == self:
+		return
+	if is_instance_valid(mover._system):
+		mover._system.unregister(mover)
+	elif mover._workspace != null:
+		mover._detach()  # its system was freed
+	var workspace := _get_workspace()
+	var slot: int = workspace.acquire_slot(mover.spatial.get_host())
+	if slot < 0:
+		return
+	if slot >= _slot_movers.size():
+		_slot_movers.resize(slot + 1)
+	_slot_movers[slot] = mover
+	_movers.append(mover)
+	mover._attach(self, workspace, slot, _next_sequence)
+	_next_sequence += 1
+	_groups_dirty = true
+	if mover.has_events():
+		_queue_flush(mover)
 
 
 func unregister(mover: UnitMover) -> void:
+	if mover == null or mover._system != self:
+		return
 	_movers.erase(mover)
-	_registrations += 1
+	_release(mover)
+
+
+func _release(mover: UnitMover) -> void:
+	var slot := mover._slot
+	mover._detach()
+	_slot_movers[slot] = null
+	_workspace.release_slot(slot)
+	_groups_dirty = true
 
 
 func get_mover_count() -> int:
 	return _movers.size()
+
+
+func _get_workspace() -> RefCounted:
+	if _workspace == null:
+		_workspace = load(WORKSPACE_SCRIPT).new()
+	return _workspace
 
 
 ## Binds the attribute set whose modifiers change the units' speed limits: `max_speed_key` (the game's
@@ -167,7 +223,7 @@ func bind_attributes(attributes: RefCounted, max_speed_key: String, max_accelera
 	_attributes = attributes
 	_max_speed_attribute = speed
 	_max_acceleration_attribute = acceleration
-	_limit_cache.clear()
+	_forget_limits()
 	for profile: MovementProfile in _backends:
 		var backend: Node = _backends[profile]
 		if is_instance_valid(backend):
@@ -185,103 +241,169 @@ func get_step_timings() -> Dictionary:
 	return _timings.duplicate()
 
 
+## Managed allocations (bytes) and GC collections (Gen0/1/2) of the C# workspace since the previous
+## call, as [bytes, gen0, gen1, gen2]. Diagnostic only: the GDScript glue has its own allocations.
+func get_step_allocations() -> PackedInt64Array:
+	if _workspace == null:
+		return PackedInt64Array()
+	return _workspace.get_allocation_delta()
+
+
 ## One movement step for every registered unit. Runs in _physics_process while `auto_step` is on; turn
 ## `auto_step` off and call it from your own fixed tick instead.
 func step(delta: float) -> void:
 	for phase in STEP_PHASES:
 		_timings[phase] = 0
 	var started := Time.get_ticks_usec()
+	_get_workspace()
+	if _workspace.has_freed_hosts():
+		_drop_freed_hosts()
+	if _groups_dirty or _domains_changed():
+		_build_groups()
+	_timings.gather = Time.get_ticks_usec() - started
+	started = Time.get_ticks_usec()
+	_answer_path_queries()
+	_timings.paths = Time.get_ticks_usec() - started
+	var navigation := get_navigation()
+	for index in _groups.size():
+		var group := _groups[index]
+		var backend := _backend_for(group.profile)
+		if backend == null:
+			for mover: UnitMover in group.movers:
+				if mover.is_moving():
+					mover.fail(UnitMover.REASON_INVALID_PROFILE)
+			continue
+		_step_group(index, group, backend, navigation.get_backend(group.domain) if navigation != null else null, delta)
+	# Signals last, so a listener that frees a unit or issues an order sees a consistent world.
+	started = Time.get_ticks_usec()
+	_flush_events()
+	_timings.apply += Time.get_ticks_usec() - started
+
+
+func _drop_freed_hosts() -> void:
 	var live: Array[UnitMover] = []
 	for mover in _movers:
 		if is_instance_valid(mover.spatial.get_host()):
 			live.append(mover)
+		else:
+			_release(mover)
 	_movers = live
-	_answer_path_queries()
-	_timings.paths = Time.get_ticks_usec() - started
+
+
+func _domains_changed() -> bool:
+	for nav_profile: NavigationProfile in _group_domains:
+		if nav_profile.domain != _group_domains[nav_profile]:
+			return true
+	return false
+
+
+func _build_groups() -> void:
+	_groups_dirty = false
+	_group_domains.clear()
 	# MovementProfile -> domain -> movers, each in first-registration order.
-	var groups: Dictionary = {}
+	var by_profile: Dictionary = {}
 	for mover in _movers:
-		if not groups.has(mover.profile):
-			groups[mover.profile] = {}
+		if mover.navigation_profile != null:
+			_group_domains[mover.navigation_profile] = mover.navigation_profile.domain
+		if not by_profile.has(mover.profile):
+			by_profile[mover.profile] = {}
 		var domain := mover.get_domain()
-		if not groups[mover.profile].has(domain):
-			var group: Array[UnitMover] = []
-			groups[mover.profile][domain] = group
-		groups[mover.profile][domain].append(mover)
-	var navigation := get_navigation()
-	for profile: MovementProfile in groups:
-		var backend := _backend_for(profile)
-		for domain: StringName in groups[profile]:
-			if backend == null:
-				for mover: UnitMover in groups[profile][domain]:
-					if mover.is_moving():
-						mover.fail(UnitMover.REASON_INVALID_PROFILE)
-				continue
-			var walkability: Object = navigation.get_backend(domain) if navigation != null else null
-			_step_group(backend, profile, domain, groups[profile][domain], walkability, delta)
-	# Forget the limits of groups that no longer exist (they hold their movers).
-	for profile: MovementProfile in _limit_cache.keys():
-		if not groups.has(profile):
-			_limit_cache.erase(profile)
-			continue
-		for domain: StringName in _limit_cache[profile].keys():
-			if not groups[profile].has(domain):
-				_limit_cache[profile].erase(domain)
-	# Signals last, so a listener that frees a unit or issues an order sees a consistent world.
-	started = Time.get_ticks_usec()
-	for mover in _movers.duplicate():
+		if not by_profile[mover.profile].has(domain):
+			var movers: Array[UnitMover] = []
+			by_profile[mover.profile][domain] = movers
+		by_profile[mover.profile][domain].append(mover)
+	_groups.clear()
+	_workspace.clear_groups()
+	for profile: MovementProfile in by_profile:
+		for domain: StringName in by_profile[profile]:
+			var movers: Array[UnitMover] = by_profile[profile][domain]
+			var slots := PackedInt32Array()
+			for mover in movers:
+				slots.append(mover._slot)
+			_workspace.add_group(slots)
+			_groups.append({"profile": profile, "domain": domain, "movers": movers, "limits_revision": -1})
+
+
+## Queues a mover whose first event was just raised. Events raised by a listener during the flush are
+## emitted in the same pass when their mover's turn is still to come, and in the next step otherwise.
+func _queue_flush(mover: UnitMover) -> void:
+	if _flush_position < 0 or mover._sequence <= _flush_position or mover._sequence >= _flush_limit:
+		_flush_queue.append(mover)
+	elif not _flushing.has(mover):
+		# Never before the next one: a mover that left during the pass may have broken the order.
+		_flushing.insert(maxi(_flush_index, _flushing.bsearch_custom(mover, _registered_before)), mover)
+
+
+func _flush_events() -> void:
+	if _flush_queue.is_empty():
+		return
+	for mover in _flush_queue:
+		if mover._system == self:
+			_flushing.append(mover)
+	_flush_queue.clear()
+	_flushing.sort_custom(_registered_before)
+	_flush_limit = _next_sequence
+	_flush_index = 0
+	while _flush_index < _flushing.size():
+		var mover := _flushing[_flush_index]
+		_flush_index += 1
+		_flush_position = mover._sequence
 		if mover.has_events():
 			mover.flush_events()
-	_timings.apply += Time.get_ticks_usec() - started
+	_flushing.clear()
+	_flush_position = -1
+
+
+static func _registered_before(a: UnitMover, b: UnitMover) -> bool:
+	return a._sequence < b._sequence
 
 
 func _answer_path_queries() -> void:
-	var pending: Array[UnitMover] = []
-	for mover in _movers:
-		if mover.state == UnitMover.State.PENDING:
-			pending.append(mover)
-	if pending.is_empty():
+	var slots: PackedInt32Array = _workspace.get_pending_slots()
+	if slots.is_empty():
 		return
 	var navigation := get_navigation()
 	if navigation == null:
-		for mover in pending:
-			mover.fail(UnitMover.REASON_NO_NAVIGATION)
+		for slot in slots:
+			_slot_movers[slot].fail(UnitMover.REASON_NO_NAVIGATION)
 		return
-	# Pending movers per domain, in registration order; domains in sorted id order (deterministic).
+	# Domain -> {valid, dimension, budget, movers, queries}, filled in registration order. The scan stops
+	# when every domain has its budget: a large group order waits in the queue for many ticks.
 	var by_domain: Dictionary = {}
-	for mover in pending:
+	for group in _groups:
+		by_domain[group.domain] = null
+	var open := by_domain.size()
+	for slot in slots:
+		var mover := _slot_movers[slot]
 		var domain := mover.get_domain()
-		if not by_domain.has(domain):
-			var group: Array[UnitMover] = []
-			by_domain[domain] = group
-		by_domain[domain].append(mover)
+		if by_domain[domain] == null:
+			by_domain[domain] = _open_queries(navigation, domain)
+		var entry: Dictionary = by_domain[domain]
+		if not entry.valid:
+			mover.fail(UnitMover.REASON_NO_NAVIGATION)
+			continue
+		if entry.movers.size() >= entry.budget:
+			continue
+		var origin: Variant = mover.get_query_origin()
+		if mover.get_dimension() != entry.dimension or (mover.navigation_profile != null
+				and navigation.validate_query(mover.navigation_profile, origin) != DomainNavigation.Reason.OK):
+			mover.fail(UnitMover.REASON_NO_NAVIGATION)
+			continue
+		entry.movers.append(mover)
+		entry.queries.append([domain, origin, domain, mover.target])
+		if entry.movers.size() >= entry.budget:
+			open -= 1
+			if open == 0:
+				break
+	# One batch, its domains in sorted id order (deterministic).
 	var domains: Array = by_domain.keys()
 	domains.sort_custom(MovementDomainRegistry.sort_ids)
 	var batch: Array[UnitMover] = []
 	var queries := []
 	for domain: StringName in domains:
-		if navigation.validate_domain(domain) != DomainNavigation.Reason.OK:
-			for mover: UnitMover in by_domain[domain]:
-				mover.fail(UnitMover.REASON_NO_NAVIGATION)
-			continue
-		var backend: Object = navigation.get_backend(domain)
-		var budget := DEFAULT_QUERY_BUDGET
-		var nav_profile: Variant = backend.get("Profile")
-		if nav_profile is Resource and nav_profile.get("query_budget") != null:
-			budget = maxi(1, nav_profile.query_budget)
-		var dimension: int = backend.get_dimension()
-		var taken := 0
-		for mover: UnitMover in by_domain[domain]:
-			var origin: Variant = mover.get_query_origin()
-			if mover.get_dimension() != dimension or (mover.navigation_profile != null
-					and navigation.validate_query(mover.navigation_profile, origin) != DomainNavigation.Reason.OK):
-				mover.fail(UnitMover.REASON_NO_NAVIGATION)
-				continue
-			if taken >= budget:
-				break
-			taken += 1
-			batch.append(mover)
-			queries.append([domain, origin, domain, mover.target])
+		if by_domain[domain] != null:
+			batch.append_array(by_domain[domain].movers)
+			queries.append_array(by_domain[domain].queries)
 	if queries.is_empty():
 		return
 	# Same-domain routes: one backend find_paths call per domain, never a connector.
@@ -289,6 +411,21 @@ func _answer_path_queries() -> void:
 	for index in batch.size():
 		var route: Array = routes[index] if index < routes.size() else []
 		batch[index].accept_path(route[0].path if not route.is_empty() else PackedVector2Array())
+
+
+## The path batch of one domain this tick, empty: whether its backend can answer, and how many it may take.
+func _open_queries(navigation: DomainNavigation, domain: StringName) -> Dictionary:
+	var movers: Array[UnitMover] = []
+	var entry := {"valid": false, "dimension": 0, "budget": DEFAULT_QUERY_BUDGET, "movers": movers, "queries": []}
+	if navigation.validate_domain(domain) != DomainNavigation.Reason.OK:
+		return entry
+	var backend: Object = navigation.get_backend(domain)
+	entry.valid = true
+	entry.dimension = backend.get_dimension()
+	var nav_profile: Variant = backend.get("Profile")
+	if nav_profile is Resource and nav_profile.get("query_budget") != null:
+		entry.budget = maxi(1, nav_profile.query_budget)
+	return entry
 
 
 ## The DomainNavigation that answers this system's queries: `domain_navigation` when set, else a
@@ -309,147 +446,54 @@ func get_navigation() -> DomainNavigation:
 	return _ground_navigation
 
 
-func _step_group(backend: Node, profile: MovementProfile, domain: StringName, movers: Array[UnitMover], walkability: Object, delta: float) -> void:
-	var started := Time.get_ticks_usec()
-	var count := movers.size()
-	var positions := PackedVector2Array()
-	var velocities := PackedVector2Array()
-	var targets := PackedVector2Array()
-	var modes := PackedByteArray()
-	var facings := PackedVector2Array()
-	positions.resize(count)
-	velocities.resize(count)
-	targets.resize(count)
-	modes.resize(count)
-	facings.resize(count)
-	# Speed limits from attributes: [max_speed, max_acceleration] per unit, read again only on a change.
-	var limits := PackedFloat32Array()
-	var scales := PackedFloat64Array()
+func _step_group(index: int, group: Dictionary, backend: Node, walkability: Object, delta: float) -> void:
 	if _attributes != null:
-		var entry := _limits_for(backend, profile, domain, movers)
-		limits = entry.limits
-		scales = entry.scales
-	var limited := limits.size() == 2 * count
-	if not limited:
-		limits = PackedFloat32Array()
-	var profile_speed := profile.max_speed
-	for index in count:
-		var mover := movers[index]
-		mover.max_speed = limits[2 * index] if limited else profile_speed
-		var position := mover.begin_tick()
-		var steering := mover.steering_target(position)
-		positions[index] = position
-		velocities[index] = mover.velocity
-		targets[index] = steering[0]
-		modes[index] = steering[1]
-		facings[index] = mover.facing
-	started = _lap("gather", started)
-	var neighbors: Array = [PackedInt32Array(), PackedInt32Array()]
-	if profile.separation_weight > 0.0 and profile.separation_radius > 0.0 and count > 1:
-		neighbors = backend.neighbor_lists_2d(positions, profile.separation_radius)
-	started = _lap("neighbors", started)
-	var desired: PackedVector2Array = backend.compute_desired_velocities_2d(
-		positions, velocities, targets, modes, neighbors[0], neighbors[1], obstacles)
-	if desired.size() != count:
-		return
-	started = _lap("steering", started)
-	var offsets: PackedInt32Array = neighbors[0]
-	var has_rows := offsets.size() == count + 1
-	for index in count:
-		if limited:
-			# The stages ran at the profile speed and are linear in it: scale to each unit's own speed.
-			desired[index] *= scales[index]
-		movers[index].neighbor_count = offsets[index + 1] - offsets[index] if has_rows else 0
-		desired[index] = movers[index].adjust_desired(desired[index], positions[index])
-	started = _lap("gather", started)
-	var result: Array = backend.integrate_limited_2d(positions, velocities, desired, facings, limits, delta)
-	if result.size() != 3:
-		return
-	var new_positions: PackedVector2Array = result[0]
-	var new_velocities: PackedVector2Array = result[1]
-	started = _lap("integrate", started)
-	_clamp_to_walkable(walkability, movers, positions, new_positions, new_velocities, delta)
-	started = _lap("clamp", started)
-	for index in count:
-		movers[index].end_tick(new_positions[index], new_velocities[index])
-	_lap("apply", started)
+		var started := Time.get_ticks_usec()
+		_update_limits(index, group, backend)
+		_timings.gather += Time.get_ticks_usec() - started
+	var profile: MovementProfile = group.profile
+	var events: PackedInt32Array = _workspace.step_group(index, backend, walkability, obstacles,
+		profile.max_speed, profile.waypoint_tolerance, profile.arrival_tolerance, profile.arrival_radius,
+		profile.rest_speed, profile.stuck_window_ticks, profile.stuck_speed_fraction, profile.stuck_side_ticks,
+		profile.facing_smoothing_ticks, delta)
+	var phases: PackedInt64Array = _workspace.get_last_phase_timings_us()
+	for k in _WORKSPACE_PHASES.size():
+		_timings[_WORKSPACE_PHASES[k]] += phases[k]
+	for k in range(0, events.size(), 2):
+		var mover := _slot_movers[events[k]]
+		match events[k + 1]:
+			_EVENT_FINISHED:
+				mover._finish_order()
+			_EVENT_PASSIVE_STARTED:
+				mover._queue_event([&"passive_started"])
+			_EVENT_PASSIVE_FINISHED:
+				mover._queue_event([&"passive_finished"])
 
 
-## The group's resolved limits: {limits: [max_speed, max_acceleration] per unit (empty when the backend
-## gave none), scales: effective / profile max_speed per unit}. Kept per profile and domain and reused
-## while the attribute set's revision, the registrations, and the group's movers (same units, same order)
-## are unchanged; otherwise the entity IDs are packed and one resolve_limits call reads them again.
-func _limits_for(backend: Node, profile: MovementProfile, domain: StringName, movers: Array[UnitMover]) -> Dictionary:
+## Hands the group's resolved limits (max speed and max acceleration per unit, and effective / profile
+## speed) to the workspace, which keeps them. Reads them again only when the attribute set's revision or
+## the group changed: otherwise no entity IDs are packed and resolve_limits is not called.
+func _update_limits(index: int, group: Dictionary, backend: Node) -> void:
 	var revision: int = _attributes.get_revision()
-	var by_domain: Dictionary = _limit_cache.get(profile, {})
-	var cached: Dictionary = by_domain.get(domain, {})
-	if (not cached.is_empty() and cached.revision == revision and cached.registrations == _registrations
-			and cached.movers == movers):
-		return cached
-	var count := movers.size()
+	if group.limits_revision == revision:
+		return
+	group.limits_revision = revision
 	var entities := PackedInt64Array()
-	entities.resize(count)
-	for index in count:
-		entities[index] = movers[index].get_entity_id()
+	for mover: UnitMover in group.movers:
+		entities.append(mover.get_entity_id())
 	var limits: PackedFloat32Array = backend.resolve_limits(entities)
 	var scales := PackedFloat64Array()
-	if limits.size() == 2 * count:
-		scales.resize(count)
-		var profile_speed := profile.max_speed
-		for index in count:
-			scales[index] = limits[2 * index] / profile_speed
-	else:
-		limits = PackedFloat32Array()
-	var entry := {"revision": revision, "registrations": _registrations, "movers": movers.duplicate(),
-		"limits": limits, "scales": scales}
-	by_domain[domain] = entry
-	_limit_cache[profile] = by_domain
-	return entry
+	var profile_speed: float = group.profile.max_speed
+	for k in range(0, limits.size(), 2):
+		scales.append(limits[k] / profile_speed)
+	_workspace.set_group_limits(index, limits, scales)
 
 
-## Adds the time since `since` to a phase and returns now.
-func _lap(phase: String, since: int) -> int:
-	var now := Time.get_ticks_usec()
-	_timings[phase] += now - since
-	return now
-
-
-## Keeps every step on walkable ground: one clamp_moves call (C-07) on `walkability`, the backend of the
-## group's domain, for the units of its dimension that moved. A clamped unit takes the clamped position,
-## and its velocity becomes the step it really made (it slides along a wall or stops against it), so
-## stuck prevention sees it held. Without a backend (an unbound domain), or when the backend returns
-## nothing (unprepared), the steps are kept as integrated.
-func _clamp_to_walkable(walkability: Object, movers: Array[UnitMover], before: PackedVector2Array,
-		after: PackedVector2Array, velocities: PackedVector2Array, delta: float) -> void:
-	if walkability == null or not is_instance_valid(walkability) or delta <= 0.0:
-		return
-	var dimension: int = walkability.get_dimension()
-	var is_2d := dimension == SpatialDimension.DIM_2D
-	var indices := PackedInt32Array()
-	var froms: Variant = PackedVector2Array() if is_2d else PackedVector3Array()
-	var tos: Variant = PackedVector2Array() if is_2d else PackedVector3Array()
-	for index in movers.size():
-		if after[index] == before[index] or movers[index].get_dimension() != dimension:
-			continue
-		indices.append(index)
-		if is_2d:
-			froms.append(before[index])
-			tos.append(after[index])
-		else:
-			var height: float = movers[index].get_query_origin().y
-			froms.append(Vector3(before[index].x, height, before[index].y))
-			tos.append(Vector3(after[index].x, height, after[index].y))
-	if indices.is_empty():
-		return
-	var clamped: Variant = walkability.clamp_moves(froms, tos)
-	if clamped == null or clamped.size() != indices.size():
-		return
-	for k in indices.size():
-		var index := indices[k]
-		var point: Vector2 = clamped[k] if is_2d else Vector2(clamped[k].x, clamped[k].z)
-		if point != after[index]:
-			after[index] = point
-			velocities[index] = (point - before[index]) / delta
+## Every group reads its limits again on the next step, and uses its profile's until then.
+func _forget_limits() -> void:
+	for index in _groups.size():
+		_groups[index].limits_revision = -1
+		_workspace.set_group_limits(index, PackedFloat32Array(), PackedFloat64Array())
 
 
 func _backend_for(profile: MovementProfile) -> Node:
@@ -481,7 +525,7 @@ func _on_profile_changed(profile: MovementProfile) -> void:
 	if backend != null and is_instance_valid(backend):
 		backend.prepare(profile)
 	_warned_profiles.erase(profile)
-	_limit_cache.erase(profile)
+	_forget_limits()
 
 
 func _navigation_map(dimension: int) -> RID:

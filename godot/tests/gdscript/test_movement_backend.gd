@@ -308,3 +308,44 @@ func test_neighbor_lists_are_empty_without_a_radius_or_a_pair() -> void:
 	]:
 		assert_int((lists[0] as PackedInt32Array).size()).is_equal(0)
 		assert_int((lists[1] as PackedInt32Array).size()).is_equal(0)
+
+
+## #568: the single native crowd call gives bit for bit what the neighbour query and the steering call
+## give in two, for batches that grow, shrink, and hold a position the spatial hash refuses.
+func test_the_native_crowd_call_equals_the_neighbour_query_plus_steering() -> void:
+	if not ClassDB.class_exists(&"CohorsSteering"):
+		return
+	var native: Object = ClassDB.instantiate(&"CohorsSteering")
+	if not native.has_method(&"compute_crowd_velocities_2d"):
+		return  # an extension built before #568: the C# fallback runs instead
+	var profile := _profile()
+	profile.steering_backend = MovementProfile.STEERING_NATIVE
+	assert_bool(_backend.prepare(profile)).is_true()
+	assert_bool(native.configure(profile.max_speed, profile.arrival_radius, profile.arrival_tolerance, profile.agent_radius,
+		profile.separation_radius, profile.separation_weight, profile.avoidance_lookahead, profile.avoidance_weight)).is_true()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 568
+	var obstacles := PackedFloat32Array([3.0, 3.0, 1.0])
+	for count: int in [300, 40, 300, 2, 1]:
+		var positions := PackedVector2Array()
+		var velocities := PackedVector2Array()
+		var targets := PackedVector2Array()
+		var modes := PackedByteArray()
+		for i in count:
+			positions.append(Vector2(rng.randf_range(0.0, 12.0), rng.randf_range(0.0, 12.0)))
+			velocities.append(Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)))
+			targets.append(Vector2(rng.randf_range(0.0, 12.0), rng.randf_range(0.0, 12.0)))
+			modes.append(i % 3)
+		if count == 40:
+			positions[7] = positions[3]
+			positions[9] = Vector2(NAN, 0.0)
+		var rows: Array = _backend.neighbor_lists_2d(positions, profile.separation_radius)
+		var offsets: PackedInt32Array = rows[0]
+		var expected: PackedVector2Array = _backend.compute_desired_velocities_2d(positions, velocities, targets, modes, offsets, rows[1], obstacles)
+		var actual: PackedVector2Array = native.compute_crowd_velocities_2d(positions, velocities, targets, modes, obstacles)
+		assert_int(actual.size()).is_equal(count)
+		assert_bool(actual.to_byte_array() == expected.to_byte_array()).override_failure_message("a crowd of %d differs" % count).is_true()
+		for i in count:
+			assert_int(native.get_crowd_neighbor_count(i)).is_equal(offsets[i + 1] - offsets[i] if count > 1 else 0)
+	assert_int(native.get_crowd_neighbor_count(-1)).is_equal(0)
+	assert_int(native.get_crowd_neighbor_count(99)).is_equal(0)

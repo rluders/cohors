@@ -1,5 +1,6 @@
 #pragma warning disable IDE1006 // Contract method names are snake_case so GDScript can call them.
 using System;
+using System.Diagnostics;
 using Godot;
 using Cohors.Attributes;
 using Cohors.Core;
@@ -42,8 +43,11 @@ namespace Cohors.Movement;
 public partial class MovementBackend : Node
 {
 	private SteeringNeighbor[] _neighborScratch = Array.Empty<SteeringNeighbor>();
+	private Vec2[] _planeScratch = Array.Empty<Vec2>();
 	private NativeSteering? _native;
 	private ISpatialIndex? _neighborIndex;
+	private bool _crowdIsNative;
+	private int[] _crowdOffsets = Array.Empty<int>();
 	private long[] _neighborIds = Array.Empty<long>();
 	private float[] _neighborXs = Array.Empty<float>();
 	private float[] _neighborYs = Array.Empty<float>();
@@ -68,11 +72,11 @@ public partial class MovementBackend : Node
 	public string get_steering_backend() => UsesNative ? "native" : "managed";
 
 	/// <summary>
-	/// "native" or "managed": the spatial index the last <see cref="neighbor_lists_2d"/> call used, or
-	/// "none" before the first call. It is the live instance, so a report records what ran, not what was
+	/// "native" or "managed": the spatial index the last <see cref="neighbor_lists_2d"/> call or
+	/// <c>MovementSystem</c> step used, or "none" before the first. It is the live instance, so a report records what ran, not what was
 	/// requested.
 	/// </summary>
-	public string get_neighbor_index_backend() => _neighborIndex switch
+	public string get_neighbor_index_backend() => _crowdIsNative ? "native" : _neighborIndex switch
 	{
 		null => "none",
 		NativeSpatialIndex => "native",
@@ -200,30 +204,86 @@ public partial class MovementBackend : Node
 	public Vector2[] compute_desired_velocities_2d(Vector2[] positions, Vector2[] velocities, Vector2[] targets,
 		byte[] modes, int[] neighbor_offsets, int[] neighbor_indices, float[] obstacles)
 	{
+		var output = new Vector2[positions.Length];
+		return DesiredVelocities(positions, velocities, targets, modes, neighbor_offsets, neighbor_indices, obstacles, output)
+			? output : Array.Empty<Vector2>();
+	}
+
+	/// <summary>
+	/// <see cref="compute_desired_velocities_2d"/> into a caller buffer of the batch's size. False, with
+	/// <paramref name="output"/> unspecified, when the backend is unprepared or rejects the batch.
+	/// </summary>
+	internal bool DesiredVelocities(Span<Vector2> positions, Span<Vector2> velocities, Span<Vector2> targets,
+		Span<byte> modes, int[] offsets, int[] indices, float[] obstacles, Span<Vector2> output)
+	{
+		var n = positions.Length;
 		if (_native != null && IsReady())
 		{
-			return _native.Compute2D(positions, velocities, targets, modes, neighbor_offsets, neighbor_indices, obstacles);
+			var native = _native.Compute2D(positions, velocities, targets, modes, offsets, indices, obstacles);
+			if (native.Length != n)
+			{
+				return false;
+			}
+			native.CopyTo(output);
+			return true;
 		}
-		var n = positions.Length;
-		if (!CheckBatch(n, velocities.Length, targets.Length, modes.Length, neighbor_offsets, neighbor_indices, obstacles))
+		if (!CheckBatch(n, velocities.Length, targets.Length, modes.Length, offsets, indices, obstacles))
 		{
-			return Array.Empty<Vector2>();
+			return false;
 		}
-		var pos = new Vec2[n];
+		if (_planeScratch.Length < n)
+		{
+			_planeScratch = new Vec2[n];
+		}
 		for (var i = 0; i < n; i++)
 		{
-			pos[i] = new Vec2(positions[i].X, positions[i].Y);
+			_planeScratch[i] = new Vec2(positions[i].X, positions[i].Y);
 		}
-		var output = new Vector2[n];
 		var obstacleData = Obstacles(obstacles);
 		for (var i = 0; i < n; i++)
 		{
-			var v = Desired(i, pos, new Vec2(velocities[i].X, velocities[i].Y), new Vec2(targets[i].X, targets[i].Y),
-				modes[i], neighbor_offsets, neighbor_indices, obstacleData);
+			var v = Desired(i, _planeScratch, new Vec2(velocities[i].X, velocities[i].Y), new Vec2(targets[i].X, targets[i].Y),
+				modes[i], offsets, indices, obstacleData);
 			output[i] = new Vector2(v.X, v.Y);
 		}
-		return output;
+		return true;
 	}
+
+	/// <summary>
+	/// Desired velocities of a crowd over its own neighbours within the separation radius: the result of
+	/// <see cref="neighbor_lists_2d"/> followed by <see cref="compute_desired_velocities_2d"/>, in one
+	/// boundary call when steering runs natively. <paramref name="neighborTicks"/> is the Stopwatch time
+	/// of a separate neighbour query, 0 for the single call. False as <see cref="DesiredVelocities"/>.
+	/// </summary>
+	internal bool CrowdVelocities(Span<Vector2> positions, Span<Vector2> velocities, Span<Vector2> targets,
+		Span<byte> modes, float[] obstacles, Span<Vector2> output, out long neighborTicks)
+	{
+		neighborTicks = 0;
+		if (_native is { HasCrowd: true } native && IsReady())
+		{
+			_crowdIsNative = true;
+			var desired = native.ComputeCrowd2D(positions, velocities, targets, modes, obstacles);
+			if (desired.Length != positions.Length)
+			{
+				return false;
+			}
+			desired.CopyTo(output);
+			return true;
+		}
+		_crowdIsNative = false;
+		var started = Stopwatch.GetTimestamp();
+		var (offsets, indices) = Config.SeparationWeight > 0f
+			? NeighborRows(positions, Config.SeparationRadius)
+			: (Array.Empty<int>(), Array.Empty<int>());
+		_crowdOffsets = offsets;
+		neighborTicks = Stopwatch.GetTimestamp() - started;
+		return DesiredVelocities(positions, velocities, targets, modes, offsets, indices, obstacles, output);
+	}
+
+	/// <summary>True when agent <paramref name="index"/> of the last <see cref="CrowdVelocities"/> batch had neighbours.</summary>
+	internal bool HasCrowdNeighbors(int index) => _crowdIsNative
+		? _native!.CrowdNeighborCount(index) > 0
+		: index + 1 < _crowdOffsets.Length && _crowdOffsets[index + 1] > _crowdOffsets[index];
 
 	/// <summary>Desired velocities for a 3D batch on the (x, z) plane; output y is 0.</summary>
 	public Vector3[] compute_desired_velocities_3d(Vector3[] positions, Vector3[] velocities, Vector3[] targets,
@@ -294,6 +354,27 @@ public partial class MovementBackend : Node
 	}
 
 	/// <summary>
+	/// The positions and velocities of <see cref="integrate_limited_2d"/>, into caller buffers of the
+	/// batch's size. <paramref name="limits"/> is empty or holds two floats per agent.
+	/// </summary>
+	internal void Integrate(ReadOnlySpan<Vector2> positions, ReadOnlySpan<Vector2> velocities, ReadOnlySpan<Vector2> desired,
+		ReadOnlySpan<float> limits, float delta, Span<Vector2> newPositions, Span<Vector2> newVelocities)
+	{
+		var config = Config;
+		for (var i = 0; i < positions.Length; i++)
+		{
+			if (limits.Length > 0)
+			{
+				config = Config with { MaxSpeed = limits[2 * i], MaxAcceleration = limits[2 * i + 1] };
+			}
+			var r = MovementIntegrator.Step(new Vec2(positions[i].X, positions[i].Y), new Vec2(velocities[i].X, velocities[i].Y),
+				Vec2.Zero, new Vec2(desired[i].X, desired[i].Y), config, delta);
+			newPositions[i] = new Vector2(r.Position.X, r.Position.Y);
+			newVelocities[i] = new Vector2(r.Velocity.X, r.Velocity.Y);
+		}
+	}
+
+	/// <summary>
 	/// The integration step for a 3D batch on the (x, z) plane: returns <c>[positions, velocities,
 	/// facings]</c> (three PackedVector3Array); positions keep their y, velocities and facings have y 0.
 	/// </summary>
@@ -342,11 +423,19 @@ public partial class MovementBackend : Node
 	/// </summary>
 	public Godot.Collections.Array neighbor_lists_2d(Vector2[] positions, float radius)
 	{
+		var (offsets, indices) = NeighborRows(positions, radius);
+		return new Godot.Collections.Array { offsets, indices };
+	}
+
+	/// <summary><see cref="neighbor_lists_2d"/> for C# callers: <c>(neighbor_offsets, neighbor_indices)</c>.</summary>
+	internal (int[] Offsets, int[] Indices) NeighborRows(ReadOnlySpan<Vector2> positions, float radius)
+	{
 		var n = positions.Length;
 		if (n < 2 || !(radius > 0f) || !float.IsFinite(radius))
 		{
-			return new Godot.Collections.Array { Array.Empty<int>(), Array.Empty<int>() };
+			return (Array.Empty<int>(), Array.Empty<int>());
 		}
+		_crowdIsNative = false;
 		var index = NeighborIndex(radius, n);
 		if (_neighborIds.Length < n)
 		{
@@ -369,7 +458,7 @@ public partial class MovementBackend : Node
 		{
 			indices[k] = (int)EntityId.FromGodot(rows.Ids[k]).Index;
 		}
-		return new Godot.Collections.Array { rows.Offsets, indices };
+		return (rows.Offsets, indices);
 	}
 
 	/// <summary>

@@ -267,6 +267,49 @@ twice the units: `gather` + `apply` are 10–11 ms of p95. Node-per-unit crowds 
 snapshot and MultiMesh path (the [5k simulation demo report](../simulation-demo/README.md)); the frame series is still
 headless and gives no frame verdict (see [Frame](#frame-and-the-headless-caveat)).
 
+## Batched movement, up to 10,000 units (#568)
+
+The `MovementSystem` keeps the per-unit state in C# and steps each group in one call
+([movement.md](../../movement.md#per-unit-state-568)), and the crowd scenarios now take up to 10,240 units,
+one reference lane per 1,024. Up to 2,048 units the workload is unchanged.
+
+**These numbers are indicative, not a budget verdict.** They come from Windows 10.0.26300 on the same CPU
+model as the reference machine (Ryzen 9 5900X), headless, with ordinary desktop load: Godot 4.8-stable .NET,
+Debug C#, native steering, unbound, seed 1, 30 warm-up and 2,800 measured frames, one run per row. The reports
+name commit `b24c943`: "before" is that commit, and "after" is the #568 change on top of it. Raw reports:
+[`runs/batch-568-windows/`](runs/batch-568-windows/).
+
+| Dim | Units | Tree | Tick p50 | Tick p95 | Tick p99 | Budget (tick p95) | Legs (ticks) |
+|---|---:|---|---:|---:|---:|---:|---|
+| 3D | 2,000 | before | 16.18 | 25.25 | 33.16 | 16.6 ms | 1,226 / 1,280 |
+| 3D | 1,000 | after | 1.48 | 2.03 | 6.13 | 8 ms | 1,200 / 1,232 |
+| 2D | 1,000 | after | 1.39 | 1.87 | 5.62 | 8 ms | 1,200 / 1,232 |
+| 3D | 2,000 | after | 2.98 | 3.95 | 9.56 | 16.6 ms | 1,226 / 1,280 |
+| 2D | 2,000 | after | 2.83 | 3.88 | 8.97 | 16.6 ms | 1,226 / 1,280 |
+| 3D | 5,000 | after | 7.78 | 12.11 | 14.93 | 33.3 ms | 1,275 / 1,355 |
+| 2D | 5,000 | after | 7.41 | 11.58 | 15.47 | 33.3 ms | 1,275 / 1,355 |
+| 3D | 10,000 | after | 17.16 | 22.48 | 25.66 | 33.3 ms | 1,350 / 1,377 |
+| 2D | 10,000 | after | 16.99 | 22.98 | 26.17 | 33.3 ms | 1,350 / 1,377 |
+
+Every unit finished both legs in every run. Phase p95 in 3D, in ms (the native steering call now includes the
+neighbour query, so `neighbors` is 0):
+
+| Units | Tree | paths | gather | neighbors | steering | integrate | clamp | apply |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 2,000 | before | 1.88 | 5.59 | 1.63 | 0.19 | 0.70 | 3.75 | 10.61 |
+| 2,000 | after | 0.00 | 0.31 | 0 | 0.89 | 0.63 | 0.51 | 1.51 |
+| 10,000 | after | 6.46 | 2.73 | 0 | 5.18 | 3.11 | 2.50 | 8.55 |
+
+- **Same motion.** Positions, rotations, velocities, path cursors, and the order of signals were compared bit
+  for bit with the earlier code over 900 ticks, in four runs of 200 and 300 units (2D and 3D, native and managed
+  steering, bound and unbound): no difference.
+- **Garbage collection.** In C#, over 400 ticks at 10,000 units in 3D, returning the neighbour rows to managed
+  code allocated 1,302 KB per tick, with 53 Gen2 collections. Keeping them in C++ leaves 88 KB per tick and 1.
+  At 2,000 and 5,000 units there were none.
+- **Still over a ratio.** p99 is above 2 × p50 at 1,000 and 2,000 units. It is the start of a leg, when the path
+  queries of the group order run on the main thread (`paths`); #551 moves them to worker threads.
+- **Open.** The reference-machine run, and a windowed run for the frame budget.
+
 ## A deadlock this run found
 
 The first complete run on the merged code did not finish: 940 of 1,000 units reached the far side and

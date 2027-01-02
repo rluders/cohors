@@ -24,6 +24,30 @@ owner approval, an ADR-026 amendment, and a new benchmark.
 - Budgets are for the framework's reference scenes, not a promise about every game.
 - **Simulation and rendering are always reported separately.**
 
+## Crowds of unit nodes against the budgets
+
+One node per unit, through a choke point and back, moved by the `MovementSystem` with native steering (#568).
+Tick p95:
+
+| Units | Budget | 2D | 3D | Result |
+|---|---|---|---|---|
+| 1,000 | 8 ms | 1.87 ms | 2.03 ms | within budget |
+| 2,000 | 16.6 ms | 3.88 ms | 3.95 ms | within budget |
+| 5,000 | 33.3 ms | 11.58 ms | 12.11 ms | within budget |
+| 10,000 | 33.3 ms (report only) | 22.98 ms | 22.48 ms | within budget |
+
+These numbers are indicative: Windows 10.0.26300, Ryzen 9 5900X, headless, so without rendering. The run on the
+reference machine is still open. Before #568, 2,000 units in 3D took 25.25 ms on the same PC. Method, phase
+costs, and raw reports are in the
+[crowd report](https://github.com/rluders/cohors/blob/main/docs/performance/crowd/README.md).
+
+To reproduce a row, with the native extension built:
+
+```sh
+godot --headless --path godot --script res://benchmarks/benchmark_runner.gd -- \
+    --scenario crowd_3d --units 10000 --steering native --seed 1 --warmup 30 --frames 2800
+```
+
 ## Baseline against the budgets
 
 The M0.5 baseline measures the **GDScript prototype** on the reference workloads — `reference_2d` and

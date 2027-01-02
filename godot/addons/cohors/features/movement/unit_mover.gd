@@ -2,9 +2,10 @@ class_name UnitMover
 extends RefCounted
 ## The movement state of one unit (C-09, M3-02), on the simulation plane of its spatial adapter (C-03):
 ## (x, y) for a Node2D, (x, z) for a Node3D. UnitEntity and UnitEntity2D own one each, so 2D and 3D run
-## the same code. A MovementSystem advances every registered mover once per physics tick, in batches:
-## it answers the path queries, calls the C# stages, integrates, and then hands the result back here.
-## Nothing else moves the unit.
+## the same code. A MovementSystem advances every registered mover once per physics tick, in batches.
+## While registered, the numbers that change every tick (cursor, velocity, facing, max_speed, timers) live
+## in the system's MoverBatchWorkspace (C#, #568) and the properties here read them from it, so a tick
+## costs no GDScript per unit. This class owns the order and the signals, and sends every change.
 ##
 ## Order lifecycle: request() queues an order (PENDING); the system asks the navigation backend
 ## (C-07) for a path (MOVING), or fails the order (`failed`, reason). A moving unit follows the path
@@ -13,23 +14,8 @@ extends RefCounted
 ## stop() also stands the unit still; stop() and a new request() end the current order without a
 ## signal.
 ##
-## Timers, per physics tick (MovementProfile, "Entity timers"):
-## - Stuck prevention: while moving, the speeds of the last stuck_window_ticks ticks are summed, and so
-##   are the speeds the target stage asked for (max_speed while seeking, max_speed * distance /
-##   arrival_radius while arriving; max_speed is the effective one, see below). When the first sum is
-##   below stuck_speed_fraction of the second the unit side-steps for stuck_side_ticks ticks:
-##   perpendicular to the direction of the current waypoint, on the side farther from the previous path point (the (y, -x) side at the first point).
-##   A stuck unit that is already nearer the next path point than its current waypoint is skips that
-##   waypoint instead (it lies inside an obstacle the path does not know about). A stuck unit inside
-##   arrival_radius of the goal finishes instead (other units crowd the goal). A stuck unit with
-##   neighbours inside its separation radius (neighbor_count > 0) does not side-step: a crowd slows it,
-##   not the geometry, the neighbours move on, and a forced side-step across a compressed crowd locks
-##   it up against walls (the choke point of the 1,000-unit crowd, M3-09). The side-step is for a
-##   lone unit in a corner.
-## - Facing smoothing: the facing is the mean of the last facing_smoothing_ticks movement directions
-##   faster than rest_speed; the window resets when something else moves the unit.
-## - Passive movement: `passive_started` when the unit moves faster than rest_speed without an order
-##   (pushed by separation), `passive_finished` when it slows below rest_speed or gets an order.
+## Timers, per physics tick (MovementProfile, "Entity timers"): see MoverBatchWorkspace for the exact
+## stuck prevention, facing smoothing and passive movement rules and their deterministic order.
 ##
 ## Effective speed (#342): `max_speed` is the speed limit of the current tick. It is profile.max_speed
 ## unless the MovementSystem has an attribute set bound (MovementSystem.bind_attributes()); then it is the
@@ -50,43 +36,58 @@ const REASON_NO_MOVEMENT_SYSTEM := &"no_movement_system"
 const REASON_INVALID_TARGET := &"invalid_target"
 const REASON_INVALID_PROFILE := &"invalid_profile"
 
-const _NONE := 0
-const _SEEK := 1
-const _ARRIVE := 2
-
 ## The C-03 adapter of the host (SpatialAdapter2D or SpatialAdapter3D).
 var spatial: RefCounted
-var profile: MovementProfile
+var profile: MovementProfile:
+	set(value):
+		profile = value
+		_regroup()
 ## Optional. Its `domain` (M11-01) selects the movement domain whose backend answers this unit's path
 ## queries and walkability clamp; the MovementSystem also refuses a query the profile does not suit
 ## (DomainNavigation.validate_query, e.g. another dimension) with `no_navigation`. Null: the ground domain.
-var navigation_profile: NavigationProfile
+var navigation_profile: NavigationProfile:
+	set(value):
+		navigation_profile = value
+		_regroup()
 var state := State.IDLE
 ## The requested goal in the adapter's dimension (Vector2 in 2D, Vector3 in 3D).
 var target: Variant
 ## The current path on the simulation plane and the index of the point being steered to.
 var path := PackedVector2Array()
-var cursor := -1
-var velocity := Vector2.ZERO
-var facing := Vector2.ZERO
-## The effective max speed of the current tick, set by the MovementSystem before steering_target().
-var max_speed := 0.0
-## Units inside the separation radius at the last step, set by the MovementSystem before end_tick().
-var neighbor_count := 0
-
-var _speeds: Array[float] = []
-var _speed_sum := 0.0
-var _expected: Array[float] = []
-var _expected_sum := 0.0
-## The speed the target stage asks for this tick (set by steering_target()).
-var _expected_speed := 0.0
-var _side_ticks_left := 0
-var _directions: Array[Vector2] = []
-var _direction_sum := Vector2.ZERO
-var _last_position := Vector2.INF
-var _passive := false
+var cursor: int:
+	get:
+		return _workspace.get_cursor(_slot) if _workspace != null else _cursor
+var velocity: Vector2:
+	get:
+		return _workspace.get_velocity(_slot) if _workspace != null else _velocity
+	set(value):
+		_velocity = value
+		if _workspace != null:
+			_workspace.set_velocity(_slot, value)
+var facing: Vector2:
+	get:
+		return _workspace.get_facing(_slot) if _workspace != null else _facing
+	set(value):
+		_facing = value
+		if _workspace != null:
+			_workspace.set_facing(_slot, value)
+## The effective max speed of the last tick.
+var max_speed: float:
+	get:
+		return _workspace.get_max_speed(_slot) if _workspace != null else _max_speed
 ## Signals raised during a tick, emitted by flush_events() once the whole batch is applied.
 var _events: Array = []
+## The values of the properties above while the mover is not registered.
+var _cursor := -1
+var _velocity := Vector2.ZERO
+var _facing := Vector2.ZERO
+var _max_speed := 0.0
+## The MovementSystem that steps this mover, its workspace, the mover's slot there, and its registration
+## number (the order of steps and signals; the last one after it unregisters). Null and -1 otherwise.
+var _system: Node
+var _workspace: RefCounted
+var _slot := -1
+var _sequence := -1
 
 
 func _init(adapter: RefCounted, movement_profile: MovementProfile = null, nav_profile: NavigationProfile = null) -> void:
@@ -94,7 +95,7 @@ func _init(adapter: RefCounted, movement_profile: MovementProfile = null, nav_pr
 	profile = movement_profile if movement_profile != null else MovementProfile.shared_default()
 	navigation_profile = nav_profile
 	facing = adapter.get_forward()
-	max_speed = profile.max_speed
+	_max_speed = profile.max_speed
 
 
 func get_dimension() -> int:
@@ -117,11 +118,11 @@ func request(goal: Variant) -> void:
 	var expected := TYPE_VECTOR2 if get_dimension() == SpatialDimension.DIM_2D else TYPE_VECTOR3
 	if typeof(goal) != expected:
 		_end_order()
-		_events.append([&"failed", REASON_INVALID_TARGET])
+		_queue_event([&"failed", REASON_INVALID_TARGET])
 		return
 	_end_order()
 	target = goal
-	state = State.PENDING
+	_set_order(State.PENDING, PackedVector2Array(), -1)
 
 
 ## Ends the current order without a signal and stops the unit where it is.
@@ -152,80 +153,13 @@ func accept_path(result: Variant) -> void:
 	if plane.is_empty():
 		fail(REASON_UNREACHABLE)
 		return
-	path = plane
-	cursor = 0
-	state = State.MOVING
-	_reset_stuck()
+	_set_order(State.MOVING, plane, 0)
 
 
 ## Ends the current order with `failed(reason)` (emitted at the next flush).
 func fail(reason: StringName) -> void:
 	_end_order()
-	_events.append([&"failed", reason])
-
-
-## Start of a tick: the sim position, after resetting the facing filter if something else moved the
-## host since the last tick.
-func begin_tick() -> Vector2:
-	var position: Vector2 = spatial.get_sim_position()
-	if _last_position != Vector2.INF and not position.is_equal_approx(_last_position):
-		_directions.clear()
-		_direction_sum = Vector2.ZERO
-	return position
-
-
-## The steering target and mode for this tick (PathCursor semantics: skip intermediate points within
-## waypoint_tolerance, never past the last; seek before the last point, arrive on it).
-func steering_target(position: Vector2) -> Array:
-	_expected_speed = 0.0
-	if state != State.MOVING or path.is_empty():
-		return [position, _NONE]
-	var tolerance := maxf(profile.waypoint_tolerance, 0.000001)
-	while cursor < path.size() - 1 and path[cursor].distance_squared_to(position) <= tolerance * tolerance:
-		cursor += 1
-	if cursor < path.size() - 1:
-		_expected_speed = max_speed
-		return [path[cursor], _SEEK]
-	var distance := path[cursor].distance_to(position)
-	if distance > profile.arrival_tolerance:
-		_expected_speed = max_speed * (clampf(distance / profile.arrival_radius, 0.0, 1.0) if profile.arrival_radius > 0.0 else 1.0)
-	return [path[cursor], _ARRIVE]
-
-
-## The stage output (already scaled to max_speed by the system), or the side-step at max_speed while stuck
-## prevention is forcing one.
-func adjust_desired(desired: Vector2, position: Vector2) -> Vector2:
-	if state != State.MOVING or _side_ticks_left <= 0:
-		return desired
-	_side_ticks_left -= 1
-	var direction := (path[cursor] - position).normalized()
-	if direction == Vector2.ZERO:
-		return desired
-	var side_a := Vector2(direction.y, -direction.x)
-	var side_b := -side_a
-	if cursor == 0:
-		return side_a * max_speed
-	var previous := path[cursor - 1]
-	if (position + side_a).distance_to(previous) > (position + side_b).distance_to(previous):
-		return side_a * max_speed
-	return side_b * max_speed
-
-
-## End of a tick: applies the integrated state through the adapter, then updates the timers and the
-## order. Signals are queued for flush_events(). A unit that stands still is not written to.
-func end_tick(position: Vector2, new_velocity: Vector2) -> void:
-	var moved := new_velocity != Vector2.ZERO or velocity != Vector2.ZERO or position != _last_position
-	velocity = new_velocity
-	var speed := velocity.length()
-	var smoothed := _smoothed_facing(speed)
-	if smoothed != Vector2.ZERO:
-		facing = smoothed
-	if moved:
-		spatial.apply_transform(position, smoothed)
-	_last_position = position
-	if state == State.MOVING:
-		_update_order(position, speed)
-	_update_passive(velocity.length())
+	_queue_event([&"failed", reason])
 
 
 ## Emits the signals queued since the last flush, in order.
@@ -248,84 +182,58 @@ func has_events() -> bool:
 	return not _events.is_empty()
 
 
-func _update_order(position: Vector2, speed: float) -> void:
-	var goal := path[path.size() - 1]
-	var distance := position.distance_to(goal)
-	var on_last := cursor == path.size() - 1
-	if on_last and distance <= profile.arrival_tolerance:
-		_complete()
-		return
-	if _update_stuck(speed):
-		if on_last and distance <= maxf(profile.arrival_radius, profile.arrival_tolerance):
-			# Something (usually other units around the goal) keeps it from getting closer.
-			_complete()
-		elif not on_last and position.distance_to(path[cursor + 1]) < path[cursor].distance_to(path[cursor + 1]):
-			# Already past a waypoint it cannot reach (inside an obstacle the path does not know).
-			cursor += 1
-		elif neighbor_count == 0:
-			_side_ticks_left = profile.stuck_side_ticks
-
-
-## True when the window has just shown the unit stuck; the window then starts over.
-func _update_stuck(speed: float) -> bool:
-	var window := profile.stuck_window_ticks
-	if window <= 0:
-		return false
-	_speeds.append(speed)
-	_speed_sum += speed
-	_expected.append(_expected_speed)
-	_expected_sum += _expected_speed
-	if _speeds.size() > window:
-		_speed_sum -= _speeds.pop_front()
-		_expected_sum -= _expected.pop_front()
-	if _speeds.size() < window or _expected_sum <= 0.000001 or _speed_sum >= _expected_sum * profile.stuck_speed_fraction:
-		return false
-	_reset_stuck()
-	return true
-
-
-func _smoothed_facing(speed: float) -> Vector2:
-	if speed < profile.rest_speed or speed <= 0.0:
-		return Vector2.ZERO
-	var direction := velocity / speed
-	var window := profile.facing_smoothing_ticks
-	if window <= 1:
-		return direction
-	_directions.append(direction)
-	_direction_sum += direction
-	if _directions.size() > window:
-		_direction_sum -= _directions.pop_front()
-	if _directions.size() < window:
-		return direction
-	var mean := _direction_sum / float(window)
-	return mean.normalized() if mean.length() > 0.000001 else direction
-
-
-func _update_passive(speed: float) -> void:
-	var passive := state == State.IDLE and speed > maxf(profile.rest_speed, 0.000001)
-	if passive == _passive:
-		return
-	_passive = passive
-	_events.append([&"passive_started" if passive else &"passive_finished"])
-
-
-func _complete() -> void:
-	_end_order()
-	velocity = Vector2.ZERO
-	_events.append([&"finished"])
-
-
 func _end_order() -> void:
-	state = State.IDLE
 	target = null
+	_set_order(State.IDLE, PackedVector2Array(), -1)
+
+
+## The order state lives on both sides: GDScript reads it, the workspace steps it.
+func _set_order(new_state: UnitMover.State, new_path: PackedVector2Array, new_cursor: int) -> void:
+	state = new_state
+	path = new_path
+	_cursor = new_cursor
+	if _workspace != null:
+		_workspace.set_order(_slot, state, path, new_cursor)
+
+
+## Called by the system when the workspace finished the order: it has already reset its own side.
+func _finish_order() -> void:
+	target = null
+	state = State.IDLE
 	path = PackedVector2Array()
-	cursor = -1
-	_reset_stuck()
+	_cursor = -1
+	_queue_event([&"finished"])
 
 
-func _reset_stuck() -> void:
-	_speeds.clear()
-	_speed_sum = 0.0
-	_expected.clear()
-	_expected_sum = 0.0
-	_side_ticks_left = 0
+func _queue_event(event: Array) -> void:
+	if _events.is_empty() and is_instance_valid(_system):
+		_system._queue_flush(self)
+	_events.append(event)
+
+
+func _regroup() -> void:
+	if is_instance_valid(_system):
+		_system._groups_dirty = true
+
+
+## Called by MovementSystem.register(): hands the state to slot `slot` of `workspace`.
+func _attach(system: Node, workspace: RefCounted, slot: int, sequence: int) -> void:
+	_system = system
+	_workspace = workspace
+	_slot = slot
+	_sequence = sequence
+	workspace.set_order(slot, state, path, _cursor)
+	workspace.set_velocity(slot, _velocity)
+	workspace.set_facing(slot, _facing)
+	workspace.set_max_speed(slot, _max_speed)
+
+
+## Called by MovementSystem.unregister(): takes the state back.
+func _detach() -> void:
+	_cursor = cursor
+	_velocity = velocity
+	_facing = facing
+	_max_speed = max_speed
+	_system = null
+	_workspace = null
+	_slot = -1

@@ -6,7 +6,7 @@ extends RefCounted
 ## integration, the walkability clamp, and the per-unit apply. The MovementSystem phases are reported
 ## as systems (MovementSystem.STEP_PHASES, ms per tick).
 ##
-## Options (configure): unit_count (default 1,000; 1..2,048: above 1,024 the map has two lanes, see
+## Options (configure): unit_count (default 1,000; 1..10,240: one map lane per 1,024, see
 ## CrowdWorld), run_index (recorded only), steering ("auto", "managed", or "native"; default auto, the
 ## comparison switch), variant ("unbound" or "bound"; default unbound): "bound" binds an AttributeBridge
 ## and gives every unit a x1.0 movement_speed modifier, so every unit takes the attribute read path (#357).

@@ -251,20 +251,83 @@ func test_a_stuck_unit_in_a_crowd_does_not_side_step() -> void:
 	for neighbors: int in [0, 3]:
 		_make_world(SpatialDimension.DIM_2D)
 		var unit := _unit(SpatialDimension.DIM_2D, Vector2(5.5, 5.5))
+		# On the unit's line of travel, so their separation never pushes it sideways.
+		for index in neighbors:
+			_unit(SpatialDimension.DIM_2D, Vector2(5.5 - 0.3 * (index + 1), 5.5))
 		unit.move(Vector2(12.5, 5.5))
-		assert_int(_step_until(func() -> bool: return unit.mover.state == UnitMover.State.MOVING and not unit.mover.path.is_empty(), 60)).is_greater(0)
-		var mover: UnitMover = unit.mover
-		var position := _sim(unit)
-		# Pin it: the full window of ticks at no speed while the target stage asks for max speed.
+		# Steps of no time pin it: a full window of ticks at no speed while the path asks for max speed.
 		for tick in _profile.stuck_window_ticks + 2:
-			mover.steering_target(position)
-			mover.neighbor_count = neighbors
-			mover.end_tick(position, Vector2.ZERO)
-		var asked := Vector2(_profile.max_speed, 0.0)
-		side_steps[neighbors] = mover.adjust_desired(asked, position) != asked
+			_system.step(0.0)
+		assert_int(unit.mover.state).is_equal(UnitMover.State.MOVING)
+		assert_vector(_sim(unit)).is_equal(Vector2(5.5, 5.5))
+		_system.step(DELTA)
+		side_steps[neighbors] = absf(unit.mover.velocity.y) > 0.001
 		after_test()
 	assert_bool(side_steps[0]).override_failure_message("a lone stuck unit must side-step").is_true()
 	assert_bool(side_steps[3]).override_failure_message("a stuck unit in a crowd must not side-step").is_false()
+
+
+func test_a_small_group_moves_when_stepped_after_a_larger_one() -> void:
+	# #568: the groups share the workspace's stage buffers, which keep the largest group's size. A whole
+	# buffer handed to the backend made every smaller group's batch the wrong size, and its units never moved.
+	for dimension: int in [SpatialDimension.DIM_2D, SpatialDimension.DIM_3D]:
+		_make_world(dimension)
+		for index in 5:
+			_unit(dimension, Vector2(2.5 + index, 9.5))
+		_profile = _profile.duplicate()
+		var unit := _unit(dimension, Vector2(2.5, 2.5))
+		var counts := _counter(unit)
+		unit.move(_goal(dimension, Vector2(8.5, 2.5)))
+		assert_int(_step_until(func() -> bool: return counts.finished > 0, 300)).override_failure_message(
+			"%dD: the unit of the smaller group never arrived" % dimension).is_greater(0)
+		after_test()
+
+
+func test_signals_raised_by_a_listener_keep_the_registration_order() -> void:
+	# A listener of the first unit frees the second, which also has a signal waiting, and makes the third
+	# fail: the third is later in the order, so its signal still comes in this step.
+	_make_world(SpatialDimension.DIM_2D)
+	var units: Array[Node] = []
+	for index in 4:
+		units.append(_unit(SpatialDimension.DIM_2D, Vector2(2.5, 2.5 + 2.0 * index)))
+	var log: Array[String] = []
+	for index in units.size():
+		units[index].movement_failed.connect(func(_reason: StringName) -> void: log.append("failed %d" % index))
+	units[0].movement_failed.connect(func(_reason: StringName) -> void:
+		units[1].free()
+		units[2].mover.request("not a point"))
+	units[2].movement_failed.connect(func(_reason: StringName) -> void:
+		if log.count("failed 0") == 1:
+			units[0].mover.request("not a point"))
+	for index: int in [3, 1, 0]:
+		units[index].mover.request("not a point")
+	_system.step(DELTA)
+	assert_array(log).is_equal(["failed 0", "failed 2", "failed 3"])
+	# An earlier unit waits for the next step.
+	units[0].movement_failed.disconnect(units[0].movement_failed.get_connections()[1].callable)
+	_system.step(DELTA)
+	assert_array(log).is_equal(["failed 0", "failed 2", "failed 3", "failed 0"])
+
+
+func test_a_mover_keeps_its_state_when_it_leaves_and_rejoins_the_system() -> void:
+	_make_world(SpatialDimension.DIM_2D)
+	var other := _unit(SpatialDimension.DIM_2D, Vector2(2.5, 9.5))
+	var unit := _unit(SpatialDimension.DIM_2D, Vector2(2.5, 2.5))
+	var counts := _counter(unit)
+	unit.move(Vector2(12.5, 2.5))
+	_step_until(func() -> bool: return false, 20)
+	var mover: UnitMover = unit.mover
+	var before := [mover.velocity, mover.facing, mover.cursor, mover.max_speed, mover.state, mover.path]
+	_system.unregister(mover)
+	assert_array([mover.velocity, mover.facing, mover.cursor, mover.max_speed, mover.state, mover.path]).is_equal(before)
+	# The freed slot goes to another unit, which must not inherit anything.
+	var fresh := _unit(SpatialDimension.DIM_2D, Vector2(2.5, 6.5))
+	assert_vector(fresh.mover.velocity).is_equal(Vector2.ZERO)
+	assert_int(fresh.mover.state).is_equal(UnitMover.State.IDLE)
+	_system.register(mover)
+	assert_array([mover.velocity, mover.facing, mover.cursor, mover.max_speed, mover.state, mover.path]).is_equal(before)
+	assert_int(_step_until(func() -> bool: return counts.finished > 0, 300)).is_greater(0)
+	assert_vector(_sim(other)).is_equal(Vector2(2.5, 9.5))
 
 
 func test_a_crowd_around_one_goal_finishes_instead_of_jostling_forever() -> void:

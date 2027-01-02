@@ -17,7 +17,8 @@ stages are pure functions that you can test without a scene tree. One `MovementS
 | `native/rts_core/include/rts_core/steering.hpp`, `native/rts_core/src/steering.cpp` | the C++ port of the stages and the pipeline (M3-05) |
 | `native/godot_extension/src/cohors_steering.*` | `CohorsSteering`, the extension class over the C++ kernels |
 | `addons/cohors/features/movement/movement_profile.gd` | `MovementProfile`, the configuration as an authorable `Resource` |
-| `addons/cohors/features/movement/unit_mover.gd` | `UnitMover`, one unit's order, path cursor, and timers on its simulation plane (M3-02) |
+| `addons/cohors/dotnet/Movement/MoverBatchWorkspace.cs` | the per-unit state between ticks and the batched step over it (#568) |
+| `addons/cohors/features/movement/unit_mover.gd` | `UnitMover`, one unit's order and signals, and its view of that state, on its simulation plane (M3-02) |
 | `addons/cohors/features/movement/movement_system.gd` | `MovementSystem`, the single movement owner of a world (M3-02) |
 | `addons/cohors/entities/unit_entity.gd`, `unit_entity_2d.gd` | the 3D and 2D units; both drive a `UnitMover` |
 | `tests/csharp/SteeringStagesTest.cs`, `tests/gdscript/test_movement_backend.gd` | stage tests and wrapper tests |
@@ -150,19 +151,43 @@ Once per physics tick (`step(delta)`; turn `auto_step` off to drive it yourself)
    `unreachable`. A missing backend, an unregistered or unbound domain, a backend of the other
    dimension, or a `navigation_profile` the domain refuses (`validate_query`) fails it with
    `no_navigation`.
-2. Groups the units by `MovementProfile` and domain. Each group makes one call to each of
-   `neighbor_lists_2d`, `compute_desired_velocities_2d`, and `integrate_2d` on a `MovementBackend` bound
-   to that profile, so units of different domains never separate from each other. Units without a
+2. Steps the units in groups of one `MovementProfile` and domain, with one
+   `MoverBatchWorkspace.step_group` call per group (see [per-unit state](#per-unit-state-568)). The
+   group uses a `MovementBackend` bound to its profile, so units of different domains never separate from each other. Units without a
    profile share `MovementProfile.shared_default()`, so they batch together. The system reads an edited
    profile again on its next tick.
-3. Keeps every step on walkable ground with one `clamp_moves` call (C-07) per group on the backend of
+3. Keeps every step on walkable ground with one clamp batch (the C-07 `clamp_moves` rule) per group on the backend of
    the group's domain (a boat is not held by the ground map),
    whatever moved the unit: its path, separation, a stuck side-step, or a passive push. A step into
    blocked ground slides along x or along y (z in 3D), or stops. The unit's velocity becomes the step
    it really made, so a unit held against a wall reads as stuck. A unit that is already on blocked
    ground (a wall was added under it) may step out of it.
-4. Writes the result through each unit's adapter. A unit that stands still is not written to.
-5. Emits the unit signals after the whole batch is applied.
+4. Writes each moved host's position and facing, by the rules of `SpatialAdapter2D` and `SpatialAdapter3D`.
+   A unit that stands still is not written to.
+5. Emits the unit signals, in registration order, after the whole batch is applied.
+
+### Per-unit state (#568)
+
+A registered mover owns a slot in the system's `MoverBatchWorkspace` (C#). Everything that changes every
+tick lives there, in arrays indexed by slot: the host node, path and cursor, velocity, facing, effective max
+speed, and the timers below. GDScript sends it changes (an order, a path, an external velocity) and gets
+events back (finished, passive movement), so a tick in which no order starts or ends runs no GDScript per
+unit. `UnitMover.velocity`, `facing`, `cursor`, and `max_speed` read the slot; a mover that unregisters takes
+the values with it. The groups are kept between ticks and rebuilt when a mover registers, unregisters, or
+changes its profile or domain.
+
+Two rules for changing this code:
+
+- The stage buffers are shared by all groups and only grow. Pass a span of the group's size, never the whole
+  buffer: otherwise a small group stepped after a larger one gets a batch of the wrong size.
+- The sliding sums (stuck speeds, facing) keep their rounding between ticks, so the order of their additions
+  and subtractions is part of the result.
+
+With the native kernels, `CohorsSteering.compute_crowd_velocities_2d` finds the neighbours and computes the
+desired velocities in one call. The neighbour rows are the largest arrays of a crowd's tick; as managed
+arrays they landed in the large object heap and caused Gen2 collections. `get_step_timings()` then reports the
+neighbour query under `steering`, and `neighbors` is 0. An extension built before #568, and managed steering,
+use the two separate calls.
 
 ### Walls are navigation data, not colliders
 
@@ -244,8 +269,8 @@ GDScript, and the rest in `clamp_moves`. With it, the 1,000-unit tick is about 1
 legacy agent tick. At 100 units the tick is still under 2.2 ms. In these M3-02 numbers, navigation +
 physics still includes RVO avoidance for the idle `NavigationAgent3D` nodes in the unit scene; M3-08
 removed them, and `tools/ci/check-legacy-patterns.sh` keeps them out (M3-09). The C# stages and
-the integration step take about 1.3 ms per tick at 1,000 units. The rest is per-unit GDScript and
-transform writes. The M4 snapshot path and the native kernels (M3-05) replace that work.
+the integration step take about 1.3 ms per tick at 1,000 units. The rest was per-unit GDScript and
+transform writes, which #568 moved to the [batched workspace](#per-unit-state-568).
 
 ## Speed modifiers (#342)
 
@@ -364,9 +389,8 @@ units through a choke point and back with the path described above: grid paths, 
 step per tick, neighbour lists from the spatial index, native or C# steering (`--steering`, or `S` in the
 demo), and a grid `FormationLayout` for each group order. All 1,000 units finish both legs in 2D and 3D
 with either backend. The first run deadlocked: the stuck-prevention side-step pinned 58 units against the
-wall, so a stuck unit with neighbours inside its separation radius no longer side-steps
-(`UnitMover.neighbor_count`). At 1,000 units the tick p95 is 12.5–15.2 ms with native steering (budget
-8 ms): the miss is the per-unit GDScript layer (`gather` and `apply`), not the kernels. The report, the budget comparison, and the follow-up (M4-02, M4-04, M4-05) are in
+wall, so a stuck unit with neighbours inside its separation radius no longer side-steps.
+The report and the budget comparison, up to 10,000 units (#568), are in
 [performance/crowd](performance/crowd/README.md). `MovementSystem.get_step_timings()` returns the cost
 of the last step by phase (`STEP_PHASES`).
 

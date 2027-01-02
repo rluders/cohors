@@ -61,9 +61,11 @@ Extends `Node`. Contracts and events: C-03, C-07, C-09, C-10. Source: `addons/co
 
 - **Exports:** `navigation_backend`, `navigation_profile`, `obstacles`, `auto_step` (off: call `step(delta)` from your own tick, see [one fixed tick](../../systems/fixed-tick.mdx))
 
-- **Methods:** `find_for(node) -> MovementSystem`, `register(mover) -> void`, `unregister(mover) -> void`, `get_mover_count() -> int`, `bind_attributes(attributes, max_speed_key, max_acceleration_key = "") -> String`, `get_attributes() -> AttributeBridge`, `get_step_timings() -> Dictionary`, `step(delta) -> void`
+- **Methods:** `find_for(node) -> MovementSystem`, `register(mover) -> void`, `unregister(mover) -> void`, `get_mover_count() -> int`, `bind_attributes(attributes, max_speed_key, max_acceleration_key = "") -> String`, `get_attributes() -> AttributeBridge`, `get_step_timings() -> Dictionary`, `get_step_allocations() -> PackedInt64Array`, `step(delta) -> void`
 
 `bind_attributes` (#342) makes the units' speed limits the profile values through their modifiers in the `AttributeBridge` (slows, roots, buffs); it returns `""`, `"NotConfigured"` or `"UnknownAttribute"`, and null unbinds. The resolved limits are kept between ticks and read again only when the set's revision changes, a unit registers or unregisters, a group's units change, the profile is edited, or `bind_attributes` is called again (call it again after reconfiguring the bridge) (#357).
+
+`get_step_timings()` gives the microseconds of the last step per phase. `get_step_allocations()` gives the managed bytes allocated and the Gen0, Gen1 and Gen2 collections since its previous call (#568); use both to profile a crowd.
 
 ### `NavigationBackendContract`
 
@@ -95,15 +97,15 @@ Extends `Resource`. Contracts and events: C-07. Source: `addons/cohors/features/
 
 ### `UnitMover`
 
-The movement state of one unit on its spatial adapter's plane. `UnitEntity` and `UnitEntity2D` own one each; it emits `finished`, `failed(reason)`, and the passive-movement signals.
+The movement state of one unit on its spatial adapter's plane. `UnitEntity` and `UnitEntity2D` own one each; it emits `finished`, `failed(reason)`, and the passive-movement signals. While it is registered, the values that change every tick are kept in C# by the `MovementSystem` (#568) and the properties below read them from there, so a large crowd costs no GDScript per unit per tick.
 
 Extends `RefCounted`. Contracts and events: C-03, C-07, C-09. Source: `addons/cohors/features/movement/unit_mover.gd`.
 
 - **Signals:** `finished`, `failed`, `passive_started`, `passive_finished`
 
-- **Properties:** `max_speed` (the effective max speed of the tick: the profile's, or through the unit's attributes, #342)
+- **Properties:** `state`, `target`, `path`, `cursor` and `max_speed` (read-only; `max_speed` is the effective max speed of the last tick: the profile's, or through the unit's attributes, #342), `velocity`, `facing`, `profile`, `navigation_profile`
 
-- **Methods:** `get_dimension() -> int`, `get_entity_id() -> int`, `request(goal) -> void`, `stop() -> void`, `is_moving() -> bool`, `get_query_origin() -> Variant`, `accept_path(result) -> void`, `fail(reason) -> void`, `begin_tick() -> Vector2`, `steering_target(position) -> Array`, `adjust_desired(desired, position) -> Vector2`, `end_tick(position, new_velocity) -> void`, `flush_events() -> void`, `has_events() -> bool`
+- **Methods:** `get_dimension() -> int`, `get_entity_id() -> int`, `request(goal) -> void`, `stop() -> void`, `is_moving() -> bool`, `get_query_origin() -> Variant`, `accept_path(result) -> void`, `fail(reason) -> void`, `flush_events() -> void`, `has_events() -> bool`
 
 ## C# types
 
@@ -128,6 +130,11 @@ Source: `addons/cohors/dotnet/Movement/MovementBackend.cs`. Contracts and events
 - **Methods:** `is_prepared()`, `get_steering_backend()`, `get_neighbor_index_backend()`, `prepare(profile)`, `compute_desired_velocities_2d(positions, velocities, targets,
 		modes, neighbor_offsets, neighbor_indices, obstacles)`, `compute_desired_velocities_3d(positions, velocities, targets,
 		modes, neighbor_offsets, neighbor_indices, obstacles)`, `integrate_2d(positions, velocities, desired, facings, delta)`, `integrate_3d(positions, velocities, desired, facings, delta)`, `integrate_limited_2d(positions, velocities, desired, facings, limits, delta)`, `integrate_limited_3d(positions, velocities, desired, facings, limits, delta)`, `bind_attributes(attributes, max_speed_attribute, max_acceleration_attribute)`, `has_attributes()`, `resolve_limits(entities)`, `neighbor_lists_2d(positions, radius)`
+
+#### `MoverBatchWorkspace`
+
+The per-unit movement state of a `MovementSystem`, and the batched step over it (#568). The system creates and drives it: games use `MovementSystem` and `UnitMover`, not this class.
+Source: `addons/cohors/dotnet/Movement/MoverBatchWorkspace.cs`. Contracts and events: C-09.
 
 #### `NavigationBackend`
 

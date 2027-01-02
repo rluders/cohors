@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+#include <span>
 #include <vector>
 
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -9,6 +11,7 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 
+#include "rts_core/spatial_hash.hpp"
 #include "rts_core/steering.hpp"
 
 namespace cohors {
@@ -37,13 +40,24 @@ public:
             const godot::PackedByteArray &modes, const godot::PackedInt32Array &neighbor_offsets,
             const godot::PackedInt32Array &neighbor_indices, const godot::PackedFloat32Array &obstacles);
 
+    /// compute_desired_velocities_2d over the batch's own neighbours (#568): every other agent within
+    /// the configured separation radius, by distance then index, exactly the rows CohorsSpatialHash
+    /// gives. The rows stay here: for a large crowd they are far bigger than the rest of the batch.
+    godot::PackedVector2Array compute_crowd_velocities_2d(const godot::PackedVector2Array &positions,
+            const godot::PackedVector2Array &velocities, const godot::PackedVector2Array &targets,
+            const godot::PackedByteArray &modes, const godot::PackedFloat32Array &obstacles);
+    /// The neighbours agent `index` had in the last compute_crowd_velocities_2d call; 0 outside it.
+    int32_t get_crowd_neighbor_count(int32_t index) const;
+
 protected:
     static void _bind_methods();
 
 private:
     /// Validates and computes into out_; false (after push_error when malformed) on no result.
-    bool run(const godot::PackedByteArray &modes, const godot::PackedInt32Array &neighbor_offsets,
-            const godot::PackedInt32Array &neighbor_indices, const godot::PackedFloat32Array &obstacles);
+    bool run(const godot::PackedByteArray &modes, std::span<const int32_t> neighbor_offsets,
+            std::span<const int32_t> neighbor_indices, const godot::PackedFloat32Array &obstacles);
+    /// Fills crowd_offsets_ and crowd_indices_ for positions_; both empty without separation.
+    bool find_crowd_neighbors();
 
     rts_core::SteeringConfig config_;
     bool configured_ = false;
@@ -51,6 +65,11 @@ private:
     std::vector<rts_core::Vec2> velocities_;
     std::vector<rts_core::Vec2> targets_;
     std::vector<rts_core::Vec2> out_;
+    rts_core::SpatialHash crowd_hash_;
+    rts_core::SpatialBatch crowd_rows_;
+    std::vector<int64_t> crowd_ids_;
+    std::vector<int32_t> crowd_offsets_;
+    std::vector<int32_t> crowd_indices_;
 };
 
 }  // namespace cohors

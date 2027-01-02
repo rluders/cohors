@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace Cohors.Movement;
@@ -22,11 +23,15 @@ public sealed class NativeSteering
 {
 	public const string ClassName = "CohorsSteering";
 
+	private static readonly StringName CrowdMethod = "compute_crowd_velocities_2d";
+	private static readonly StringName CrowdNeighborCountMethod = "get_crowd_neighbor_count";
+
 	private readonly GodotObject _native;
 
 	private NativeSteering(GodotObject native)
 	{
 		_native = native;
+		HasCrowd = native.HasMethod(CrowdMethod);
 	}
 
 	public static bool Available => ClassDB.ClassExists(ClassName);
@@ -41,10 +46,26 @@ public sealed class NativeSteering
 			config.SeparationRadius, config.SeparationWeight, config.AvoidanceLookahead, config.AvoidanceWeight).AsBool();
 
 	/// <summary>One boundary call for the whole batch; the layout of <see cref="MovementBackend"/>.</summary>
-	public Vector2[] Compute2D(Vector2[] positions, Vector2[] velocities, Vector2[] targets, byte[] modes,
+	public Vector2[] Compute2D(Span<Vector2> positions, Span<Vector2> velocities, Span<Vector2> targets, Span<byte> modes,
 		int[] neighborOffsets, int[] neighborIndices, float[] obstacles) =>
-		_native.Call("compute_desired_velocities_2d", positions, velocities, targets, modes, neighborOffsets,
+		_native.Call("compute_desired_velocities_2d", Variant.CreateFrom(positions), Variant.CreateFrom(velocities),
+			Variant.CreateFrom(targets), Variant.CreateFrom(modes), neighborOffsets,
 			neighborIndices, obstacles).AsVector2Array();
+
+	/// <summary>False for an extension built before #568: the caller then finds the neighbours itself.</summary>
+	public bool HasCrowd { get; }
+
+	/// <summary>
+	/// <see cref="Compute2D"/> over the batch's own neighbours within the configured separation radius.
+	/// The neighbour rows never leave C++, which is most of the memory a crowd's tick would allocate.
+	/// </summary>
+	public Vector2[] ComputeCrowd2D(Span<Vector2> positions, Span<Vector2> velocities, Span<Vector2> targets,
+		Span<byte> modes, float[] obstacles) =>
+		_native.Call(CrowdMethod, Variant.CreateFrom(positions), Variant.CreateFrom(velocities),
+			Variant.CreateFrom(targets), Variant.CreateFrom(modes), obstacles).AsVector2Array();
+
+	/// <summary>The neighbours agent <paramref name="index"/> had in the last <see cref="ComputeCrowd2D"/>.</summary>
+	public int CrowdNeighborCount(int index) => _native.Call(CrowdNeighborCountMethod, index).AsInt32();
 
 	public Vector3[] Compute3D(Vector3[] positions, Vector3[] velocities, Vector3[] targets, byte[] modes,
 		int[] neighborOffsets, int[] neighborIndices, float[] obstacles) =>

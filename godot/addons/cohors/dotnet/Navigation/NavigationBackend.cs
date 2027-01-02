@@ -118,10 +118,10 @@ public partial class NavigationBackend : Node
 	/// </summary>
 	public Variant clamp_moves(Variant froms, Variant tos)
 	{
-		_stepSpacing = IsPrepared ? Math.Max(0.001f, (float)Profile!.Get("cell_size") * 0.5f) : 1f;
+		var prepared = BeginClamp();
 		if (get_dimension() == 2)
 		{
-			if (!IsPrepared || froms.VariantType != Variant.Type.PackedVector2Array || tos.VariantType != Variant.Type.PackedVector2Array)
+			if (!prepared || froms.VariantType != Variant.Type.PackedVector2Array || tos.VariantType != Variant.Type.PackedVector2Array)
 			{
 				return Array.Empty<Vector2>();
 			}
@@ -138,7 +138,7 @@ public partial class NavigationBackend : Node
 			}
 			return output2;
 		}
-		if (!IsPrepared || froms.VariantType != Variant.Type.PackedVector3Array || tos.VariantType != Variant.Type.PackedVector3Array)
+		if (!prepared || froms.VariantType != Variant.Type.PackedVector3Array || tos.VariantType != Variant.Type.PackedVector3Array)
 		{
 			return Array.Empty<Vector3>();
 		}
@@ -166,7 +166,15 @@ public partial class NavigationBackend : Node
 	/// <summary>Half the profile's cell_size, read once per clamp_moves batch.</summary>
 	private float _stepSpacing = 1f;
 
-	private Vector2 ClampOnPlane(Vector2 from, Vector2 to, float height)
+	/// <summary>Starts a clamp batch: reads the sample spacing. False when the backend is unprepared.</summary>
+	internal bool BeginClamp()
+	{
+		_stepSpacing = IsPrepared ? Math.Max(0.001f, (float)Profile!.Get("cell_size") * 0.5f) : 1f;
+		return IsPrepared;
+	}
+
+	/// <summary>One step of <see cref="clamp_moves"/> on the ground plane, after <see cref="BeginClamp"/>.</summary>
+	internal Vector2 ClampOnPlane(Vector2 from, Vector2 to, float height)
 	{
 		// The start is only checked when the step is blocked: one walkability query per free step.
 		if (StepIsWalkable(from, to, height) || !IsWalkablePoint(from, height))

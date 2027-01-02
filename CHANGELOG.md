@@ -27,6 +27,18 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **Crowds of unit nodes move several times faster (#568).** `MovementSystem` keeps the per-unit movement
+  state in C# and steps each group of units (one `MovementProfile` and domain) in one call, instead of
+  several GDScript calls per unit per tick; with the native extension, the neighbour query and steering are
+  one C++ call. Units move exactly as before. In the 3D crowd
+  benchmark (Windows, headless, native steering) the 2,000-unit tick p95 went from 25.3 ms to 4.0 ms, and
+  10,000 units take 22.5 ms.
+  `MovementSystem.get_step_allocations()` is new and reports managed allocations and garbage collections.
+  Rebuild the native extension to get the single call; an older build still works. Games that use
+  `UnitEntity`, `UnitEntity2D`, or `UnitMover` orders and signals need no change. Removed from `UnitMover`:
+  `begin_tick`, `steering_target`, `adjust_desired`, `end_tick`, and `neighbor_count`. The system writes
+  host transforms itself and no longer calls `apply_transform` on a mover's adapter, so an adapter subclass
+  that overrides it has no effect on movement.
 - **The resource bar shows a new storage limit at once (#493).** `EconomyModule` emits
   `stock_capacity_changed(stock, capacity)` when a stock's capacity really changes (`set_stock_capacity`, or C#
   through `StockAt` and `ResourceStock.SetCapacity`, which raises the new `ResourceStock.CapacityChanged`), and
