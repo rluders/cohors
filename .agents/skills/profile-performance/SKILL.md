@@ -87,7 +87,7 @@ Rules:
 3. Classify bottleneck: CPU compute, algorithmic complexity, cache/memory access, allocation/GC, synchronization, I/O, GPU/render wait, scheduler, or boundary overhead.
 4. Quantify concentration: report the contribution of top functions/categories and how much of the capture is unknown/unattributed.
 5. Compare runs: align scenario, input size, warm-up, hardware, build mode, runtime, and profiler settings. Report absolute and relative changes.
-6. Check tails: use p50/p95/p99 only when raw observations and sample sizes support them; explain when only aggregate samples exist.
+6. Check tails: report supplied p50/p95/p99 values when their provenance (source/tool, workload, run, and aggregation method) and limitations are stated, even if raw timing observations are unavailable. Require raw observations to calculate new percentiles or validate the underlying distribution. Explain when only aggregate samples exist and avoid implying independently verified distributional behavior.
 7. Check scaling: compare multiple input sizes where available; do not extrapolate beyond observed ranges without labeling it.
 8. Validate whole-system effect: relate hotspot changes to frame/tick time, memory, and cross-language overhead.
 9. Recommend next experiment: one hypothesis, one controlled change, one success metric, and a rollback criterion.
