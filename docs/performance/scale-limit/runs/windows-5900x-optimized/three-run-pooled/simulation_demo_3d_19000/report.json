@@ -1,0 +1,185 @@
+{
+  "schema": "cohors.benchmark_report",
+  "schema_version": 1,
+  "status": "ok",
+  "error": "",
+  "created_utc": "2027-01-02T17:32:05Z",
+  "engine": {
+    "version": "4.8-stable (official).mono",
+    "build": "6b1d9928daae3867beddb1110a99468b4b09cf34"
+  },
+  "git_commit": "2e8c86c825c97711929a53c20daf13b533651aa9",
+  "scenario": {
+    "id": "simulation_demo_3d",
+    "dimension": "3d",
+    "unit_count": 19000
+  },
+  "seed": 1,
+  "warmup_frames": 30,
+  "measured_frames": 1500,
+  "runs": 3,
+  "frame_ms": {
+    "p50": 28.918,
+    "p95": 36.096,
+    "p99": 38.733,
+    "max": 46.178,
+    "samples": 4500
+  },
+  "tick_ms": {
+    "p50": 27.963,
+    "p95": 35.017,
+    "p99": 37.544,
+    "max": 40.924,
+    "samples": 4500
+  },
+  "systems": {
+    "sim_step": {
+      "p50": 27.348,
+      "p95": 34.406,
+      "p99": 36.815,
+      "max": 40.229,
+      "samples": 4500
+    },
+    "snapshot_copy": {
+      "p50": 0.555,
+      "p95": 0.778,
+      "p99": 0.839,
+      "max": 4.257,
+      "samples": 4500
+    },
+    "presentation_update": {
+      "p50": 0.788,
+      "p95": 1.022,
+      "p99": 1.125,
+      "max": 3.815,
+      "samples": 4500
+    },
+    "stage_commands": {
+      "p50": 0.0002,
+      "p95": 0.0005,
+      "p99": 0.0006,
+      "max": 0.0065,
+      "samples": 4500
+    },
+    "stage_navigation_intent": {
+      "p50": 0.0191,
+      "p95": 0.0369,
+      "p99": 0.0546,
+      "max": 1.385,
+      "samples": 4500
+    },
+    "stage_steering": {
+      "p50": 25.7384,
+      "p95": 32.7914,
+      "p99": 34.9193,
+      "max": 38.3419,
+      "samples": 4500
+    },
+    "stage_movement": {
+      "p50": 0.9125,
+      "p95": 1.1723,
+      "p99": 1.4505,
+      "max": 4.9222,
+      "samples": 4500
+    },
+    "stage_post_step": {
+      "p50": 0.64,
+      "p95": 0.9072,
+      "p99": 1.0748,
+      "max": 7.3665,
+      "samples": 4500
+    }
+  },
+  "memory": {
+    "static_bytes": 98345788,
+    "static_peak_bytes": 141179040,
+    "video_bytes": 0.0,
+    "node_count": 159.0,
+    "object_count": 2080.0
+  },
+  "environment": {
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "cpu_threads": 24,
+    "ram_bytes": 68620730368,
+    "os": "Windows 10.0.26300",
+    "gpu": "",
+    "gpu_vendor": "",
+    "graphics_api": "vulkan ",
+    "driver": "",
+    "display_server": "headless",
+    "headless": true,
+    "window": [
+      0,
+      0
+    ],
+    "window_mode": -1,
+    "vsync_mode": -1,
+    "screen_refresh_hz": -1.0,
+    "physics_ticks_per_second": 60,
+    "max_fps": 0
+  },
+  "notes": [],
+  "manifest": {
+    "schema": "cohors.simulation_demo_manifest",
+    "version": 1,
+    "dimension": "3d",
+    "unit_count": 19000,
+    "seed": 1,
+    "tick_hz": 30,
+    "kernels": "native",
+    "map": {
+      "cells": [
+        256,
+        388
+      ],
+      "lanes": 3,
+      "wall_x": 128,
+      "wall_thickness": 2,
+      "gap_cells": [
+        56,
+        72
+      ]
+    },
+    "orders": {
+      "pattern": "ping_pong",
+      "columns": 80,
+      "spacing": 1.5,
+      "left_origin": [
+        2.5,
+        2.5
+      ],
+      "right_origin": [
+        132.5,
+        2.5
+      ],
+      "arrived_share": 0.9,
+      "arrival_distance": 3.0
+    },
+    "leg_time_limit_s": 240.0,
+    "legs": [],
+    "current_leg": {
+      "leg": 1,
+      "ticks": 1530,
+      "arrived": 5658
+    },
+    "ticks": 1530,
+    "first_step_ms": 8489.897,
+    "instances": 19000,
+    "capacity": 32768,
+    "buffer_bytes": 6291456,
+    "node_count": 159,
+    "error": "",
+    "moved_units": 1.0,
+    "scenario": "simulation_demo_3d",
+    "run_index": 0,
+    "presentation": "multimesh",
+    "renderer": "headless",
+    "headless": true
+  },
+  "monitors_max_ms": {
+    "process": 8940.339,
+    "physics_process": 407.1,
+    "navigation_process": 0.007
+  },
+  "load_ms": 31.696
+}
