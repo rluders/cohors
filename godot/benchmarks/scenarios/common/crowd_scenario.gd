@@ -135,6 +135,7 @@ func get_manifest() -> Dictionary:
 		"legs": _legs.duplicate(),
 		"route_complete": not _legs.is_empty() and _legs.all(func(leg: Dictionary) -> bool: return leg.finished == unit_count),
 		"current_leg": world.get("current_leg", {}),
+		"movement_states": world.get("movement_states", {}),
 		"ticks": world.get("ticks", 0),
 		"error": world.get("error", ""),
 	}
@@ -148,10 +149,15 @@ func teardown() -> void:
 
 
 func _describe_world() -> Dictionary:
+	var movement_states := PackedInt32Array([0, 0, 0]) # idle, pending path, moving
+	for unit: Node in _world.units:
+		movement_states[unit.mover.state] += 1
 	return {
 		"steering": _world.get_steering_implementation(),
 		"neighbor_index": _world.get_neighbor_index_implementation(),
 		"current_leg": _world.get_leg_result(),
+		"movement_states": {"idle": movement_states[UnitMover.State.IDLE],
+			"pending": movement_states[UnitMover.State.PENDING], "moving": movement_states[UnitMover.State.MOVING]},
 		"ticks": _world.total_ticks,
 		"error": _world.get_error(),
 	}

@@ -1,0 +1,3 @@
+Godot Engine v4.8.stable.mono.official.6b1d9928d - https://godotengine.org
+
+scale_limit_coverage: crowd_3d units=19000 moving_fraction=0.743..1.000 full_population_ticks=17/2800 -> user://benchmarks/scale_limit_coverage/crowd_3d_19000.json

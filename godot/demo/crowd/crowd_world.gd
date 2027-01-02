@@ -47,7 +47,7 @@ const SLOT_SPACING := 1.1
 const LEG_TIME_LIMIT := 120.0
 ## FormationLayout.HARD_SLOT_LIMIT: one group order, and so one lane, places at most this many units.
 const LANE_UNITS := 1024
-const MAX_LANES := 10
+const MAX_LANES := 32
 const MAX_UNITS := LANE_UNITS * MAX_LANES
 ## Blocked rows between two lanes.
 const DIVIDER := 2
@@ -59,7 +59,7 @@ const BOUND_SOURCE := 357
 const STEERING_NAMES: Array[String] = ["auto", "managed", "native"]
 
 @export_enum("2D:2", "3D:3") var dimension := 2
-@export_range(1, 10240) var unit_count := 1000
+@export_range(1, 32768) var unit_count := 1000
 @export var seed := 1
 ## MovementProfile.steering_backend for every unit: Auto (native when the extension is loaded),
 ## Managed (the C# stages and the C# spatial index), or Native (the C++ kernels and index).

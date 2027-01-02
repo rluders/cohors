@@ -41,7 +41,8 @@ tuned to pass.
 | Deadlock | a leg not over after 120 simulated seconds, or any unit that fails its order, fails the run |
 
 A leg ends when every unit has emitted `movement_finished` or `movement_failed`. The report manifest
-records every leg (ticks, units finished, units failed) and `route_complete`.
+records every leg (ticks, units finished, units failed) and `route_complete`. It also records `movement_states`
+(idle, pending path, moving) so scale runs can confirm the population reached its intended active state after warm-up.
 
 ## Method
 

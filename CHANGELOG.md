@@ -27,6 +27,10 @@ The release steps and the rollback path are in [docs/release.md](docs/release.md
 ## [Unreleased]
 
 ### Added
+- **Raise the crowd and simulation demo scale limits (#574 follow-up).** The crowd demo accepts up to 32,768 units
+  across 32 maps, and the simulation demo/benchmark accepts up to 60,480 units across 9 vertically stacked map lanes.
+  Single-lane layouts are unchanged; multi-lane routes keep each unit's start and destination inside its own map lane.
+  The simulation demo's maximum-lane slot bounds are covered by a test.
 - **Crowds of unit nodes move several times faster (#568).** `MovementSystem` keeps the per-unit movement
   state in C# and steps each group of units (one `MovementProfile` and domain) in one call, instead of
   several GDScript calls per unit per tick; with the native extension, the neighbour query and steering are

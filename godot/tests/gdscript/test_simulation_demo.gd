@@ -141,9 +141,34 @@ func test_the_scenarios_report_the_stages_separately() -> void:
 
 
 func test_the_largest_supported_count_keeps_every_start_and_slot_inside_the_map() -> void:
-	var last := SimulationDemoWorld.MAX_UNITS - 1
+	var last := SimulationDemoWorld.LANE_UNITS - 1
 	for origin in [SimulationDemoWorld.LEFT_ORIGIN, SimulationDemoWorld.RIGHT_ORIGIN]:
 		var point := SimulationDemoWorld.slot(last, origin)
 		assert_float(point.x).is_between(0.0, SimulationDemoWorld.WIDTH - 0.5)
 		assert_float(point.y).is_less(SimulationDemoWorld.HEIGHT - SimulationDemoWorld.SPAWN_JITTER)
-	assert_float(SimulationDemoWorld.slot(SimulationDemoWorld.MAX_UNITS, SimulationDemoWorld.LEFT_ORIGIN).y).is_greater_equal(SimulationDemoWorld.HEIGHT - SimulationDemoWorld.SPAWN_JITTER)
+	assert_float(SimulationDemoWorld.slot(SimulationDemoWorld.LANE_UNITS, SimulationDemoWorld.LEFT_ORIGIN).y).is_greater_equal(SimulationDemoWorld.HEIGHT - SimulationDemoWorld.SPAWN_JITTER)
+
+
+func test_multilane_capacity_keeps_every_lane_start_and_slot_inside_the_map() -> void:
+	var world := SimulationDemoWorld.new()
+	world.unit_count = SimulationDemoWorld.MAX_UNITS
+	world.lanes = SimulationDemoWorld.lane_count(world.unit_count)
+	assert_int(world.lanes).is_equal(SimulationDemoWorld.MAX_LANES)
+	assert_int(SimulationDemoWorld.map_height(world.lanes)).is_equal(
+		world.lanes * SimulationDemoWorld.HEIGHT + (world.lanes - 1) * SimulationDemoWorld.DIVIDER)
+	var units_per_lane := ceili(float(world.unit_count) / world.lanes)
+	for lane in world.lanes:
+		var first := lane * units_per_lane
+		var last := mini(world.unit_count, first + units_per_lane) - 1
+		for index in [first, last]:
+			for origin in [SimulationDemoWorld.LEFT_ORIGIN, SimulationDemoWorld.RIGHT_ORIGIN]:
+				var point := world.unit_slot(index, origin)
+				var lane_top := lane * (SimulationDemoWorld.HEIGHT + SimulationDemoWorld.DIVIDER)
+				assert_float(point.x).is_between(0.0, SimulationDemoWorld.WIDTH - 0.5)
+				assert_float(point.y).is_greater_equal(lane_top + SimulationDemoWorld.SPAWN_JITTER)
+				assert_float(point.y).is_less(lane_top + SimulationDemoWorld.HEIGHT - SimulationDemoWorld.SPAWN_JITTER)
+				var spawned := point + Vector2(0.0, SimulationDemoWorld.SPAWN_JITTER)
+				var target := world.unit_slot(index, origin)
+				assert_float(spawned.y).is_less(lane_top + SimulationDemoWorld.HEIGHT)
+				assert_float(target.y).is_less(lane_top + SimulationDemoWorld.HEIGHT)
+	world.free()

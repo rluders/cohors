@@ -221,6 +221,7 @@ func test_scenario_runs_the_world_and_reports_the_route() -> void:
 		var manifest: Dictionary = scenario.get_manifest()
 		assert_bool(manifest.route_complete).is_true()
 		assert_int(manifest.unit_count).is_equal(40)
+		assert_int(manifest.movement_states.idle + manifest.movement_states.pending + manifest.movement_states.moving).is_equal(40)
 		assert_int(manifest.legs[0].finished).is_equal(40)
 		assert_str(manifest.steering).is_equal("managed")
 		assert_int(manifest.run_index).is_equal(2)
