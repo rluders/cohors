@@ -17,7 +17,10 @@ extends Node
 ##   ARRIVED_SHARE of the units are within ARRIVAL_DISTANCE of their slot, or after LEG_TIME_LIMIT
 ##   simulated seconds (the leg is then recorded as timed out and the next one starts: a choke point
 ##   with thousands of units can jam, and that is a result, not an error).
-## - the camera is fixed.
+## - the camera is fixed;
+## - above LANE_UNITS units (the most one map holds) the grid holds `lanes` copies of that map, stacked on y
+##   and split by a DIVIDER-cell wall, each with its own wall, gap, and slots; the units are split evenly.
+##   With one lane the workload is exactly the version 1 one.
 ##
 ## step() advances one fixed 30 Hz tick: the simulation step, then the snapshot write, each timed.
 ## present() updates the MultiMesh once. With `auto_step`, _process runs whole ticks from frame time (capped
@@ -43,15 +46,20 @@ const CHECK_EVERY_TICKS := 30
 const LEG_TIME_LIMIT := 240.0
 const UNIT_RADIUS := 0.45
 ## Rows of the spawn block that fit the 128-cell grid (the last row, with jitter, stays below y = 128):
-## 84 rows x COLUMNS. A larger count would put starts and slots outside the map, where no path exists.
-const MAX_UNITS := 6720
+## 84 rows x COLUMNS. A larger block would put starts and slots outside the map, where no path exists.
+const LANE_UNITS := 6720
+## 60,480 units: the most whole lanes under the MultiMesh backends' MAX_INSTANCES (65,536).
+const MAX_LANES := 9
+const MAX_UNITS := LANE_UNITS * MAX_LANES
+## Blocked rows between two lanes.
+const DIVIDER := 2
 const TEAM_COUNT := 2
 const TICK_RATE := 30.0
 const MAX_CATCH_UP_STEPS := 5
 const STAGE_NAMES: Array[String] = ["commands", "navigation_intent", "steering", "movement", "post_step"]
 
 @export_enum("2D:2", "3D:3") var dimension := 2
-@export_range(1, 6720) var unit_count := 5000
+@export_range(1, 60480) var unit_count := 5000
 @export var seed := 1
 ## Step from frame time (the demo). Off, the caller drives step() and present() (tests, benchmarks).
 @export var auto_step := true
@@ -73,6 +81,8 @@ var route_markers: Node
 var ids := PackedInt64Array()
 ## Finished legs: {leg, ticks, seconds, arrived, timed_out}.
 var legs: Array[Dictionary] = []
+## Lanes of the map: 1 up to LANE_UNITS units.
+var lanes := 1
 var leg := 0
 var leg_ticks := 0
 var total_ticks := 0
@@ -121,6 +131,7 @@ func build() -> String:
 	if not dimension in [SpatialDimension.DIM_2D, SpatialDimension.DIM_3D]:
 		return "dimension must be 2 or 3 (is %d)" % dimension
 	_built = true
+	lanes = lane_count(unit_count)
 	sim = SimulationFacade.new()
 	# The world drives the steps itself (step()), in both modes, so the driver never steps from frame time.
 	sim.driver.set(&"Paused", true)
@@ -138,7 +149,7 @@ func build() -> String:
 	profile.arrival_radius = 2.0
 	if not sim.prepare(profile):
 		return "the movement profile was rejected"
-	if not sim.prepare_navigation(WIDTH, HEIGHT, 1.0, _blocked_cells()):
+	if not sim.prepare_navigation(WIDTH, map_height(lanes), 1.0, _blocked_cells()):
 		return "the navigation grid was rejected"
 	_starts = _spawn_positions()
 	ids = sim.create_units(_starts)
@@ -223,22 +234,40 @@ static func slot(index: int, origin: Vector2) -> Vector2:
 	return origin + Vector2(index % COLUMNS, index / COLUMNS) * SPACING
 
 
+## Lanes of the map for `count` units: one per LANE_UNITS.
+static func lane_count(count: int) -> int:
+	return maxi(1, ceili(float(count) / LANE_UNITS))
+
+
+## Rows of the grid with `lane_total` lanes: HEIGHT per lane, DIVIDER between two lanes.
+static func map_height(lane_total: int) -> int:
+	return lane_total * HEIGHT + (lane_total - 1) * DIVIDER
+
+
+## The slot of unit `index` of this world in its lane's block at `origin` (a lane 0 point).
+func unit_slot(index: int, origin: Vector2) -> Vector2:
+	var per_lane := ceili(float(unit_count) / lanes)
+	return slot(index % per_lane, origin) + Vector2(0.0, (index / per_lane) * (HEIGHT + DIVIDER))
+
+
 ## Adds the fixed camera that frames the whole map (the same view every run) and, for 3D, a light.
 func add_fixed_camera() -> void:
+	var height := map_height(lanes)
+	var extra := height - HEIGHT
 	if dimension == SpatialDimension.DIM_2D:
 		var camera := Camera2D.new()
-		camera.position = Vector2(WIDTH, HEIGHT) * 0.5
+		camera.position = Vector2(WIDTH, height) * 0.5
 		var viewport := get_viewport().get_visible_rect().size
-		camera.zoom = Vector2.ONE * minf(viewport.x / WIDTH, viewport.y / HEIGHT)
+		camera.zoom = Vector2.ONE * minf(viewport.x / WIDTH, viewport.y / height)
 		add_child(camera)
 		camera.make_current()
 		return
 	var camera_3d := Camera3D.new()
-	camera_3d.position = Vector3(WIDTH * 0.5, 170.0, HEIGHT * 0.5 + 105.0)
+	camera_3d.position = Vector3(WIDTH * 0.5, 170.0 + extra, height * 0.5 + 105.0 + extra)
 	camera_3d.fov = 45.0
-	camera_3d.far = 600.0
+	camera_3d.far = 600.0 + 2.0 * extra
 	add_child(camera_3d)
-	camera_3d.look_at(Vector3(WIDTH * 0.5, 0.0, HEIGHT * 0.5))
+	camera_3d.look_at(Vector3(WIDTH * 0.5, 0.0, height * 0.5))
 	camera_3d.make_current()
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-60.0, 20.0, 0.0)
@@ -260,7 +289,7 @@ func describe() -> Dictionary:
 		"seed": seed,
 		"tick_hz": int(TICK_RATE),
 		"kernels": get_kernel_backend() if _built else "unknown",
-		"map": {"cells": [WIDTH, HEIGHT], "wall_x": WALL_X, "wall_thickness": WALL_THICKNESS,
+		"map": {"cells": [WIDTH, map_height(lanes)], "lanes": lanes, "wall_x": WALL_X, "wall_thickness": WALL_THICKNESS,
 			"gap_cells": [GAP_FIRST, GAP_LAST]},
 		"orders": {"pattern": "ping_pong", "columns": COLUMNS, "spacing": SPACING,
 			"left_origin": [LEFT_ORIGIN.x, LEFT_ORIGIN.y], "right_origin": [RIGHT_ORIGIN.x, RIGHT_ORIGIN.y],
@@ -312,7 +341,7 @@ func _start_leg() -> void:
 	var offsets := PackedInt32Array()
 	offsets.resize(unit_count + 1)
 	for i in unit_count:
-		_targets[i] = slot(i, RIGHT_ORIGIN) if leg % 2 == 1 else _starts[i]
+		_targets[i] = unit_slot(i, RIGHT_ORIGIN) if leg % 2 == 1 else _starts[i]
 		offsets[i + 1] = i + 1
 	sim.submit_move_orders(ids, offsets, _targets)
 
@@ -324,18 +353,23 @@ func _spawn_positions() -> PackedVector2Array:
 	positions.resize(unit_count)
 	for i in unit_count:
 		var jitter := Vector2(rng.randf_range(-SPAWN_JITTER, SPAWN_JITTER), rng.randf_range(-SPAWN_JITTER, SPAWN_JITTER))
-		positions[i] = slot(i, LEFT_ORIGIN) + jitter
+		positions[i] = unit_slot(i, LEFT_ORIGIN) + jitter
 	return positions
 
 
 func _blocked_cells() -> PackedByteArray:
 	var blocked := PackedByteArray()
-	blocked.resize(WIDTH * HEIGHT)
-	for y in HEIGHT:
-		if y >= GAP_FIRST and y <= GAP_LAST:
-			continue
-		for x in range(WALL_X, WALL_X + WALL_THICKNESS):
-			blocked[y * WIDTH + x] = 1
+	blocked.resize(WIDTH * map_height(lanes))
+	for lane in lanes:
+		var top := lane * (HEIGHT + DIVIDER)
+		for y in HEIGHT:
+			if y >= GAP_FIRST and y <= GAP_LAST:
+				continue
+			for x in range(WALL_X, WALL_X + WALL_THICKNESS):
+				blocked[(top + y) * WIDTH + x] = 1
+		if lane > 0:
+			for cell in range((top - DIVIDER) * WIDTH, top * WIDTH):
+				blocked[cell] = 1
 	return blocked
 
 
@@ -403,13 +437,17 @@ func _build_input() -> void:
 
 ## The floor and the wall blocks around the gap, as primitive shapes (no art).
 func _build_scenery() -> void:
-	var walls: Array[Rect2] = [
-		Rect2(WALL_X, 0, WALL_THICKNESS, GAP_FIRST),
-		Rect2(WALL_X, GAP_LAST + 1, WALL_THICKNESS, HEIGHT - GAP_LAST - 1),
-	]
+	var height := map_height(lanes)
+	var walls: Array[Rect2] = []
+	for lane in lanes:
+		var top := lane * (HEIGHT + DIVIDER)
+		walls.append(Rect2(WALL_X, top, WALL_THICKNESS, GAP_FIRST))
+		walls.append(Rect2(WALL_X, top + GAP_LAST + 1, WALL_THICKNESS, HEIGHT - GAP_LAST - 1))
+		if lane > 0:
+			walls.append(Rect2(0, top - DIVIDER, WIDTH, DIVIDER))
 	if dimension == SpatialDimension.DIM_2D:
 		var ground := Polygon2D.new()
-		ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(WIDTH, 0), Vector2(WIDTH, HEIGHT), Vector2(0, HEIGHT)])
+		ground.polygon = PackedVector2Array([Vector2.ZERO, Vector2(WIDTH, 0), Vector2(WIDTH, height), Vector2(0, height)])
 		ground.color = Color(0.13, 0.15, 0.18)
 		ground.z_index = -2
 		add_child(ground)
@@ -422,9 +460,9 @@ func _build_scenery() -> void:
 		return
 	var ground_3d := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(WIDTH, HEIGHT)
+	plane.size = Vector2(WIDTH, height)
 	ground_3d.mesh = plane
-	ground_3d.position = Vector3(WIDTH * 0.5, 0.0, HEIGHT * 0.5)
+	ground_3d.position = Vector3(WIDTH * 0.5, 0.0, height * 0.5)
 	add_child(ground_3d)
 	for wall in walls:
 		var block_3d := MeshInstance3D.new()

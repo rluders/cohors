@@ -10,7 +10,7 @@ extends RefCounted
 ## frames) is the only series that includes drawing. Systems, in usec per tick: the five simulation stages
 ## (`stage_<name>`), `sim_step`, `snapshot_copy`, `presentation_update`.
 ##
-## Options (configure): unit_count (default 5,000; 1..6,720), run_index (recorded only). Headless runs use
+## Options (configure): unit_count (default 5,000; 1..60,480), run_index (recorded only). Headless runs use
 ## the dummy renderer: presentation_update is then the CPU side only, and the frame time excludes drawing.
 ## The route is part of the result: the manifest records every leg and the units that arrived.
 
@@ -123,6 +123,6 @@ func _moved_share(manifest: Dictionary) -> float:
 	var positions: PackedVector2Array = snapshot.get_positions()
 	var moved := 0
 	for i in positions.size():
-		if positions[i].distance_squared_to(SimulationDemoWorld.slot(i, SimulationDemoWorld.LEFT_ORIGIN)) > 4.0:
+		if positions[i].distance_squared_to(_world.unit_slot(i, SimulationDemoWorld.LEFT_ORIGIN)) > 4.0:
 			moved += 1
 	return float(moved) / maxi(1, positions.size())

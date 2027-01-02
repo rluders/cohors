@@ -16,7 +16,7 @@ extends Node
 const SAMPLE_WINDOW := 120
 
 @export_enum("2D:2", "3D:3") var dimension := 2
-@export_range(1, 6720) var unit_count := 5000
+@export_range(1, 60480) var unit_count := 5000
 @export var seed := 1
 
 var world: SimulationDemoWorld
